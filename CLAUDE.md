@@ -13,9 +13,18 @@ del Excel oficial de reglas de validación del 26.08.2026; ver `docs/CATALOGOS-S
 resume los cambios de validación que entran el 01/01/2027).
 Aún NO hay lógica de negocio ni integración con SUNAT. La base de datos se crea desde cero.
 
-Pendientes de la Etapa 0: probar la migración en SQL Server local, y **migrar los catálogos a tablas
-maestras** (decisión del usuario: no dejarlos en código; `docs/MODELO-DATOS.md` sección 10). Hasta
-entonces, consumir los catálogos a través de una interfaz para que el cambio no toque a quien los usa.
+**Pendientes para cerrar la Etapa 0** (rama `feature/data-model`; NO abrir PR ni integrar hasta
+completarlos, por indicación del usuario):
+
+1. Ejecutar la migración `ModeloInicial` en SQL Server local y confirmar las 21 tablas (lo hace el usuario).
+2. **Migrar los catálogos a tablas maestras** (`Catalogo`, `CatalogoItem`, `ProductoSunat`): el usuario no
+   quiere catálogos en código ni en memoria como fuente principal (`docs/MODELO-DATOS.md`, sección 10).
+3. Probar todo junto; recién entonces PR `feature/data-model` → `develop`, y luego `develop` → `main`.
+
+**Etapa 1 (no iniciada):** el contexto ya está preparado en `docs/ETAPA-1-CONTEXTO.md` y `docs/sunat/`
+(reglas de validación por campo y documentos oficiales). No escribir código de la Etapa 1 hasta que la
+Etapa 0 esté integrada. El producto saldrá en 2027: trabajar siempre con las reglas vigentes desde el
+01/01/2027.
 
 ## Comandos
 

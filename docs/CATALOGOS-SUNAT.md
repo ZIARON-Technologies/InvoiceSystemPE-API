@@ -11,7 +11,8 @@
 | Catálogo 25: código de producto SUNAT (UNSPSC v14, ~52 800 códigos de clase y producto) | **CCNU_MOD_2.xlsm** | `InvoiceSystemPE.Common/Catalogs/Data/catalogo25.tsv.gz` |
 
 Ambos se descargan de <https://cpe.sunat.gob.pe/guias-y-manuales> (el catálogo 25, desde la página
-"Código de producto SUNAT"). Los Excel **no** se guardan en el repo; solo los datos generados.
+"Código de producto SUNAT"). El Excel de reglas de validación queda en `docs/sunat/fuentes/`; el del
+catálogo 25 no se guarda (solo sus datos generados).
 
 Los catálogos 02 (monedas), 03 (unidades de medida), 04 (países) y 13 (ubigeo) remiten a listas
 externas (ISO, UN/ECE, INEI). De 02 y 03 hay una lista corta de uso habitual en `Codigos.cs`.
