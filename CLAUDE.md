@@ -14,8 +14,10 @@ nivel superior, etc.).
 carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
 catálogos y búsqueda de productos (`GET /api/catalogos/...`).
 
-**Etapa 1 (siguiente):** cálculo de totales y XML de factura y boleta, en la rama `feature/invoice-xml`.
-Contexto en `docs/ETAPA-1-CONTEXTO.md` y `docs/sunat/`. Aún NO hay lógica de negocio ni integración con SUNAT.
+**Etapa 1 en curso** (rama `feature/invoice-xml`, sale de `feature/data-model`): cálculo de totales y XML
+de factura y boleta. Contexto en `docs/ETAPA-1-CONTEXTO.md` (la sección 12 lleva el avance) y `docs/sunat/`.
+Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`) con sus pruebas. Falta: validador previo
+al envío, generación del XML UBL 2.1 y validación contra los XSD. Aún NO hay integración con SUNAT.
 
 **Pendientes y dudas por confirmar: `docs/PENDIENTES.md`** (leer siempre; mantenerlo al día: cada duda
 o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).

@@ -1,8 +1,6 @@
 # Etapa 1 — Contexto preparado (dominio y XML de factura y boleta)
 
-> **Estado: solo preparación.** Este documento reúne lo que se necesita para empezar la Etapa 1.
-> Todavía **no se ha escrito código de la Etapa 1**: se empieza cuando la Etapa 0 esté cerrada
-> (ver "Pendientes" en `README.md`). Plan general: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`.
+> **Estado: en curso** desde el 11 nov 2026, en la rama `feature/invoice-xml`. El avance está en la sección 12. Plan general: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`.
 
 ## 1. Objetivo y entregable
 
@@ -219,3 +217,30 @@ Las dudas de norma (IGV 10.5%, boleta mayor a S/ 700, ICBPER, código de product
 - Orden exacto de los elementos según el XSD y atributos opcionales (`listAgencyName`, `schemeURI`…):
   si se envían mal, SUNAT observa; lo más simple es enviarlos con los valores exactos de las reglas.
 - XML de referencia actuales (proyecto Greenter) para comparar, dado que los ejemplos de la guía son de 2017.
+
+## 12. Avance
+
+| Parte | Estado | Dónde |
+|---|---|---|
+| Cálculo de ítems y totales | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/CalculadoraComprobante.cs` |
+| Monto en letras | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/MontoEnLetras.cs` |
+| Validador previo al envío (formatos, catálogos, cliente, forma de pago) | Pendiente | |
+| XML UBL 2.1 de factura y boleta | Pendiente | `InvoiceSystemPE.Sunat/Ubl` |
+| Validación del XML contra los XSD oficiales | Pendiente | Pruebas |
+
+### Decisiones tomadas en el cálculo
+
+- **Lo que paga el cliente manda.** El total del ítem es `precio con IGV × cantidad` redondeado a 2 decimales; el
+  valor de venta se obtiene quitándole el IGV, y el IGV es la diferencia. Así el total nunca difiere en céntimos
+  del precio que vio el cliente. La diferencia con `base × tasa` es de céntimos, muy por debajo de la tolerancia
+  de SUNAT (± 1); hay una prueba con 60 ítems que lo verifica.
+- **La tasa del IGV y el ICBPER por bolsa son parámetros** (`ParametrosCalculo`), no constantes: dependen de la
+  empresa y de la fecha (dudas B1 y B3 de `docs/PENDIENTES.md`).
+- **Los descuentos se ingresan como porcentaje** (por ítem y global) y afectan la base imponible (códigos 00 y 02
+  del catálogo 53). Con descuento global, el IGV se recalcula sobre la base ya descontada.
+- **Operaciones gratuitas:** el precio ingresado es el valor referencial; el valor unitario va en 0, no se cobra,
+  y en las gratuitas gravadas (11–16) el IGV se informa aparte (`IgvGratuito`).
+- **No soportado todavía** (lanza error): IVAP (17), ISC y descuentos que no afectan la base (códigos 01 y 03).
+  Exportación (40) se calcula como operación sin IGV, pero su XML queda fuera del MVP.
+- **Monto en letras:** la moneda va siempre en plural ("UNO CON 00/100 SOLES"), como es habitual en los
+  comprobantes peruanos.

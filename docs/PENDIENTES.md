@@ -13,7 +13,7 @@ Rama `feature/data-model`. A1–A3 verificados por Wilmer el 11 nov 2026; queda 
 | A1 | Aplicar las migraciones (`ModeloInicial` y `CatalogosSunat`) en SQL Server local y confirmar que se crean las **24 tablas** | Wilmer | **Hecho (11 nov 2026)**: 24 tablas creadas en SQL Server local |
 | A2 | Arrancar la API una vez para que cargue los catálogos y confirmar los conteos: 35 catálogos, 683 códigos y 52 840 códigos de producto | Wilmer | **Hecho (11 nov 2026)**: 35 catálogos, 683 códigos y 52 840 códigos de producto |
 | A3 | Probar la **búsqueda de productos por texto** contra SQL Server (usa una función propia de SQL Server que no se puede probar sin él) | Wilmer / Claude | **Hecho (11 nov 2026)**: probada en Swagger (texto con y sin tilde, inicio de código, validación) |
-| A4 | Pull request `feature/data-model` → `develop`; al cerrar la etapa, `develop` → `main` | Claude, cuando A1–A3 estén bien | Pendiente |
+| A4 | Pull request `feature/data-model` → `develop`; al cerrar la etapa, `develop` → `main` | Claude, cuando A1–A3 estén bien | **PR #2 abierto** (11 nov 2026) hacia `develop`; falta aprobarlo e integrarlo, y luego `develop` → `main` |
 
 Pasos para A1–A3: `docs/MODELO-DATOS.md`, sección 9.
 
