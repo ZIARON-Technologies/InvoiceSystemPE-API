@@ -7,8 +7,10 @@ Frontend: repo `InvoiceSystemPE-UI` (Angular). Arquitectura tomada de
 
 ## Estado
 
-Etapa 0 en curso. Hecho: estructura de la solución y **modelo de datos** (21 tablas, migración
-`ModeloInicial`; detalle y decisiones en `docs/MODELO-DATOS.md`). Pendiente: catálogos SUNAT.
+Etapa 0: hecho la estructura de la solución, el **modelo de datos** (21 tablas, migración
+`ModeloInicial`; ver `docs/MODELO-DATOS.md`) y los **catálogos SUNAT** (Anexo 8 y catálogo 25, tomados
+del Excel oficial de reglas de validación del 26.08.2026; ver `docs/CATALOGOS-SUNAT.md`, que también
+resume los cambios de validación que entran el 01/01/2027).
 Aún NO hay lógica de negocio ni integración con SUNAT. La base de datos se crea desde cero.
 
 ## Comandos
@@ -53,7 +55,9 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   y `IdPublico` (Guid) en lo que expone la API: la API nunca muestra el `Id` interno.
 - Toda entidad de una empresa implementa `IPerteneceAEmpresa`; `AppDbContext` le aplica el filtro por
   empresa (`IEmpresaActual`). Sin empresa activa, las consultas no devuelven nada.
-- Los códigos de catálogo SUNAT se guardan tal cual (`"01"`, `"PEN"`, `"10"`); los catálogos van en código.
+- Los códigos de catálogo SUNAT se guardan tal cual (`"01"`, `"PEN"`, `"10"`). Usar las constantes de
+  `Common/Catalogs/Codigos.cs` y validar con `CatalogosSunat` / `CodigosProductoSunat`; no escribir códigos
+  sueltos ni editar a mano `Catalogs/Data` (se regenera con `tools/catalogos/generar_catalogos.py`).
 - Cambio en una entidad ⇒ nueva migración (`dotnet ef migrations add`, ver `docs/MODELO-DATOS.md`).
 - Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno.
 
