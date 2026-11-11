@@ -25,7 +25,7 @@ namespace InvoiceSystemPE.WebAPI
             // ----------------------------
             builder.Services
                 .AddApplicationServices()
-                .AddInfrastructureServices()
+                .AddInfrastructureServices(builder.Configuration)
                 .AddSunatServices()
                 .AddDocumentServices();
 

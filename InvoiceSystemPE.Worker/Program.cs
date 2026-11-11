@@ -14,7 +14,7 @@ namespace InvoiceSystemPE.Worker
 
             builder.Services
                 .AddApplicationServices()
-                .AddInfrastructureServices()
+                .AddInfrastructureServices(builder.Configuration)
                 .AddSunatServices()
                 .AddDocumentServices();
 

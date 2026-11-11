@@ -1,8 +1,8 @@
-# Modelo de datos — propuesta (Etapa 0)
+# Modelo de datos (Etapa 0)
 
-> **Estado: PROPUESTA, pendiente de aprobación.** Todavía no hay entidades ni base de datos.
-> Cuando se apruebe, se llevan a código las entidades (`Domain/Entities`), la configuración de
-> EF Core (`Infrastructure/DataAccess`) y la primera migración.
+> **Estado: APROBADO (11 nov 2026) e implementado.** Entidades en `Domain/Entities`, configuración de
+> EF Core en `Infrastructure/DataAccess/EFCore` y migración `ModeloInicial`. La base de datos se crea
+> desde cero con esa migración (21 tablas); no existe ninguna base previa.
 > Contexto del producto: `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (secciones 4 y 6).
 
 ## 1. Vista general
@@ -40,12 +40,12 @@ Tres grupos de tablas:
 | **Empresa** | Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto | A cada empresa (RUC emisor) |
 | **Emisión** | Comprobante, ComprobanteItem, ComprobanteCuota, ResumenDiario (+Detalle), ComunicacionBaja (+Detalle), EnvioSunat | A cada empresa |
 
-## 2. Decisiones que necesito que apruebes
+## 2. Decisiones de diseño (aprobadas)
 
 | # | Decisión | Propuesta | Por qué |
 |---|---|---|---|
 | D1 | Nombres | En **español** y con sufijo `Entity`, como en peajes (`EmpresaEntity`, `ComprobanteEntity`). Tablas en singular, sin sufijo. | Son términos de SUNAT; traducirlos ("Voucher", "Receipt") confunde. |
-| D2 | Claves primarias | **`Guid` versión 7** (ordenado por tiempo) en todas las tablas. | Se puede exponer en la API pública sin revelar cuántos comprobantes o empresas hay, y sin que alguien adivine IDs. Al ser secuencial no fragmenta los índices como un Guid aleatorio. |
+| D2 | Claves primarias | **Identity**: `smallint` en configuración (Plan), `int` en maestras (Cuenta, Empresa, Usuario, Serie, Cliente, Producto…) y `bigint` en las de mucho movimiento (Comprobante, ítems, envíos, auditoría). Además, columna **`IdPublico`** (Guid, única) en Cuenta, Usuario, Empresa, Cliente, Producto y Comprobante. | Identity es lo más simple y rápido en SQL Server. La API pública solo muestra `IdPublico`, así nadie deduce cuántos comprobantes hay ni prueba con el ID siguiente. |
 | D3 | Notas de crédito y débito | En la **misma tabla** `Comprobante` (tipos 07 y 08), con los campos del documento que modifican. | Tienen la misma estructura (cliente, ítems, totales, envío, CDR). Una sola tabla simplifica listados, reportes y el envío. |
 | D4 | Datos del cliente en el comprobante | Se **copian** al comprobante (tipo y número de documento, nombre, dirección) además de guardar `ClienteId`. | El comprobante es un documento legal: no puede cambiar si luego editan al cliente. Lo mismo con los ítems y el producto. |
 | D5 | Catálogos SUNAT | En **código** (`Common/Catalogs`), no en tablas. | Cambian muy poco, se validan sin ir a la base de datos y quedan versionados en git. Solo va a tabla lo que edita el usuario. |
@@ -57,8 +57,8 @@ Tres grupos de tablas:
 
 ## 3. Convenciones para todas las tablas
 
-- `Id` (`uniqueidentifier`, Guid v7).
-- Auditoría básica: `CreadoEl`, `CreadoPor`, `ModificadoEl`, `ModificadoPor` (fechas en **UTC**).
+- `Id` identity (`smallint`, `int` o `bigint` según la tabla, ver D2). Las relaciones usan siempre el `Id` interno; `IdPublico` es solo para la API.
+- Auditoría básica: `CreadoEl`, `CreadoPor`, `ModificadoEl`, `ModificadoPor` (fechas en **UTC**; las completa `AppDbContext` al guardar).
 - La **fecha de emisión** del comprobante se guarda como fecha y hora **de Perú** (es la que va en el XML).
 - Importes totales: `decimal(18,2)`. Cantidades y valores unitarios: `decimal(18,10)` (SUNAT admite hasta 10 decimales; se confirma con la guía del XML).
 - `RowVersion` en `Serie` y `Comprobante` para evitar que dos procesos modifiquen lo mismo a la vez.
@@ -287,3 +287,21 @@ Sirve para diagnosticar y para explicar al cliente qué pasó.
 Guías de remisión, retenciones y percepciones, detracciones, anticipos, exportación, varios
 establecimientos por empresa, webhooks, facturas recurrentes, pagos de la suscripción.
 El modelo no los impide: se agregan como tablas o campos nuevos.
+
+## 9. Crear o actualizar la base de datos
+
+```bash
+dotnet tool restore                      # instala dotnet-ef (versión fijada en dotnet-tools.json)
+
+# Cadena de conexión local (queda fuera del repo)
+dotnet user-secrets set "ConnectionStrings:Default" "Server=...;Database=InvoiceSystemPE;..." --project InvoiceSystemPE.WebAPI
+
+# Crear las tablas
+dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
+
+# Cuando cambie el modelo: nueva migración
+dotnet ef migrations add NombreDelCambio --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI --output-dir DataAccess/EFCore/Migrations
+```
+
+La prueba `ModeloDatosTests.Las_migraciones_estan_al_dia_con_el_modelo` falla si se cambia una entidad
+y no se crea la migración.
