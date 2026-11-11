@@ -3,7 +3,10 @@ using System.Text.Json;
 namespace InvoiceSystemPE.Common.Catalogs;
 
 /// <summary>
-/// Catálogos de códigos de SUNAT (Anexo N.° 8), cargados del archivo oficial de reglas de validación.
+/// DATOS SEMILLA de los catálogos de códigos de SUNAT (Anexo N.° 8), tomados del archivo oficial de
+/// reglas de validación. La aplicación NO debe consultar esta clase: la fuente son las tablas
+/// <c>Catalogo</c> y <c>CatalogoItem</c>, a través de <c>ICatalogosSunat</c>. Esta clase solo alimenta
+/// la carga inicial de las tablas y las pruebas.
 /// Los datos están en <c>Catalogs/Data/anexo8.json</c> y se regeneran con
 /// <c>tools/catalogos/generar_catalogos.py</c> cuando SUNAT publica una nueva versión.
 /// </summary>

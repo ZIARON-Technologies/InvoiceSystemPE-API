@@ -6,7 +6,9 @@ using System.Text;
 namespace InvoiceSystemPE.Common.Catalogs;
 
 /// <summary>
-/// Catálogo N.° 25: código de producto SUNAT (clasificador UNSPSC v14, 8 dígitos).
+/// DATOS SEMILLA del catálogo N.° 25: código de producto SUNAT (clasificador UNSPSC v14, 8 dígitos).
+/// La aplicación NO debe consultar esta clase: la fuente es la tabla <c>ProductoSunat</c>, a través de
+/// <c>IProductosSunat</c>. Esta clase solo alimenta la carga inicial de la tabla y las pruebas.
 /// En facturas, boletas y notas el código es opcional, pero si se envía debe ser válido:
 /// SUNAT lo observa hoy y lo rechazará (ERR-3496) desde el 01/01/2027.
 /// </summary>
@@ -21,6 +23,14 @@ public static class CodigosProductoSunat
     private static readonly Lazy<FrozenDictionary<string, string>> _codigos = new(Cargar);
 
     public static int Cantidad => _codigos.Value.Count;
+
+    /// <summary>Todos los códigos con su descripción (para la carga inicial de la tabla maestra).</summary>
+    public static IReadOnlyDictionary<string, string> Todos => _codigos.Value;
+
+    /// <summary>Comprueba el formato que exige SUNAT, sin consultar el catálogo: 8 dígitos y al menos a nivel de clase.</summary>
+    public static bool TieneFormatoValido(string? codigo) =>
+        codigo is { Length: 8 } && codigo.All(char.IsAsciiDigit)
+        && (codigo is SinClasificar or Otros || !codigo.EndsWith("0000", StringComparison.Ordinal));
 
     public static bool Existe(string? codigo) => codigo is not null && _codigos.Value.ContainsKey(codigo);
 

@@ -1,5 +1,7 @@
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
+using InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +20,12 @@ public static class DependencyInjection
         services.AddScoped<EmpresaActual>();
         services.AddScoped<IEmpresaActual>(sp => sp.GetRequiredService<EmpresaActual>());
         services.AddDbContext<AppDbContext>(options => options.UseSqlServer(cadena));
+
+        // Catálogos SUNAT: tablas maestras (con caché) y su carga inicial.
+        services.AddMemoryCache();
+        services.AddScoped<ICatalogosSunat, CatalogosSunatRepository>();
+        services.AddScoped<IProductosSunat, ProductosSunatRepository>();
+        services.AddScoped<CatalogosInitializer>();
 
         return services;
     }

@@ -23,6 +23,11 @@ public class AppDbContext : DbContext
     public DbSet<ApiKeyEntity> ApiKeys => Set<ApiKeyEntity>();
     public DbSet<AuditoriaEntity> Auditorias => Set<AuditoriaEntity>();
 
+    // Catálogos SUNAT (tablas maestras globales)
+    public DbSet<CatalogoEntity> Catalogos => Set<CatalogoEntity>();
+    public DbSet<CatalogoItemEntity> CatalogosItems => Set<CatalogoItemEntity>();
+    public DbSet<ProductoSunatEntity> ProductosSunat => Set<ProductoSunatEntity>();
+
     // Empresa
     public DbSet<EmpresaEntity> Empresas => Set<EmpresaEntity>();
     public DbSet<EmpresaCredencialEntity> EmpresasCredenciales => Set<EmpresaCredencialEntity>();

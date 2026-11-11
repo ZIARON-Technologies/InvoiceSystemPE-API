@@ -1,5 +1,6 @@
 using InvoiceSystemPE.Application.ServiceCollection;
 using InvoiceSystemPE.Documents.ServiceCollection;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 using InvoiceSystemPE.Infrastructure.ServiceCollection;
 using InvoiceSystemPE.Sunat.ServiceCollection;
 using InvoiceSystemPE.WebAPI.Middleware;
@@ -50,6 +51,8 @@ namespace InvoiceSystemPE.WebAPI
             // ----------------------------
             var app = builder.Build();
 
+            await CargarCatalogosAsync(app);
+
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
@@ -65,5 +68,29 @@ namespace InvoiceSystemPE.WebAPI
         }
 
         private const string CorsPolicyName = "DefaultCors";
+
+        /// <summary>
+        /// Carga inicial de los catálogos SUNAT en sus tablas maestras (solo agrega lo que falta).
+        /// Se activa con <c>Database:CargarCatalogosAlIniciar</c> y requiere la cadena de conexión.
+        /// Si falla, la API arranca igual y el error queda en el log.
+        /// </summary>
+        private static async Task CargarCatalogosAsync(WebApplication app)
+        {
+            if (!app.Configuration.GetValue<bool>("Database:CargarCatalogosAlIniciar")
+                || string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Default")))
+            {
+                return;
+            }
+
+            try
+            {
+                using var scope = app.Services.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<CatalogosInitializer>().CargarAsync();
+            }
+            catch (Exception ex)
+            {
+                app.Logger.LogError(ex, "No se pudieron cargar los catálogos SUNAT. ¿Se aplicó la migración (dotnet ef database update)?");
+            }
+        }
     }
 }

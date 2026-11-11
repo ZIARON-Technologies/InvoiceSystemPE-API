@@ -145,6 +145,106 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Auditoria", (string)null);
                 });
 
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoEntity", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreadoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreadoPor")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModificadoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModificadoPor")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Numero")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(5)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
+                    b.ToTable("Catalogo", (string)null);
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoItemEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<short>("CatalogoId")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<DateTime>("CreadoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreadoPor")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Extras")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ModificadoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModificadoPor")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("VigenteDesde")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("VigenteHasta")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CatalogoId", "Codigo")
+                        .IsUnique();
+
+                    b.ToTable("CatalogoItem", (string)null);
+                });
+
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ClienteEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -1235,6 +1335,49 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Producto", (string)null);
                 });
 
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ProductoSunatEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("char(8)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("CreadoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreadoPor")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("ModificadoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModificadoPor")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("ProductoSunat", (string)null);
+                });
+
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiarioDetalleEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -1544,6 +1687,17 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Empresa");
                 });
 
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoItemEntity", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.CatalogoEntity", "Catalogo")
+                        .WithMany("Items")
+                        .HasForeignKey("CatalogoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Catalogo");
+                });
+
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ClienteEntity", b =>
                 {
                     b.HasOne("InvoiceSystemPE.Domain.Entities.EmpresaEntity", "Empresa")
@@ -1792,6 +1946,11 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Cuenta");
 
                     b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoEntity", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteEntity", b =>

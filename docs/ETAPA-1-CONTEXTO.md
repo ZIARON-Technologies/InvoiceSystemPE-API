@@ -102,8 +102,8 @@ Aun así, conviene calcular exacto para que el PDF, el XML y el resumen coincida
 
 Cada ítem lleva al menos un `TaxSubtotal` con uno de estos tributos: `1000` IGV, `9997` exonerado,
 `9998` inafecto, `9996` gratuito, `9995` exportación (ERR-3105). El tributo depende de la afectación
-(catálogo 07) y lleva su nombre y código internacional del catálogo 05 (ERR-3051, ERR-2377):
-`Tributo.Nombre(...)` y `Tributo.CodigoInternacional(...)` ya los dan.
+(catálogo 07) y lleva su nombre y código internacional del catálogo 05 (ERR-3051, ERR-2377): están en
+las columnas adicionales del catálogo 05 (`ICatalogosSunat.BuscarAsync("05", codigo)` → `Extras`).
 
 **Operaciones gratuitas** (afectación 11–16, 21, 31–37): tributo `9996`; el valor unitario va en 0 y
 el valor referencial va en `PricingReference` con tipo `02`. En las gratuitas *gravadas* (11–16) el IGV
@@ -175,7 +175,7 @@ La boleta no tiene forma de pago en sus reglas de validación.
 ## 8. Lo que cambia el 01/01/2027 y afecta a esta etapa
 
 - **Código de producto SUNAT:** opcional; si se envía y no es válido, rechazo (ERR-3496). Usar
-  `CodigosProductoSunat.EsValido` antes de generar el XML. Si el producto no tiene código, no se
+  `IProductosSunat.EsValidoAsync` antes de generar el XML. Si el producto no tiene código, no se
   incluye la etiqueta `cac:CommodityClassification`.
 - Lo demás (notas de crédito y débito, resumen diario) es de la Etapa 3: `docs/CATALOGOS-SUNAT.md`.
 
@@ -186,7 +186,7 @@ La boleta no tiene forma de pago en sus reglas de validación.
 | Domain | `CalculadoraComprobante` | Recibe ítems (cantidad, precio con IGV, afectación, descuento, bolsas), descuento global, tasa de IGV y moneda; devuelve ítems y totales calculados. Sin dependencias: se prueba sola |
 | Domain | `MontoEnLetras` | "CIENTO DIECIOCHO CON 00/100 SOLES" |
 | Domain | `ValidadorComprobante` | Reglas previas al envío (formatos, catálogos, cliente, forma de pago, S/ 700), con mensajes en español |
-| Domain (interfaz) | `ICatalogoSunat` | Consulta de catálogos; hoy la implementa el archivo incrustado y luego las tablas maestras |
+| Domain (interfaz) | `ICatalogosSunat`, `IProductosSunat` | Ya existen: consultan los catálogos en las tablas maestras |
 | Sunat | `FacturaXmlBuilder` / `BoletaXmlBuilder` | Arman el XML UBL 2.1 desde el comprobante ya calculado |
 | UnitTests | Pruebas del cálculo | Casos de la sección 10 |
 | UnitTests | Pruebas del XML | Validación contra los XSD y comparación con XML de referencia |
@@ -210,6 +210,9 @@ Rama prevista: `feature/invoice-xml` (sale de `develop` cuando la Etapa 0 esté 
 13. Producto con código SUNAT válido, inválido y sin código.
 
 ## 11. Por confirmar al empezar
+
+Las dudas de norma (IGV 10.5%, boleta mayor a S/ 700, ICBPER, código de producto) están en
+`docs/PENDIENTES.md`, sección B. Además:
 
 - Monto unitario vigente del ICBPER y a quiénes aplica el IGV de 10.5% (normas, no el Excel).
 - Monto vigente a partir del cual la boleta exige identificar al cliente.

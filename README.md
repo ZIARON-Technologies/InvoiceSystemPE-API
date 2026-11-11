@@ -11,23 +11,26 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0 | Estructura de la solución | Hecho (en `develop`) |
-| 0 | Modelo de datos: 21 tablas y migración inicial | Hecho en `feature/data-model`; **falta ejecutarla en SQL Server** |
-| 0 | Catálogos SUNAT (Anexo 8 y código de producto) | Hecho en `feature/data-model` como datos incrustados; **falta pasarlos a tablas maestras** |
+| 0 | Modelo de datos: 24 tablas y migraciones | Hecho en `feature/data-model`; **falta ejecutarlas en SQL Server** |
+| 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras | Hecho en `feature/data-model`; **falta probar la carga en SQL Server** |
 | 1 | Cálculo de totales y XML de factura y boleta | No iniciada; contexto preparado en `docs/ETAPA-1-CONTEXTO.md` |
 | 2–7 | Firma y envío, notas y resúmenes, multiempresa y API, panel, Azure, cierre | Pendiente |
 
 ### Pendientes para cerrar la Etapa 0
 
-- [ ] Ejecutar la migración en SQL Server local y confirmar que se crean las 21 tablas.
-- [ ] Migrar los catálogos a tablas maestras (`Catalogo`, `CatalogoItem`, `ProductoSunat`) con su carga inicial.
-- [ ] Probar todo junto.
+- [ ] Aplicar las migraciones en SQL Server local y confirmar que se crean las 24 tablas.
+- [ ] Arrancar la API para cargar los catálogos y confirmar los conteos.
+- [ ] Probar la búsqueda de productos por texto contra SQL Server.
 - [ ] Pull request `feature/data-model` → `develop`, y luego `develop` → `main`.
+
+La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
 ## Documentación
 
 | Documento | Contenido |
 |---|---|
 | `CLAUDE.md` | Contexto, convenciones y reglas para trabajar en el repo |
+| `docs/PENDIENTES.md` | Pendientes, dudas por confirmar y hallazgos ya confirmados |
 | `docs/MODELO-DATOS.md` | Tablas, relaciones, decisiones de diseño y comandos de base de datos |
 | `docs/CATALOGOS-SUNAT.md` | Catálogos: origen, uso, actualización y cambios de validación de 2027 |
 | `docs/ETAPA-1-CONTEXTO.md` | Estructura del XML, reglas de cálculo y casos de prueba para la Etapa 1 |
@@ -55,6 +58,7 @@ dotnet run --project InvoiceSystemPE.Worker     # Procesos en segundo plano
 dotnet tool restore
 dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=InvoiceSystemPE;Trusted_Connection=True;TrustServerCertificate=True" --project InvoiceSystemPE.WebAPI
 dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
+dotnet run --project InvoiceSystemPE.WebAPI     # la primera vez carga los catálogos SUNAT en sus tablas
 ```
 
 La cadena de conexión queda en la máquina de cada desarrollador (user-secrets), nunca en el repo.
@@ -66,7 +70,7 @@ Proyectos en la raíz, agrupados en carpetas de solución:
 | Carpeta de solución | Proyecto | Responsabilidad |
 |---|---|---|
 | 1. Domain Layer | `InvoiceSystemPE.Domain` | Entidades, interfaces y reglas de negocio (cálculo de totales e IGV) |
-| | `InvoiceSystemPE.Common` | Enums, constantes y catálogos SUNAT |
+| | `InvoiceSystemPE.Common` | Enums, constantes de códigos SUNAT y datos semilla de los catálogos |
 | 2. Infrastructure Layer | `InvoiceSystemPE.Infrastructure` | EF Core + SQL Server, repositorios, almacenamiento, secretos (Key Vault), correo |
 | | `InvoiceSystemPE.Sunat` | XML UBL 2.1, firma digital, ZIP, cliente SOAP SUNAT/OSE, lectura del CDR |
 | | `InvoiceSystemPE.Documents` | Representación impresa: PDF A4, ticket 80 mm, QR |
@@ -88,10 +92,11 @@ Common  ←  Domain  ←  Application
 
 ### Modelo de datos
 
-21 tablas en tres grupos (detalle en `docs/MODELO-DATOS.md`):
+24 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
 
 - **Plataforma:** Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, ApiKey, Auditoria.
 - **Empresa:** Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto.
+- **Catálogos SUNAT (globales):** Catalogo, CatalogoItem, ProductoSunat.
 - **Emisión:** Comprobante, ComprobanteItem, ComprobanteCuota, ResumenDiario y su detalle,
   ComunicacionBaja y su detalle, EnvioSunat.
 
@@ -102,10 +107,10 @@ nunca se borran.
 ### Estructura de carpetas
 
 ```
-InvoiceSystemPE.Common/          Enums/ · Constants/ · Catalogs/ (códigos y datos SUNAT)
+InvoiceSystemPE.Common/          Enums/ · Constants/ · Catalogs/ (constantes de códigos y datos semilla)
 InvoiceSystemPE.Domain/          Entities/ · Interfaces/
 InvoiceSystemPE.Application/     Services/ · DTOs/ · Mappings/ · Validators/ · Settings/ · ServiceCollection/
-InvoiceSystemPE.Infrastructure/  DataAccess/EFCore/ (Contexts, Configurations, Migrations) · Repositories/ · Storage/ · Secrets/ · Email/
+InvoiceSystemPE.Infrastructure/  DataAccess/EFCore/ (Contexts, Configurations, Migrations, Initializers) · DataAccess/Repositories/ · Storage/ · Secrets/ · Email/
 InvoiceSystemPE.Sunat/           Ubl/ · Signing/ · Packaging/ · Client/ · Cdr/
 InvoiceSystemPE.Documents/       Pdf/ · Qr/
 InvoiceSystemPE.WebAPI/          Controllers/ · Middleware/ · Program.cs

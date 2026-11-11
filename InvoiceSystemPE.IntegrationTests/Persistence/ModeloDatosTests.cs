@@ -20,11 +20,11 @@ public class ModeloDatosTests
     }
 
     [Test]
-    public void El_modelo_se_construye_con_las_21_tablas()
+    public void El_modelo_se_construye_con_las_24_tablas()
     {
         using var contexto = CrearContexto(new EmpresaActual());
 
-        Assert.That(contexto.Model.GetEntityTypes().Count(), Is.EqualTo(21));
+        Assert.That(contexto.Model.GetEntityTypes().Count(), Is.EqualTo(24));
     }
 
     [Test]

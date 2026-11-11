@@ -100,9 +100,9 @@ public class CatalogosSunatTests
             Assert.That(TipoAfectacionIgv.EsGratuita("11"), Is.True);
             Assert.That(TipoAfectacionIgv.EsGratuita(TipoAfectacionIgv.Gravado), Is.False);
             Assert.That(TipoAfectacionIgv.EsGravado("17"), Is.True);
-            Assert.That(Tributo.Nombre(Tributo.Igv), Is.EqualTo("IGV"));
-            Assert.That(Tributo.CodigoInternacional(Tributo.Igv), Is.EqualTo("VAT"));
-            Assert.That(Tributo.Nombre(Tributo.Icbper), Is.EqualTo("ICBPER"));
+            Assert.That(TipoAfectacionIgv.EsGratuita("37"), Is.True);
+            Assert.That(TipoAfectacionIgv.EsGratuita("20"), Is.False);
+            Assert.That(TipoAfectacionIgv.EsGratuita("40"), Is.False);
         });
     }
 }

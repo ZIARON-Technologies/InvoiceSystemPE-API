@@ -1,7 +1,8 @@
 namespace InvoiceSystemPE.Common.Catalogs;
 
-// Constantes de los códigos SUNAT que usa el código de la aplicación. La lista completa y las
-// descripciones oficiales están en CatalogosSunat; las pruebas verifican que cada constante exista ahí.
+// Constantes de los códigos SUNAT de los que depende la lógica (el cálculo necesita saber qué significa
+// cada código). La lista completa, las descripciones y las vigencias están en las tablas maestras
+// (ICatalogosSunat); las pruebas verifican que cada constante exista en el catálogo oficial.
 
 /// <summary>Catálogo 01: tipo de documento.</summary>
 public static class TipoDocumento
@@ -94,16 +95,6 @@ public static class Tributo
     public const string Exonerado = "9997";
     public const string Inafecto = "9998";
     public const string Otros = "9999";
-
-    /// <summary>Nombre corto del tributo según SUNAT (IGV, EXO, INA…).</summary>
-    public static string Nombre(string codigo) => Extra(codigo, "Nombre");
-
-    /// <summary>Código internacional del tributo (VAT, FRE, EXC, OTH…).</summary>
-    public static string CodigoInternacional(string codigo) => Extra(codigo, "Código internacional");
-
-    private static string Extra(string codigo, string columna) =>
-        CatalogosSunat.Buscar(Catalogo, codigo)?.Extras.GetValueOrDefault(columna)
-        ?? throw new KeyNotFoundException($"No existe el tributo {codigo} en el catálogo 05.");
 }
 
 /// <summary>Catálogo 06: tipo de documento de identidad.</summary>
@@ -137,7 +128,9 @@ public static class TipoAfectacionIgv
     /// <summary>Operación onerosa (se cobra): 10, 17, 20, 30 y 40. El resto son gratuitas.</summary>
     public static bool EsOnerosa(string codigo) => codigo is Gravado or GravadoIvap or Exonerado or Inafecto or Exportacion;
 
-    public static bool EsGratuita(string codigo) => CatalogosSunat.Existe(Catalogo, codigo) && !EsOnerosa(codigo);
+    /// <summary>Retiros, bonificaciones y transferencias gratuitas: 11–16, 21 y 31–37.</summary>
+    public static bool EsGratuita(string codigo) => codigo is
+        "11" or "12" or "13" or "14" or "15" or "16" or "21" or "31" or "32" or "33" or "34" or "35" or "36" or "37";
 
     /// <summary>Tributo que corresponde a la afectación en una operación onerosa.</summary>
     public static string TributoOneroso(string codigo) => codigo switch

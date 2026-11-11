@@ -7,24 +7,22 @@ Frontend: repo `InvoiceSystemPE-UI` (Angular). Arquitectura tomada de
 
 ## Estado
 
-Etapa 0: hecho la estructura de la solución, el **modelo de datos** (21 tablas, migración
-`ModeloInicial`; ver `docs/MODELO-DATOS.md`) y los **catálogos SUNAT** (Anexo 8 y catálogo 25, tomados
-del Excel oficial de reglas de validación del 26.08.2026; ver `docs/CATALOGOS-SUNAT.md`, que también
-resume los cambios de validación que entran el 01/01/2027).
+Etapa 0, casi completa en la rama `feature/data-model` (sin PR): estructura de la solución, **modelo de
+datos** (24 tablas; migraciones `ModeloInicial` y `CatalogosSunat`; `docs/MODELO-DATOS.md`) y **catálogos
+SUNAT en tablas maestras** con su carga inicial (`docs/CATALOGOS-SUNAT.md`).
 Aún NO hay lógica de negocio ni integración con SUNAT. La base de datos se crea desde cero.
 
-**Pendientes para cerrar la Etapa 0** (rama `feature/data-model`; NO abrir PR ni integrar hasta
-completarlos, por indicación del usuario):
+**Pendientes y dudas por confirmar: `docs/PENDIENTES.md`** (leer siempre; mantenerlo al día: cada duda
+o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
 
-1. Ejecutar la migración `ModeloInicial` en SQL Server local y confirmar las 21 tablas (lo hace el usuario).
-2. **Migrar los catálogos a tablas maestras** (`Catalogo`, `CatalogoItem`, `ProductoSunat`): el usuario no
-   quiere catálogos en código ni en memoria como fuente principal (`docs/MODELO-DATOS.md`, sección 10).
-3. Probar todo junto; recién entonces PR `feature/data-model` → `develop`, y luego `develop` → `main`.
+- NO abrir PR ni integrar `feature/data-model` hasta que el usuario pruebe en SQL Server las migraciones,
+  la carga de catálogos y la búsqueda de productos (sección A de pendientes).
+- **Etapa 1 (no iniciada):** contexto preparado en `docs/ETAPA-1-CONTEXTO.md` y `docs/sunat/`. No escribir
+  código de la Etapa 1 hasta que la Etapa 0 esté integrada.
+- El producto saldrá en 2027: trabajar siempre con las reglas vigentes desde el 01/01/2027.
 
-**Etapa 1 (no iniciada):** el contexto ya está preparado en `docs/ETAPA-1-CONTEXTO.md` y `docs/sunat/`
-(reglas de validación por campo y documentos oficiales). No escribir código de la Etapa 1 hasta que la
-Etapa 0 esté integrada. El producto saldrá en 2027: trabajar siempre con las reglas vigentes desde el
-01/01/2027.
+Qué va en cada documento: `README.md` describe el proyecto (arquitectura, cómo levantarlo, estado);
+este archivo, las reglas y convenciones para desarrollar; `docs/PENDIENTES.md`, lo pendiente y lo dudoso.
 
 ## Comandos
 
@@ -68,9 +66,12 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   y `IdPublico` (Guid) en lo que expone la API: la API nunca muestra el `Id` interno.
 - Toda entidad de una empresa implementa `IPerteneceAEmpresa`; `AppDbContext` le aplica el filtro por
   empresa (`IEmpresaActual`). Sin empresa activa, las consultas no devuelven nada.
-- Los códigos de catálogo SUNAT se guardan tal cual (`"01"`, `"PEN"`, `"10"`). Usar las constantes de
-  `Common/Catalogs/Codigos.cs` y validar con `CatalogosSunat` / `CodigosProductoSunat`; no escribir códigos
-  sueltos ni editar a mano `Catalogs/Data` (se regenera con `tools/catalogos/generar_catalogos.py`).
+- Los códigos de catálogo SUNAT se guardan tal cual (`"01"`, `"PEN"`, `"10"`). Los catálogos viven en
+  **tablas maestras** (`Catalogo`, `CatalogoItem`, `ProductoSunat`): consultarlos SIEMPRE con
+  `ICatalogosSunat` / `IProductosSunat`. Las clases `CatalogosSunat` y `CodigosProductoSunat` de `Common`
+  son solo datos semilla (carga inicial y pruebas): no usarlas en la lógica. En código solo quedan las
+  constantes de `Common/Catalogs/Codigos.cs`; no escribir códigos sueltos. `Catalogs/Data` no se edita a
+  mano (se regenera con `tools/catalogos/generar_catalogos.py`).
 - Cambio en una entidad ⇒ nueva migración (`dotnet ef migrations add`, ver `docs/MODELO-DATOS.md`).
 - Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno.
 

@@ -1,8 +1,9 @@
 # Modelo de datos (Etapa 0)
 
 > **Estado: APROBADO (11 nov 2026) e implementado.** Entidades en `Domain/Entities`, configuración de
-> EF Core en `Infrastructure/DataAccess/EFCore` y migración `ModeloInicial`. La base de datos se crea
-> desde cero con esa migración (21 tablas); no existe ninguna base previa.
+> EF Core en `Infrastructure/DataAccess/EFCore` y migraciones `ModeloInicial` y `CatalogosSunat`. La base
+> de datos se crea desde cero con esas migraciones (**24 tablas**); no existe ninguna base previa.
+> **Falta ejecutarlas en SQL Server** (ver `docs/PENDIENTES.md`).
 > Contexto del producto: `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (secciones 4 y 6).
 
 ## 1. Vista general
@@ -37,6 +38,7 @@ Tres grupos de tablas:
 | Grupo | Tablas | A quién pertenecen |
 |---|---|---|
 | **Plataforma** | Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, ApiKey, Auditoria | A ZIARON / a la cuenta |
+| **Catálogos SUNAT** | Catalogo, CatalogoItem, ProductoSunat | Globales (sección 10) |
 | **Empresa** | Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto | A cada empresa (RUC emisor) |
 | **Emisión** | Comprobante, ComprobanteItem, ComprobanteCuota, ResumenDiario (+Detalle), ComunicacionBaja (+Detalle), EnvioSunat | A cada empresa |
 
@@ -48,7 +50,7 @@ Tres grupos de tablas:
 | D2 | Claves primarias | **Identity**: `smallint` en configuración (Plan), `int` en maestras (Cuenta, Empresa, Usuario, Serie, Cliente, Producto…) y `bigint` en las de mucho movimiento (Comprobante, ítems, envíos, auditoría). Además, columna **`IdPublico`** (Guid, única) en Cuenta, Usuario, Empresa, Cliente, Producto y Comprobante. | Identity es lo más simple y rápido en SQL Server. La API pública solo muestra `IdPublico`, así nadie deduce cuántos comprobantes hay ni prueba con el ID siguiente. |
 | D3 | Notas de crédito y débito | En la **misma tabla** `Comprobante` (tipos 07 y 08), con los campos del documento que modifican. | Tienen la misma estructura (cliente, ítems, totales, envío, CDR). Una sola tabla simplifica listados, reportes y el envío. |
 | D4 | Datos del cliente en el comprobante | Se **copian** al comprobante (tipo y número de documento, nombre, dirección) además de guardar `ClienteId`. | El comprobante es un documento legal: no puede cambiar si luego editan al cliente. Lo mismo con los ítems y el producto. |
-| D5 | Catálogos SUNAT | **En tablas maestras** (decisión del 11 nov 2026, reemplaza la anterior de tenerlos en código). **Pendiente de implementar** cuando haya base de datos: ver sección 10. Mientras tanto se leen del archivo de datos incrustado en `Common`. | Si SUNAT agrega o cambia un código, se actualiza la tabla sin modificar ni desplegar el código. |
+| D5 | Catálogos SUNAT | **En tablas maestras** globales (`Catalogo`, `CatalogoItem`, `ProductoSunat`), leídas a través de `ICatalogosSunat` e `IProductosSunat`. Ver sección 10. | Si SUNAT agrega o cambia un código, se actualiza la tabla sin modificar ni desplegar el código. |
 | D6 | Secretos | `EmpresaCredencial` guarda **solo el nombre del secreto** en Key Vault, nunca el certificado, su contraseña ni la clave SOL. | Regla de seguridad del proyecto. |
 | D7 | Aislamiento entre empresas | Toda tabla de los grupos Empresa y Emisión lleva `EmpresaId` y un **filtro global** de EF Core. | Un error de programación no puede mostrar datos de otra empresa. |
 | D8 | Usuario ↔ cuenta | `CuentaUsuario` indica quién **administra la cuenta** (plan, empresas, API keys). El acceso a cada empresa va aparte en `EmpresaUsuario` con su rol. | Un contador puede ser invitado a empresas de **otras cuentas** sin administrar esas cuentas. |
@@ -293,35 +295,55 @@ El modelo no los impide: se agregan como tablas o campos nuevos.
 ```bash
 dotnet tool restore                      # instala dotnet-ef (versión fijada en dotnet-tools.json)
 
-# Cadena de conexión local (queda fuera del repo)
-dotnet user-secrets set "ConnectionStrings:Default" "Server=...;Database=InvoiceSystemPE;..." --project InvoiceSystemPE.WebAPI
+# 1. Cadena de conexión local (queda fuera del repo)
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=InvoiceSystemPE;Trusted_Connection=True;TrustServerCertificate=True" --project InvoiceSystemPE.WebAPI
 
-# Crear las tablas
+# 2. Crear las tablas (aplica todas las migraciones)
 dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
 
-# Cuando cambie el modelo: nueva migración
+# 3. Cargar los catálogos: arrancar la API una vez en Development
+dotnet run --project InvoiceSystemPE.WebAPI
+```
+
+Al arrancar, la API carga los catálogos en sus tablas si `Database:CargarCatalogosAlIniciar` es `true`
+(lo es en Development). En el log debe aparecer: *"Catálogos SUNAT: se agregaron 35 catálogos, 683
+códigos y 52840 códigos de producto"*. La segunda vez dirá 0, 0 y 0: solo agrega lo que falta.
+
+Comprobación en SQL Server:
+
+```sql
+SELECT COUNT(*) FROM sys.tables WHERE name <> '__EFMigrationsHistory';  -- 24
+SELECT COUNT(*) FROM Catalogo;        -- 35
+SELECT COUNT(*) FROM CatalogoItem;    -- 683
+SELECT COUNT(*) FROM ProductoSunat;   -- 52840
+```
+
+Cuando cambie el modelo, nueva migración:
+
+```bash
 dotnet ef migrations add NombreDelCambio --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI --output-dir DataAccess/EFCore/Migrations
 ```
 
 La prueba `ModeloDatosTests.Las_migraciones_estan_al_dia_con_el_modelo` falla si se cambia una entidad
 y no se crea la migración.
 
-## 10. Pendiente: catálogos SUNAT en tablas maestras
+## 10. Catálogos SUNAT en tablas maestras
 
-Decisión del 11 nov 2026: los catálogos no deben quedar en el código ni en memoria como fuente
-principal. Se migran a tablas cuando exista la base de datos (antes del panel, Etapa 5 a más tardar).
+Decisión del 11 nov 2026: los catálogos no quedan en el código ni en memoria como fuente principal.
 
-| Tabla | Contenido |
-|---|---|
-| `Catalogo` | Número y nombre de cada catálogo del Anexo 8 |
-| `CatalogoItem` | Código, descripción, columnas adicionales, `VigenteDesde`, `VigenteHasta`, `Activo` |
-| `ProductoSunat` | Catálogo 25: código de 8 dígitos y descripción (~52 800 filas), con índice para búsqueda |
+| Tabla | Clave | Contenido |
+|---|---|---|
+| `Catalogo` | `smallint` | Número (`"01"`, `"07"`…) y nombre de cada catálogo del Anexo 8 |
+| `CatalogoItem` | `int` | Código, descripción, `Extras` (JSON con columnas adicionales), `VigenteDesde`, `VigenteHasta`, `Orden`, `Activo` |
+| `ProductoSunat` | `int` | Catálogo 25: código de 8 dígitos (único) y descripción, ~52 800 filas |
 
 - Son tablas **globales** (no llevan `EmpresaId`): las comparten todas las empresas.
-- Carga inicial con los mismos datos que hoy genera `tools/catalogos/generar_catalogos.py`.
-- La aplicación las lee con **caché en memoria** (cambian muy poco) y un modo de refrescar la caché.
-- Desde la Etapa 1 la lógica consulta los catálogos a través de una **interfaz**, para que pasar del
-  archivo a la tabla no obligue a tocar el resto del código.
+- **Carga inicial** con `CatalogosInitializer`, desde los datos oficiales incluidos en `Common`. Solo
+  agrega lo que falta: no pisa ni borra lo que se haya cambiado a mano en las tablas.
+- **Lectura:** `ICatalogosSunat` (con caché de 30 minutos y `Refrescar()`) e `IProductosSunat` (consulta
+  directa a la tabla). El resto del código nunca lee los datos incluidos en `Common`.
+- **Para cambiar un catálogo** basta con modificar la tabla: desactivar un código (`Activo = 0`), cambiar
+  una descripción, agregar un código o poner una fecha de vigencia.
 - Lo que sí queda en código: las **constantes** de los códigos de los que depende la lógica
   (`TipoDocumento.Factura = "01"`, `TipoAfectacionIgv.Gravado = "10"`…). El cálculo del IGV necesita
   saber qué significa cada código; eso no se resuelve con una tabla.
