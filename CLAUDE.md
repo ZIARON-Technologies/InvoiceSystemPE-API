@@ -2,13 +2,30 @@
 
 Backend de facturación electrónica SUNAT (Perú). **Plan, glosario, alcance del MVP y
 cronograma por etapas:** `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (leer primero).
-Frontend: repo `InvoiceSystemPE-UI` (Angular). Arquitectura tomada de
-`LiquidacionPeajesNewBackend` (mismas capas, carpetas de solución y estilo de `Program`).
+Frontend: repo `InvoiceSystemPE-UI` (Angular). Las capas y carpetas de solución siguen el esquema de
+`LiquidacionPeajesNewBackend`, pero **no se copian sus convenciones**: es un proyecto nuevo y se trabaja
+con las prácticas actuales de .NET (sin prefijos ni sufijos heredados, `Program.cs` con instrucciones de
+nivel superior, etc.).
 
 ## Estado
 
-Etapa 0 en curso: estructura de la solución creada (rama `feature/project-structure`).
-Aún NO hay entidades, base de datos ni integración con SUNAT.
+**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (24 tablas; migraciones
+`ModeloInicial` y `CatalogosSunat`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
+carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
+catálogos y búsqueda de productos (`GET /api/catalogos/...`).
+
+**Etapa 1 (siguiente):** cálculo de totales y XML de factura y boleta, en la rama `feature/invoice-xml`.
+Contexto en `docs/ETAPA-1-CONTEXTO.md` y `docs/sunat/`. Aún NO hay lógica de negocio ni integración con SUNAT.
+
+**Pendientes y dudas por confirmar: `docs/PENDIENTES.md`** (leer siempre; mantenerlo al día: cada duda
+o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
+
+- El producto saldrá en 2027: trabajar siempre con las reglas vigentes desde el 01/01/2027.
+- Se trabaja sobre la copia local del usuario (`D:\GIT\ZIARON Technologies`); él compila, prueba y hace push.
+- Archivos `.cs`: sin línea vacía al final, y con los `using` separados por grupos (como indica `.editorconfig`).
+
+Qué va en cada documento: `README.md` describe el proyecto (arquitectura, cómo levantarlo, estado);
+este archivo, las reglas y convenciones para desarrollar; `docs/PENDIENTES.md`, lo pendiente y lo dudoso.
 
 ## Comandos
 
@@ -48,6 +65,19 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
 - Errores no controlados → `ExceptionMiddleware` responde `ProblemDetails` con `traceId`
   (sin detalles internos).
 - Pruebas con NUnit (como en peajes).
+- Entidades en español y **sin sufijo** (`Comprobante`, `Empresa`; base `EntidadAuditable`); tablas en
+  singular, PascalCase y sin prefijos (`TB_` no). Claves **identity** (`smallint`/`int`/`bigint`)
+  y `IdPublico` (Guid) en lo que expone la API: la API nunca muestra el `Id` interno.
+- Toda entidad de una empresa implementa `IPerteneceAEmpresa`; `AppDbContext` le aplica el filtro por
+  empresa (`IEmpresaActual`). Sin empresa activa, las consultas no devuelven nada.
+- Los códigos de catálogo SUNAT se guardan tal cual (`"01"`, `"PEN"`, `"10"`). Los catálogos viven en
+  **tablas maestras** (`Catalogo`, `CatalogoItem`, `ProductoSunat`): consultarlos SIEMPRE con
+  `ICatalogosSunat` / `IProductosSunat`. Las clases `CatalogosSunat` y `CodigosProductoSunat` de `Common`
+  son solo datos semilla (carga inicial y pruebas): no usarlas en la lógica. En código solo quedan las
+  constantes de `Common/Catalogs/Codigos.cs`; no escribir códigos sueltos. `Catalogs/Data` no se edita a
+  mano (se regenera con `tools/catalogos/generar_catalogos.py`).
+- Cambio en una entidad ⇒ nueva migración (`dotnet ef migrations add`, ver `docs/MODELO-DATOS.md`).
+- Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno.
 
 ## Flujo de ramas
 

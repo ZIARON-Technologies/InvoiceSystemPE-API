@@ -1,0 +1,160 @@
+using InvoiceSystemPE.Common.Catalogs;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
+using InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace InvoiceSystemPE.IntegrationTests.Persistence;
+
+/// <summary>
+/// Carga inicial y lectura de los catálogos SUNAT desde sus tablas maestras, con una base de datos en
+/// memoria. La búsqueda de productos por texto usa funciones de SQL Server y se prueba contra SQL Server.
+/// </summary>
+[TestFixture]
+public class CatalogosTablasTests
+{
+    private AppDbContext _contexto = null!;
+    private MemoryCache _cache = null!;
+
+    [SetUp]
+    public async Task Preparar()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        _contexto = new AppDbContext(options, new EmpresaActual());
+        _cache = new MemoryCache(new MemoryCacheOptions());
+
+        await new CatalogosInitializer(_contexto, NullLogger<CatalogosInitializer>.Instance).CargarAsync();
+    }
+
+    [TearDown]
+    public void Limpiar()
+    {
+        _contexto.Dispose();
+        _cache.Dispose();
+    }
+
+    [Test]
+    public async Task La_carga_inicial_llena_las_tres_tablas()
+    {
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await _contexto.Catalogos.CountAsync(), Is.EqualTo(CatalogosSunat.Todos.Count));
+            Assert.That(await _contexto.CatalogosItems.CountAsync(), Is.EqualTo(CatalogosSunat.Todos.Sum(c => c.Items.Count)));
+            Assert.That(await _contexto.ProductosSunat.CountAsync(), Is.EqualTo(CodigosProductoSunat.Cantidad));
+        });
+    }
+
+    [Test]
+    public async Task Repetir_la_carga_no_duplica_ni_pisa_cambios_hechos_en_la_tabla()
+    {
+        var item = await _contexto.CatalogosItems.FirstAsync(i => i.Catalogo.Numero == "01" && i.Codigo == "01");
+        item.Descripcion = "Factura (editado en la tabla)";
+        await _contexto.SaveChangesAsync();
+
+        var resultado = await new CatalogosInitializer(_contexto, NullLogger<CatalogosInitializer>.Instance).CargarAsync();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(resultado, Is.EqualTo(new CatalogosInitializer.Resultado(0, 0, 0)));
+            Assert.That((await _contexto.CatalogosItems.FirstAsync(i => i.Id == item.Id)).Descripcion, Is.EqualTo("Factura (editado en la tabla)"));
+        });
+    }
+
+    [Test]
+    public async Task La_carga_agrega_solo_lo_que_falta()
+    {
+        var item = await _contexto.CatalogosItems.FirstAsync(i => i.Catalogo.Numero == "07" && i.Codigo == "10");
+        _contexto.CatalogosItems.Remove(item);
+        await _contexto.SaveChangesAsync();
+
+        var resultado = await new CatalogosInitializer(_contexto, NullLogger<CatalogosInitializer>.Instance).CargarAsync();
+
+        Assert.That(resultado, Is.EqualTo(new CatalogosInitializer.Resultado(0, 1, 0)));
+    }
+
+    [Test]
+    public async Task Lee_los_catalogos_de_la_tabla_con_sus_columnas_adicionales()
+    {
+        var catalogos = new CatalogosSunatRepository(_contexto, _cache);
+
+        var igv = await catalogos.BuscarAsync("05", Tributo.Igv);
+        var factura = await catalogos.BuscarAsync("01", TipoDocumento.Factura);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(factura?.Descripcion, Is.EqualTo("Factura"));
+            Assert.That(igv?.Extras["Nombre"], Is.EqualTo("IGV"));
+            Assert.That(igv?.Extras["Código internacional"], Is.EqualTo("VAT"));
+            Assert.That((await catalogos.ObtenerAsync("07"))?.Items, Has.Count.EqualTo(19));
+            Assert.That(await catalogos.ObtenerAsync("XX"), Is.Null);
+            Assert.That(await catalogos.BuscarAsync("07", "99"), Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task Respeta_las_vigencias_guardadas_en_la_tabla()
+    {
+        var catalogos = new CatalogosSunatRepository(_contexto, _cache);
+        var antes = new DateOnly(2026, 12, 31);
+        var desde = new DateOnly(2027, 1, 1);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await catalogos.EsValidoAsync("10", MotivoNotaDebito.Penalidades, antes), Is.False);
+            Assert.That(await catalogos.EsValidoAsync("10", MotivoNotaDebito.Penalidades, desde), Is.True);
+            Assert.That(await catalogos.EsValidoAsync("11", "05", desde), Is.False);
+            Assert.That(await catalogos.EsValidoAsync("07", TipoAfectacionIgv.Gravado, desde), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task Un_cambio_en_la_tabla_se_ve_al_refrescar_sin_tocar_el_codigo()
+    {
+        var catalogos = new CatalogosSunatRepository(_contexto, _cache);
+        var fecha = new DateOnly(2027, 3, 1);
+        Assert.That(await catalogos.EsValidoAsync("10", "02", fecha), Is.True);
+
+        var item = await _contexto.CatalogosItems.FirstAsync(i => i.Catalogo.Numero == "10" && i.Codigo == "02");
+        item.Activo = false;
+        await _contexto.SaveChangesAsync();
+
+        Assert.That(await catalogos.EsValidoAsync("10", "02", fecha), Is.True, "Sigue en caché hasta refrescar.");
+        catalogos.Refrescar();
+        Assert.That(await catalogos.EsValidoAsync("10", "02", fecha), Is.False);
+    }
+
+    [TestCase("10101502", true)]
+    [TestCase("10101500", true)]
+    [TestCase("00000000", true)]
+    [TestCase("99999999", true)]
+    [TestCase("10100000", false)]
+    [TestCase("12345678", false)]
+    [TestCase("1010150A", false)]
+    [TestCase(null, false)]
+    public async Task Valida_el_codigo_de_producto_contra_la_tabla(string? codigo, bool esperado)
+    {
+        var productos = new ProductosSunatRepository(_contexto);
+
+        Assert.That(await productos.EsValidoAsync(codigo), Is.EqualTo(esperado));
+    }
+
+    [Test]
+    public async Task Busca_productos_por_inicio_de_codigo()
+    {
+        var productos = new ProductosSunatRepository(_contexto);
+
+        var resultados = await productos.BuscarAsync("101015");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(resultados, Is.Not.Empty);
+            Assert.That(resultados.All(r => r.Key.StartsWith("101015", StringComparison.Ordinal)), Is.True);
+            Assert.That(await productos.DescripcionAsync("10101502"), Is.EqualTo("Perros"));
+        });
+    }
+}
