@@ -1,0 +1,71 @@
+# InvoiceSystemPE-API — contexto para trabajar
+
+Backend de facturación electrónica SUNAT (Perú). **Plan, glosario, alcance del MVP y
+cronograma por etapas:** `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (leer primero).
+Frontend: repo `InvoiceSystemPE-UI` (Angular). Arquitectura tomada de
+`LiquidacionPeajesNewBackend` (mismas capas, carpetas de solución y estilo de `Program`).
+
+## Estado
+
+Etapa 0 en curso: estructura de la solución creada (rama `feature/project-structure`).
+Aún NO hay entidades, base de datos ni integración con SUNAT.
+
+## Comandos
+
+```bash
+dotnet build InvoiceSystemPE.sln
+dotnet test InvoiceSystemPE.sln
+dotnet run --project InvoiceSystemPE.WebAPI   # /swagger (Development), /api/health
+dotnet run --project InvoiceSystemPE.Worker
+```
+
+## Estructura
+
+Proyectos en la raíz (como en peajes) y agrupados en **carpetas de solución**:
+`1. Domain Layer` (Domain, Common) · `2. Infrastructure Layer` (Infrastructure, Sunat,
+Documents) · `3. Application Layer` (Application) · `4. Presentation Layer` (WebAPI,
+Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no `.slnx`).
+
+### Reglas de dependencia (las verifican las pruebas de `UnitTests/Architecture`)
+
+- `Common` no depende de nada. `Domain` solo de `Common`.
+- `Application` depende de `Domain` y `Common`; NUNCA de Infrastructure/Sunat/Documents/WebAPI/Worker
+  (usa interfaces definidas en Domain/Application que implementan las capas externas).
+- `Infrastructure`, `Sunat` y `Documents` dependen de `Domain` y `Common`.
+- `WebAPI` y `Worker` son los únicos que conocen todas las capas (composición).
+
+### Convenciones
+
+- Cada capa expone `ServiceCollection/DependencyInjection.cs` con un método
+  `AddXxxServices()`; `Program.cs` de WebAPI y Worker los encadena.
+- Cada capa tiene `AssemblyReference` (escaneo por ensamblado y pruebas de arquitectura).
+- Configuración común en `Directory.Build.props` (Nullable, ImplicitUsings, LangVersion y la
+  **"firma" de la empresa**: Company/Authors/Copyright). Los proyectos y namespaces NO llevan
+  el nombre de la empresa a propósito: si cambia, se edita solo `Directory.Build.props`.
+- `TargetFramework` en cada `.csproj` (visible en Visual Studio). SDK fijado en `global.json`.
+- JSON de la API en camelCase (estándar para APIs públicas; en peajes se usa
+  `PropertyNamingPolicy = null`).
+- Errores no controlados → `ExceptionMiddleware` responde `ProblemDetails` con `traceId`
+  (sin detalles internos).
+- Pruebas con NUnit (como en peajes).
+
+## Flujo de ramas
+
+`feature/*` → PR → `develop` (staging) → PR → `main` (producción). `hotfix/*` sale de `main`
+y vuelve a `main` y `develop`. `main` y `develop` protegidas (solo por PR). El CI
+(`.github/workflows/ci.yml`) compila y prueba cada PR.
+
+## Seguridad (obligatorio)
+
+- **Nunca** subir secretos al repo: cadenas de conexión con contraseña, claves JWT,
+  certificados `.pfx`, usuarios/claves SOL, API keys. En local: `dotnet user-secrets`;
+  en Azure: Key Vault / variables de entorno. `appsettings.json` solo con valores no sensibles.
+- Certificados y claves SOL de cada empresa cliente: cifrados en Key Vault (Etapa 4).
+- Aislamiento entre empresas (multi-tenant) obligatorio en toda consulta (Etapa 4).
+
+## Paquetes
+
+- `Swashbuckle.AspNetCore` 10.3.x (la 10.1.x arrastraba `Microsoft.OpenApi` con una
+  vulnerabilidad alta, GHSA-v5pm-xwqc-g5wc).
+- Ojo: **AutoMapper** (usado en peajes) requiere licencia comercial desde la v15; evaluar
+  Mapster o mapeo manual antes de agregarlo.
