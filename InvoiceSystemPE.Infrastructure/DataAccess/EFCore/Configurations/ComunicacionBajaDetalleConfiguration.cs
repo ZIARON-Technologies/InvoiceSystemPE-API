@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class ComunicacionBajaDetalleConfiguration : IEntityTypeConfiguration<ComunicacionBajaDetalleEntity>
+public class ComunicacionBajaDetalleConfiguration : IEntityTypeConfiguration<ComunicacionBajaDetalle>
 {
-    public void Configure(EntityTypeBuilder<ComunicacionBajaDetalleEntity> builder)
+    public void Configure(EntityTypeBuilder<ComunicacionBajaDetalle> builder)
     {
         builder.ToTable("ComunicacionBajaDetalle");
         builder.Property(x => x.Motivo).HasMaxLength(100).IsRequired();

@@ -1,7 +1,7 @@
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Plan comercial: define los límites de una cuenta.</summary>
-public class PlanEntity : AuditableEntity
+public class Plan : EntidadAuditable
 {
     public short Id { get; set; }
     public string Codigo { get; set; } = null!;

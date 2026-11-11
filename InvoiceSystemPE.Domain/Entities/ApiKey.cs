@@ -3,7 +3,7 @@ using InvoiceSystemPE.Common.Enums;
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Clave de acceso a la API pública. Solo se guarda su hash.</summary>
-public class ApiKeyEntity : AuditableEntity
+public class ApiKey : EntidadAuditable
 {
     public int Id { get; set; }
     public int CuentaId { get; set; }
@@ -18,6 +18,6 @@ public class ApiKeyEntity : AuditableEntity
     public DateTime? UltimoUso { get; set; }
     public bool Revocada { get; set; }
 
-    public CuentaEntity Cuenta { get; set; } = null!;
-    public EmpresaEntity? Empresa { get; set; }
+    public Cuenta Cuenta { get; set; } = null!;
+    public Empresa? Empresa { get; set; }
 }

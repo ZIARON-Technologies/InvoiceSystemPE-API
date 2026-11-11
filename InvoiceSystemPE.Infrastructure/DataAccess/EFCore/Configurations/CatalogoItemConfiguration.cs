@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class CatalogoItemConfiguration : IEntityTypeConfiguration<CatalogoItemEntity>
+public class CatalogoItemConfiguration : IEntityTypeConfiguration<CatalogoItem>
 {
-    public void Configure(EntityTypeBuilder<CatalogoItemEntity> builder)
+    public void Configure(EntityTypeBuilder<CatalogoItem> builder)
     {
         builder.ToTable("CatalogoItem");
         builder.Property(x => x.Codigo).Ascii(10).IsRequired();

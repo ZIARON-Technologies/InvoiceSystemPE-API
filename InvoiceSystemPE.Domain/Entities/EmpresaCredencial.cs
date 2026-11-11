@@ -6,7 +6,7 @@ namespace InvoiceSystemPE.Domain.Entities;
 /// Referencias a las credenciales de la empresa. Aquí NUNCA se guarda el certificado,
 /// su contraseña ni la clave SOL: solo el nombre del secreto en Key Vault.
 /// </summary>
-public class EmpresaCredencialEntity : AuditableEntity, IPerteneceAEmpresa
+public class EmpresaCredencial : EntidadAuditable, IPerteneceAEmpresa
 {
     public int Id { get; set; }
     public int EmpresaId { get; set; }
@@ -19,5 +19,5 @@ public class EmpresaCredencialEntity : AuditableEntity, IPerteneceAEmpresa
     public string? CertificadoTitular { get; set; }
     public string? OseUrl { get; set; }
 
-    public EmpresaEntity Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; } = null!;
 }

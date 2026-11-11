@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class ComprobanteItemConfiguration : IEntityTypeConfiguration<ComprobanteItemEntity>
+public class ComprobanteItemConfiguration : IEntityTypeConfiguration<ComprobanteItem>
 {
-    public void Configure(EntityTypeBuilder<ComprobanteItemEntity> builder)
+    public void Configure(EntityTypeBuilder<ComprobanteItem> builder)
     {
         builder.ToTable("ComprobanteItem");
         builder.Property(x => x.Codigo).Ascii(30);

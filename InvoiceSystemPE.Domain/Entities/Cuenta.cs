@@ -1,7 +1,7 @@
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Cliente de la plataforma: quien se registra, se suscribe y agrupa empresas.</summary>
-public class CuentaEntity : AuditableEntity
+public class Cuenta : EntidadAuditable
 {
     public int Id { get; set; }
     public Guid IdPublico { get; set; } = Guid.NewGuid();
@@ -12,8 +12,8 @@ public class CuentaEntity : AuditableEntity
     public bool EsDemo { get; set; }
     public bool Activo { get; set; } = true;
 
-    public ICollection<SuscripcionEntity> Suscripciones { get; set; } = [];
-    public ICollection<EmpresaEntity> Empresas { get; set; } = [];
-    public ICollection<CuentaUsuarioEntity> Usuarios { get; set; } = [];
-    public ICollection<ApiKeyEntity> ApiKeys { get; set; } = [];
+    public ICollection<Suscripcion> Suscripciones { get; set; } = [];
+    public ICollection<Empresa> Empresas { get; set; } = [];
+    public ICollection<CuentaUsuario> Usuarios { get; set; } = [];
+    public ICollection<ApiKey> ApiKeys { get; set; } = [];
 }

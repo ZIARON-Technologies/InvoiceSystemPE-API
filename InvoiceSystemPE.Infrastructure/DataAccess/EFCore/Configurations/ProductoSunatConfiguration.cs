@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class ProductoSunatConfiguration : IEntityTypeConfiguration<ProductoSunatEntity>
+public class ProductoSunatConfiguration : IEntityTypeConfiguration<ProductoSunat>
 {
-    public void Configure(EntityTypeBuilder<ProductoSunatEntity> builder)
+    public void Configure(EntityTypeBuilder<ProductoSunat> builder)
     {
         builder.ToTable("ProductoSunat");
         builder.Property(x => x.Codigo).CodigoFijo(8);

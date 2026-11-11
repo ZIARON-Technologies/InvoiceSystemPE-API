@@ -3,7 +3,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Línea de un comprobante. Los datos del producto se copian aquí.</summary>
-public class ComprobanteItemEntity : IPerteneceAEmpresa
+public class ComprobanteItem : IPerteneceAEmpresa
 {
     public long Id { get; set; }
     public int EmpresaId { get; set; }
@@ -28,6 +28,6 @@ public class ComprobanteItemEntity : IPerteneceAEmpresa
     public decimal Icbper { get; set; }
     public decimal Total { get; set; }
 
-    public ComprobanteEntity Comprobante { get; set; } = null!;
-    public ProductoEntity? Producto { get; set; }
+    public Comprobante Comprobante { get; set; } = null!;
+    public Producto? Producto { get; set; }
 }

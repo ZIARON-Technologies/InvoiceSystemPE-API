@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class EmpresaConfiguration : IEntityTypeConfiguration<EmpresaEntity>
+public class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
 {
-    public void Configure(EntityTypeBuilder<EmpresaEntity> builder)
+    public void Configure(EntityTypeBuilder<Empresa> builder)
     {
         builder.ToTable("Empresa");
         builder.Property(x => x.Ruc).CodigoFijo(11);

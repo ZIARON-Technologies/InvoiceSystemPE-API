@@ -3,7 +3,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Cliente (receptor) registrado por una empresa.</summary>
-public class ClienteEntity : AuditableEntity, IPerteneceAEmpresa
+public class Cliente : EntidadAuditable, IPerteneceAEmpresa
 {
     public int Id { get; set; }
     public Guid IdPublico { get; set; } = Guid.NewGuid();
@@ -18,5 +18,5 @@ public class ClienteEntity : AuditableEntity, IPerteneceAEmpresa
     public string? Telefono { get; set; }
     public bool Activo { get; set; } = true;
 
-    public EmpresaEntity Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; } = null!;
 }

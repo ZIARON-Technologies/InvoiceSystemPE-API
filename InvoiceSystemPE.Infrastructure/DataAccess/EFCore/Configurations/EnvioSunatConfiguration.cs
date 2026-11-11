@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class EnvioSunatConfiguration : IEntityTypeConfiguration<EnvioSunatEntity>
+public class EnvioSunatConfiguration : IEntityTypeConfiguration<EnvioSunat>
 {
-    public void Configure(EntityTypeBuilder<EnvioSunatEntity> builder)
+    public void Configure(EntityTypeBuilder<EnvioSunat> builder)
     {
         builder.ToTable("EnvioSunat");
         builder.Property(x => x.Codigo).Ascii(10);

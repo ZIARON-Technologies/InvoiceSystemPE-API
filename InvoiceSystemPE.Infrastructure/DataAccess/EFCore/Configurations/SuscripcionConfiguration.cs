@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class SuscripcionConfiguration : IEntityTypeConfiguration<SuscripcionEntity>
+public class SuscripcionConfiguration : IEntityTypeConfiguration<Suscripcion>
 {
-    public void Configure(EntityTypeBuilder<SuscripcionEntity> builder)
+    public void Configure(EntityTypeBuilder<Suscripcion> builder)
     {
         builder.ToTable("Suscripcion");
         builder.HasOne(x => x.Cuenta).WithMany(x => x.Suscripciones).HasForeignKey(x => x.CuentaId);

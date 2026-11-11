@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class ResumenDiarioConfiguration : IEntityTypeConfiguration<ResumenDiarioEntity>
+public class ResumenDiarioConfiguration : IEntityTypeConfiguration<ResumenDiario>
 {
-    public void Configure(EntityTypeBuilder<ResumenDiarioEntity> builder)
+    public void Configure(EntityTypeBuilder<ResumenDiario> builder)
     {
         builder.ToTable("ResumenDiario");
         builder.Property(x => x.Identificador).Ascii(20).IsRequired();

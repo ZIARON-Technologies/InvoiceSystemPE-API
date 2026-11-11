@@ -11,16 +11,16 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0 | Estructura de la solución | Hecho (en `develop`) |
-| 0 | Modelo de datos: 24 tablas y migraciones | Hecho en `feature/data-model`; **falta ejecutarlas en SQL Server** |
-| 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras | Hecho en `feature/data-model`; **falta probar la carga en SQL Server** |
+| 0 | Modelo de datos: 24 tablas y migraciones | Hecho y probado en SQL Server (`feature/data-model`) |
+| 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras, con consulta por API | Hecho y probado (`feature/data-model`) |
 | 1 | Cálculo de totales y XML de factura y boleta | No iniciada; contexto preparado en `docs/ETAPA-1-CONTEXTO.md` |
 | 2–7 | Firma y envío, notas y resúmenes, multiempresa y API, panel, Azure, cierre | Pendiente |
 
 ### Pendientes para cerrar la Etapa 0
 
-- [ ] Aplicar las migraciones en SQL Server local y confirmar que se crean las 24 tablas.
-- [ ] Arrancar la API para cargar los catálogos y confirmar los conteos.
-- [ ] Probar la búsqueda de productos por texto contra SQL Server.
+- [x] Aplicar las migraciones en SQL Server local (24 tablas).
+- [x] Cargar los catálogos y confirmar los conteos.
+- [x] Probar la búsqueda de productos por texto contra SQL Server.
 - [ ] Pull request `feature/data-model` → `develop`, y luego `develop` → `main`.
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
@@ -48,7 +48,7 @@ La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 dotnet restore
 dotnet build InvoiceSystemPE.sln
 dotnet test InvoiceSystemPE.sln
-dotnet run --project InvoiceSystemPE.WebAPI     # API → /swagger (solo en Development), /api/health
+dotnet run --project InvoiceSystemPE.WebAPI     # API → /swagger (solo en Development), /api/health, /api/catalogos
 dotnet run --project InvoiceSystemPE.Worker     # Procesos en segundo plano
 ```
 

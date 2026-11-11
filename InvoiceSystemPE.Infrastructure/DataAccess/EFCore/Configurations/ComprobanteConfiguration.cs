@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class ComprobanteConfiguration : IEntityTypeConfiguration<ComprobanteEntity>
+public class ComprobanteConfiguration : IEntityTypeConfiguration<Comprobante>
 {
-    public void Configure(EntityTypeBuilder<ComprobanteEntity> builder)
+    public void Configure(EntityTypeBuilder<Comprobante> builder)
     {
         builder.ToTable("Comprobante");
         builder.Property(x => x.TipoDocumento).CodigoFijo(2);

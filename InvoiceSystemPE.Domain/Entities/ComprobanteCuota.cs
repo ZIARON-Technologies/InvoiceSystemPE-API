@@ -3,7 +3,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Cuota de un comprobante con forma de pago al crédito.</summary>
-public class ComprobanteCuotaEntity : IPerteneceAEmpresa
+public class ComprobanteCuota : IPerteneceAEmpresa
 {
     public long Id { get; set; }
     public int EmpresaId { get; set; }
@@ -12,5 +12,5 @@ public class ComprobanteCuotaEntity : IPerteneceAEmpresa
     public decimal Monto { get; set; }
     public DateOnly FechaVencimiento { get; set; }
 
-    public ComprobanteEntity Comprobante { get; set; } = null!;
+    public Comprobante Comprobante { get; set; } = null!;
 }

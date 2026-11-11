@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class CuentaUsuarioConfiguration : IEntityTypeConfiguration<CuentaUsuarioEntity>
+public class CuentaUsuarioConfiguration : IEntityTypeConfiguration<CuentaUsuario>
 {
-    public void Configure(EntityTypeBuilder<CuentaUsuarioEntity> builder)
+    public void Configure(EntityTypeBuilder<CuentaUsuario> builder)
     {
         builder.ToTable("CuentaUsuario");
         builder.HasOne(x => x.Cuenta).WithMany(x => x.Usuarios).HasForeignKey(x => x.CuentaId);

@@ -3,7 +3,7 @@
 > **Estado: APROBADO (11 nov 2026) e implementado.** Entidades en `Domain/Entities`, configuración de
 > EF Core en `Infrastructure/DataAccess/EFCore` y migraciones `ModeloInicial` y `CatalogosSunat`. La base
 > de datos se crea desde cero con esas migraciones (**24 tablas**); no existe ninguna base previa.
-> **Falta ejecutarlas en SQL Server** (ver `docs/PENDIENTES.md`).
+> Ejecutadas y verificadas en SQL Server local el 11 nov 2026.
 > Contexto del producto: `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (secciones 4 y 6).
 
 ## 1. Vista general
@@ -46,7 +46,7 @@ Tres grupos de tablas:
 
 | # | Decisión | Propuesta | Por qué |
 |---|---|---|---|
-| D1 | Nombres | En **español** y con sufijo `Entity`, como en peajes (`EmpresaEntity`, `ComprobanteEntity`). Tablas en singular, sin sufijo. | Son términos de SUNAT; traducirlos ("Voucher", "Receipt") confunde. |
+| D1 | Nombres | Entidades en **español** y **sin sufijo** (`Empresa`, `Comprobante`; la base común es `EntidadAuditable`). Tablas en singular, PascalCase y sin prefijos. | Son términos de SUNAT; traducirlos ("Voucher", "Receipt") confunde. El sufijo `Entity` y el prefijo `TB_` son convenciones antiguas que no aportan información. |
 | D2 | Claves primarias | **Identity**: `smallint` en configuración (Plan), `int` en maestras (Cuenta, Empresa, Usuario, Serie, Cliente, Producto…) y `bigint` en las de mucho movimiento (Comprobante, ítems, envíos, auditoría). Además, columna **`IdPublico`** (Guid, única) en Cuenta, Usuario, Empresa, Cliente, Producto y Comprobante. | Identity es lo más simple y rápido en SQL Server. La API pública solo muestra `IdPublico`, así nadie deduce cuántos comprobantes hay ni prueba con el ID siguiente. |
 | D3 | Notas de crédito y débito | En la **misma tabla** `Comprobante` (tipos 07 y 08), con los campos del documento que modifican. | Tienen la misma estructura (cliente, ítems, totales, envío, CDR). Una sola tabla simplifica listados, reportes y el envío. |
 | D4 | Datos del cliente en el comprobante | Se **copian** al comprobante (tipo y número de documento, nombre, dirección) además de guardar `ClienteId`. | El comprobante es un documento legal: no puede cambiar si luego editan al cliente. Lo mismo con los ítems y el producto. |

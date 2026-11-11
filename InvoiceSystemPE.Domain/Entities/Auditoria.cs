@@ -1,7 +1,7 @@
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Registro de acciones relevantes. Solo se inserta; no se edita ni se borra.</summary>
-public class AuditoriaEntity
+public class Auditoria
 {
     public long Id { get; set; }
     public int? CuentaId { get; set; }

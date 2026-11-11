@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;

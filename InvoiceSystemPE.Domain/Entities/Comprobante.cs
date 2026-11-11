@@ -8,7 +8,7 @@ namespace InvoiceSystemPE.Domain.Entities;
 /// Los datos del cliente se copian aquí porque el comprobante es un documento legal que no debe
 /// cambiar si luego se edita al cliente. Nunca se borra.
 /// </summary>
-public class ComprobanteEntity : AuditableEntity, IPerteneceAEmpresa
+public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
 {
     public long Id { get; set; }
     public Guid IdPublico { get; set; } = Guid.NewGuid();
@@ -85,10 +85,10 @@ public class ComprobanteEntity : AuditableEntity, IPerteneceAEmpresa
 
     public byte[] RowVersion { get; set; } = [];
 
-    public EmpresaEntity Empresa { get; set; } = null!;
-    public ClienteEntity? Cliente { get; set; }
-    public ComprobanteEntity? DocumentoModificado { get; set; }
-    public ApiKeyEntity? ApiKey { get; set; }
-    public ICollection<ComprobanteItemEntity> Items { get; set; } = [];
-    public ICollection<ComprobanteCuotaEntity> Cuotas { get; set; } = [];
+    public Empresa Empresa { get; set; } = null!;
+    public Cliente? Cliente { get; set; }
+    public Comprobante? DocumentoModificado { get; set; }
+    public ApiKey? ApiKey { get; set; }
+    public ICollection<ComprobanteItem> Items { get; set; } = [];
+    public ICollection<ComprobanteCuota> Cuotas { get; set; } = [];
 }

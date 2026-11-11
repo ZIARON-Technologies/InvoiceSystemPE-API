@@ -1,14 +1,16 @@
 using System.Text.Json;
+
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 
 /// <summary>
-/// Carga inicial de las tablas maestras de catálogos SUNAT (Catalogo, CatalogoItem y ProductoSunat) con
+/// Carga inicial de las tablas maestras de catálogos SUNAT (Catalogo, CatalogoSunatItem y ProductoSunat) con
 /// los datos oficiales incluidos en <c>InvoiceSystemPE.Common</c>.
 /// Solo AGREGA lo que falta: nunca modifica ni borra filas existentes, así que respeta los cambios
 /// hechos a mano en las tablas y se puede ejecutar las veces que haga falta.
@@ -40,7 +42,7 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
         {
             if (!existentes.TryGetValue(origen.Numero, out var catalogo))
             {
-                catalogo = new CatalogoEntity { Numero = origen.Numero, Nombre = origen.Nombre };
+                catalogo = new Catalogo { Numero = origen.Numero, Nombre = origen.Nombre };
                 contexto.Catalogos.Add(catalogo);
                 nuevosCatalogos++;
             }
@@ -50,7 +52,7 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
 
             foreach (var item in origen.Items.Where(i => !codigos.Contains(i.Codigo)))
             {
-                catalogo.Items.Add(new CatalogoItemEntity
+                catalogo.Items.Add(new CatalogoItem
                 {
                     Codigo = item.Codigo,
                     Descripcion = item.Descripcion,
@@ -75,7 +77,7 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
         var faltantes = CodigosProductoSunat.Todos
             .Where(p => !existentes.Contains(p.Key))
             .OrderBy(p => p.Key, StringComparer.Ordinal)
-            .Select(p => new ProductoSunatEntity { Codigo = p.Key, Descripcion = p.Value })
+            .Select(p => new ProductoSunat { Codigo = p.Key, Descripcion = p.Value })
             .ToList();
 
         if (faltantes.Count == 0)

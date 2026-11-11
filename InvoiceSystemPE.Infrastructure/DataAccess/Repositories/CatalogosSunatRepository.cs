@@ -1,7 +1,9 @@
 using System.Text.Json;
+
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -19,7 +21,7 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
     public async Task<CatalogoSunat?> ObtenerAsync(string numero, CancellationToken cancellationToken = default) =>
         (await CargarAsync(cancellationToken)).Catalogos.GetValueOrDefault(numero);
 
-    public async Task<CatalogoItem?> BuscarAsync(string numero, string? codigo, CancellationToken cancellationToken = default)
+    public async Task<CatalogoSunatItem?> BuscarAsync(string numero, string? codigo, CancellationToken cancellationToken = default)
     {
         if (codigo is null)
         {
@@ -57,7 +59,7 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
         var catalogos = filas.ToDictionary(
             c => c.Numero,
             c => new CatalogoSunat(c.Numero, c.Nombre, c.Items
-                .Select(i => new CatalogoItem(i.Codigo, i.Descripcion, LeerExtras(i.Extras), i.VigenteDesde, i.VigenteHasta))
+                .Select(i => new CatalogoSunatItem(i.Codigo, i.Descripcion, LeerExtras(i.Extras), i.VigenteDesde, i.VigenteHasta))
                 .ToList()),
             StringComparer.Ordinal);
 
@@ -77,5 +79,5 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
 
     private sealed record Datos(
         Dictionary<string, CatalogoSunat> Catalogos,
-        Dictionary<string, Dictionary<string, CatalogoItem>> Indices);
+        Dictionary<string, Dictionary<string, CatalogoSunatItem>> Indices);
 }

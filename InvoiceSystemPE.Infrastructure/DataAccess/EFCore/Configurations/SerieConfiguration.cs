@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class SerieConfiguration : IEntityTypeConfiguration<SerieEntity>
+public class SerieConfiguration : IEntityTypeConfiguration<Serie>
 {
-    public void Configure(EntityTypeBuilder<SerieEntity> builder)
+    public void Configure(EntityTypeBuilder<Serie> builder)
     {
         builder.ToTable("Serie");
         builder.Property(x => x.TipoDocumento).CodigoFijo(2);

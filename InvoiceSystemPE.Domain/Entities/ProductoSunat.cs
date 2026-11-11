@@ -1,7 +1,7 @@
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Catálogo N.° 25: código de producto SUNAT (UNSPSC, 8 dígitos). Tabla maestra global.</summary>
-public class ProductoSunatEntity : AuditableEntity
+public class ProductoSunat : EntidadAuditable
 {
     public int Id { get; set; }
     public string Codigo { get; set; } = null!;

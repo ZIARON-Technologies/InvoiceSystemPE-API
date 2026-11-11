@@ -1,6 +1,7 @@
-using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net;
 using System.Net.Http.Json;
+
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace InvoiceSystemPE.IntegrationTests.Api;
 
@@ -8,13 +9,13 @@ namespace InvoiceSystemPE.IntegrationTests.Api;
 [TestFixture]
 public class HealthEndpointTests
 {
-    private WebApplicationFactory<WebAPI.Program> _factory = null!;
+    private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
 
     [OneTimeSetUp]
     public void SetUp()
     {
-        _factory = new WebApplicationFactory<WebAPI.Program>();
+        _factory = new WebApplicationFactory<Program>();
         _client = _factory.CreateClient();
     }
 

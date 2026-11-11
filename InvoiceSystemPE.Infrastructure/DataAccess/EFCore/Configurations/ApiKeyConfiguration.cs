@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class ApiKeyConfiguration : IEntityTypeConfiguration<ApiKeyEntity>
+public class ApiKeyConfiguration : IEntityTypeConfiguration<ApiKey>
 {
-    public void Configure(EntityTypeBuilder<ApiKeyEntity> builder)
+    public void Configure(EntityTypeBuilder<ApiKey> builder)
     {
         builder.ToTable("ApiKey");
         builder.Property(x => x.Nombre).HasMaxLength(80).IsRequired();

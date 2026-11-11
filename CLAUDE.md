@@ -2,24 +2,27 @@
 
 Backend de facturación electrónica SUNAT (Perú). **Plan, glosario, alcance del MVP y
 cronograma por etapas:** `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (leer primero).
-Frontend: repo `InvoiceSystemPE-UI` (Angular). Arquitectura tomada de
-`LiquidacionPeajesNewBackend` (mismas capas, carpetas de solución y estilo de `Program`).
+Frontend: repo `InvoiceSystemPE-UI` (Angular). Las capas y carpetas de solución siguen el esquema de
+`LiquidacionPeajesNewBackend`, pero **no se copian sus convenciones**: es un proyecto nuevo y se trabaja
+con las prácticas actuales de .NET (sin prefijos ni sufijos heredados, `Program.cs` con instrucciones de
+nivel superior, etc.).
 
 ## Estado
 
-Etapa 0, casi completa en la rama `feature/data-model` (sin PR): estructura de la solución, **modelo de
-datos** (24 tablas; migraciones `ModeloInicial` y `CatalogosSunat`; `docs/MODELO-DATOS.md`) y **catálogos
-SUNAT en tablas maestras** con su carga inicial (`docs/CATALOGOS-SUNAT.md`).
-Aún NO hay lógica de negocio ni integración con SUNAT. La base de datos se crea desde cero.
+**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (24 tablas; migraciones
+`ModeloInicial` y `CatalogosSunat`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
+carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
+catálogos y búsqueda de productos (`GET /api/catalogos/...`).
+
+**Etapa 1 (siguiente):** cálculo de totales y XML de factura y boleta, en la rama `feature/invoice-xml`.
+Contexto en `docs/ETAPA-1-CONTEXTO.md` y `docs/sunat/`. Aún NO hay lógica de negocio ni integración con SUNAT.
 
 **Pendientes y dudas por confirmar: `docs/PENDIENTES.md`** (leer siempre; mantenerlo al día: cada duda
 o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
 
-- NO abrir PR ni integrar `feature/data-model` hasta que el usuario pruebe en SQL Server las migraciones,
-  la carga de catálogos y la búsqueda de productos (sección A de pendientes).
-- **Etapa 1 (no iniciada):** contexto preparado en `docs/ETAPA-1-CONTEXTO.md` y `docs/sunat/`. No escribir
-  código de la Etapa 1 hasta que la Etapa 0 esté integrada.
 - El producto saldrá en 2027: trabajar siempre con las reglas vigentes desde el 01/01/2027.
+- Se trabaja sobre la copia local del usuario (`D:\GIT\ZIARON Technologies`); él compila, prueba y hace push.
+- Archivos `.cs`: sin línea vacía al final, y con los `using` separados por grupos (como indica `.editorconfig`).
 
 Qué va en cada documento: `README.md` describe el proyecto (arquitectura, cómo levantarlo, estado);
 este archivo, las reglas y convenciones para desarrollar; `docs/PENDIENTES.md`, lo pendiente y lo dudoso.
@@ -62,7 +65,8 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
 - Errores no controlados → `ExceptionMiddleware` responde `ProblemDetails` con `traceId`
   (sin detalles internos).
 - Pruebas con NUnit (como en peajes).
-- Entidades en español con sufijo `Entity`; tablas en singular. Claves **identity** (`smallint`/`int`/`bigint`)
+- Entidades en español y **sin sufijo** (`Comprobante`, `Empresa`; base `EntidadAuditable`); tablas en
+  singular, PascalCase y sin prefijos (`TB_` no). Claves **identity** (`smallint`/`int`/`bigint`)
   y `IdPublico` (Guid) en lo que expone la API: la API nunca muestra el `Id` interno.
 - Toda entidad de una empresa implementa `IPerteneceAEmpresa`; `AppDbContext` le aplica el filtro por
   empresa (`IEmpresaActual`). Sin empresa activa, las consultas no devuelven nada.

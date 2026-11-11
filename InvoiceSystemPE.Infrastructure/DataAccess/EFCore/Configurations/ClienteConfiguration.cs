@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class ClienteConfiguration : IEntityTypeConfiguration<ClienteEntity>
+public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
 {
-    public void Configure(EntityTypeBuilder<ClienteEntity> builder)
+    public void Configure(EntityTypeBuilder<Cliente> builder)
     {
         builder.ToTable("Cliente");
         builder.Property(x => x.TipoDocumentoIdentidad).Ascii(1).IsFixedLength().IsRequired();

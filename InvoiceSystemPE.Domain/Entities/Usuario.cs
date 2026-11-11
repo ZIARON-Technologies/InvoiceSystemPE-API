@@ -1,7 +1,7 @@
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Persona que entra al panel. Puede trabajar en varias empresas con un rol distinto en cada una.</summary>
-public class UsuarioEntity : AuditableEntity
+public class Usuario : EntidadAuditable
 {
     public int Id { get; set; }
     public Guid IdPublico { get; set; } = Guid.NewGuid();
@@ -16,6 +16,6 @@ public class UsuarioEntity : AuditableEntity
     public DateTime? UltimoAcceso { get; set; }
     public bool Activo { get; set; } = true;
 
-    public ICollection<CuentaUsuarioEntity> Cuentas { get; set; } = [];
-    public ICollection<EmpresaUsuarioEntity> Empresas { get; set; } = [];
+    public ICollection<CuentaUsuario> Cuentas { get; set; } = [];
+    public ICollection<EmpresaUsuario> Empresas { get; set; } = [];
 }

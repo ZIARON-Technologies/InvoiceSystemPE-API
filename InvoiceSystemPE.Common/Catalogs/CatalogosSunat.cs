@@ -5,7 +5,7 @@ namespace InvoiceSystemPE.Common.Catalogs;
 /// <summary>
 /// DATOS SEMILLA de los catálogos de códigos de SUNAT (Anexo N.° 8), tomados del archivo oficial de
 /// reglas de validación. La aplicación NO debe consultar esta clase: la fuente son las tablas
-/// <c>Catalogo</c> y <c>CatalogoItem</c>, a través de <c>ICatalogosSunat</c>. Esta clase solo alimenta
+/// <c>Catalogo</c> y <c>CatalogoSunatItem</c>, a través de <c>ICatalogosSunat</c>. Esta clase solo alimenta
 /// la carga inicial de las tablas y las pruebas.
 /// Los datos están en <c>Catalogs/Data/anexo8.json</c> y se regeneran con
 /// <c>tools/catalogos/generar_catalogos.py</c> cuando SUNAT publica una nueva versión.
@@ -27,7 +27,7 @@ public static class CatalogosSunat
             ? catalogo
             : throw new KeyNotFoundException($"No existe el catálogo SUNAT N.° {numero}.");
 
-    public static CatalogoItem? Buscar(string numero, string? codigo) =>
+    public static CatalogoSunatItem? Buscar(string numero, string? codigo) =>
         codigo is not null
         && _datos.Value.Catalogos.TryGetValue(numero, out var catalogo)
         && _datos.Value.Indices[numero].TryGetValue(codigo, out var item)
@@ -51,11 +51,11 @@ public static class CatalogosSunat
         var raiz = json.RootElement;
 
         var catalogos = new Dictionary<string, CatalogoSunat>(StringComparer.Ordinal);
-        var indices = new Dictionary<string, Dictionary<string, CatalogoItem>>(StringComparer.Ordinal);
+        var indices = new Dictionary<string, Dictionary<string, CatalogoSunatItem>>(StringComparer.Ordinal);
 
         foreach (var c in raiz.GetProperty("catalogos").EnumerateArray())
         {
-            var items = new List<CatalogoItem>();
+            var items = new List<CatalogoSunatItem>();
             foreach (var i in c.GetProperty("items").EnumerateArray())
             {
                 var extras = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -67,7 +67,7 @@ public static class CatalogosSunat
                     }
                 }
 
-                items.Add(new CatalogoItem(
+                items.Add(new CatalogoSunatItem(
                     i.GetProperty("codigo").GetString()!,
                     i.GetProperty("descripcion").GetString()!,
                     extras,
@@ -89,5 +89,5 @@ public static class CatalogosSunat
     private sealed record Datos(
         string Fuente,
         Dictionary<string, CatalogoSunat> Catalogos,
-        Dictionary<string, Dictionary<string, CatalogoItem>> Indices);
+        Dictionary<string, Dictionary<string, CatalogoSunatItem>> Indices);
 }

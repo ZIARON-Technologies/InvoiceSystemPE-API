@@ -3,7 +3,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Serie de numeración por tipo de documento (F001, B001…).</summary>
-public class SerieEntity : AuditableEntity, IPerteneceAEmpresa
+public class Serie : EntidadAuditable, IPerteneceAEmpresa
 {
     public int Id { get; set; }
     public int EmpresaId { get; set; }
@@ -15,5 +15,5 @@ public class SerieEntity : AuditableEntity, IPerteneceAEmpresa
     public bool Activo { get; set; } = true;
     public byte[] RowVersion { get; set; } = [];
 
-    public EmpresaEntity Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; } = null!;
 }

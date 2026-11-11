@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class ComunicacionBajaConfiguration : IEntityTypeConfiguration<ComunicacionBajaEntity>
+public class ComunicacionBajaConfiguration : IEntityTypeConfiguration<ComunicacionBaja>
 {
-    public void Configure(EntityTypeBuilder<ComunicacionBajaEntity> builder)
+    public void Configure(EntityTypeBuilder<ComunicacionBaja> builder)
     {
         builder.ToTable("ComunicacionBaja");
         builder.Property(x => x.Identificador).Ascii(20).IsRequired();

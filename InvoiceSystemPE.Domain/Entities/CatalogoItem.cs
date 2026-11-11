@@ -1,7 +1,7 @@
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Un código de un catálogo SUNAT, con su vigencia.</summary>
-public class CatalogoItemEntity : AuditableEntity
+public class CatalogoItem : EntidadAuditable
 {
     public int Id { get; set; }
     public short CatalogoId { get; set; }
@@ -16,5 +16,5 @@ public class CatalogoItemEntity : AuditableEntity
     public int Orden { get; set; }
     public bool Activo { get; set; } = true;
 
-    public CatalogoEntity Catalogo { get; set; } = null!;
+    public Catalogo Catalogo { get; set; } = null!;
 }

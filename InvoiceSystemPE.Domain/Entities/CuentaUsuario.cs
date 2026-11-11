@@ -1,13 +1,13 @@
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Usuarios que administran una cuenta (plan, empresas, API keys).</summary>
-public class CuentaUsuarioEntity : AuditableEntity
+public class CuentaUsuario : EntidadAuditable
 {
     public int Id { get; set; }
     public int CuentaId { get; set; }
     public int UsuarioId { get; set; }
     public bool EsPropietario { get; set; }
 
-    public CuentaEntity Cuenta { get; set; } = null!;
-    public UsuarioEntity Usuario { get; set; } = null!;
+    public Cuenta Cuenta { get; set; } = null!;
+    public Usuario Usuario { get; set; } = null!;
 }

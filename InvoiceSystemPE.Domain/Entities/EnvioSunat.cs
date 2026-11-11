@@ -4,7 +4,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Bitácora de cada intento de comunicación con SUNAT u OSE.</summary>
-public class EnvioSunatEntity : IPerteneceAEmpresa
+public class EnvioSunat : IPerteneceAEmpresa
 {
     public long Id { get; set; }
     public int EmpresaId { get; set; }
@@ -19,7 +19,7 @@ public class EnvioSunatEntity : IPerteneceAEmpresa
     public string? Mensaje { get; set; }
     public int DuracionMs { get; set; }
 
-    public ComprobanteEntity? Comprobante { get; set; }
-    public ResumenDiarioEntity? ResumenDiario { get; set; }
-    public ComunicacionBajaEntity? ComunicacionBaja { get; set; }
+    public Comprobante? Comprobante { get; set; }
+    public ResumenDiario? ResumenDiario { get; set; }
+    public ComunicacionBaja? ComunicacionBaja { get; set; }
 }

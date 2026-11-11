@@ -1,6 +1,8 @@
 using System.Linq.Expressions;
+
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
@@ -15,36 +17,36 @@ public class AppDbContext : DbContext
     }
 
     // Plataforma
-    public DbSet<PlanEntity> Planes => Set<PlanEntity>();
-    public DbSet<CuentaEntity> Cuentas => Set<CuentaEntity>();
-    public DbSet<SuscripcionEntity> Suscripciones => Set<SuscripcionEntity>();
-    public DbSet<UsuarioEntity> Usuarios => Set<UsuarioEntity>();
-    public DbSet<CuentaUsuarioEntity> CuentasUsuarios => Set<CuentaUsuarioEntity>();
-    public DbSet<ApiKeyEntity> ApiKeys => Set<ApiKeyEntity>();
-    public DbSet<AuditoriaEntity> Auditorias => Set<AuditoriaEntity>();
+    public DbSet<Plan> Planes => Set<Plan>();
+    public DbSet<Cuenta> Cuentas => Set<Cuenta>();
+    public DbSet<Suscripcion> Suscripciones => Set<Suscripcion>();
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<CuentaUsuario> CuentasUsuarios => Set<CuentaUsuario>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<Auditoria> Auditorias => Set<Auditoria>();
 
     // Catálogos SUNAT (tablas maestras globales)
-    public DbSet<CatalogoEntity> Catalogos => Set<CatalogoEntity>();
-    public DbSet<CatalogoItemEntity> CatalogosItems => Set<CatalogoItemEntity>();
-    public DbSet<ProductoSunatEntity> ProductosSunat => Set<ProductoSunatEntity>();
+    public DbSet<Catalogo> Catalogos => Set<Catalogo>();
+    public DbSet<CatalogoItem> CatalogosItems => Set<CatalogoItem>();
+    public DbSet<ProductoSunat> ProductosSunat => Set<ProductoSunat>();
 
     // Empresa
-    public DbSet<EmpresaEntity> Empresas => Set<EmpresaEntity>();
-    public DbSet<EmpresaCredencialEntity> EmpresasCredenciales => Set<EmpresaCredencialEntity>();
-    public DbSet<EmpresaUsuarioEntity> EmpresasUsuarios => Set<EmpresaUsuarioEntity>();
-    public DbSet<SerieEntity> Series => Set<SerieEntity>();
-    public DbSet<ClienteEntity> Clientes => Set<ClienteEntity>();
-    public DbSet<ProductoEntity> Productos => Set<ProductoEntity>();
+    public DbSet<Empresa> Empresas => Set<Empresa>();
+    public DbSet<EmpresaCredencial> EmpresasCredenciales => Set<EmpresaCredencial>();
+    public DbSet<EmpresaUsuario> EmpresasUsuarios => Set<EmpresaUsuario>();
+    public DbSet<Serie> Series => Set<Serie>();
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Producto> Productos => Set<Producto>();
 
     // Emisión
-    public DbSet<ComprobanteEntity> Comprobantes => Set<ComprobanteEntity>();
-    public DbSet<ComprobanteItemEntity> ComprobantesItems => Set<ComprobanteItemEntity>();
-    public DbSet<ComprobanteCuotaEntity> ComprobantesCuotas => Set<ComprobanteCuotaEntity>();
-    public DbSet<ResumenDiarioEntity> ResumenesDiarios => Set<ResumenDiarioEntity>();
-    public DbSet<ResumenDiarioDetalleEntity> ResumenesDiariosDetalles => Set<ResumenDiarioDetalleEntity>();
-    public DbSet<ComunicacionBajaEntity> ComunicacionesBaja => Set<ComunicacionBajaEntity>();
-    public DbSet<ComunicacionBajaDetalleEntity> ComunicacionesBajaDetalles => Set<ComunicacionBajaDetalleEntity>();
-    public DbSet<EnvioSunatEntity> EnviosSunat => Set<EnvioSunatEntity>();
+    public DbSet<Comprobante> Comprobantes => Set<Comprobante>();
+    public DbSet<ComprobanteItem> ComprobantesItems => Set<ComprobanteItem>();
+    public DbSet<ComprobanteCuota> ComprobantesCuotas => Set<ComprobanteCuota>();
+    public DbSet<ResumenDiario> ResumenesDiarios => Set<ResumenDiario>();
+    public DbSet<ResumenDiarioDetalle> ResumenesDiariosDetalles => Set<ResumenDiarioDetalle>();
+    public DbSet<ComunicacionBaja> ComunicacionesBaja => Set<ComunicacionBaja>();
+    public DbSet<ComunicacionBajaDetalle> ComunicacionesBajaDetalles => Set<ComunicacionBajaDetalle>();
+    public DbSet<EnvioSunat> EnviosSunat => Set<EnvioSunat>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -74,7 +76,7 @@ public class AppDbContext : DbContext
     }
 
     private static bool EsHijoDeComprobante(Type hijo, Type padre) =>
-        padre == typeof(ComprobanteEntity) && (hijo == typeof(ComprobanteItemEntity) || hijo == typeof(ComprobanteCuotaEntity));
+        padre == typeof(Comprobante) && (hijo == typeof(ComprobanteItem) || hijo == typeof(ComprobanteCuota));
 
     /// <summary>e => SinFiltro || e.EmpresaId == EmpresaActualId (si no hay empresa activa, no devuelve nada).</summary>
     private LambdaExpression CrearFiltroEmpresa(Type tipo)
@@ -105,7 +107,7 @@ public class AppDbContext : DbContext
     private void CompletarAuditoria()
     {
         var ahora = DateTime.UtcNow;
-        foreach (var entry in ChangeTracker.Entries<AuditableEntity>())
+        foreach (var entry in ChangeTracker.Entries<EntidadAuditable>())
         {
             if (entry.State == EntityState.Added)
             {

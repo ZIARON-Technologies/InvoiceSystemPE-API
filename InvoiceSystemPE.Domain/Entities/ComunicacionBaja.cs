@@ -3,12 +3,12 @@ using InvoiceSystemPE.Domain.Interfaces;
 
 namespace InvoiceSystemPE.Domain.Entities;
 
-/// <summary>Resumen diario de boletas y sus notas.</summary>
-public class ResumenDiarioEntity : AuditableEntity, IPerteneceAEmpresa
+/// <summary>Comunicación de baja (anulación) de comprobantes.</summary>
+public class ComunicacionBaja : EntidadAuditable, IPerteneceAEmpresa
 {
     public long Id { get; set; }
     public int EmpresaId { get; set; }
-    /// <summary>Identificador SUNAT: RC-AAAAMMDD-n.</summary>
+    /// <summary>Identificador SUNAT: RA-AAAAMMDD-n.</summary>
     public string Identificador { get; set; } = null!;
     /// <summary>Fecha de emisión de los comprobantes incluidos.</summary>
     public DateOnly FechaReferencia { get; set; }
@@ -26,6 +26,6 @@ public class ResumenDiarioEntity : AuditableEntity, IPerteneceAEmpresa
     public int IntentosConsulta { get; set; }
     public DateTime? ProximoIntento { get; set; }
 
-    public EmpresaEntity Empresa { get; set; } = null!;
-    public ICollection<ResumenDiarioDetalleEntity> Detalles { get; set; } = [];
+    public Empresa Empresa { get; set; } = null!;
+    public ICollection<ComunicacionBajaDetalle> Detalles { get; set; } = [];
 }

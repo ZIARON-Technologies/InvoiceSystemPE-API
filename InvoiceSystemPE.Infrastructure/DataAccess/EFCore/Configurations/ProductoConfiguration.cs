@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class ProductoConfiguration : IEntityTypeConfiguration<ProductoEntity>
+public class ProductoConfiguration : IEntityTypeConfiguration<Producto>
 {
-    public void Configure(EntityTypeBuilder<ProductoEntity> builder)
+    public void Configure(EntityTypeBuilder<Producto> builder)
     {
         builder.ToTable("Producto");
         builder.Property(x => x.Codigo).Ascii(30).IsRequired();

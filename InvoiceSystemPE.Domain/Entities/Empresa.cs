@@ -3,7 +3,7 @@ using InvoiceSystemPE.Common.Enums;
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Empresa emisora (RUC) que pertenece a una cuenta.</summary>
-public class EmpresaEntity : AuditableEntity
+public class Empresa : EntidadAuditable
 {
     public int Id { get; set; }
     public Guid IdPublico { get; set; } = Guid.NewGuid();
@@ -33,8 +33,8 @@ public class EmpresaEntity : AuditableEntity
     public bool ConfiguracionCompleta { get; set; }
     public bool Activo { get; set; } = true;
 
-    public CuentaEntity Cuenta { get; set; } = null!;
-    public EmpresaCredencialEntity? Credencial { get; set; }
-    public ICollection<EmpresaUsuarioEntity> Usuarios { get; set; } = [];
-    public ICollection<SerieEntity> Series { get; set; } = [];
+    public Cuenta Cuenta { get; set; } = null!;
+    public EmpresaCredencial? Credencial { get; set; }
+    public ICollection<EmpresaUsuario> Usuarios { get; set; } = [];
+    public ICollection<Serie> Series { get; set; } = [];
 }

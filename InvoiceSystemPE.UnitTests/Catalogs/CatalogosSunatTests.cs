@@ -1,4 +1,5 @@
 using System.Reflection;
+
 using InvoiceSystemPE.Common.Catalogs;
 
 namespace InvoiceSystemPE.UnitTests.Catalogs;

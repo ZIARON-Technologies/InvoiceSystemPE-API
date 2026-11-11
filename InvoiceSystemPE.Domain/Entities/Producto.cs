@@ -3,7 +3,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>Producto o servicio que vende una empresa.</summary>
-public class ProductoEntity : AuditableEntity, IPerteneceAEmpresa
+public class Producto : EntidadAuditable, IPerteneceAEmpresa
 {
     public int Id { get; set; }
     public Guid IdPublico { get; set; } = Guid.NewGuid();
@@ -22,5 +22,5 @@ public class ProductoEntity : AuditableEntity, IPerteneceAEmpresa
     public string? CodigoProductoSunat { get; set; }
     public bool Activo { get; set; } = true;
 
-    public EmpresaEntity Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; } = null!;
 }

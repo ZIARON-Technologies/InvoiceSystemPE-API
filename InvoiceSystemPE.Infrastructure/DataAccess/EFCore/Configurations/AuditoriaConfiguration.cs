@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class AuditoriaConfiguration : IEntityTypeConfiguration<AuditoriaEntity>
+public class AuditoriaConfiguration : IEntityTypeConfiguration<Auditoria>
 {
-    public void Configure(EntityTypeBuilder<AuditoriaEntity> builder)
+    public void Configure(EntityTypeBuilder<Auditoria> builder)
     {
         builder.ToTable("Auditoria");
         builder.Property(x => x.Accion).Ascii(80).IsRequired();

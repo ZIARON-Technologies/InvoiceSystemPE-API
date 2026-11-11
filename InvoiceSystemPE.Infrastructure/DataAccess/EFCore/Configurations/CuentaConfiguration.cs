@@ -1,12 +1,13 @@
 using InvoiceSystemPE.Domain.Entities;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
-public class CuentaConfiguration : IEntityTypeConfiguration<CuentaEntity>
+public class CuentaConfiguration : IEntityTypeConfiguration<Cuenta>
 {
-    public void Configure(EntityTypeBuilder<CuentaEntity> builder)
+    public void Configure(EntityTypeBuilder<Cuenta> builder)
     {
         builder.ToTable("Cuenta");
         builder.Property(x => x.Nombre).HasMaxLength(150).IsRequired();

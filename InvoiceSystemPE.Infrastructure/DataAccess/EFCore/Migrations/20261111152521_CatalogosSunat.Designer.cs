@@ -25,7 +25,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ApiKeyEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ApiKey", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -92,7 +92,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("ApiKey", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.AuditoriaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Auditoria", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -148,7 +148,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Auditoria", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Catalogo", b =>
                 {
                     b.Property<short>("Id")
                         .ValueGeneratedOnAdd()
@@ -190,7 +190,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Catalogo", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoItemEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -248,7 +248,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("CatalogoItem", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ClienteEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Cliente", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -319,7 +319,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Cliente", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteCuotaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteCuota", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -351,7 +351,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("ComprobanteCuota", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Comprobante", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -623,7 +623,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Comprobante", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteItemEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteItem", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -717,7 +717,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("ComprobanteItem", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBajaDetalleEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBajaDetalle", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -749,7 +749,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("ComunicacionBajaDetalle", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBajaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBaja", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -834,7 +834,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("ComunicacionBaja", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CuentaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Cuenta", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -886,7 +886,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Cuenta", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CuentaUsuarioEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CuentaUsuario", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -925,7 +925,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("CuentaUsuario", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaCredencialEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaCredencial", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -982,7 +982,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("EmpresaCredencial", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Empresa", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1105,7 +1105,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Empresa", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaUsuarioEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaUsuario", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1147,7 +1147,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("EmpresaUsuario", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EnvioSunatEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EnvioSunat", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -1201,7 +1201,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("EnvioSunat", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Plan", b =>
                 {
                     b.Property<short>("Id")
                         .ValueGeneratedOnAdd()
@@ -1255,7 +1255,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Plan", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ProductoEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Producto", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1338,7 +1338,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Producto", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ProductoSunatEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ProductoSunat", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1381,7 +1381,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("ProductoSunat", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiarioDetalleEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiarioDetalle", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -1411,7 +1411,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("ResumenDiarioDetalle", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiarioEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiario", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -1496,7 +1496,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("ResumenDiario", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SerieEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Serie", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1553,7 +1553,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Serie", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SuscripcionEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Suscripcion", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1603,7 +1603,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Suscripcion", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.UsuarioEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Usuario", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1673,15 +1673,15 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("Usuario", (string)null);
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ApiKeyEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ApiKey", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.CuentaEntity", "Cuenta")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
                         .WithMany("ApiKeys")
                         .HasForeignKey("CuentaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EmpresaEntity", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
                         .WithMany()
                         .HasForeignKey("EmpresaId");
 
@@ -1690,9 +1690,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Empresa");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoItemEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoItem", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.CatalogoEntity", "Catalogo")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Catalogo", "Catalogo")
                         .WithMany("Items")
                         .HasForeignKey("CatalogoId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1701,9 +1701,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Catalogo");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ClienteEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Cliente", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EmpresaEntity", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
                         .WithMany()
                         .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1712,9 +1712,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Empresa");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteCuotaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteCuota", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComprobanteEntity", "Comprobante")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
                         .WithMany("Cuotas")
                         .HasForeignKey("ComprobanteId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1723,21 +1723,21 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Comprobante");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Comprobante", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ApiKeyEntity", "ApiKey")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.ApiKey", "ApiKey")
                         .WithMany()
                         .HasForeignKey("ApiKeyId");
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ClienteEntity", "Cliente")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cliente", "Cliente")
                         .WithMany()
                         .HasForeignKey("ClienteId");
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComprobanteEntity", "DocumentoModificado")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "DocumentoModificado")
                         .WithMany()
                         .HasForeignKey("DocumentoModificadoId");
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EmpresaEntity", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
                         .WithMany()
                         .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1752,15 +1752,15 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Empresa");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteItemEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteItem", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComprobanteEntity", "Comprobante")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
                         .WithMany("Items")
                         .HasForeignKey("ComprobanteId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ProductoEntity", "Producto")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Producto", "Producto")
                         .WithMany()
                         .HasForeignKey("ProductoId");
 
@@ -1769,15 +1769,15 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Producto");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBajaDetalleEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBajaDetalle", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComprobanteEntity", "Comprobante")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
                         .WithMany()
                         .HasForeignKey("ComprobanteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComunicacionBajaEntity", "ComunicacionBaja")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComunicacionBaja", "ComunicacionBaja")
                         .WithMany("Detalles")
                         .HasForeignKey("ComunicacionBajaId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1788,9 +1788,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("ComunicacionBaja");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBajaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBaja", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EmpresaEntity", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
                         .WithMany()
                         .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1799,15 +1799,15 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Empresa");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CuentaUsuarioEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CuentaUsuario", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.CuentaEntity", "Cuenta")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
                         .WithMany("Usuarios")
                         .HasForeignKey("CuentaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.UsuarioEntity", "Usuario")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
                         .WithMany("Cuentas")
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1818,20 +1818,20 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaCredencialEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaCredencial", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EmpresaEntity", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
                         .WithOne("Credencial")
-                        .HasForeignKey("InvoiceSystemPE.Domain.Entities.EmpresaCredencialEntity", "EmpresaId")
+                        .HasForeignKey("InvoiceSystemPE.Domain.Entities.EmpresaCredencial", "EmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Empresa");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Empresa", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.CuentaEntity", "Cuenta")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
                         .WithMany("Empresas")
                         .HasForeignKey("CuentaId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1840,15 +1840,15 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Cuenta");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaUsuarioEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaUsuario", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EmpresaEntity", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
                         .WithMany("Usuarios")
                         .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.UsuarioEntity", "Usuario")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
                         .WithMany("Empresas")
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1859,17 +1859,17 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EnvioSunatEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EnvioSunat", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComprobanteEntity", "Comprobante")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
                         .WithMany()
                         .HasForeignKey("ComprobanteId");
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComunicacionBajaEntity", "ComunicacionBaja")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComunicacionBaja", "ComunicacionBaja")
                         .WithMany()
                         .HasForeignKey("ComunicacionBajaId");
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ResumenDiarioEntity", "ResumenDiario")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.ResumenDiario", "ResumenDiario")
                         .WithMany()
                         .HasForeignKey("ResumenDiarioId");
 
@@ -1880,9 +1880,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("ResumenDiario");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ProductoEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Producto", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EmpresaEntity", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
                         .WithMany()
                         .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1891,15 +1891,15 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Empresa");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiarioDetalleEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiarioDetalle", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComprobanteEntity", "Comprobante")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
                         .WithMany()
                         .HasForeignKey("ComprobanteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ResumenDiarioEntity", "ResumenDiario")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.ResumenDiario", "ResumenDiario")
                         .WithMany("Detalles")
                         .HasForeignKey("ResumenDiarioId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1910,9 +1910,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("ResumenDiario");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiarioEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiario", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EmpresaEntity", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
                         .WithMany()
                         .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1921,9 +1921,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Empresa");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SerieEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Serie", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EmpresaEntity", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
                         .WithMany("Series")
                         .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1932,15 +1932,15 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Empresa");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SuscripcionEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Suscripcion", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.CuentaEntity", "Cuenta")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
                         .WithMany("Suscripciones")
                         .HasForeignKey("CuentaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.PlanEntity", "Plan")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Plan", "Plan")
                         .WithMany()
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1951,24 +1951,24 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Plan");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Catalogo", b =>
                 {
                     b.Navigation("Items");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Comprobante", b =>
                 {
                     b.Navigation("Cuotas");
 
                     b.Navigation("Items");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBajaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBaja", b =>
                 {
                     b.Navigation("Detalles");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CuentaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Cuenta", b =>
                 {
                     b.Navigation("ApiKeys");
 
@@ -1979,7 +1979,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Usuarios");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Empresa", b =>
                 {
                     b.Navigation("Credencial");
 
@@ -1988,12 +1988,12 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Usuarios");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiarioEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiario", b =>
                 {
                     b.Navigation("Detalles");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.UsuarioEntity", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Usuario", b =>
                 {
                     b.Navigation("Cuentas");
 
