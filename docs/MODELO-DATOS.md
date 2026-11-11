@@ -48,7 +48,7 @@ Tres grupos de tablas:
 | D2 | Claves primarias | **Identity**: `smallint` en configuración (Plan), `int` en maestras (Cuenta, Empresa, Usuario, Serie, Cliente, Producto…) y `bigint` en las de mucho movimiento (Comprobante, ítems, envíos, auditoría). Además, columna **`IdPublico`** (Guid, única) en Cuenta, Usuario, Empresa, Cliente, Producto y Comprobante. | Identity es lo más simple y rápido en SQL Server. La API pública solo muestra `IdPublico`, así nadie deduce cuántos comprobantes hay ni prueba con el ID siguiente. |
 | D3 | Notas de crédito y débito | En la **misma tabla** `Comprobante` (tipos 07 y 08), con los campos del documento que modifican. | Tienen la misma estructura (cliente, ítems, totales, envío, CDR). Una sola tabla simplifica listados, reportes y el envío. |
 | D4 | Datos del cliente en el comprobante | Se **copian** al comprobante (tipo y número de documento, nombre, dirección) además de guardar `ClienteId`. | El comprobante es un documento legal: no puede cambiar si luego editan al cliente. Lo mismo con los ítems y el producto. |
-| D5 | Catálogos SUNAT | En **código** (`Common/Catalogs`), no en tablas. | Cambian muy poco, se validan sin ir a la base de datos y quedan versionados en git. Solo va a tabla lo que edita el usuario. |
+| D5 | Catálogos SUNAT | **En tablas maestras** (decisión del 11 nov 2026, reemplaza la anterior de tenerlos en código). **Pendiente de implementar** cuando haya base de datos: ver sección 10. Mientras tanto se leen del archivo de datos incrustado en `Common`. | Si SUNAT agrega o cambia un código, se actualiza la tabla sin modificar ni desplegar el código. |
 | D6 | Secretos | `EmpresaCredencial` guarda **solo el nombre del secreto** en Key Vault, nunca el certificado, su contraseña ni la clave SOL. | Regla de seguridad del proyecto. |
 | D7 | Aislamiento entre empresas | Toda tabla de los grupos Empresa y Emisión lleva `EmpresaId` y un **filtro global** de EF Core. | Un error de programación no puede mostrar datos de otra empresa. |
 | D8 | Usuario ↔ cuenta | `CuentaUsuario` indica quién **administra la cuenta** (plan, empresas, API keys). El acceso a cada empresa va aparte en `EmpresaUsuario` con su rol. | Un contador puede ser invitado a empresas de **otras cuentas** sin administrar esas cuentas. |
@@ -305,3 +305,23 @@ dotnet ef migrations add NombreDelCambio --project InvoiceSystemPE.Infrastructur
 
 La prueba `ModeloDatosTests.Las_migraciones_estan_al_dia_con_el_modelo` falla si se cambia una entidad
 y no se crea la migración.
+
+## 10. Pendiente: catálogos SUNAT en tablas maestras
+
+Decisión del 11 nov 2026: los catálogos no deben quedar en el código ni en memoria como fuente
+principal. Se migran a tablas cuando exista la base de datos (antes del panel, Etapa 5 a más tardar).
+
+| Tabla | Contenido |
+|---|---|
+| `Catalogo` | Número y nombre de cada catálogo del Anexo 8 |
+| `CatalogoItem` | Código, descripción, columnas adicionales, `VigenteDesde`, `VigenteHasta`, `Activo` |
+| `ProductoSunat` | Catálogo 25: código de 8 dígitos y descripción (~52 800 filas), con índice para búsqueda |
+
+- Son tablas **globales** (no llevan `EmpresaId`): las comparten todas las empresas.
+- Carga inicial con los mismos datos que hoy genera `tools/catalogos/generar_catalogos.py`.
+- La aplicación las lee con **caché en memoria** (cambian muy poco) y un modo de refrescar la caché.
+- Desde la Etapa 1 la lógica consulta los catálogos a través de una **interfaz**, para que pasar del
+  archivo a la tabla no obligue a tocar el resto del código.
+- Lo que sí queda en código: las **constantes** de los códigos de los que depende la lógica
+  (`TipoDocumento.Factura = "01"`, `TipoAfectacionIgv.Gravado = "10"`…). El cálculo del IGV necesita
+  saber qué significa cada código; eso no se resuelve con una tabla.

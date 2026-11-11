@@ -1,5 +1,8 @@
 # Catálogos SUNAT y cambios de validación
 
+> **Pendiente:** migrar estos catálogos a tablas maestras cuando exista la base de datos
+> (ver `docs/MODELO-DATOS.md`, sección 10). El archivo incrustado es una solución temporal.
+
 ## De dónde salen
 
 | Dato | Archivo oficial | Dónde queda en el código |

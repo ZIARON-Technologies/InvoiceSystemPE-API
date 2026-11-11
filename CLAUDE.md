@@ -13,6 +13,10 @@ del Excel oficial de reglas de validación del 26.08.2026; ver `docs/CATALOGOS-S
 resume los cambios de validación que entran el 01/01/2027).
 Aún NO hay lógica de negocio ni integración con SUNAT. La base de datos se crea desde cero.
 
+Pendientes de la Etapa 0: probar la migración en SQL Server local, y **migrar los catálogos a tablas
+maestras** (decisión del usuario: no dejarlos en código; `docs/MODELO-DATOS.md` sección 10). Hasta
+entonces, consumir los catálogos a través de una interfaz para que el cambio no toque a quien los usa.
+
 ## Comandos
 
 ```bash
