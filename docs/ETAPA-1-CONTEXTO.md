@@ -224,9 +224,11 @@ Las dudas de norma (IGV 10.5%, boleta mayor a S/ 700, ICBPER, código de product
 |---|---|---|
 | Cálculo de ítems y totales | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/CalculadoraComprobante.cs` |
 | Monto en letras | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/MontoEnLetras.cs` |
+| Llenado del comprobante desde el cálculo | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/ComprobanteCalculado.cs` |
 | Validador previo al envío (formatos, catálogos, cliente, forma de pago) | Pendiente | |
-| XML UBL 2.1 de factura y boleta | Pendiente | `InvoiceSystemPE.Sunat/Ubl` |
-| Validación del XML contra los XSD oficiales | Pendiente | Pruebas |
+| XML UBL 2.1 de factura y boleta (sin firma) | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Sunat/Ubl/FacturaBoletaXmlBuilder.cs` |
+| Validación del XML contra los XSD oficiales | **Hecho** (11 nov 2026) | `InvoiceSystemPE.UnitTests/Xml` (usa el ZIP de `docs/sunat/fuentes`) |
+| Contrastar el XML con SUNAT beta | Pendiente (Etapa 2) | |
 
 ### Decisiones tomadas en el cálculo
 
@@ -244,3 +246,18 @@ Las dudas de norma (IGV 10.5%, boleta mayor a S/ 700, ICBPER, código de product
   Exportación (40) se calcula como operación sin IGV, pero su XML queda fuera del MVP.
 - **Monto en letras:** la moneda va siempre en plural ("UNO CON 00/100 SOLES"), como es habitual en los
   comprobantes peruanos.
+
+### Decisiones tomadas en el XML
+
+- El generador recibe las entidades `Comprobante` (con sus ítems y cuotas) y `Empresa` ya calculadas; no consulta la
+  base de datos. Una misma clase sirve para factura y boleta: ambas usan la raíz `Invoice`.
+- El XML sale **sin firma**. `ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent` queda vacío para la firma
+  (Etapa 2), y `cac:Signature` ya referencia el identificador `SignatureSP`.
+- La **forma de pago** solo va en factura. En crédito, el monto pendiente es la suma de las cuotas.
+- En una **operación gratuita**, `ComprobanteItem.PrecioUnitario` guarda el valor referencial y `ValorUnitario`
+  queda en 0. El IGV de las gratuitas gravadas va en su subtotal (tributo 9996), pero no suma al total de tributos.
+- El **código de producto SUNAT** solo se incluye si el ítem lo tiene.
+- No se envían los atributos opcionales (`listAgencyName`, `schemeURI`, etc.): si van mal SUNAT observa, y sin
+  ellos no hay nada que observar.
+- Que el XML cumpla el XSD **no garantiza** que SUNAT lo acepte: el XSD revisa la estructura, no las reglas de
+  negocio. La confirmación real es el envío a beta (Etapa 2).

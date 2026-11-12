@@ -13,7 +13,7 @@ Rama `feature/data-model`. A1–A3 verificados por Wilmer el 11 nov 2026; queda 
 | A1 | Aplicar las migraciones (`ModeloInicial` y `CatalogosSunat`) en SQL Server local y confirmar que se crean las **24 tablas** | Wilmer | **Hecho (11 nov 2026)**: 24 tablas creadas en SQL Server local |
 | A2 | Arrancar la API una vez para que cargue los catálogos y confirmar los conteos: 35 catálogos, 683 códigos y 52 840 códigos de producto | Wilmer | **Hecho (11 nov 2026)**: 35 catálogos, 683 códigos y 52 840 códigos de producto |
 | A3 | Probar la **búsqueda de productos por texto** contra SQL Server (usa una función propia de SQL Server que no se puede probar sin él) | Wilmer / Claude | **Hecho (11 nov 2026)**: probada en Swagger (texto con y sin tilde, inicio de código, validación) |
-| A4 | Pull request `feature/data-model` → `develop`; al cerrar la etapa, `develop` → `main` | Claude, cuando A1–A3 estén bien | **PR #2 abierto** (11 nov 2026) hacia `develop`; falta aprobarlo e integrarlo, y luego `develop` → `main` |
+| A4 | Pull request `feature/data-model` → `develop`; al cerrar la etapa, `develop` → `main` | Claude, cuando A1–A3 estén bien | **PR #2 integrado en `develop`** (11 nov 2026). A `main` no se pasa todavía: se espera a que el frontend esté activo y estable para probar lo implementado (el PR #3 se cerró sin integrar) |
 
 Pasos para A1–A3: `docs/MODELO-DATOS.md`, sección 9.
 
@@ -31,6 +31,8 @@ Salieron al revisar los documentos oficiales. Ninguna bloquea la Etapa 0; varias
 | B6 | **Envío de boletas**: ¿individual (`sendBill`), por resumen diario, o ambos? ¿Cuál conviene? | Define el flujo del Worker y los estados. El modelo ya soporta las dos vías | Manual del programador y reglas del resumen diario | 2 |
 | B7 | **Ambiente beta de SUNAT**: usuario de prueba y si acepta certificado autofirmado | Necesario para las primeras pruebas de envío sin usar credenciales reales | Manual del programador (pendiente de descargar) | 2 |
 | B8 | **Plazos de envío** vigentes por tipo de comprobante y plazo para la comunicación de baja | Para las alertas del panel y los reintentos (ERR-2108) | Parámetro 004 del Excel y norma vigente | 2–3 |
+| B10 | **Tasa (`cbc:Percent`) en ítems exonerados e inafectos**: hoy se envía `0.00`. La regla ERR-3102 parece admitir cero, pero la redacción es ambigua | Si SUNAT lo rechaza, habría que enviar la tasa vigente (18.00) también en esos ítems | Envío a SUNAT beta | 2 |
+| B11 | **Cliente sin identificar en boleta**: se envía tipo `0` y número `-` | Es la práctica habitual, pero no está confirmada contra las reglas | Envío a SUNAT beta | 2 |
 | B9 | **Nueva versión de las reglas de validación**: SUNAT puede publicar otra antes de enero de 2027 | La nuestra es del 26.08.2026 | cpe.sunat.gob.pe/guias-y-manuales, revisar en diciembre y enero | Todas |
 
 ## C. Hallazgos ya confirmados (para no volver a investigarlos)

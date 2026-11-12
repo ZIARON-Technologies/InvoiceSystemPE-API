@@ -89,12 +89,40 @@ public static class Tributo
     public const string Igv = "1000";
     public const string Ivap = "1016";
     public const string Isc = "2000";
+    public const string ImpuestoRenta = "3000";
     public const string Icbper = "7152";
     public const string Exportacion = "9995";
     public const string Gratuito = "9996";
     public const string Exonerado = "9997";
     public const string Inafecto = "9998";
     public const string Otros = "9999";
+
+    /// <summary>Nombre del tributo que exige SUNAT en el XML (columna "Nombre" del catálogo 05).</summary>
+    public static string Nombre(string codigo) => codigo switch
+    {
+        Igv => "IGV",
+        Ivap => "IVAP",
+        Isc => "ISC",
+        ImpuestoRenta => "IR",
+        Icbper => "ICBPER",
+        Exportacion => "EXP",
+        Gratuito => "GRA",
+        Exonerado => "EXO",
+        Inafecto => "INA",
+        Otros => "OTROS",
+        _ => throw new ArgumentException($"Tributo no reconocido: '{codigo}'.", nameof(codigo))
+    };
+
+    /// <summary>Código internacional del tributo (columna "Código internacional" del catálogo 05).</summary>
+    public static string CodigoInternacional(string codigo) => codigo switch
+    {
+        Igv or Ivap or Exonerado => "VAT",
+        Isc => "EXC",
+        ImpuestoRenta => "TOX",
+        Exportacion or Gratuito or Inafecto => "FRE",
+        Icbper or Otros => "OTH",
+        _ => throw new ArgumentException($"Tributo no reconocido: '{codigo}'.", nameof(codigo))
+    };
 }
 
 /// <summary>Catálogo 06: tipo de documento de identidad.</summary>

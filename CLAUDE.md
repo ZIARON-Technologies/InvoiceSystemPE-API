@@ -16,14 +16,20 @@ catálogos y búsqueda de productos (`GET /api/catalogos/...`).
 
 **Etapa 1 en curso** (rama `feature/invoice-xml`, sale de `feature/data-model`): cálculo de totales y XML
 de factura y boleta. Contexto en `docs/ETAPA-1-CONTEXTO.md` (la sección 12 lleva el avance) y `docs/sunat/`.
-Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`) con sus pruebas. Falta: validador previo
-al envío, generación del XML UBL 2.1 y validación contra los XSD. Aún NO hay integración con SUNAT.
+Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`, `ComprobanteCalculado`) y
+`Sunat/Ubl/FacturaBoletaXmlBuilder` (XML UBL 2.1 sin firma, validado en pruebas contra los XSD oficiales).
+Falta: validador previo al envío y contrastar el XML con SUNAT beta. Aún NO hay integración con SUNAT.
 
 **Pendientes y dudas por confirmar: `docs/PENDIENTES.md`** (leer siempre; mantenerlo al día: cada duda
 o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
 
 - El producto saldrá en 2027: trabajar siempre con las reglas vigentes desde el 01/01/2027.
 - Se trabaja sobre la copia local del usuario (`D:\GIT\ZIARON Technologies`); él compila, prueba y hace push.
+- **No abrir PR hacia `main` por ahora:** no se integra nada a `main` hasta que el frontend esté activo y
+  estable para probar lo implementado. Las etapas se integran solo en `develop`.
+- **No hacer commit por cuenta propia.** Los cambios se dejan en el working tree o en el stage para que el
+  usuario los revise en Visual Studio (Git Changes). El commit, el push y los pull requests se hacen solo
+  cuando él lo confirma. Al terminar, listar qué archivos se crearon y cuáles se modificaron.
 - Archivos `.cs`: sin línea vacía al final, y con los `using` separados por grupos (como indica `.editorconfig`).
 
 Qué va en cada documento: `README.md` describe el proyecto (arquitectura, cómo levantarlo, estado);
