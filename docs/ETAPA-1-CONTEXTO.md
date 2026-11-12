@@ -225,7 +225,7 @@ Las dudas de norma (IGV 10.5%, boleta mayor a S/ 700, ICBPER, código de product
 | Cálculo de ítems y totales | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/CalculadoraComprobante.cs` |
 | Monto en letras | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/MontoEnLetras.cs` |
 | Llenado del comprobante desde el cálculo | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/ComprobanteCalculado.cs` |
-| Validador previo al envío (formatos, catálogos, cliente, forma de pago) | Pendiente | |
+| Validador previo al envío (formatos, catálogos, cliente, forma de pago) | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Validacion/ValidadorComprobante.cs` |
 | XML UBL 2.1 de factura y boleta (sin firma) | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Sunat/Ubl/FacturaBoletaXmlBuilder.cs` |
 | Validación del XML contra los XSD oficiales | **Hecho** (11 nov 2026) | `InvoiceSystemPE.UnitTests/Xml` (usa el ZIP de `docs/sunat/fuentes`) |
 | Contrastar el XML con SUNAT beta | Pendiente (Etapa 2) | |
@@ -261,3 +261,19 @@ Las dudas de norma (IGV 10.5%, boleta mayor a S/ 700, ICBPER, código de product
   ellos no hay nada que observar.
 - Que el XML cumpla el XSD **no garantiza** que SUNAT lo acepte: el XSD revisa la estructura, no las reglas de
   negocio. La confirmación real es el envío a beta (Etapa 2).
+
+### Decisiones tomadas en el validador
+
+- Tiene dos partes: `Validar` (formatos, coherencia de importes y reglas del comprobante; no usa la base de
+  datos) y `ValidarCatalogosAsync` (tipo de operación, afectación del IGV vigente y código de producto SUNAT,
+  contra las tablas maestras).
+- **Devuelve todos los errores juntos**, cada uno con el campo en notación de la API (`cliente.numeroDocumento`,
+  `items[2].cantidad`) y un mensaje en español para el usuario. No lanza excepciones.
+- Aplica la misma **tolerancia de ± 1** que SUNAT al comparar importes, y cita en el código el error de SUNAT
+  que previene cada regla.
+- **RUC:** valida los 11 dígitos, el prefijo (10, 15, 16, 17 o 20) y el dígito verificador. No consulta si el
+  RUC existe; eso lo hace SUNAT al recibir el comprobante (ERR-1083).
+- **Límites que dependen de la norma** van en `ReglasValidacion`, no fijos: el monto desde el que la boleta debe
+  identificar al cliente (S/ 700, duda B2) y las tasas del IGV aceptadas (18% y 10.5%, duda B1).
+- La factura de venta interna exige cliente con RUC. La forma de pago solo se valida en factura.
+- No valida todavía los plazos de envío ni que la fecha de emisión no sea futura: se verá en la Etapa 2.

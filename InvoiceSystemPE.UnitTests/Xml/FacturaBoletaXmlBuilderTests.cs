@@ -14,6 +14,8 @@ public class FacturaBoletaXmlBuilderTests
     private static readonly XNamespace Cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
     private static readonly XNamespace Cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
     private static readonly ParametrosCalculo Igv18 = new(PorcentajeIgv: 18m, IcbperPorBolsa: 0.50m);
+    private static readonly string[] MediosDePagoAlCredito = ["Credito", "Cuota001", "Cuota002", "Cuota003"];
+    private static readonly string[] SoloDolares = ["USD"];
 
     private static Empresa EmpresaDePrueba() => new()
     {
@@ -35,7 +37,7 @@ public class FacturaBoletaXmlBuilderTests
             TipoDocumento = TipoDocumento.Factura,
             Serie = "F001",
             Numero = 123,
-            FechaEmision = new DateTime(2027, 1, 15, 10, 30, 45),
+            FechaEmision = new DateTime(2027, 1, 15, 10, 30, 45, DateTimeKind.Unspecified),
             ClienteTipoDocumento = TipoDocumentoIdentidad.Ruc,
             ClienteNumeroDocumento = "20987654321",
             ClienteNombre = "CLIENTE <DEMO> S.A.",
@@ -190,7 +192,7 @@ public class FacturaBoletaXmlBuilderTests
         {
             Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Empty);
             Assert.That(Valor(xml, Cbc + "DueDate"), Is.EqualTo("2027-04-15"));
-            Assert.That(terminos.Select(t => Valor(t, Cbc + "PaymentMeansID")), Is.EqualTo(new[] { "Credito", "Cuota001", "Cuota002", "Cuota003" }));
+            Assert.That(terminos.Select(t => Valor(t, Cbc + "PaymentMeansID")), Is.EqualTo(MediosDePagoAlCredito));
             Assert.That(Valor(terminos[0], Cbc + "Amount"), Is.EqualTo("300.00"));
             Assert.That(Valor(terminos[2], Cbc + "Amount"), Is.EqualTo("100.00"));
             Assert.That(Valor(terminos[2], Cbc + "PaymentDueDate"), Is.EqualTo("2027-03-15"));
@@ -304,7 +306,7 @@ public class FacturaBoletaXmlBuilderTests
             Serie = "F001",
             Numero = 7,
             Moneda = Moneda.Dolares,
-            FechaEmision = new DateTime(2027, 2, 1, 9, 0, 0),
+            FechaEmision = new DateTime(2027, 2, 1, 9, 0, 0, DateTimeKind.Unspecified),
             ClienteTipoDocumento = TipoDocumentoIdentidad.Ruc,
             ClienteNumeroDocumento = "20987654321",
             ClienteNombre = "CLIENTE S.A."
@@ -316,7 +318,7 @@ public class FacturaBoletaXmlBuilderTests
         var monedas = xml.Descendants().Attributes("currencyID").Select(a => a.Value).Distinct().ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(monedas, Is.EqualTo(new[] { "USD" }));
+            Assert.That(monedas, Is.EqualTo(SoloDolares));
             Assert.That(Valor(xml, Cbc + "Note"), Is.EqualTo("DOSCIENTOS CINCUENTA CON 75/100 DÓLARES AMERICANOS"));
         });
     }

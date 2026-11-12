@@ -7,6 +7,7 @@ namespace InvoiceSystemPE.UnitTests.Calculo;
 public class CalculadoraComprobanteTests
 {
     private static readonly ParametrosCalculo Igv18 = new(PorcentajeIgv: 18m, IcbperPorBolsa: 0.50m);
+    private static readonly decimal[] TotalesEsperadosPorItem = [9.90m, 10.50m, 0.10m, 13.93m];
 
     private static ItemVenta Gravado(decimal cantidad, decimal precio, decimal descuento = 0m) =>
         new(cantidad, precio, TipoAfectacionIgv.Gravado, descuento);
@@ -40,7 +41,7 @@ public class CalculadoraComprobanteTests
         var totales = resultado.Totales;
         Assert.Multiple(() =>
         {
-            Assert.That(resultado.Items.Select(i => i.Total), Is.EqualTo(new[] { 9.90m, 10.50m, 0.10m, 13.93m }));
+            Assert.That(resultado.Items.Select(i => i.Total), Is.EqualTo(TotalesEsperadosPorItem));
             Assert.That(totales.Total, Is.EqualTo(34.43m));
             Assert.That(totales.TotalGravado + totales.TotalIgv, Is.EqualTo(34.43m));
             Assert.That(totales.TotalGravado, Is.EqualTo(resultado.Items.Sum(i => i.ValorVenta)));

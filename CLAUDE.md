@@ -4,8 +4,9 @@ Backend de facturación electrónica SUNAT (Perú). **Plan, glosario, alcance de
 cronograma por etapas:** `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (leer primero).
 Frontend: repo `InvoiceSystemPE-UI` (Angular). Las capas y carpetas de solución siguen el esquema de
 `LiquidacionPeajesNewBackend`, pero **no se copian sus convenciones**: es un proyecto nuevo y se trabaja
-con las prácticas actuales de .NET (sin prefijos ni sufijos heredados, `Program.cs` con instrucciones de
-nivel superior, etc.).
+con las prácticas actuales de .NET (sin prefijos ni sufijos heredados). Excepción pedida por el usuario:
+`Program.cs` de WebAPI y Worker se mantiene como clase `Program` con `public static async Task Main`, igual
+que en peajes (no usar instrucciones de nivel superior).
 
 ## Estado
 
@@ -16,9 +17,10 @@ catálogos y búsqueda de productos (`GET /api/catalogos/...`).
 
 **Etapa 1 en curso** (rama `feature/invoice-xml`, sale de `feature/data-model`): cálculo de totales y XML
 de factura y boleta. Contexto en `docs/ETAPA-1-CONTEXTO.md` (la sección 12 lleva el avance) y `docs/sunat/`.
-Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`, `ComprobanteCalculado`) y
-`Sunat/Ubl/FacturaBoletaXmlBuilder` (XML UBL 2.1 sin firma, validado en pruebas contra los XSD oficiales).
-Falta: validador previo al envío y contrastar el XML con SUNAT beta. Aún NO hay integración con SUNAT.
+Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`, `ComprobanteCalculado`),
+`Domain/Validacion` (`ValidadorComprobante`, `Ruc`) y `Sunat/Ubl/FacturaBoletaXmlBuilder` (XML UBL 2.1 sin
+firma, validado en pruebas contra los XSD oficiales). Falta contrastar el XML con SUNAT beta (Etapa 2).
+Aún NO hay integración con SUNAT ni endpoints para emitir.
 
 **Pendientes y dudas por confirmar: `docs/PENDIENTES.md`** (leer siempre; mantenerlo al día: cada duda
 o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).

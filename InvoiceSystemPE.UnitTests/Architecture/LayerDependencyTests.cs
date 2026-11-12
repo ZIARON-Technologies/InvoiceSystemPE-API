@@ -9,6 +9,8 @@ namespace InvoiceSystemPE.UnitTests.Architecture;
 [TestFixture]
 public class LayerDependencyTests
 {
+    private static readonly string[] SoloCommon = ["InvoiceSystemPE.Common"];
+
     private static IEnumerable<string> ReferencedProjects(Assembly assembly) =>
         assembly.GetReferencedAssemblies()
             .Select(a => a.Name ?? string.Empty)
@@ -18,7 +20,7 @@ public class LayerDependencyTests
     public void Domain_solo_depende_de_Common()
     {
         var refs = ReferencedProjects(Domain.AssemblyReference.Assembly);
-        Assert.That(refs, Is.SubsetOf(new[] { "InvoiceSystemPE.Common" }));
+        Assert.That(refs, Is.SubsetOf(SoloCommon));
     }
 
     [Test]

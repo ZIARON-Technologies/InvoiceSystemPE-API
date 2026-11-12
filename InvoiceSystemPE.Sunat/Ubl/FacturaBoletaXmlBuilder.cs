@@ -23,6 +23,11 @@ public static class FacturaBoletaXmlBuilder
     private static readonly XNamespace Ext = "urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2";
     private static readonly XNamespace Ds = "http://www.w3.org/2000/09/xmldsig#";
 
+    // Nombres de etiquetas UBL que se repiten.
+    private const string TaxAmount = "TaxAmount";
+    private const string TaxSubtotal = "TaxSubtotal";
+    private const string TaxCategory = "TaxCategory";
+
     /// <summary>Nombre del archivo sin extensión: RUC-tipo-serie-número (p. ej. 20123456789-01-F001-123).</summary>
     public static string NombreArchivo(Comprobante comprobante, Empresa empresa) =>
         $"{empresa.Ruc}-{comprobante.TipoDocumento}-{comprobante.Serie}-{comprobante.Numero.ToString(CultureInfo.InvariantCulture)}";
@@ -188,7 +193,7 @@ public static class FacturaBoletaXmlBuilder
     private static XElement TotalTributos(Comprobante c, IReadOnlyList<ComprobanteItem> items)
     {
         var moneda = c.Moneda;
-        var total = new XElement(Cac + "TaxTotal", Monto("TaxAmount", c.TotalImpuestos, moneda));
+        var total = new XElement(Cac + "TaxTotal", Monto(TaxAmount, c.TotalImpuestos, moneda));
 
         if (c.TotalGravado > 0)
         {
@@ -218,19 +223,19 @@ public static class FacturaBoletaXmlBuilder
 
         if (c.TotalIcbper > 0)
         {
-            total.Add(new XElement(Cac + "TaxSubtotal",
-                Monto("TaxAmount", c.TotalIcbper, moneda),
-                new XElement(Cac + "TaxCategory", Esquema(Tributo.Icbper))));
+            total.Add(new XElement(Cac + TaxSubtotal,
+                Monto(TaxAmount, c.TotalIcbper, moneda),
+                new XElement(Cac + TaxCategory, Esquema(Tributo.Icbper))));
         }
 
         return total;
     }
 
     private static XElement Subtotal(string tributo, decimal baseImponible, decimal monto, string moneda) =>
-        new(Cac + "TaxSubtotal",
+        new(Cac + TaxSubtotal,
             Monto("TaxableAmount", baseImponible, moneda),
-            Monto("TaxAmount", monto, moneda),
-            new XElement(Cac + "TaxCategory", Esquema(tributo)));
+            Monto(TaxAmount, monto, moneda),
+            new XElement(Cac + TaxCategory, Esquema(tributo)));
 
     private static XElement Esquema(string tributo) =>
         new(Cac + "TaxScheme",
@@ -247,21 +252,21 @@ public static class FacturaBoletaXmlBuilder
         var tributosLinea = (esGratuita ? 0m : item.Igv) + item.Icbper;
 
         var totalTributos = new XElement(Cac + "TaxTotal",
-            Monto("TaxAmount", tributosLinea, moneda),
-            new XElement(Cac + "TaxSubtotal",
+            Monto(TaxAmount, tributosLinea, moneda),
+            new XElement(Cac + TaxSubtotal,
                 Monto("TaxableAmount", item.ValorVenta, moneda),
-                Monto("TaxAmount", item.Igv, moneda),
-                new XElement(Cac + "TaxCategory",
+                Monto(TaxAmount, item.Igv, moneda),
+                new XElement(Cac + TaxCategory,
                     new XElement(Cbc + "Percent", item.PorcentajeIgv.ToString("0.00", CultureInfo.InvariantCulture)),
                     new XElement(Cbc + "TaxExemptionReasonCode", item.TipoAfectacionIgv),
                     Esquema(tributo))));
 
         if (item.Icbper > 0)
         {
-            totalTributos.Add(new XElement(Cac + "TaxSubtotal",
-                Monto("TaxAmount", item.Icbper, moneda),
+            totalTributos.Add(new XElement(Cac + TaxSubtotal,
+                Monto(TaxAmount, item.Icbper, moneda),
                 new XElement(Cbc + "BaseUnitMeasure", new XAttribute("unitCode", item.UnidadMedida), Cantidad(item.Cantidad)),
-                new XElement(Cac + "TaxCategory",
+                new XElement(Cac + TaxCategory,
                     Monto("PerUnitAmount", Math.Round(item.Icbper / item.Cantidad, 2, MidpointRounding.AwayFromZero), moneda),
                     Esquema(Tributo.Icbper))));
         }

@@ -106,11 +106,18 @@ public static class MontoEnLetras
 
         var centena = Centenas[numero / 100];
         var resto = numero % 100;
+#pragma warning disable S3358
         var decena = resto < 30
             ? Unidades[resto]
             : Decenas[resto / 10] + (resto % 10 > 0 ? $" Y {Unidades[resto % 10]}" : "");
+#pragma warning restore S3358
 
-        return string.Join(' ', new[] { centena, decena }.Where(p => p.Length > 0));
+        if (centena.Length == 0)
+        {
+            return decena;
+        }
+
+        return decena.Length == 0 ? centena : $"{centena} {decena}";
     }
 
     /// <summary>"UNO" pasa a "UN" delante de MIL o MILLONES: "VEINTIÚN MIL", "TREINTA Y UN MIL".</summary>
