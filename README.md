@@ -13,7 +13,7 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | 0 | Estructura de la solución | Hecho (en `develop`) |
 | 0 | Modelo de datos: 24 tablas y migraciones | Hecho y probado en SQL Server (`feature/data-model`) |
 | 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras, con consulta por API | Hecho y probado (`feature/data-model`) |
-| 1 | Cálculo de totales y XML de factura y boleta | No iniciada; contexto preparado en `docs/ETAPA-1-CONTEXTO.md` |
+| 1 | Cálculo de totales y XML de factura y boleta | Hecho en `feature/invoice-xml`: cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/ETAPA-1-CONTEXTO.md`, sección 12). Falta integrarlo a `develop` |
 | 2–7 | Firma y envío, notas y resúmenes, multiempresa y API, panel, Azure, cierre | Pendiente |
 
 ### Pendientes para cerrar la Etapa 0

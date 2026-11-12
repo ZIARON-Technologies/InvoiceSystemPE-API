@@ -9,13 +9,13 @@ namespace InvoiceSystemPE.IntegrationTests.Api;
 [TestFixture]
 public class HealthEndpointTests
 {
-    private WebApplicationFactory<Program> _factory = null!;
+    private WebApplicationFactory<WebAPI.Program> _factory = null!;
     private HttpClient _client = null!;
 
     [OneTimeSetUp]
     public void SetUp()
     {
-        _factory = new WebApplicationFactory<Program>();
+        _factory = new WebApplicationFactory<WebAPI.Program>();
         _client = _factory.CreateClient();
     }
 

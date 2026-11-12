@@ -1,0 +1,340 @@
+using System.Xml.Linq;
+
+using InvoiceSystemPE.Common.Catalogs;
+using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Domain.Calculo;
+using InvoiceSystemPE.Domain.Entities;
+using InvoiceSystemPE.Sunat.Ubl;
+
+namespace InvoiceSystemPE.UnitTests.Xml;
+
+[TestFixture]
+public class FacturaBoletaXmlBuilderTests
+{
+    private static readonly XNamespace Cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
+    private static readonly XNamespace Cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
+    private static readonly ParametrosCalculo Igv18 = new(PorcentajeIgv: 18m, IcbperPorBolsa: 0.50m);
+    private static readonly string[] MediosDePagoAlCredito = ["Credito", "Cuota001", "Cuota002", "Cuota003"];
+    private static readonly string[] SoloDolares = ["USD"];
+
+    private static Empresa EmpresaDePrueba() => new()
+    {
+        Ruc = "20123456789",
+        RazonSocial = "EMPRESA DE PRUEBA S.A.C.",
+        NombreComercial = "Tienda & Prueba",
+        Direccion = "AV. LOS OLIVOS 123",
+        Urbanizacion = "LOS OLIVOS",
+        Departamento = "LIMA",
+        Provincia = "LIMA",
+        Distrito = "MIRAFLORES",
+        Ubigeo = "150122"
+    };
+
+    private static Comprobante Factura(ParametrosCalculo? parametros = null, params LineaVenta[] lineas)
+    {
+        var comprobante = new Comprobante
+        {
+            TipoDocumento = TipoDocumento.Factura,
+            Serie = "F001",
+            Numero = 123,
+            FechaEmision = new DateTime(2027, 1, 15, 10, 30, 45, DateTimeKind.Unspecified),
+            ClienteTipoDocumento = TipoDocumentoIdentidad.Ruc,
+            ClienteNumeroDocumento = "20987654321",
+            ClienteNombre = "CLIENTE <DEMO> S.A.",
+            ClienteDireccion = "JR. LA UNIÓN 456"
+        };
+        ComprobanteCalculado.Aplicar(comprobante, lineas, parametros ?? Igv18);
+        return comprobante;
+    }
+
+    private static LineaVenta Linea(decimal cantidad, decimal precio, string afectacion = TipoAfectacionIgv.Gravado,
+        decimal descuento = 0m, bool bolsa = false, string? codigoSunat = null) =>
+        new(new ItemVenta(cantidad, precio, afectacion, descuento, bolsa), "Producto de prueba", Codigo: "P001", CodigoProductoSunat: codigoSunat);
+
+    private static string? Valor(XContainer xml, params XName[] ruta) =>
+        ruta.Aggregate<XName, XElement?>(xml as XElement ?? ((XDocument)xml).Root, (e, nombre) => e?.Element(nombre))?.Value;
+
+    [Test]
+    public void La_factura_cumple_el_esquema_oficial_de_SUNAT()
+    {
+        var comprobante = Factura(null, Linea(2, 59.00m, codigoSunat: "10101502"), Linea(1, 9.90m));
+
+        var xml = FacturaBoletaXmlBuilder.Generar(comprobante, EmpresaDePrueba());
+
+        Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Empty);
+    }
+
+    [Test]
+    public void La_validacion_contra_el_esquema_detecta_un_XML_mal_formado()
+    {
+        var xml = FacturaBoletaXmlBuilder.Generar(Factura(null, Linea(1, 118.00m)), EmpresaDePrueba());
+        xml.Root!.Element(Cac + "LegalMonetaryTotal")!.Add(new XElement(Cbc + "EtiquetaInventada", "x"));
+
+        Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Not.Empty);
+    }
+
+    [Test]
+    public void Lleva_la_cabecera_y_los_totales_del_comprobante()
+    {
+        var comprobante = Factura(null, Linea(1, 118.00m));
+
+        var xml = FacturaBoletaXmlBuilder.Generar(comprobante, EmpresaDePrueba());
+        var raiz = xml.Root!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Valor(xml, Cbc + "UBLVersionID"), Is.EqualTo("2.1"));
+            Assert.That(Valor(xml, Cbc + "CustomizationID"), Is.EqualTo("2.0"));
+            Assert.That(Valor(xml, Cbc + "ID"), Is.EqualTo("F001-123"));
+            Assert.That(Valor(xml, Cbc + "IssueDate"), Is.EqualTo("2027-01-15"));
+            Assert.That(Valor(xml, Cbc + "IssueTime"), Is.EqualTo("10:30:45"));
+            Assert.That(Valor(xml, Cbc + "InvoiceTypeCode"), Is.EqualTo("01"));
+            Assert.That(raiz.Element(Cbc + "InvoiceTypeCode")!.Attribute("listID")!.Value, Is.EqualTo("0101"));
+            Assert.That(Valor(xml, Cbc + "DocumentCurrencyCode"), Is.EqualTo("PEN"));
+            Assert.That(raiz.Element(Cbc + "Note")!.Attribute("languageLocaleID")!.Value, Is.EqualTo("1000"));
+            Assert.That(Valor(xml, Cbc + "Note"), Is.EqualTo("CIENTO DIECIOCHO CON 00/100 SOLES"));
+            Assert.That(Valor(xml, Cac + "TaxTotal", Cbc + "TaxAmount"), Is.EqualTo("18.00"));
+            Assert.That(Valor(xml, Cac + "LegalMonetaryTotal", Cbc + "LineExtensionAmount"), Is.EqualTo("100.00"));
+            Assert.That(Valor(xml, Cac + "LegalMonetaryTotal", Cbc + "TaxInclusiveAmount"), Is.EqualTo("118.00"));
+            Assert.That(Valor(xml, Cac + "LegalMonetaryTotal", Cbc + "PayableAmount"), Is.EqualTo("118.00"));
+            Assert.That(FacturaBoletaXmlBuilder.NombreArchivo(comprobante, EmpresaDePrueba()), Is.EqualTo("20123456789-01-F001-123"));
+        });
+    }
+
+    [Test]
+    public void Identifica_al_emisor_y_al_cliente_sin_alterar_caracteres_especiales()
+    {
+        var xml = FacturaBoletaXmlBuilder.Generar(Factura(null, Linea(1, 118.00m)), EmpresaDePrueba());
+
+        var emisor = xml.Root!.Element(Cac + "AccountingSupplierParty")!.Element(Cac + "Party")!;
+        var cliente = xml.Root!.Element(Cac + "AccountingCustomerParty")!.Element(Cac + "Party")!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(Valor(emisor, Cac + "PartyIdentification", Cbc + "ID"), Is.EqualTo("20123456789"));
+            Assert.That(emisor.Element(Cac + "PartyIdentification")!.Element(Cbc + "ID")!.Attribute("schemeID")!.Value, Is.EqualTo("6"));
+            Assert.That(Valor(emisor, Cac + "PartyName", Cbc + "Name"), Is.EqualTo("Tienda & Prueba"));
+            Assert.That(Valor(emisor, Cac + "PartyLegalEntity", Cbc + "RegistrationName"), Is.EqualTo("EMPRESA DE PRUEBA S.A.C."));
+            Assert.That(Valor(emisor, Cac + "PartyLegalEntity", Cac + "RegistrationAddress", Cbc + "AddressTypeCode"), Is.EqualTo("0000"));
+            Assert.That(Valor(emisor, Cac + "PartyLegalEntity", Cac + "RegistrationAddress", Cbc + "ID"), Is.EqualTo("150122"));
+            Assert.That(Valor(cliente, Cac + "PartyIdentification", Cbc + "ID"), Is.EqualTo("20987654321"));
+            Assert.That(Valor(cliente, Cac + "PartyLegalEntity", Cbc + "RegistrationName"), Is.EqualTo("CLIENTE <DEMO> S.A."));
+        });
+    }
+
+    [Test]
+    public void Cada_linea_lleva_cantidad_precios_tributo_y_codigo_de_producto()
+    {
+        var xml = FacturaBoletaXmlBuilder.Generar(Factura(null, Linea(2, 59.00m, codigoSunat: "10101502")), EmpresaDePrueba());
+
+        var linea = xml.Root!.Element(Cac + "InvoiceLine")!;
+        var subtotal = linea.Element(Cac + "TaxTotal")!.Element(Cac + "TaxSubtotal")!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(Valor(linea, Cbc + "ID"), Is.EqualTo("1"));
+            Assert.That(Valor(linea, Cbc + "InvoicedQuantity"), Is.EqualTo("2"));
+            Assert.That(linea.Element(Cbc + "InvoicedQuantity")!.Attribute("unitCode")!.Value, Is.EqualTo("NIU"));
+            Assert.That(Valor(linea, Cbc + "LineExtensionAmount"), Is.EqualTo("100.00"));
+            Assert.That(Valor(linea, Cac + "PricingReference", Cac + "AlternativeConditionPrice", Cbc + "PriceAmount"), Is.EqualTo("59.00"));
+            Assert.That(Valor(linea, Cac + "PricingReference", Cac + "AlternativeConditionPrice", Cbc + "PriceTypeCode"), Is.EqualTo("01"));
+            Assert.That(Valor(linea, Cac + "Price", Cbc + "PriceAmount"), Is.EqualTo("50.00"));
+            Assert.That(Valor(subtotal, Cbc + "TaxableAmount"), Is.EqualTo("100.00"));
+            Assert.That(Valor(subtotal, Cbc + "TaxAmount"), Is.EqualTo("18.00"));
+            Assert.That(Valor(subtotal, Cac + "TaxCategory", Cbc + "Percent"), Is.EqualTo("18.00"));
+            Assert.That(Valor(subtotal, Cac + "TaxCategory", Cbc + "TaxExemptionReasonCode"), Is.EqualTo("10"));
+            Assert.That(Valor(subtotal, Cac + "TaxCategory", Cac + "TaxScheme", Cbc + "ID"), Is.EqualTo("1000"));
+            Assert.That(Valor(subtotal, Cac + "TaxCategory", Cac + "TaxScheme", Cbc + "Name"), Is.EqualTo("IGV"));
+            Assert.That(Valor(subtotal, Cac + "TaxCategory", Cac + "TaxScheme", Cbc + "TaxTypeCode"), Is.EqualTo("VAT"));
+            Assert.That(Valor(linea, Cac + "Item", Cbc + "Description"), Is.EqualTo("Producto de prueba"));
+            Assert.That(Valor(linea, Cac + "Item", Cac + "SellersItemIdentification", Cbc + "ID"), Is.EqualTo("P001"));
+            Assert.That(Valor(linea, Cac + "Item", Cac + "CommodityClassification", Cbc + "ItemClassificationCode"), Is.EqualTo("10101502"));
+        });
+    }
+
+    [Test]
+    public void Sin_codigo_de_producto_SUNAT_no_se_envia_la_etiqueta()
+    {
+        var xml = FacturaBoletaXmlBuilder.Generar(Factura(null, Linea(1, 10m)), EmpresaDePrueba());
+
+        Assert.That(xml.Descendants(Cac + "CommodityClassification"), Is.Empty);
+    }
+
+    [Test]
+    public void Factura_al_contado_declara_la_forma_de_pago()
+    {
+        var xml = FacturaBoletaXmlBuilder.Generar(Factura(null, Linea(1, 118.00m)), EmpresaDePrueba());
+
+        var terminos = xml.Root!.Elements(Cac + "PaymentTerms").ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(terminos, Has.Count.EqualTo(1));
+            Assert.That(Valor(terminos[0], Cbc + "ID"), Is.EqualTo("FormaPago"));
+            Assert.That(Valor(terminos[0], Cbc + "PaymentMeansID"), Is.EqualTo("Contado"));
+        });
+    }
+
+    [Test]
+    public void Factura_al_credito_declara_el_monto_pendiente_y_las_cuotas()
+    {
+        var comprobante = Factura(null, Linea(1, 300.00m));
+        comprobante.FormaPago = FormaPago.Credito;
+        comprobante.FechaVencimiento = new DateOnly(2027, 4, 15);
+        comprobante.Cuotas =
+        [
+            new ComprobanteCuota { Numero = 1, Monto = 100.00m, FechaVencimiento = new DateOnly(2027, 2, 15) },
+            new ComprobanteCuota { Numero = 2, Monto = 100.00m, FechaVencimiento = new DateOnly(2027, 3, 15) },
+            new ComprobanteCuota { Numero = 3, Monto = 100.00m, FechaVencimiento = new DateOnly(2027, 4, 15) }
+        ];
+
+        var xml = FacturaBoletaXmlBuilder.Generar(comprobante, EmpresaDePrueba());
+
+        var terminos = xml.Root!.Elements(Cac + "PaymentTerms").ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Empty);
+            Assert.That(Valor(xml, Cbc + "DueDate"), Is.EqualTo("2027-04-15"));
+            Assert.That(terminos.Select(t => Valor(t, Cbc + "PaymentMeansID")), Is.EqualTo(MediosDePagoAlCredito));
+            Assert.That(Valor(terminos[0], Cbc + "Amount"), Is.EqualTo("300.00"));
+            Assert.That(Valor(terminos[2], Cbc + "Amount"), Is.EqualTo("100.00"));
+            Assert.That(Valor(terminos[2], Cbc + "PaymentDueDate"), Is.EqualTo("2027-03-15"));
+        });
+    }
+
+    [Test]
+    public void La_boleta_no_lleva_forma_de_pago_y_admite_cliente_sin_documento()
+    {
+        var comprobante = Factura(null, Linea(1, 25.00m));
+        comprobante.TipoDocumento = TipoDocumento.Boleta;
+        comprobante.Serie = "B001";
+        comprobante.ClienteTipoDocumento = TipoDocumentoIdentidad.SinDocumento;
+        comprobante.ClienteNumeroDocumento = "-";
+        comprobante.ClienteNombre = "CLIENTES VARIOS";
+        comprobante.ClienteDireccion = null;
+
+        var xml = FacturaBoletaXmlBuilder.Generar(comprobante, EmpresaDePrueba());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Empty);
+            Assert.That(Valor(xml, Cbc + "InvoiceTypeCode"), Is.EqualTo("03"));
+            Assert.That(Valor(xml, Cbc + "ID"), Is.EqualTo("B001-123"));
+            Assert.That(xml.Root!.Elements(Cac + "PaymentTerms"), Is.Empty);
+            Assert.That(xml.Root!.Element(Cac + "AccountingCustomerParty")!.Descendants(Cbc + "ID").First().Attribute("schemeID")!.Value, Is.EqualTo("0"));
+            Assert.That(FacturaBoletaXmlBuilder.NombreArchivo(comprobante, EmpresaDePrueba()), Is.EqualTo("20123456789-03-B001-123"));
+        });
+    }
+
+    [Test]
+    public void Comprobante_mixto_informa_un_subtotal_por_cada_tributo()
+    {
+        var comprobante = Factura(null,
+            Linea(1, 118.00m),
+            Linea(1, 50.00m, TipoAfectacionIgv.Exonerado),
+            Linea(1, 20.00m, TipoAfectacionIgv.Inafecto),
+            Linea(2, 10.00m, "15"),
+            Linea(3, 0.10m, bolsa: true));
+
+        var xml = FacturaBoletaXmlBuilder.Generar(comprobante, EmpresaDePrueba());
+
+        var subtotales = xml.Root!.Element(Cac + "TaxTotal")!.Elements(Cac + "TaxSubtotal")
+            .ToDictionary(
+                s => Valor(s, Cac + "TaxCategory", Cac + "TaxScheme", Cbc + "ID")!,
+                s => (Base: Valor(s, Cbc + "TaxableAmount"), Monto: Valor(s, Cbc + "TaxAmount")));
+        Assert.Multiple(() =>
+        {
+            Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Empty);
+            Assert.That(subtotales[Tributo.Igv], Is.EqualTo(("100.25", "18.05")));
+            Assert.That(subtotales[Tributo.Exonerado], Is.EqualTo(("50.00", "0.00")));
+            Assert.That(subtotales[Tributo.Inafecto], Is.EqualTo(("20.00", "0.00")));
+            Assert.That(subtotales[Tributo.Gratuito], Is.EqualTo(("20.00", "3.60")));
+            Assert.That(subtotales[Tributo.Icbper], Is.EqualTo(((string?)null, "1.50")));
+            Assert.That(Valor(xml, Cac + "TaxTotal", Cbc + "TaxAmount"), Is.EqualTo("19.55"));
+            Assert.That(Valor(xml, Cac + "LegalMonetaryTotal", Cbc + "PayableAmount"), Is.EqualTo("189.80"));
+        });
+    }
+
+    [Test]
+    public void La_linea_gratuita_va_con_valor_unitario_cero_y_valor_referencial()
+    {
+        var xml = FacturaBoletaXmlBuilder.Generar(Factura(null, Linea(1, 118.00m), Linea(2, 10.00m, "15")), EmpresaDePrueba());
+
+        var linea = xml.Root!.Elements(Cac + "InvoiceLine").Last();
+        var subtotal = linea.Element(Cac + "TaxTotal")!.Element(Cac + "TaxSubtotal")!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(Valor(linea, Cac + "Price", Cbc + "PriceAmount"), Is.EqualTo("0.00"));
+            Assert.That(Valor(linea, Cac + "PricingReference", Cac + "AlternativeConditionPrice", Cbc + "PriceAmount"), Is.EqualTo("10.00"));
+            Assert.That(Valor(linea, Cac + "PricingReference", Cac + "AlternativeConditionPrice", Cbc + "PriceTypeCode"), Is.EqualTo("02"));
+            Assert.That(Valor(linea, Cbc + "LineExtensionAmount"), Is.EqualTo("20.00"));
+            Assert.That(Valor(linea, Cac + "TaxTotal", Cbc + "TaxAmount"), Is.EqualTo("0.00"));
+            Assert.That(Valor(subtotal, Cbc + "TaxAmount"), Is.EqualTo("3.60"));
+            Assert.That(Valor(subtotal, Cac + "TaxCategory", Cbc + "Percent"), Is.EqualTo("18.00"));
+            Assert.That(Valor(subtotal, Cac + "TaxCategory", Cac + "TaxScheme", Cbc + "ID"), Is.EqualTo("9996"));
+        });
+    }
+
+    [Test]
+    public void Los_descuentos_se_informan_por_item_y_a_nivel_global()
+    {
+        var comprobante = Factura(Igv18 with { DescuentoGlobalPorcentaje = 10m }, Linea(2, 118.00m, descuento: 10m));
+
+        var xml = FacturaBoletaXmlBuilder.Generar(comprobante, EmpresaDePrueba());
+
+        var global = xml.Root!.Element(Cac + "AllowanceCharge")!;
+        var porItem = xml.Root!.Element(Cac + "InvoiceLine")!.Element(Cac + "AllowanceCharge")!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Empty);
+            Assert.That(Valor(porItem, Cbc + "ChargeIndicator"), Is.EqualTo("false"));
+            Assert.That(Valor(porItem, Cbc + "AllowanceChargeReasonCode"), Is.EqualTo("00"));
+            Assert.That(Valor(porItem, Cbc + "MultiplierFactorNumeric"), Is.EqualTo("0.10000"));
+            Assert.That(Valor(porItem, Cbc + "Amount"), Is.EqualTo("20.00"));
+            Assert.That(Valor(porItem, Cbc + "BaseAmount"), Is.EqualTo("200.00"));
+            Assert.That(Valor(global, Cbc + "AllowanceChargeReasonCode"), Is.EqualTo("02"));
+            Assert.That(Valor(global, Cbc + "MultiplierFactorNumeric"), Is.EqualTo("0.10000"));
+            Assert.That(Valor(global, Cbc + "Amount"), Is.EqualTo("18.00"));
+            Assert.That(Valor(global, Cbc + "BaseAmount"), Is.EqualTo("180.00"));
+            Assert.That(Valor(xml, Cac + "LegalMonetaryTotal", Cbc + "PayableAmount"), Is.EqualTo("191.16"));
+        });
+    }
+
+    [Test]
+    public void Todos_los_importes_llevan_la_moneda_del_comprobante()
+    {
+        var comprobante = new Comprobante
+        {
+            TipoDocumento = TipoDocumento.Factura,
+            Serie = "F001",
+            Numero = 7,
+            Moneda = Moneda.Dolares,
+            FechaEmision = new DateTime(2027, 2, 1, 9, 0, 0, DateTimeKind.Unspecified),
+            ClienteTipoDocumento = TipoDocumentoIdentidad.Ruc,
+            ClienteNumeroDocumento = "20987654321",
+            ClienteNombre = "CLIENTE S.A."
+        };
+        ComprobanteCalculado.Aplicar(comprobante, [Linea(1, 250.75m)], Igv18);
+
+        var xml = FacturaBoletaXmlBuilder.Generar(comprobante, EmpresaDePrueba());
+
+        var monedas = xml.Descendants().Attributes("currencyID").Select(a => a.Value).Distinct().ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(monedas, Is.EqualTo(SoloDolares));
+            Assert.That(Valor(xml, Cbc + "Note"), Is.EqualTo("DOSCIENTOS CINCUENTA CON 75/100 DÓLARES AMERICANOS"));
+        });
+    }
+
+    [Test]
+    public void Solo_genera_facturas_y_boletas_con_items()
+    {
+        var notaDeCredito = Factura(null, Linea(1, 10m));
+        notaDeCredito.TipoDocumento = TipoDocumento.NotaCredito;
+        var sinItems = Factura(null, Linea(1, 10m));
+        sinItems.Items.Clear();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => FacturaBoletaXmlBuilder.Generar(notaDeCredito, EmpresaDePrueba()), Throws.ArgumentException);
+            Assert.That(() => FacturaBoletaXmlBuilder.Generar(sinItems, EmpresaDePrueba()), Throws.ArgumentException);
+        });
+    }
+}

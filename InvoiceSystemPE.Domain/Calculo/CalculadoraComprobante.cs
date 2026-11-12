@@ -1,0 +1,156 @@
+using InvoiceSystemPE.Common.Catalogs;
+
+namespace InvoiceSystemPE.Domain.Calculo;
+
+/// <summary>
+/// Calcula los importes de una factura o boleta a partir de lo que ingresa el usuario
+/// (cantidad y precio con IGV), como los valida SUNAT. No depende de la base de datos.
+/// Reglas y códigos de error de SUNAT: <c>docs/ETAPA-1-CONTEXTO.md</c>, sección 5.
+/// </summary>
+/// <remarks>
+/// Criterio de redondeo: lo que paga el cliente manda. El total del ítem es precio × cantidad
+/// redondeado a 2 decimales; el valor de venta se obtiene quitándole el IGV, y el IGV es la diferencia.
+/// Así el total nunca difiere en céntimos del precio que vio el cliente, y la diferencia con
+/// "base × tasa" queda muy por debajo de la tolerancia de SUNAT (± 1).
+/// </remarks>
+public static class CalculadoraComprobante
+{
+    private const int DecimalesUnitarios = 10;
+
+    public static ResultadoCalculo Calcular(IReadOnlyList<ItemVenta> items, ParametrosCalculo parametros)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(parametros);
+
+        if (items.Count == 0)
+        {
+            throw new ArgumentException("El comprobante debe tener al menos un ítem.", nameof(items));
+        }
+
+        ValidarPorcentaje(parametros.PorcentajeIgv, "La tasa del IGV");
+        ValidarPorcentaje(parametros.DescuentoGlobalPorcentaje, "El descuento global");
+
+        if (parametros.IcbperPorBolsa < 0)
+        {
+            throw new ArgumentException("El ICBPER por bolsa no puede ser negativo.", nameof(parametros));
+        }
+
+        var tasa = parametros.PorcentajeIgv / 100m;
+        var calculados = items.Select((item, indice) => CalcularItem(item, indice + 1, tasa, parametros.IcbperPorBolsa)).ToList();
+
+        return new ResultadoCalculo(calculados, CalcularTotales(items, calculados, tasa, parametros.DescuentoGlobalPorcentaje));
+    }
+
+    private static ItemCalculado CalcularItem(ItemVenta item, int numero, decimal tasa, decimal icbperPorBolsa)
+    {
+        if (item.Cantidad <= 0)
+        {
+            throw new ArgumentException($"Ítem {numero}: la cantidad debe ser mayor a cero.");
+        }
+
+        if (item.PrecioUnitario <= 0)
+        {
+            throw new ArgumentException($"Ítem {numero}: el precio unitario debe ser mayor a cero.");
+        }
+
+        ValidarPorcentaje(item.DescuentoPorcentaje, $"Ítem {numero}: el descuento");
+
+        var afectacion = item.TipoAfectacionIgv;
+        var icbper = item.AfectoIcbper ? Redondear(item.Cantidad * icbperPorBolsa) : 0m;
+
+        if (TipoAfectacionIgv.EsGratuita(afectacion))
+        {
+            if (item.DescuentoPorcentaje != 0)
+            {
+                throw new ArgumentException($"Ítem {numero}: una operación gratuita no lleva descuento.");
+            }
+
+            // No se cobra: el valor unitario va en 0 y el precio ingresado es el valor referencial.
+            var valorReferencial = Redondear(item.Cantidad * item.PrecioUnitario);
+            var igvInformado = TipoAfectacionIgv.EsGravado(afectacion) ? Redondear(valorReferencial * tasa) : 0m;
+
+            return new ItemCalculado(0m, 0m, item.PrecioUnitario, 0m, 0m, valorReferencial, igvInformado, icbper, icbper);
+        }
+
+        if (!TipoAfectacionIgv.EsOnerosa(afectacion) || afectacion == TipoAfectacionIgv.GravadoIvap)
+        {
+            throw new ArgumentException($"Ítem {numero}: el tipo de afectación del IGV '{afectacion}' no está soportado.");
+        }
+
+        var factorDescuento = item.DescuentoPorcentaje / 100m;
+        var tasaItem = afectacion == TipoAfectacionIgv.Gravado ? tasa : 0m;
+
+        var valorUnitario = Math.Round(item.PrecioUnitario / (1m + tasaItem), DecimalesUnitarios, MidpointRounding.AwayFromZero);
+        var cobrado = Redondear(item.Cantidad * item.PrecioUnitario * (1m - factorDescuento));
+        var valorVenta = Redondear(cobrado / (1m + tasaItem));
+        var igv = cobrado - valorVenta;
+
+        var baseDescuento = factorDescuento == 0 ? 0m : Redondear(item.Cantidad * valorUnitario);
+        var descuento = factorDescuento == 0 ? 0m : baseDescuento - valorVenta;
+        var precioUnitario = factorDescuento == 0
+            ? item.PrecioUnitario
+            : Math.Round(cobrado / item.Cantidad, DecimalesUnitarios, MidpointRounding.AwayFromZero);
+
+        return new ItemCalculado(valorUnitario, precioUnitario, 0m, baseDescuento, descuento, valorVenta, igv, icbper, cobrado + icbper);
+    }
+
+    private static TotalesCalculados CalcularTotales(
+        IReadOnlyList<ItemVenta> items, IReadOnlyList<ItemCalculado> calculados, decimal tasa, decimal descuentoGlobalPorcentaje)
+    {
+        decimal Sumar(Func<string, bool> filtro, Func<ItemCalculado, decimal> valor) =>
+            items.Zip(calculados).Where(par => filtro(par.First.TipoAfectacionIgv)).Sum(par => valor(par.Second));
+
+        static bool Cobrada(string afectacion, string esperada) => afectacion == esperada;
+
+        var gravadoBruto = Sumar(a => Cobrada(a, TipoAfectacionIgv.Gravado), i => i.ValorVenta);
+        var exoneradoBruto = Sumar(a => Cobrada(a, TipoAfectacionIgv.Exonerado), i => i.ValorVenta);
+        var inafectoBruto = Sumar(a => Cobrada(a, TipoAfectacionIgv.Inafecto), i => i.ValorVenta);
+        var exportacionBruto = Sumar(a => Cobrada(a, TipoAfectacionIgv.Exportacion), i => i.ValorVenta);
+        var igvItems = Sumar(a => Cobrada(a, TipoAfectacionIgv.Gravado), i => i.Igv);
+
+        var factor = 1m - (descuentoGlobalPorcentaje / 100m);
+        var gravado = Redondear(gravadoBruto * factor);
+        var exonerado = Redondear(exoneradoBruto * factor);
+        var inafecto = Redondear(inafectoBruto * factor);
+        var exportacion = Redondear(exportacionBruto * factor);
+
+        var baseDescuentoGlobal = descuentoGlobalPorcentaje == 0 ? 0m : gravadoBruto + exoneradoBruto + inafectoBruto + exportacionBruto;
+        var valorVenta = gravado + exonerado + inafecto + exportacion;
+        var descuentoGlobal = descuentoGlobalPorcentaje == 0 ? 0m : baseDescuentoGlobal - valorVenta;
+
+        // Sin descuento global, el IGV es la suma de los ítems (cuadra con lo cobrado por línea).
+        // Con descuento global hay que recalcularlo sobre la base ya descontada.
+        var igv = descuentoGlobalPorcentaje == 0 ? igvItems : Redondear(gravado * tasa);
+
+        var icbper = calculados.Sum(i => i.Icbper);
+        var impuestos = igv + icbper;
+
+        return new TotalesCalculados(
+            TotalGravado: gravado,
+            TotalExonerado: exonerado,
+            TotalInafecto: inafecto,
+            TotalExportacion: exportacion,
+            TotalGratuito: Sumar(TipoAfectacionIgv.EsGratuita, i => i.ValorVenta),
+            IgvGratuito: Sumar(TipoAfectacionIgv.EsGratuita, i => i.Igv),
+            BaseDescuentoGlobal: baseDescuentoGlobal,
+            DescuentoGlobal: descuentoGlobal,
+            TotalDescuentos: calculados.Sum(i => i.Descuento) + descuentoGlobal,
+            TotalIgv: igv,
+            TotalIcbper: icbper,
+            TotalImpuestos: impuestos,
+            TotalValorVenta: valorVenta,
+            TotalPrecioVenta: valorVenta + impuestos,
+            Total: valorVenta + impuestos);
+    }
+
+    private static void ValidarPorcentaje(decimal porcentaje, string nombre)
+    {
+        if (porcentaje is < 0m or >= 100m)
+        {
+            throw new ArgumentException($"{nombre} debe ser un porcentaje entre 0 y menos de 100.");
+        }
+    }
+
+    /// <summary>Redondeo comercial a 2 decimales (la mitad hacia arriba).</summary>
+    private static decimal Redondear(decimal importe) => Math.Round(importe, 2, MidpointRounding.AwayFromZero);
+}

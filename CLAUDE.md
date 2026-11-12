@@ -4,8 +4,9 @@ Backend de facturación electrónica SUNAT (Perú). **Plan, glosario, alcance de
 cronograma por etapas:** `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (leer primero).
 Frontend: repo `InvoiceSystemPE-UI` (Angular). Las capas y carpetas de solución siguen el esquema de
 `LiquidacionPeajesNewBackend`, pero **no se copian sus convenciones**: es un proyecto nuevo y se trabaja
-con las prácticas actuales de .NET (sin prefijos ni sufijos heredados, `Program.cs` con instrucciones de
-nivel superior, etc.).
+con las prácticas actuales de .NET (sin prefijos ni sufijos heredados). Excepción pedida por el usuario:
+`Program.cs` de WebAPI y Worker se mantiene como clase `Program` con `public static async Task Main`, igual
+que en peajes (no usar instrucciones de nivel superior).
 
 ## Estado
 
@@ -14,14 +15,23 @@ nivel superior, etc.).
 carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
 catálogos y búsqueda de productos (`GET /api/catalogos/...`).
 
-**Etapa 1 (siguiente):** cálculo de totales y XML de factura y boleta, en la rama `feature/invoice-xml`.
-Contexto en `docs/ETAPA-1-CONTEXTO.md` y `docs/sunat/`. Aún NO hay lógica de negocio ni integración con SUNAT.
+**Etapa 1 en curso** (rama `feature/invoice-xml`, sale de `feature/data-model`): cálculo de totales y XML
+de factura y boleta. Contexto en `docs/ETAPA-1-CONTEXTO.md` (la sección 12 lleva el avance) y `docs/sunat/`.
+Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`, `ComprobanteCalculado`),
+`Domain/Validacion` (`ValidadorComprobante`, `Ruc`) y `Sunat/Ubl/FacturaBoletaXmlBuilder` (XML UBL 2.1 sin
+firma, validado en pruebas contra los XSD oficiales). Falta contrastar el XML con SUNAT beta (Etapa 2).
+Aún NO hay integración con SUNAT ni endpoints para emitir.
 
 **Pendientes y dudas por confirmar: `docs/PENDIENTES.md`** (leer siempre; mantenerlo al día: cada duda
 o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
 
 - El producto saldrá en 2027: trabajar siempre con las reglas vigentes desde el 01/01/2027.
 - Se trabaja sobre la copia local del usuario (`D:\GIT\ZIARON Technologies`); él compila, prueba y hace push.
+- **No abrir PR hacia `main` por ahora:** no se integra nada a `main` hasta que el frontend esté activo y
+  estable para probar lo implementado. Las etapas se integran solo en `develop`.
+- **No hacer commit por cuenta propia.** Los cambios se dejan en el working tree o en el stage para que el
+  usuario los revise en Visual Studio (Git Changes). El commit, el push y los pull requests se hacen solo
+  cuando él lo confirma. Al terminar, listar qué archivos se crearon y cuáles se modificaron.
 - Archivos `.cs`: sin línea vacía al final, y con los `using` separados por grupos (como indica `.editorconfig`).
 
 Qué va en cada documento: `README.md` describe el proyecto (arquitectura, cómo levantarlo, estado);

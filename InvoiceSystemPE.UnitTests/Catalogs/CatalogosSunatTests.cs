@@ -106,4 +106,16 @@ public class CatalogosSunatTests
             Assert.That(TipoAfectacionIgv.EsGratuita("40"), Is.False);
         });
     }
+
+    [Test]
+    public void El_nombre_y_el_codigo_internacional_de_cada_tributo_coinciden_con_el_catalogo_05()
+    {
+        var diferencias = CatalogosSunat.Obtener(Tributo.Catalogo).Items
+            .Where(i => Tributo.Nombre(i.Codigo) != i.Extras["Nombre"]
+                        || Tributo.CodigoInternacional(i.Codigo) != i.Extras["Código internacional"])
+            .Select(i => i.Codigo)
+            .ToList();
+
+        Assert.That(diferencias, Is.Empty);
+    }
 }

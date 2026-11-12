@@ -1,8 +1,6 @@
 # Etapa 1 — Contexto preparado (dominio y XML de factura y boleta)
 
-> **Estado: solo preparación.** Este documento reúne lo que se necesita para empezar la Etapa 1.
-> Todavía **no se ha escrito código de la Etapa 1**: se empieza cuando la Etapa 0 esté cerrada
-> (ver "Pendientes" en `README.md`). Plan general: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`.
+> **Estado: en curso** desde el 11 nov 2026, en la rama `feature/invoice-xml`. El avance está en la sección 12. Plan general: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`.
 
 ## 1. Objetivo y entregable
 
@@ -219,3 +217,63 @@ Las dudas de norma (IGV 10.5%, boleta mayor a S/ 700, ICBPER, código de product
 - Orden exacto de los elementos según el XSD y atributos opcionales (`listAgencyName`, `schemeURI`…):
   si se envían mal, SUNAT observa; lo más simple es enviarlos con los valores exactos de las reglas.
 - XML de referencia actuales (proyecto Greenter) para comparar, dado que los ejemplos de la guía son de 2017.
+
+## 12. Avance
+
+| Parte | Estado | Dónde |
+|---|---|---|
+| Cálculo de ítems y totales | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/CalculadoraComprobante.cs` |
+| Monto en letras | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/MontoEnLetras.cs` |
+| Llenado del comprobante desde el cálculo | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Calculo/ComprobanteCalculado.cs` |
+| Validador previo al envío (formatos, catálogos, cliente, forma de pago) | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Domain/Validacion/ValidadorComprobante.cs` |
+| XML UBL 2.1 de factura y boleta (sin firma) | **Hecho** (11 nov 2026) | `InvoiceSystemPE.Sunat/Ubl/FacturaBoletaXmlBuilder.cs` |
+| Validación del XML contra los XSD oficiales | **Hecho** (11 nov 2026) | `InvoiceSystemPE.UnitTests/Xml` (usa el ZIP de `docs/sunat/fuentes`) |
+| Contrastar el XML con SUNAT beta | Pendiente (Etapa 2) | |
+
+### Decisiones tomadas en el cálculo
+
+- **Lo que paga el cliente manda.** El total del ítem es `precio con IGV × cantidad` redondeado a 2 decimales; el
+  valor de venta se obtiene quitándole el IGV, y el IGV es la diferencia. Así el total nunca difiere en céntimos
+  del precio que vio el cliente. La diferencia con `base × tasa` es de céntimos, muy por debajo de la tolerancia
+  de SUNAT (± 1); hay una prueba con 60 ítems que lo verifica.
+- **La tasa del IGV y el ICBPER por bolsa son parámetros** (`ParametrosCalculo`), no constantes: dependen de la
+  empresa y de la fecha (dudas B1 y B3 de `docs/PENDIENTES.md`).
+- **Los descuentos se ingresan como porcentaje** (por ítem y global) y afectan la base imponible (códigos 00 y 02
+  del catálogo 53). Con descuento global, el IGV se recalcula sobre la base ya descontada.
+- **Operaciones gratuitas:** el precio ingresado es el valor referencial; el valor unitario va en 0, no se cobra,
+  y en las gratuitas gravadas (11–16) el IGV se informa aparte (`IgvGratuito`).
+- **No soportado todavía** (lanza error): IVAP (17), ISC y descuentos que no afectan la base (códigos 01 y 03).
+  Exportación (40) se calcula como operación sin IGV, pero su XML queda fuera del MVP.
+- **Monto en letras:** la moneda va siempre en plural ("UNO CON 00/100 SOLES"), como es habitual en los
+  comprobantes peruanos.
+
+### Decisiones tomadas en el XML
+
+- El generador recibe las entidades `Comprobante` (con sus ítems y cuotas) y `Empresa` ya calculadas; no consulta la
+  base de datos. Una misma clase sirve para factura y boleta: ambas usan la raíz `Invoice`.
+- El XML sale **sin firma**. `ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent` queda vacío para la firma
+  (Etapa 2), y `cac:Signature` ya referencia el identificador `SignatureSP`.
+- La **forma de pago** solo va en factura. En crédito, el monto pendiente es la suma de las cuotas.
+- En una **operación gratuita**, `ComprobanteItem.PrecioUnitario` guarda el valor referencial y `ValorUnitario`
+  queda en 0. El IGV de las gratuitas gravadas va en su subtotal (tributo 9996), pero no suma al total de tributos.
+- El **código de producto SUNAT** solo se incluye si el ítem lo tiene.
+- No se envían los atributos opcionales (`listAgencyName`, `schemeURI`, etc.): si van mal SUNAT observa, y sin
+  ellos no hay nada que observar.
+- Que el XML cumpla el XSD **no garantiza** que SUNAT lo acepte: el XSD revisa la estructura, no las reglas de
+  negocio. La confirmación real es el envío a beta (Etapa 2).
+
+### Decisiones tomadas en el validador
+
+- Tiene dos partes: `Validar` (formatos, coherencia de importes y reglas del comprobante; no usa la base de
+  datos) y `ValidarCatalogosAsync` (tipo de operación, afectación del IGV vigente y código de producto SUNAT,
+  contra las tablas maestras).
+- **Devuelve todos los errores juntos**, cada uno con el campo en notación de la API (`cliente.numeroDocumento`,
+  `items[2].cantidad`) y un mensaje en español para el usuario. No lanza excepciones.
+- Aplica la misma **tolerancia de ± 1** que SUNAT al comparar importes, y cita en el código el error de SUNAT
+  que previene cada regla.
+- **RUC:** valida los 11 dígitos, el prefijo (10, 15, 16, 17 o 20) y el dígito verificador. No consulta si el
+  RUC existe; eso lo hace SUNAT al recibir el comprobante (ERR-1083).
+- **Límites que dependen de la norma** van en `ReglasValidacion`, no fijos: el monto desde el que la boleta debe
+  identificar al cliente (S/ 700, duda B2) y las tasas del IGV aceptadas (18% y 10.5%, duda B1).
+- La factura de venta interna exige cliente con RUC. La forma de pago solo se valida en factura.
+- No valida todavía los plazos de envío ni que la fecha de emisión no sea futura: se verá en la Etapa 2.
