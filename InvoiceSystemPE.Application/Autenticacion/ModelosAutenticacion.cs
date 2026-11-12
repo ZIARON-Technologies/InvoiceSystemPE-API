@@ -1,0 +1,64 @@
+namespace InvoiceSystemPE.Application.Autenticacion;
+
+public sealed record SolicitudRegistro(string Nombres, string Apellidos, string Correo, string Clave);
+
+public sealed record SolicitudInicioSesion(string Correo, string Clave);
+
+/// <summary>Datos del cliente (navegador) que abre la sesión; se guardan con el token de refresco.</summary>
+public sealed record ClienteSesion(string? Ip, string? Navegador);
+
+/// <summary>Datos del usuario en la sesión. <see cref="DebeCambiarClave"/>: entró con una contraseña temporal.</summary>
+public sealed record UsuarioSesion(Guid IdPublico, string Nombres, string Apellidos, string Correo, bool CorreoConfirmado, bool DebeCambiarClave);
+
+/// <summary>Empresa activa, el perfil del usuario en ella y los permisos que le da.</summary>
+public sealed record EmpresaSesion(Guid IdPublico, string Ruc, string RazonSocial, string Perfil, IReadOnlyList<string> Permisos);
+
+/// <summary>
+/// Sesión abierta. <see cref="TokenRefresco"/> lo pone la API en una cookie HttpOnly y nunca va en el cuerpo
+/// de la respuesta.
+/// </summary>
+public sealed record Sesion(
+    string AccessToken,
+    DateTime AccessTokenExpira,
+    string TokenRefresco,
+    DateTime TokenRefrescoExpira,
+    UsuarioSesion Usuario,
+    EmpresaSesion? Empresa);
+
+public enum ErrorAutenticacion
+{
+    /// <summary>Datos que no cumplen las reglas (detalle en los errores por campo).</summary>
+    DatosInvalidos = 1,
+    CorreoRegistrado,
+    CredencialesInvalidas,
+    /// <summary>Demasiados intentos fallidos: bloqueada por unos minutos.</summary>
+    CuentaBloqueada,
+    CuentaInactiva,
+    /// <summary>Token de refresco inexistente, vencido o revocado: hay que volver a iniciar sesión.</summary>
+    SesionInvalida,
+    EmpresaNoPermitida
+}
+
+/// <summary>Resultado de una operación de autenticación: el valor o el motivo del rechazo.</summary>
+public sealed class ResultadoAutenticacion<T>
+{
+    private ResultadoAutenticacion(T? valor, ErrorAutenticacion? error, IReadOnlyDictionary<string, string>? errores, DateTime? bloqueadoHasta)
+    {
+        Valor = valor;
+        Error = error;
+        Errores = errores ?? new Dictionary<string, string>();
+        BloqueadoHasta = bloqueadoHasta;
+    }
+
+    public T? Valor { get; }
+    public ErrorAutenticacion? Error { get; }
+    /// <summary>Errores por campo (nombre del campo → mensaje) cuando el error es <see cref="ErrorAutenticacion.DatosInvalidos"/>.</summary>
+    public IReadOnlyDictionary<string, string> Errores { get; }
+    public DateTime? BloqueadoHasta { get; }
+    public bool Exito => Error is null;
+
+    public static ResultadoAutenticacion<T> Ok(T valor) => new(valor, null, null, null);
+    public static ResultadoAutenticacion<T> Falla(ErrorAutenticacion error) => new(default, error, null, null);
+    public static ResultadoAutenticacion<T> Invalido(IReadOnlyDictionary<string, string> errores) => new(default, ErrorAutenticacion.DatosInvalidos, errores, null);
+    public static ResultadoAutenticacion<T> Bloqueada(DateTime hasta) => new(default, ErrorAutenticacion.CuentaBloqueada, null, hasta);
+}

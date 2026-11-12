@@ -1,0 +1,59 @@
+using InvoiceSystemPE.Application.Autenticacion;
+using InvoiceSystemPE.Application.Empresas;
+using InvoiceSystemPE.Common.Seguridad;
+using InvoiceSystemPE.WebAPI.Seguridad;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace InvoiceSystemPE.WebAPI.Controllers
+{
+    /// <summary>Empresas con las que trabaja el usuario, registro de empresas y datos de la empresa activa.</summary>
+    [Authorize]
+    [Route("api/empresas")]
+    public class EmpresasController(IAutenticacionService autenticacion, IEmpresasService empresas) : ApiController
+    {
+        public sealed record EmpresaResponse(Guid IdPublico, string Ruc, string RazonSocial, string Perfil);
+        public sealed record PaginaResponse(IReadOnlyList<EmpresaResponse> Items, int Total);
+
+        /// <summary>
+        /// Empresas del usuario para el selector del panel. Sin <paramref name="buscar"/> devuelve las usadas más
+        /// recientemente; con texto, busca por RUC o razón social (sin distinguir tildes ni mayúsculas).
+        /// </summary>
+        /// <param name="buscar">Parte del RUC o de la razón social.</param>
+        /// <param name="top">Máximo de resultados (1 a 50).</param>
+        [HttpGet]
+        [ProducesResponseType<PaginaResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> Buscar([FromQuery] string? buscar, [FromQuery] int top = 10, CancellationToken cancellationToken = default)
+        {
+            var pagina = await autenticacion.BuscarEmpresasAsync(UsuarioActual, buscar, top, cancellationToken);
+            return Ok(new PaginaResponse(
+                pagina.Items.Select(e => new EmpresaResponse(e.IdPublico, e.Ruc, e.RazonSocial, e.Perfil)).ToList(),
+                pagina.Total));
+        }
+
+        /// <summary>Registra una empresa en la cuenta del usuario, que queda como su administrador.</summary>
+        [HttpPost]
+        [ProducesResponseType<EmpresaDetalle>(StatusCodes.Status201Created)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> Registrar(DatosEmpresa datos, CancellationToken cancellationToken) =>
+            Responder(await empresas.RegistrarAsync(UsuarioActual, datos, cancellationToken), e => StatusCode(StatusCodes.Status201Created, e));
+
+        /// <summary>Datos de la empresa activa (cualquier usuario con acceso a ella).</summary>
+        [HttpGet("actual")]
+        [ProducesResponseType<EmpresaDetalle>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> ObtenerActual(CancellationToken cancellationToken) =>
+            EmpresaActual == 0
+                ? StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "Primero elige o registra una empresa." })
+                : Responder(await empresas.ObtenerAsync(EmpresaActual, cancellationToken), Ok);
+
+        /// <summary>Actualiza los datos de la empresa activa (el RUC no cambia).</summary>
+        [HttpPut("actual")]
+        [RequierePermiso(Permisos.EmpresaEditar)]
+        [ProducesResponseType<EmpresaDetalle>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> ActualizarActual(DatosEmpresa datos, CancellationToken cancellationToken) =>
+            Responder(await empresas.ActualizarAsync(EmpresaActual, datos, cancellationToken), Ok);
+    }
+}

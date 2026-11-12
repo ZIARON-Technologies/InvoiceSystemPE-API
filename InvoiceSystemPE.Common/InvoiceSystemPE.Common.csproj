@@ -8,6 +8,8 @@
     <!-- Catálogos SUNAT generados con tools/catalogos/generar_catalogos.py -->
     <EmbeddedResource Include="Catalogs\Data\anexo8.json" LogicalName="InvoiceSystemPE.Common.Catalogs.Data.anexo8.json" />
     <EmbeddedResource Include="Catalogs\Data\catalogo25.tsv.gz" LogicalName="InvoiceSystemPE.Common.Catalogs.Data.catalogo25.tsv.gz" />
+    <!-- Ubigeo del INEI (tools/ubigeo) -->
+    <EmbeddedResource Include="Catalogs\Data\ubigeo.tsv" LogicalName="InvoiceSystemPE.Common.Catalogs.Data.ubigeo.tsv" />
   </ItemGroup>
 
 </Project>

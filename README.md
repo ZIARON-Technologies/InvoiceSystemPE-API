@@ -11,17 +11,11 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0 | Estructura de la solución | Hecho (en `develop`) |
-| 0 | Modelo de datos: 24 tablas y migraciones | Hecho y probado en SQL Server (`feature/data-model`) |
-| 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras, con consulta por API | Hecho y probado (`feature/data-model`) |
-| 1 | Cálculo de totales y XML de factura y boleta | Hecho en `feature/invoice-xml`: cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/ETAPA-1-CONTEXTO.md`, sección 12). Falta integrarlo a `develop` |
+| 0 | Modelo de datos: 25 tablas y migraciones | Hecho y probado en SQL Server |
+| 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras, con consulta por API | Hecho y probado |
+| 1 | Cálculo de totales y XML de factura y boleta | Hecho (en `develop`): cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/ETAPA-1-CONTEXTO.md`, sección 12) |
+| 4 (adelantado) | Usuarios y sesión, registro de empresas, perfiles y permisos, usuarios por empresa, Mi perfil, clientes, ubigeos | En `feature/auth`. Falta: verificación por correo y recuperación de contraseña (`docs/PENDIENTES.md`, sección E) |
 | 2–7 | Firma y envío, notas y resúmenes, multiempresa y API, panel, Azure, cierre | Pendiente |
-
-### Pendientes para cerrar la Etapa 0
-
-- [x] Aplicar las migraciones en SQL Server local (24 tablas).
-- [x] Cargar los catálogos y confirmar los conteos.
-- [x] Probar la búsqueda de productos por texto contra SQL Server.
-- [ ] Pull request `feature/data-model` → `develop`, y luego `develop` → `main`.
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
@@ -62,6 +56,50 @@ dotnet run --project InvoiceSystemPE.WebAPI     # la primera vez carga los catá
 ```
 
 La cadena de conexión queda en la máquina de cada desarrollador (user-secrets), nunca en el repo.
+
+### Inicio de sesión (JWT)
+
+Los tokens de acceso se firman con `Jwt:Clave`. En Development, si no está configurada, la API genera una
+clave temporal al arrancar (las sesiones se cierran al reiniciarla). Para que duren entre reinicios, una
+clave propia de al menos 32 caracteres, solo en tu máquina:
+
+```bash
+dotnet user-secrets set "Jwt:Clave" "<texto aleatorio de 64 caracteres>" --project InvoiceSystemPE.WebAPI
+```
+
+Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en variables de entorno).
+
+| Endpoint | Qué hace |
+|---|---|
+| `POST /api/auth/registro` | Crea el usuario (con su propia cuenta) y abre la sesión |
+| `POST /api/auth/iniciar-sesion` | Correo y contraseña. 5 intentos fallidos bloquean 15 minutos |
+| `POST /api/auth/renovar` | Nueva sesión con la cookie `isp_sesion` (rotación del token de refresco) |
+| `POST /api/auth/cerrar-sesion` | Revoca la sesión de ese navegador y borra la cookie |
+| `POST /api/auth/empresa` | Cambia la empresa activa (requiere token) |
+| `POST /api/auth/recuperar-clave` | Responde 202; el envío del correo está pendiente |
+| `POST /api/auth/cambiar-clave` | Cambia la contraseña (también la temporal) y cierra las sesiones de otros navegadores |
+| `GET /api/empresas?buscar=&top=` | Empresas del usuario, por RUC o razón social (requiere token) |
+
+Con sesión (token), y el permiso indicado en la empresa activa:
+
+| Endpoint | Permiso | Qué hace |
+|---|---|---|
+| `GET` / `PUT /api/perfil` | — | Mi perfil: nombres, apellidos y teléfono |
+| `POST /api/empresas` | — | Registra una empresa en la cuenta del usuario, que queda como administrador |
+| `GET /api/empresas/actual` | — | Datos de la empresa activa |
+| `PUT /api/empresas/actual` | `empresa.editar` | Edita la empresa activa (el RUC no cambia) |
+| `GET /api/catalogos/ubigeos?buscar=` | — | Distritos por nombre o código (ubigeo INEI) |
+| `GET /api/clientes?buscar=&incluirInactivos=&pagina=&tamano=` | `clientes.ver` | Clientes de la empresa activa |
+| `POST` / `PUT /api/clientes`, `PUT /api/clientes/{id}/estado` | `clientes.editar` | Registrar, editar, activar o desactivar |
+| `/api/seguridad/permisos`, `/perfiles`, `/usuarios` | `seguridad.administrar` | Perfiles con sus permisos y usuarios con acceso a la empresa |
+
+Los permisos van en el token (`permiso`, uno por código) y se exigen con `[RequierePermiso]`. Quien entra
+con una contraseña temporal solo puede usar `/api/auth` y `/api/perfil` hasta cambiarla.
+
+El token de acceso (15 minutos) va en la respuesta y el frontend lo guarda solo en memoria; el de refresco
+(7 días) va en una cookie HttpOnly, Secure y SameSite=Strict limitada a `/api/auth`. Por eso el frontend
+llama a la API desde su mismo origen (proxy de `ng serve` en desarrollo). Registro e inicio de sesión
+y recuperar contraseña tienen un límite de 10 peticiones por minuto por IP.
 
 ## Arquitectura (Clean Architecture)
 

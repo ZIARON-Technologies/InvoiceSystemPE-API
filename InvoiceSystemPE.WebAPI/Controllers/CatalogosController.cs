@@ -7,7 +7,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
     /// <summary>Consulta de los catálogos de SUNAT (tablas maestras). Solo lectura.</summary>
     [ApiController]
     [Route("api/catalogos")]
-    public class CatalogosController(ICatalogosSunat catalogos, IProductosSunat productos) : ControllerBase
+    public class CatalogosController(ICatalogosSunat catalogos, IProductosSunat productos, IUbigeos ubigeos) : ControllerBase
     {
         /// <summary>Devuelve un catálogo del Anexo 8 con sus códigos vigentes y activos.</summary>
         /// <param name="numero">Número del catálogo con dos dígitos: 01, 07, 51…</param>
@@ -53,6 +53,21 @@ namespace InvoiceSystemPE.WebAPI.Controllers
                 EsValido = await productos.EsValidoAsync(codigo, cancellationToken),
                 Descripcion = await productos.DescripcionAsync(codigo, cancellationToken)
             });
+        }
+
+        /// <summary>Busca distritos del Perú (ubigeo del INEI) por nombre o por código.</summary>
+        /// <param name="buscar">Parte del nombre del distrito, provincia o departamento ("miraflores"), o el inicio del código.</param>
+        /// <param name="maximo">Cantidad máxima de resultados (1 a 50).</param>
+        [HttpGet("ubigeos")]
+        public async Task<IActionResult> BuscarUbigeos([FromQuery] string? buscar, [FromQuery] int maximo = 15, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(buscar) || buscar.Trim().Length < 2)
+            {
+                return Ok(Array.Empty<object>());
+            }
+
+            var resultados = await ubigeos.BuscarAsync(buscar, Math.Clamp(maximo, 1, 50), cancellationToken);
+            return Ok(resultados.Select(u => new { u.Codigo, u.Departamento, u.Provincia, u.Distrito }));
         }
     }
 }

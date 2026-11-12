@@ -10,17 +10,22 @@ que en peajes (no usar instrucciones de nivel superior).
 
 ## Estado
 
-**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (24 tablas; migraciones
-`ModeloInicial` y `CatalogosSunat`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
+**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 28 tablas; migraciones
+`ModeloInicial`, `CatalogosSunat`, `Autenticacion` y `SeguridadEmpresas`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
 carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
 catálogos y búsqueda de productos (`GET /api/catalogos/...`).
 
-**Etapa 1 en curso** (rama `feature/invoice-xml`, sale de `feature/data-model`): cálculo de totales y XML
+**Etapa 1 hecha** (integrada en `develop`): cálculo de totales y XML
 de factura y boleta. Contexto en `docs/ETAPA-1-CONTEXTO.md` (la sección 12 lleva el avance) y `docs/sunat/`.
 Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`, `ComprobanteCalculado`),
 `Domain/Validacion` (`ValidadorComprobante`, `Ruc`) y `Sunat/Ubl/FacturaBoletaXmlBuilder` (XML UBL 2.1 sin
 firma, validado en pruebas contra los XSD oficiales). Falta contrastar el XML con SUNAT beta (Etapa 2).
 Aún NO hay integración con SUNAT ni endpoints para emitir.
+
+**Usuarios, empresas y seguridad** (rama `feature/auth`, sale de `develop`): sesión (`AuthController`,
+`Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con
+permisos y usuarios por empresa (`Application/Seguridad`), clientes (`Application/Clientes`) y ubigeos.
+Pendientes en `docs/PENDIENTES.md`, sección E (verificación por correo, recuperar contraseña).
 
 **Pendientes y dudas por confirmar: `docs/PENDIENTES.md`** (leer siempre; mantenerlo al día: cada duda
 o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
@@ -87,7 +92,19 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   constantes de `Common/Catalogs/Codigos.cs`; no escribir códigos sueltos. `Catalogs/Data` no se edita a
   mano (se regenera con `tools/catalogos/generar_catalogos.py`).
 - Cambio en una entidad ⇒ nueva migración (`dotnet ef migrations add`, ver `docs/MODELO-DATOS.md`).
-- Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno.
+- Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno. Igual `Jwt:Clave`.
+- Sesión: el token de acceso (JWT, 15 min) solo lleva `IdPublico` de usuario y empresa (claims en
+  `ClaimsSesion`); `EmpresaActualMiddleware` fija la empresa activa a partir de él. El token de refresco va en
+  la cookie HttpOnly `isp_sesion` y en la base solo su hash.
+- **Permisos:** códigos en `Common/Seguridad/Permisos.cs` (también la lista de perfiles predefinidos). Viajan en
+  el token (claim `permiso`) y cada endpoint de una empresa lleva `[RequierePermiso(Permisos.X)]`, que además
+  exige empresa activa. Permiso nuevo ⇒ constante, módulo y, si aplica, perfiles predefinidos (y migración de
+  datos para las cuentas existentes).
+- **Casos de uso** en `Application/<Modulo>/<Modulo>Service.cs` con su interfaz; devuelven `Resultado<T>`
+  (`Application/Comun`) y los controladores heredan de `ApiController`, que lo traduce a 400/403/404/409 con
+  `ProblemDetails`. Mensajes de error en lenguaje claro para el usuario final; errores de campo en camelCase.
+- Datos de una empresa: siempre de la **empresa activa** (`ApiController.EmpresaActual`), nunca un `empresaId`
+  recibido del cliente.
 
 ## Flujo de ramas
 

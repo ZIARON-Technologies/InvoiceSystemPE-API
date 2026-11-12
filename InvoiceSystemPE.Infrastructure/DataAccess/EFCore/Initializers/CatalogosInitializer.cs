@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 
 /// <summary>
-/// Carga inicial de las tablas maestras de catálogos SUNAT (Catalogo, CatalogoSunatItem y ProductoSunat) con
+/// Carga inicial de las tablas maestras de catálogos SUNAT (Catalogo, CatalogoItem, ProductoSunat y Ubigeo) con
 /// los datos oficiales incluidos en <c>InvoiceSystemPE.Common</c>.
 /// Solo AGREGA lo que falta: nunca modifica ni borra filas existentes, así que respeta los cambios
 /// hechos a mano en las tablas y se puede ejecutar las veces que haga falta.
@@ -19,18 +19,36 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
 {
     private const int TamanoLote = 5000;
 
-    public sealed record Resultado(int Catalogos, int Items, int Productos);
+    public sealed record Resultado(int Catalogos, int Items, int Productos, int Ubigeos);
 
     public async Task<Resultado> CargarAsync(CancellationToken cancellationToken = default)
     {
         var (catalogos, items) = await CargarCatalogosAsync(cancellationToken);
         var productos = await CargarProductosAsync(cancellationToken);
+        var ubigeos = await CargarUbigeosAsync(cancellationToken);
 
         logger.LogInformation(
-            "Catálogos SUNAT: se agregaron {Catalogos} catálogos, {Items} códigos y {Productos} códigos de producto.",
-            catalogos, items, productos);
+            "Catálogos SUNAT: se agregaron {Catalogos} catálogos, {Items} códigos, {Productos} códigos de producto y {Ubigeos} ubigeos.",
+            catalogos, items, productos, ubigeos);
 
-        return new Resultado(catalogos, items, productos);
+        return new Resultado(catalogos, items, productos, ubigeos);
+    }
+
+    /// <summary>Ubigeos del INEI (tabla <c>Ubigeo</c>): solo agrega los códigos que faltan.</summary>
+    private async Task<int> CargarUbigeosAsync(CancellationToken cancellationToken)
+    {
+        var existentes = (await contexto.Ubigeos.Select(u => u.Codigo).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+        var faltantes = UbigeosInei.Todos.Where(u => !existentes.Contains(u.Codigo))
+            .Select(u => new Ubigeo { Codigo = u.Codigo, Departamento = u.Departamento, Provincia = u.Provincia, Distrito = u.Distrito })
+            .ToList();
+
+        if (faltantes.Count > 0)
+        {
+            contexto.Ubigeos.AddRange(faltantes);
+            await contexto.SaveChangesAsync(cancellationToken);
+        }
+
+        return faltantes.Count;
     }
 
     private async Task<(int Catalogos, int Items)> CargarCatalogosAsync(CancellationToken cancellationToken)

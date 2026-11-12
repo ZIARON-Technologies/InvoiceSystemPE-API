@@ -16,4 +16,5 @@ public class Cuenta : EntidadAuditable
     public ICollection<Empresa> Empresas { get; set; } = [];
     public ICollection<CuentaUsuario> Usuarios { get; set; } = [];
     public ICollection<ApiKey> ApiKeys { get; set; } = [];
+    public ICollection<Perfil> Perfiles { get; set; } = [];
 }

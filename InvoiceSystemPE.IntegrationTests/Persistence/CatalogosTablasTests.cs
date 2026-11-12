@@ -39,13 +39,15 @@ public class CatalogosTablasTests
     }
 
     [Test]
-    public async Task La_carga_inicial_llena_las_tres_tablas()
+    public async Task La_carga_inicial_llena_las_cuatro_tablas()
     {
         Assert.Multiple(async () =>
         {
             Assert.That(await _contexto.Catalogos.CountAsync(), Is.EqualTo(CatalogosSunat.Todos.Count));
             Assert.That(await _contexto.CatalogosItems.CountAsync(), Is.EqualTo(CatalogosSunat.Todos.Sum(c => c.Items.Count)));
             Assert.That(await _contexto.ProductosSunat.CountAsync(), Is.EqualTo(CodigosProductoSunat.Cantidad));
+            Assert.That(await _contexto.Ubigeos.CountAsync(), Is.EqualTo(UbigeosInei.Todos.Count));
+            Assert.That((await _contexto.Ubigeos.FindAsync("150122"))?.Distrito, Is.EqualTo("MIRAFLORES"));
         });
     }
 
@@ -60,7 +62,7 @@ public class CatalogosTablasTests
 
         Assert.Multiple(async () =>
         {
-            Assert.That(resultado, Is.EqualTo(new CatalogosInitializer.Resultado(0, 0, 0)));
+            Assert.That(resultado, Is.EqualTo(new CatalogosInitializer.Resultado(0, 0, 0, 0)));
             Assert.That((await _contexto.CatalogosItems.FirstAsync(i => i.Id == item.Id)).Descripcion, Is.EqualTo("Factura (editado en la tabla)"));
         });
     }
@@ -74,7 +76,7 @@ public class CatalogosTablasTests
 
         var resultado = await new CatalogosInitializer(_contexto, NullLogger<CatalogosInitializer>.Instance).CargarAsync();
 
-        Assert.That(resultado, Is.EqualTo(new CatalogosInitializer.Resultado(0, 1, 0)));
+        Assert.That(resultado, Is.EqualTo(new CatalogosInitializer.Resultado(0, 1, 0, 0)));
     }
 
     [Test]

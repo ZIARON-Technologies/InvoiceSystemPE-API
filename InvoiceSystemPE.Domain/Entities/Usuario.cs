@@ -8,9 +8,12 @@ public class Usuario : EntidadAuditable
     public string Correo { get; set; } = null!;
     public string Nombres { get; set; } = null!;
     public string Apellidos { get; set; } = null!;
+    public string? Telefono { get; set; }
     /// <summary>Hash con sal; nunca la contraseña.</summary>
     public string PasswordHash { get; set; } = null!;
     public bool CorreoConfirmado { get; set; }
+    /// <summary>La contraseña es temporal (la puso un administrador): debe cambiarla al entrar.</summary>
+    public bool DebeCambiarClave { get; set; }
     public int IntentosFallidos { get; set; }
     public DateTime? BloqueadoHasta { get; set; }
     public DateTime? UltimoAcceso { get; set; }

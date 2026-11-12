@@ -22,6 +22,9 @@ public class AppDbContext : DbContext
     public DbSet<Suscripcion> Suscripciones => Set<Suscripcion>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<CuentaUsuario> CuentasUsuarios => Set<CuentaUsuario>();
+    public DbSet<TokenRefresco> TokensRefresco => Set<TokenRefresco>();
+    public DbSet<Perfil> Perfiles => Set<Perfil>();
+    public DbSet<PerfilPermiso> PerfilesPermisos => Set<PerfilPermiso>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
     public DbSet<Auditoria> Auditorias => Set<Auditoria>();
 
@@ -29,6 +32,7 @@ public class AppDbContext : DbContext
     public DbSet<Catalogo> Catalogos => Set<Catalogo>();
     public DbSet<CatalogoItem> CatalogosItems => Set<CatalogoItem>();
     public DbSet<ProductoSunat> ProductosSunat => Set<ProductoSunat>();
+    public DbSet<Ubigeo> Ubigeos => Set<Ubigeo>();
 
     // Empresa
     public DbSet<Empresa> Empresas => Set<Empresa>();
@@ -62,7 +66,7 @@ public class AppDbContext : DbContext
         {
             // Nada se borra en cascada, salvo lo que la configuración de la entidad marque de forma explícita.
             foreach (var fk in entityType.GetForeignKeys().Where(fk => !fk.IsOwnership && fk.DeleteBehavior == DeleteBehavior.Cascade
-                         && !EsHijoDeComprobante(fk.DeclaringEntityType.ClrType, fk.PrincipalEntityType.ClrType)))
+                         && !SeBorraConSuPadre(fk.DeclaringEntityType.ClrType, fk.PrincipalEntityType.ClrType)))
             {
                 fk.DeleteBehavior = DeleteBehavior.Restrict;
             }
@@ -75,8 +79,10 @@ public class AppDbContext : DbContext
         }
     }
 
-    private static bool EsHijoDeComprobante(Type hijo, Type padre) =>
-        padre == typeof(Comprobante) && (hijo == typeof(ComprobanteItem) || hijo == typeof(ComprobanteCuota));
+    /// <summary>Hijos que se borran con su padre: ítems y cuotas del comprobante, permisos del perfil.</summary>
+    private static bool SeBorraConSuPadre(Type hijo, Type padre) =>
+        (padre == typeof(Comprobante) && (hijo == typeof(ComprobanteItem) || hijo == typeof(ComprobanteCuota)))
+        || (padre == typeof(Perfil) && hijo == typeof(PerfilPermiso));
 
     /// <summary>e => SinFiltro || e.EmpresaId == EmpresaActualId (si no hay empresa activa, no devuelve nada).</summary>
     private LambdaExpression CrearFiltroEmpresa(Type tipo)

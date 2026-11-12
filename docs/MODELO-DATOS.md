@@ -2,7 +2,7 @@
 
 > **Estado: APROBADO (11 nov 2026) e implementado.** Entidades en `Domain/Entities`, configuración de
 > EF Core en `Infrastructure/DataAccess/EFCore` y migraciones `ModeloInicial` y `CatalogosSunat`. La base
-> de datos se crea desde cero con esas migraciones (**24 tablas**); no existe ninguna base previa.
+> de datos se crea desde cero con esas migraciones (**28 tablas**); no existe ninguna base previa.
 > Ejecutadas y verificadas en SQL Server local el 11 nov 2026.
 > Contexto del producto: `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (secciones 4 y 6).
 
@@ -17,6 +17,10 @@ erDiagram
     CUENTA ||--o{ API_KEY : emite
     USUARIO ||--o{ CUENTA_USUARIO : ""
     USUARIO ||--o{ EMPRESA_USUARIO : "rol por empresa"
+    USUARIO ||--o{ TOKEN_REFRESCO : "sesiones abiertas"
+    CUENTA ||--o{ PERFIL : define
+    PERFIL ||--o{ PERFIL_PERMISO : incluye
+    PERFIL ||--o{ EMPRESA_USUARIO : "asignado en"
     EMPRESA ||--o{ EMPRESA_USUARIO : ""
     EMPRESA ||--|| EMPRESA_CREDENCIAL : "referencias a Key Vault"
     EMPRESA ||--o{ SERIE : numera
@@ -37,8 +41,8 @@ Tres grupos de tablas:
 
 | Grupo | Tablas | A quién pertenecen |
 |---|---|---|
-| **Plataforma** | Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, ApiKey, Auditoria | A ZIARON / a la cuenta |
-| **Catálogos SUNAT** | Catalogo, CatalogoItem, ProductoSunat | Globales (sección 10) |
+| **Plataforma** | Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, TokenRefresco, Perfil, PerfilPermiso, ApiKey, Auditoria | A ZIARON / a la cuenta |
+| **Catálogos SUNAT** | Catalogo, CatalogoItem, ProductoSunat, Ubigeo | Globales (sección 10) |
 | **Empresa** | Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto | A cada empresa (RUC emisor) |
 | **Emisión** | Comprobante, ComprobanteItem, ComprobanteCuota, ResumenDiario (+Detalle), ComunicacionBaja (+Detalle), EnvioSunat | A cada empresa |
 
@@ -110,8 +114,44 @@ Una cuenta tiene **una suscripción vigente**; las anteriores quedan como histor
 | UltimoAcceso | datetime2, null | |
 | Activo | bit | |
 
+Al registrarse, cada usuario recibe su propia `Cuenta` (de la que queda como propietario en `CuentaUsuario`).
+La contraseña se guarda con el hash de ASP.NET Core Identity (PBKDF2). Tras 5 intentos fallidos seguidos, el
+acceso se bloquea 15 minutos. `CorreoConfirmado` queda en falso hasta implementar la verificación por correo
+(`docs/PENDIENTES.md`, E1).
+
 ### CuentaUsuario
 `CuentaId`, `UsuarioId` (únicos juntos), `EsPropietario` (bit). Quién puede administrar la cuenta.
+
+Migración `SeguridadEmpresas`: `Telefono` (varchar(20), null) y `DebeCambiarClave` (bit: entró con una
+contraseña temporal que puso un administrador; hasta cambiarla, el token solo sirve para eso).
+
+### Perfil y PerfilPermiso (migración `SeguridadEmpresas`)
+Perfiles de acceso **de cada cuenta**: definen lo que puede hacer un usuario en una empresa de esa cuenta.
+
+| Campo | Tipo | Nota |
+|---|---|---|
+| CuentaId | FK | |
+| Nombre | nvarchar(60), único por cuenta | |
+| Descripcion | nvarchar(200), null | |
+| EsAdministrador | bit | Tiene todos los permisos (también los futuros); no se edita ni se elimina |
+| EsPredefinido | bit | Creado con la cuenta: Administrador, Emisor, Solo lectura |
+
+`PerfilPermiso`: `PerfilId` (se borra con el perfil) y `Permiso` (varchar(50), código de
+`Common/Seguridad/Permisos.cs`: `clientes.ver`, `comprobantes.emitir`…). Único (`PerfilId`, `Permiso`).
+Un perfil con usuarios no se puede eliminar.
+
+### TokenRefresco (migración `Autenticacion`)
+Una fila por sesión abierta en un navegador. El token viaja en una cookie HttpOnly; aquí solo queda su hash.
+
+| Campo | Tipo | Nota |
+|---|---|---|
+| Id | bigint identity | |
+| UsuarioId | FK | |
+| HashToken | char(64), único | SHA-256 en hexadecimal (nunca el token) |
+| Expira | datetime2 | 7 días; cada renovación crea una fila nueva y revoca la anterior |
+| RevocadoEl | datetime2, null | Al renovar, cerrar sesión o detectar el reuso de un token ya renovado (se revocan todas) |
+| EmpresaId | FK, null | Empresa con la que se trabajaba en la sesión |
+| Ip, Navegador | varchar(45), nvarchar(300), null | Para revisar sesiones abiertas |
 
 ### ApiKey
 | Campo | Tipo | Nota |
@@ -160,7 +200,10 @@ Una cuenta tiene **una suscripción vigente**; las anteriores quedan como histor
 | OseUrl | nvarchar(300), null | Si usa OSE |
 
 ### EmpresaUsuario
-`EmpresaId`, `UsuarioId` (únicos juntos), `Rol` (`Administrador`, `Emisor`, `SoloLectura`), `Activo`.
+`EmpresaId`, `UsuarioId` (únicos juntos), `PerfilId` (perfil de la cuenta dueña de la empresa; reemplazó a la
+columna `Rol` en la migración `SeguridadEmpresas`, que pasó cada rol al perfil del mismo nombre), `Activo`,
+`UltimoUso` (datetime2, null; migración `Autenticacion`): el selector de empresa del panel muestra primero
+las usadas más recientemente y al iniciar sesión se entra con la última.
 
 ### Serie
 | Campo | Tipo | Nota |
@@ -283,6 +326,7 @@ Sirve para diagnosticar y para explicar al cliente qué pasó.
   (`EmpresaId`, `Estado`); (`Estado`, `ProximoIntento`) para el Worker; único filtrado (`EmpresaId`, `ClaveIdempotencia`).
 - `Cliente`: (`EmpresaId`, `NumeroDocumento`). `Producto`: (`EmpresaId`, `Codigo`).
 - `Empresa`: único (`CuentaId`, `Ruc`). `Usuario`: único (`Correo`). `ApiKey`: único (`HashClave`).
+- `TokenRefresco`: único (`HashToken`); (`UsuarioId`, `RevocadoEl`).
 
 ## 8. Fuera del MVP (no se modela todavía)
 
@@ -312,10 +356,11 @@ códigos y 52840 códigos de producto"*. La segunda vez dirá 0, 0 y 0: solo agr
 Comprobación en SQL Server:
 
 ```sql
-SELECT COUNT(*) FROM sys.tables WHERE name <> '__EFMigrationsHistory';  -- 24
+SELECT COUNT(*) FROM sys.tables WHERE name <> '__EFMigrationsHistory';  -- 28
 SELECT COUNT(*) FROM Catalogo;        -- 35
 SELECT COUNT(*) FROM CatalogoItem;    -- 683
 SELECT COUNT(*) FROM ProductoSunat;   -- 52840
+SELECT COUNT(*) FROM Ubigeo;          -- 1893
 ```
 
 Cuando cambie el modelo, nueva migración:
@@ -328,6 +373,10 @@ La prueba `ModeloDatosTests.Las_migraciones_estan_al_dia_con_el_modelo` falla si
 y no se crea la migración.
 
 ## 10. Catálogos SUNAT en tablas maestras
+
+**Ubigeo** (migración `SeguridadEmpresas`): `Codigo` char(6) (clave), `Departamento`, `Provincia`, `Distrito`.
+Los 1 893 distritos del INEI (origen en `tools/ubigeo/README.md`); los carga `CatalogosInitializer` junto con
+los catálogos y se consultan con `IUbigeos` (en caché).
 
 Decisión del 11 nov 2026: los catálogos no quedan en el código ni en memoria como fuente principal.
 

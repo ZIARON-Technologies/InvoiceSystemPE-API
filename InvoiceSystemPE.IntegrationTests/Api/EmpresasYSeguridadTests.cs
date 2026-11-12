@@ -1,0 +1,172 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using InvoiceSystemPE.Domain.Entities;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace InvoiceSystemPE.IntegrationTests.Api;
+
+/// <summary>
+/// Recorrido completo con la API en memoria: registrar una empresa, editarla, registrar clientes, crear un
+/// perfil, dar acceso a otra persona con contraseña temporal y comprobar que sus permisos se respetan.
+/// </summary>
+[TestFixture]
+public class EmpresasYSeguridadTests
+{
+    private const string Clave = "Factura2027";
+
+    private WebApplicationFactory<WebAPI.Program> _factory = null!;
+
+    [OneTimeSetUp]
+    public void SetUp()
+    {
+        var baseDatos = $"empresas-{Guid.NewGuid()}";
+        _factory = new WebApplicationFactory<WebAPI.Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Database:CargarCatalogosAlIniciar", "false");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<DbContextOptions<AppDbContext>>();
+                services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
+                services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase(baseDatos));
+            });
+        });
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Ubigeos.Add(new Ubigeo { Codigo = "150122", Departamento = "LIMA", Provincia = "LIMA", Distrito = "MIRAFLORES" });
+        db.SaveChanges();
+    }
+
+    [OneTimeTearDown]
+    public void TearDown() => _factory.Dispose();
+
+    /// <summary>Cliente HTTP con su propio almacén de cookies (un navegador por persona).</summary>
+    private HttpClient Navegador() =>
+        _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+    private static async Task<JsonElement> Json(HttpResponseMessage respuesta) => await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+
+    private static void ConToken(HttpClient cliente, JsonElement sesion) =>
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion.GetProperty("accessToken").GetString());
+
+    [Test]
+    public async Task Empresa_clientes_perfiles_y_usuarios()
+    {
+        // 1. La dueña se registra y registra su empresa.
+        using var duena = Navegador();
+        var sesion = await Json(await duena.PostAsJsonAsync("/api/auth/registro",
+            new { nombres = "Rosa", apellidos = "Torres", correo = "rosa@ejemplo.pe", clave = Clave }));
+        ConToken(duena, sesion);
+
+        var sinEmpresa = await duena.GetAsync("/api/clientes");
+        Assert.That(sinEmpresa.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "Sin empresa activa no hay clientes.");
+
+        var invalida = await duena.PostAsJsonAsync("/api/empresas", new { ruc = "20131312956", razonSocial = "", direccion = "", ubigeo = "999999" });
+        Assert.That(invalida.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        var errores = (await Json(invalida)).GetProperty("errors");
+        Assert.That(new[] { "ruc", "razonSocial", "direccion", "ubigeo" }.All(c => errores.TryGetProperty(c, out _)), Is.True);
+
+        var registro = await duena.PostAsJsonAsync("/api/empresas", new
+        {
+            ruc = "20131312955",
+            razonSocial = "  Pollería   El Buen Sabor S.A.C. ",
+            direccion = "Av. Larco 123",
+            ubigeo = "150122"
+        });
+        Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var empresa = await Json(registro);
+        Assert.Multiple(() =>
+        {
+            Assert.That(empresa.GetProperty("razonSocial").GetString(), Is.EqualTo("Pollería El Buen Sabor S.A.C."));
+            Assert.That(empresa.GetProperty("distrito").GetString(), Is.EqualTo("MIRAFLORES"));
+        });
+
+        var duplicada = await duena.PostAsJsonAsync("/api/empresas", new { ruc = "20131312955", razonSocial = "Otra", direccion = "X", ubigeo = "150122" });
+        Assert.That(duplicada.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+
+        // 2. Pasa a trabajar con la empresa: el token trae su perfil y todos los permisos.
+        sesion = await Json(await duena.PostAsJsonAsync("/api/auth/empresa", new { idPublico = empresa.GetProperty("idPublico").GetGuid() }));
+        Assert.That(sesion.GetProperty("empresa").GetProperty("perfil").GetString(), Is.EqualTo("Administrador"));
+        Assert.That(sesion.GetProperty("empresa").GetProperty("permisos").EnumerateArray().Select(p => p.GetString()), Does.Contain("seguridad.administrar"));
+        ConToken(duena, sesion);
+
+        var editada = await duena.PutAsJsonAsync("/api/empresas/actual", new
+        {
+            razonSocial = "Pollería El Buen Sabor S.A.C.",
+            nombreComercial = "El Buen Sabor",
+            direccion = "Av. Larco 456",
+            ubigeo = "150122",
+            correo = "Ventas@BuenSabor.pe"
+        });
+        Assert.That(editada.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That((await Json(editada)).GetProperty("correo").GetString(), Is.EqualTo("ventas@buensabor.pe"));
+
+        // 3. Clientes.
+        var cliente = await duena.PostAsJsonAsync("/api/clientes", new { tipoDocumento = "6", numeroDocumento = "20131312955", nombre = "Cliente Uno S.A.C." });
+        Assert.That(cliente.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var repetido = await duena.PostAsJsonAsync("/api/clientes", new { tipoDocumento = "6", numeroDocumento = "20131312955", nombre = "Otro" });
+        Assert.That(repetido.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        var dniMalo = await duena.PostAsJsonAsync("/api/clientes", new { tipoDocumento = "1", numeroDocumento = "123", nombre = "Juan" });
+        Assert.That((await Json(dniMalo)).GetProperty("errors").GetProperty("numeroDocumento")[0].GetString(), Is.EqualTo("El DNI debe tener 8 dígitos."));
+        await duena.PostAsJsonAsync("/api/clientes", new { tipoDocumento = "1", numeroDocumento = "45678901", nombre = "Ana Quispe" });
+        var lista = await Json(await duena.GetAsync("/api/clientes"));
+        Assert.That(lista.GetProperty("total").GetInt32(), Is.EqualTo(2));
+        Assert.That(lista.GetProperty("items")[0].GetProperty("nombre").GetString(), Is.EqualTo("Ana Quispe"));
+
+        // 4. Perfiles: los tres predefinidos y uno nuevo.
+        var perfiles = await Json(await duena.GetAsync("/api/seguridad/perfiles"));
+        Assert.That(perfiles.EnumerateArray().Select(p => p.GetProperty("nombre").GetString()), Is.EqualTo(new[] { "Administrador", "Emisor", "Solo lectura" }));
+        var caja = await duena.PostAsJsonAsync("/api/seguridad/perfiles", new { nombre = "Caja", permisos = new[] { "clientes.ver" } });
+        Assert.That(caja.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var idCaja = (await Json(caja)).GetProperty("idPublico").GetGuid();
+        var admin = perfiles[0].GetProperty("idPublico").GetGuid();
+        Assert.That((await duena.PutAsJsonAsync($"/api/seguridad/perfiles/{admin}", new { nombre = "Jefe", permisos = new[] { "clientes.ver" } })).StatusCode,
+            Is.EqualTo(HttpStatusCode.Forbidden), "El perfil Administrador no se modifica.");
+
+        // 5. Da acceso a una persona sin cuenta: se crea con contraseña temporal.
+        var agregado = await duena.PostAsJsonAsync("/api/seguridad/usuarios", new { correo = "luis@ejemplo.pe", nombres = "Luis", apellidos = "Ramos", perfilIdPublico = idCaja });
+        Assert.That(agregado.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var nuevo = await Json(agregado);
+        var claveTemporal = nuevo.GetProperty("claveTemporal").GetString()!;
+        var luisId = nuevo.GetProperty("usuario").GetProperty("idPublico").GetGuid();
+
+        var yoMismo = (await Json(await duena.GetAsync("/api/seguridad/usuarios"))).EnumerateArray().Single(u => u.GetProperty("esUstedMismo").GetBoolean());
+        Assert.That((await duena.DeleteAsync($"/api/seguridad/usuarios/{yoMismo.GetProperty("idPublico").GetGuid()}")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That((await duena.DeleteAsync($"/api/seguridad/perfiles/{idCaja}")).StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "El perfil está en uso.");
+
+        // 6. Luis entra con la temporal: solo puede cambiarla.
+        using var luis = Navegador();
+        var sesionLuis = await Json(await luis.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo = "luis@ejemplo.pe", clave = claveTemporal }));
+        Assert.That(sesionLuis.GetProperty("usuario").GetProperty("debeCambiarClave").GetBoolean(), Is.True);
+        ConToken(luis, sesionLuis);
+        Assert.That((await luis.GetAsync("/api/clientes")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+
+        var cambio = await luis.PostAsJsonAsync("/api/auth/cambiar-clave", new { claveActual = claveTemporal, claveNueva = "Luis2027Caja" });
+        Assert.That(cambio.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        sesionLuis = await Json(await luis.PostAsync("/api/auth/renovar", null));
+        Assert.That(sesionLuis.GetProperty("usuario").GetProperty("debeCambiarClave").GetBoolean(), Is.False);
+        Assert.That(sesionLuis.GetProperty("empresa").GetProperty("perfil").GetString(), Is.EqualTo("Caja"));
+        ConToken(luis, sesionLuis);
+
+        // 7. Con el perfil Caja ve clientes, pero no los edita ni administra la seguridad.
+        Assert.That((await luis.GetAsync("/api/clientes")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That((await luis.PostAsJsonAsync("/api/clientes", new { tipoDocumento = "1", numeroDocumento = "11111111", nombre = "X" })).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That((await luis.GetAsync("/api/seguridad/usuarios")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+
+        // 8. Mi perfil.
+        var perfil = await luis.PutAsJsonAsync("/api/perfil", new { nombres = "Luis Alberto", apellidos = "Ramos", telefono = "987 654 321" });
+        Assert.That((await Json(perfil)).GetProperty("telefono").GetString(), Is.EqualTo("987 654 321"));
+
+        // 9. La dueña le quita el acceso.
+        Assert.That((await duena.DeleteAsync($"/api/seguridad/usuarios/{luisId}")).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+    }
+}

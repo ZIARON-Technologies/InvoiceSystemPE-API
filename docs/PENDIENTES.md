@@ -2,7 +2,7 @@
 
 Lista única de lo que falta hacer y de lo que hay que **confirmar antes de darlo por cierto**.
 Cuando algo se resuelva: marcarlo, anotar la fecha y la fuente, y pasar la conclusión al documento que
-corresponda. Última actualización: 11 nov 2026.
+corresponda. Última actualización: 12 nov 2026.
 
 ## A. Para cerrar la Etapa 0
 
@@ -57,3 +57,23 @@ Salieron al revisar los documentos oficiales. Ninguna bloquea la Etapa 0; varias
 | D3 | ¿Agregar al CI una prueba de las migraciones con un SQL Server temporal? Requiere aceptar la licencia de Microsoft del contenedor | Cuando Wilmer lo decida |
 | D4 | Pantalla o endpoint de administración para editar catálogos y refrescar la caché (hoy se edita la tabla y la caché vence sola a los 30 minutos) | Etapa 5 |
 | D5 | Las contraseñas y la clave JWT que están en el `appsettings.json` de `LiquidacionPeajesNewBackend`: cambiarlas y sacarlas del repo (proyecto aparte, pero es un riesgo) | Cuanto antes |
+
+## E. Usuarios y sesión (rama `feature/auth`)
+
+Hecho: registro, inicio y cierre de sesión, renovación con cookie HttpOnly, bloqueo por intentos, empresas
+del usuario y cambio de empresa, registro y edición de empresas, perfiles con permisos, usuarios por empresa
+(con contraseña temporal), Mi perfil, clientes y ubigeos (ver README, "Inicio de sesión").
+
+| # | Pendiente | Cuándo |
+|---|---|---|
+| E1 | **Verificación del correo al registrarse**: enviar un correo (Gmail u otro) con un código o un enlace que active la cuenta al pulsarlo. Hoy la cuenta queda con `CorreoConfirmado = false` y entra igual. Decidir si sin verificar puede entrar con funciones limitadas o no puede entrar | Al tener el servicio de correo |
+| E2 | **Recuperar contraseña**: token de un solo uso (tabla nueva o columnas en `Usuario`, guardando solo el hash), correo con enlace a `/auth/recovery?token=…`, pantalla para la contraseña nueva y revocar todas las sesiones al cambiarla. Hoy `POST /api/auth/recuperar-clave` responde 202 sin enviar nada | Junto con E1 |
+| E3 | **Servicio de correo**: elegir proveedor (Azure Communication Services, SendGrid, SMTP de Google Workspace) y plantillas | Antes de E1 |
+| E4 | **Suscripción de prueba** al registrar la primera empresa, y límite de empresas y usuarios según el plan (`Plan.MaxEmpresas`, `MaxUsuarios`) | Al definir los planes |
+| E5 | **Permisos**: hechos con perfiles editables. Falta aplicarlos a los endpoints que vengan (comprobantes, productos, reportes) con `[RequierePermiso]` | Con cada módulo |
+| E6 | **Producción**: `Jwt:Clave` en Key Vault; frontend y API en el mismo dominio (o un proxy) para que la cookie de sesión funcione; revisar la duración de las sesiones | Etapa 6 |
+| E7 | ¿Base de datos aparte para usuarios? Se dejó en la misma base: el usuario se relaciona con cuentas y empresas por clave foránea y todo va en una transacción. Separarla solo tendría sentido si varios productos (por ejemplo Restaurant OS) compartieran un único inicio de sesión de ZIARON | Cuando exista el segundo producto |
+| E8 | **Consulta de RUC y DNI** para autocompletar empresa y cliente (padrón reducido de SUNAT o un servicio de terceros) | Etapa 5 |
+| E9 | **Restablecer una contraseña temporal perdida**: hoy la contraseña temporal se muestra una sola vez al dar el acceso. Si se pierde antes de que la persona entre, no hay forma de generar otra (la cuenta ya existe). Resolver con el correo (E2) o con un botón "Generar nueva contraseña temporal" solo para usuarios que nunca entraron | Junto con E1–E2 |
+| E10 | Al **editar un perfil**, los permisos nuevos llegan cuando se renueva cada sesión (máximo 15 minutos). Si hiciera falta inmediato, versionar el perfil en el token | Si se pide |
+| E11 | **Ubigeos**: datos de un repositorio público con datos del INEI (`tools/ubigeo/README.md`). Contrastar con la lista oficial de SUNAT/INEI antes de producción | Antes de la Etapa 6 |
