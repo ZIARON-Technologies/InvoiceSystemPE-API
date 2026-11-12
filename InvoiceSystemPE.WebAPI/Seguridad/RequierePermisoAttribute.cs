@@ -7,13 +7,16 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
 {
     /// <summary>
     /// Exige sesión, una empresa activa y el permiso indicado en ella (claims <c>permiso</c> del token).
+    /// Con varios permisos en el mismo atributo basta tener uno; varios atributos se exigen todos.
     /// Sin permiso responde 403 con un mensaje claro.
     /// </summary>
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
-    public sealed class RequierePermisoAttribute(string permiso) : Attribute, IAuthorizationFilter
+    public sealed class RequierePermisoAttribute(params string[] permisos) : Attribute, IAuthorizationFilter
     {
-        public string Permiso { get; } = permiso;
+        /// <summary>Permisos aceptados (basta uno).</summary>
+        public IReadOnlyList<string> Permisos { get; } = permisos;
 
+        /// <inheritdoc />
         public void OnAuthorization(AuthorizationFilterContext context)
         {
             var usuario = context.HttpContext.User;
@@ -30,7 +33,7 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
                 return;
             }
 
-            if (!usuario.TienePermiso(Permiso))
+            if (!Permisos.Any(usuario.TienePermiso))
             {
                 context.Result = Prohibido("Tu perfil no tiene permiso para hacer esto. Pídeselo al administrador de la empresa.");
             }

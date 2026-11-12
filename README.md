@@ -14,8 +14,9 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | 0 | Modelo de datos: 25 tablas y migraciones | Hecho y probado en SQL Server |
 | 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras, con consulta por API | Hecho y probado |
 | 1 | Cálculo de totales y XML de factura y boleta | Hecho (en `develop`): cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/ETAPA-1-CONTEXTO.md`, sección 12) |
-| 4 (adelantado) | Usuarios y sesión, registro de empresas, perfiles y permisos, usuarios por empresa, Mi perfil, clientes, ubigeos | En `feature/auth`. Falta: verificación por correo y recuperación de contraseña (`docs/PENDIENTES.md`, sección E) |
-| 2–7 | Firma y envío, notas y resúmenes, multiempresa y API, panel, Azure, cierre | Pendiente |
+| 4 (adelantado) | Usuarios y sesión, registro de empresas, perfiles y permisos, usuarios por empresa, Mi perfil, clientes, ubigeos | Hecho (en `develop`). Falta: verificación por correo y recuperación de contraseña (`docs/PENDIENTES.md`, sección E) |
+| 2 | Series, firma, envío a SUNAT, CDR, reintentos y endpoints de emisión | En `feature/sunat-emision` (`docs/ETAPA-2-CONTEXTO.md`). Falta la prueba contra SUNAT beta (`docs/PENDIENTES.md`, F1) |
+| 3–7 | Notas y resúmenes, multiempresa y API, panel, Azure, cierre | Pendiente |
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
@@ -28,6 +29,7 @@ La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 | `docs/MODELO-DATOS.md` | Tablas, relaciones, decisiones de diseño y comandos de base de datos |
 | `docs/CATALOGOS-SUNAT.md` | Catálogos: origen, uso, actualización y cambios de validación de 2027 |
 | `docs/ETAPA-1-CONTEXTO.md` | Estructura del XML, reglas de cálculo y casos de prueba para la Etapa 1 |
+| `docs/ETAPA-2-CONTEXTO.md` | Series, firma, envío a SUNAT, estados, reintentos y cómo probar contra beta |
 | `docs/sunat/REGLAS-FACTURA.md`, `REGLAS-BOLETA.md` | Validaciones de SUNAT por campo, con sus códigos de error |
 | `docs/sunat/fuentes/` | Documentos oficiales de SUNAT usados como base |
 
@@ -43,7 +45,7 @@ dotnet restore
 dotnet build InvoiceSystemPE.sln
 dotnet test InvoiceSystemPE.sln
 dotnet run --project InvoiceSystemPE.WebAPI     # API → /swagger (solo en Development), /api/health, /api/catalogos
-dotnet run --project InvoiceSystemPE.Worker     # Procesos en segundo plano
+dotnet run --project InvoiceSystemPE.Worker     # Envía a SUNAT los pendientes y reintenta (usa los mismos user-secrets)
 ```
 
 ### Base de datos
@@ -93,13 +95,34 @@ Con sesión (token), y el permiso indicado en la empresa activa:
 | `POST` / `PUT /api/clientes`, `PUT /api/clientes/{id}/estado` | `clientes.editar` | Registrar, editar, activar o desactivar |
 | `/api/seguridad/permisos`, `/perfiles`, `/usuarios` | `seguridad.administrar` | Perfiles con sus permisos y usuarios con acceso a la empresa |
 
-Los permisos van en el token (`permiso`, uno por código) y se exigen con `[RequierePermiso]`. Quien entra
+Todo endpoint exige sesión salvo los marcados con `[AllowAnonymous]` (registro, inicio y cierre de sesión, renovar,
+recuperar contraseña y `/api/health`): es la política por defecto de la API, así un controlador nuevo no queda
+abierto por olvido. Los permisos van en el token (`permiso`, uno por código) y se exigen con `[RequierePermiso]`. Quien entra
 con una contraseña temporal solo puede usar `/api/auth` y `/api/perfil` hasta cambiarla.
 
 El token de acceso (15 minutos) va en la respuesta y el frontend lo guarda solo en memoria; el de refresco
 (7 días) va en una cookie HttpOnly, Secure y SameSite=Strict limitada a `/api/auth`. Por eso el frontend
-llama a la API desde su mismo origen (proxy de `ng serve` en desarrollo). Registro e inicio de sesión
-y recuperar contraseña tienen un límite de 10 peticiones por minuto por IP.
+llama a la API desde su mismo origen (proxy de `ng serve` en desarrollo). Límites de peticiones (sección `RateLimit`):
+120 por minuto por usuario (o por IP sin sesión) en toda la API, 10 por minuto por IP en registro, inicio de sesión y
+recuperar contraseña, y 30 emisiones o reenvíos por minuto por usuario.
+
+### Emisión y envío a SUNAT
+
+Por defecto cada empresa emite en el **ambiente beta** de SUNAT, con el usuario de prueba `MODDATOS` y un
+certificado autofirmado que la API genera en memoria: no hace falta configurar nada para probar. Los XML firmados y
+los CDR se guardan en `%LOCALAPPDATA%\InvoiceSystemPE\archivos` (configurable en `Almacenamiento:RutaLocal`).
+Detalle, configuración y pasos de prueba: `docs/ETAPA-2-CONTEXTO.md`.
+
+| Endpoint | Permiso | Qué hace |
+|---|---|---|
+| `GET /api/series` | `comprobantes.emitir` o `empresa.editar` | Series de la empresa activa |
+| `POST /api/series`, `PUT /api/series/{tipo}/{codigo}/estado` | `empresa.editar` | Crear, activar o desactivar una serie |
+| `POST /api/comprobantes` | `comprobantes.emitir` | Emite una factura o boleta, la firma y la envía a SUNAT |
+| `GET /api/comprobantes`, `GET /api/comprobantes/{id}` | `comprobantes.ver` | Lista con filtros y detalle con el estado en SUNAT |
+| `POST /api/comprobantes/{id}/reenviar` | `comprobantes.emitir` | Reenvía uno con error de envío |
+| `GET /api/comprobantes/{id}/xml`, `/cdr` | `comprobantes.ver` | Descarga el XML firmado o la constancia de SUNAT |
+
+Si SUNAT no responde, el comprobante queda en `ErrorEnvio` y el Worker lo reintenta con espera creciente.
 
 ## Arquitectura (Clean Architecture)
 
@@ -130,7 +153,7 @@ Common  ←  Domain  ←  Application
 
 ### Modelo de datos
 
-24 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
+28 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
 
 - **Plataforma:** Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, ApiKey, Auditoria.
 - **Empresa:** Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto.
@@ -149,7 +172,7 @@ InvoiceSystemPE.Common/          Enums/ · Constants/ · Catalogs/ (constantes d
 InvoiceSystemPE.Domain/          Entities/ · Interfaces/
 InvoiceSystemPE.Application/     Services/ · DTOs/ · Mappings/ · Validators/ · Settings/ · ServiceCollection/
 InvoiceSystemPE.Infrastructure/  DataAccess/EFCore/ (Contexts, Configurations, Migrations, Initializers) · DataAccess/Repositories/ · Storage/ · Secrets/ · Email/
-InvoiceSystemPE.Sunat/           Ubl/ · Signing/ · Packaging/ · Client/ · Cdr/
+InvoiceSystemPE.Sunat/           Ubl/ · Signing/ · Packaging/ · Client/ · Cdr/ · Errores/
 InvoiceSystemPE.Documents/       Pdf/ · Qr/
 InvoiceSystemPE.WebAPI/          Controllers/ · Middleware/ · Program.cs
 InvoiceSystemPE.Worker/          Jobs/ · Program.cs
@@ -157,6 +180,7 @@ InvoiceSystemPE.UnitTests/       Architecture/ · Catalogs/
 InvoiceSystemPE.IntegrationTests/ Api/ · Persistence/
 docs/                            Documentación y fuentes de SUNAT
 tools/catalogos/                 Script que genera los datos de catálogos desde los Excel de SUNAT
+tools/sunat/                     Script que genera la lista de códigos de retorno de SUNAT
 ```
 
 ## Flujo de ramas (Git Flow simplificado)

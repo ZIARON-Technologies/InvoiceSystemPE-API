@@ -25,6 +25,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         public sealed record SesionResponse(string AccessToken, DateTime ExpiraEl, UsuarioSesion Usuario, EmpresaSesion? Empresa);
 
         /// <summary>Crea la cuenta y abre la sesión.</summary>
+        [AllowAnonymous]
         [HttpPost("registro")]
         [EnableRateLimiting(Program.LimiteAutenticacion)]
         [ProducesResponseType<SesionResponse>(StatusCodes.Status201Created)]
@@ -38,6 +39,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
             return Responder(resultado, StatusCodes.Status201Created);
         }
 
+        [AllowAnonymous]
         [HttpPost("iniciar-sesion")]
         [EnableRateLimiting(Program.LimiteAutenticacion)]
         [ProducesResponseType<SesionResponse>(StatusCodes.Status200OK)]
@@ -50,6 +52,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         }
 
         /// <summary>Renueva la sesión con la cookie (al recargar la página o cuando vence el token de acceso).</summary>
+        [AllowAnonymous]
         [HttpPost("renovar")]
         [ProducesResponseType<SesionResponse>(StatusCodes.Status200OK)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
@@ -59,6 +62,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
             return Responder(resultado, StatusCodes.Status200OK);
         }
 
+        [AllowAnonymous]
         [HttpPost("cerrar-sesion")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> CerrarSesion(CancellationToken cancellationToken)
@@ -93,6 +97,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
             Responder(await perfil.CambiarClaveAsync(UsuarioActual, cambio, CookieRefresco.Leer(Request), cancellationToken), _ => NoContent());
 
         /// <summary>Pide el enlace para crear una contraseña nueva. Responde igual exista o no el correo.</summary>
+        [AllowAnonymous]
         [HttpPost("recuperar-clave")]
         [EnableRateLimiting(Program.LimiteAutenticacion)]
         [ProducesResponseType(StatusCodes.Status202Accepted)]

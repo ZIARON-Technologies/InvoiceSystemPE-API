@@ -2,16 +2,19 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 
 using InvoiceSystemPE.Application.Autenticacion;
+using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.ServiceCollection;
 using InvoiceSystemPE.Documents.ServiceCollection;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 using InvoiceSystemPE.Infrastructure.Seguridad;
 using InvoiceSystemPE.Infrastructure.ServiceCollection;
 using InvoiceSystemPE.Sunat.ServiceCollection;
+using InvoiceSystemPE.WebAPI.Configuracion;
 using InvoiceSystemPE.WebAPI.Middleware;
 using InvoiceSystemPE.WebAPI.Seguridad;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi;
 
@@ -24,9 +27,16 @@ namespace InvoiceSystemPE.WebAPI
         /// <summary>Límite de peticiones para registro, inicio de sesión y recuperar contraseña (contra fuerza bruta).</summary>
         public const string LimiteAutenticacion = "autenticacion";
 
+        /// <summary>Límite de operaciones que pueden iniciar o reenviar una emisión hacia SUNAT.</summary>
+        public const string LimiteEmision = "emision";
+
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            var limites = builder.Configuration.GetSection(OpcionesRateLimit.Seccion).Get<OpcionesRateLimit>()
+                ?? throw new InvalidOperationException("Falta la sección RateLimit de configuración.");
+            limites.Validar();
+            builder.Services.AddSingleton(limites);
 
             // ----------------------------
             // 🌍 CORS: orígenes permitidos desde configuración (Cors:AllowedOrigins).
@@ -41,10 +51,11 @@ namespace InvoiceSystemPE.WebAPI
             builder.Services
                 .AddApplicationServices()
                 .AddInfrastructureServices(builder.Configuration)
-                .AddSunatServices()
+                .AddSunatServices(builder.Configuration)
                 .AddDocumentServices();
 
             builder.Services.AddSingleton(builder.Configuration.GetSection("Sesion").Get<OpcionesSesion>() ?? new OpcionesSesion());
+            builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesEmision.Seccion).Get<OpcionesEmision>() ?? new OpcionesEmision());
 
             // Enumeraciones como texto en el JSON ("Administrador", no 1).
             builder.Services.AddControllers()
@@ -56,15 +67,25 @@ namespace InvoiceSystemPE.WebAPI
             builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.MapInboundClaims = false);
             builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
                 .Configure<OpcionesJwt>((o, jwt) => o.TokenValidationParameters = jwt.ParametrosValidacion());
-            builder.Services.AddAuthorization();
+            // Todo endpoint exige un token válido salvo que se marque explícitamente con [AllowAnonymous].
+            // Así un controlador nuevo no queda expuesto por olvidar [Authorize].
+            builder.Services.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser()
+                .Build());
 
-            // Límite por IP en registro, inicio de sesión y recuperar contraseña: 10 intentos por minuto.
+            // Límite global por usuario autenticado o IP; los flujos críticos agregan su propia cuota.
             builder.Services.AddRateLimiter(o =>
             {
                 o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => RateLimitPartition.GetFixedWindowLimiter(
+                    IdentificadorCliente(context),
+                    _ => CrearLimitador(limites.SolicitudesGeneralesPorVentana, limites.VentanaSegundos)));
                 o.AddPolicy(LimiteAutenticacion, context => RateLimitPartition.GetFixedWindowLimiter(
                     context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
-                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+                    _ => CrearLimitador(limites.IntentosAutenticacionPorVentana, limites.VentanaSegundos)));
+                o.AddPolicy(LimiteEmision, context => RateLimitPartition.GetFixedWindowLimiter(
+                    IdentificadorCliente(context),
+                    _ => CrearLimitador(limites.OperacionesEmisionPorVentana, limites.VentanaSegundos)));
                 o.OnRejected = async (context, cancellationToken) =>
                 {
                     context.HttpContext.Response.ContentType = "application/problem+json";
@@ -88,6 +109,12 @@ namespace InvoiceSystemPE.WebAPI
                     Version = "v1",
                     Description = "API de facturación electrónica SUNAT (Perú): facturas, boletas, notas de crédito y débito."
                 });
+                // Descripciones de los comentarios /// (controladores y modelos de Application).
+                foreach (var xml in Directory.GetFiles(AppContext.BaseDirectory, "InvoiceSystemPE.*.xml"))
+                {
+                    c.IncludeXmlComments(xml);
+                }
+
                 c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {
                     Type = SecuritySchemeType.Http,
@@ -124,8 +151,8 @@ namespace InvoiceSystemPE.WebAPI
             app.UseHttpsRedirection();                  // Forzar HTTPS
             app.UseRouting();                           // Enrutamiento
             app.UseCors(CorsPolicyName);                // CORS (antes de auth)
-            app.UseRateLimiter();                       // Límite de intentos en autenticación
             app.UseAuthentication();                    // Lee el token de acceso
+            app.UseRateLimiter();                       // Cuotas globales y de operaciones sensibles
             app.UseMiddleware<CambioClaveMiddleware>();   // Con contraseña temporal, solo puede cambiarla
             app.UseMiddleware<EmpresaActualMiddleware>(); // Empresa activa según el token
             app.UseAuthorization();                     // [Authorize]
@@ -155,5 +182,21 @@ namespace InvoiceSystemPE.WebAPI
                 app.Logger.LogError(ex, "No se pudieron cargar los catálogos SUNAT. ¿Se aplicó la migración (dotnet ef database update)?");
             }
         }
+
+        private static string IdentificadorCliente(HttpContext context)
+        {
+            var usuario = context.User.FindFirst(ClaimsSesion.Usuario)?.Value;
+            return string.IsNullOrWhiteSpace(usuario)
+                ? $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip"}"
+                : $"usuario:{usuario}";
+        }
+
+        private static FixedWindowRateLimiterOptions CrearLimitador(int limite, int ventanaSegundos) => new()
+        {
+            PermitLimit = limite,
+            Window = TimeSpan.FromSeconds(ventanaSegundos),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        };
     }
 }

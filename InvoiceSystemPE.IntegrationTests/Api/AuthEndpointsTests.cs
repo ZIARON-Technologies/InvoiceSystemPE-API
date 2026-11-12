@@ -109,4 +109,12 @@ public class AuthEndpointsTests
 
         Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
+
+    [Test]
+    public async Task Los_catalogos_exigen_sesion_por_la_politica_global()
+    {
+        var respuesta = await _client.GetAsync("/api/catalogos/01");
+
+        Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+    }
 }

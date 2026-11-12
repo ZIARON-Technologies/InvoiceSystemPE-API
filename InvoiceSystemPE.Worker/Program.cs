@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.ServiceCollection;
 using InvoiceSystemPE.Documents.ServiceCollection;
 using InvoiceSystemPE.Infrastructure.ServiceCollection;
@@ -15,8 +16,11 @@ namespace InvoiceSystemPE.Worker
             builder.Services
                 .AddApplicationServices()
                 .AddInfrastructureServices(builder.Configuration)
-                .AddSunatServices()
+                .AddSunatServices(builder.Configuration)
                 .AddDocumentServices();
+
+            // Mismos parámetros de emisión que la API (sección "Emision"): reintentos y tamaño de lote.
+            builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesEmision.Seccion).Get<OpcionesEmision>() ?? new OpcionesEmision());
 
             // Procesos en segundo plano (ver Jobs/)
             builder.Services.AddHostedService<SunatDispatchJob>();

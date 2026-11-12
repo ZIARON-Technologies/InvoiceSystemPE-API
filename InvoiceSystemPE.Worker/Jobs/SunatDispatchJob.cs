@@ -1,29 +1,80 @@
+using InvoiceSystemPE.Application.Comprobantes;
+using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+
 namespace InvoiceSystemPE.Worker.Jobs
 {
     /// <summary>
-    /// Proceso en segundo plano que, en la Etapa 3 del plan, enviará a SUNAT/OSE los
-    /// comprobantes pendientes, reintentará los fallidos y consultará los tickets
-    /// (resumen diario y comunicación de baja). Por ahora solo registra que está activo.
+    /// Envía a SUNAT los comprobantes pendientes y reintenta los que tuvieron un error temporal, con espera creciente
+    /// (<see cref="OpcionesEmision.MinutosEntreIntentos"/>). Recorre todas las empresas.
+    /// <para>
+    /// Cada comprobante se envía en su propio alcance de inyección de dependencias (su propio contexto de datos): si
+    /// uno falla o choca con la API, no afecta a los demás. La API y el Worker nunca envían el mismo comprobante a la
+    /// vez: <see cref="IEnvioComprobantes"/> lo "toma" con control de concurrencia antes de enviarlo.
+    /// </para>
+    /// En la Etapa 3 también consultará los tickets del resumen diario y de las comunicaciones de baja.
     /// </summary>
-    public class SunatDispatchJob : BackgroundService
+    public class SunatDispatchJob(IServiceScopeFactory scopes, OpcionesEmision opciones, TimeProvider reloj, ILogger<SunatDispatchJob> logger) : BackgroundService
     {
-        private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
-        private readonly ILogger<SunatDispatchJob> _logger;
+        private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(30);
 
-        public SunatDispatchJob(ILogger<SunatDispatchJob> logger)
-        {
-            _logger = logger;
-        }
-
+        /// <inheritdoc />
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            _logger.LogInformation("SunatDispatchJob iniciado (intervalo: {Interval}).", Interval);
+            logger.LogInformation("SunatDispatchJob iniciado (cada {Intervalo}).", Intervalo);
 
-            using var timer = new PeriodicTimer(Interval);
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            using var timer = new PeriodicTimer(Intervalo);
+            do
             {
-                _logger.LogDebug("SunatDispatchJob: sin tareas pendientes (pendiente de implementar).");
+                try
+                {
+                    await ProcesarAsync(stoppingToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // Un error inesperado (por ejemplo, la base de datos caída) no detiene el proceso: se reintenta en la siguiente vuelta.
+                    logger.LogError(ex, "SunatDispatchJob: error al procesar los envíos pendientes.");
+                }
             }
+            while (await timer.WaitForNextTickAsync(stoppingToken));
+        }
+
+        /// <summary>Una vuelta: busca los comprobantes por enviar y los envía uno por uno.</summary>
+        private async Task ProcesarAsync(CancellationToken cancellationToken)
+        {
+            List<Guid> pendientes;
+            using (var scope = CrearAlcance())
+            {
+                var repositorio = scope.ServiceProvider.GetRequiredService<IRepositorioComprobantes>();
+                pendientes = await repositorio.ListarPorEnviarAsync(reloj.GetUtcNow().UtcDateTime, Math.Max(1, opciones.LoteWorker), cancellationToken);
+            }
+
+            if (pendientes.Count == 0)
+            {
+                return;
+            }
+
+            logger.LogInformation("SunatDispatchJob: {Cantidad} comprobante(s) por enviar.", pendientes.Count);
+            foreach (var idPublico in pendientes)
+            {
+                using var scope = CrearAlcance();
+                try
+                {
+                    await scope.ServiceProvider.GetRequiredService<IEnvioComprobantes>().EnviarAsync(idPublico, cancellationToken: cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogError(ex, "SunatDispatchJob: no se pudo enviar el comprobante {Comprobante}.", idPublico);
+                }
+            }
+        }
+
+        /// <summary>Alcance nuevo sin filtro de empresa: el Worker trabaja con todas.</summary>
+        private IServiceScope CrearAlcance()
+        {
+            var scope = scopes.CreateScope();
+            scope.ServiceProvider.GetRequiredService<EmpresaActual>().QuitarFiltro();
+            return scope;
         }
     }
 }

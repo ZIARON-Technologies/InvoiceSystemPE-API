@@ -22,6 +22,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// </summary>
         /// <param name="buscar">Parte del RUC o de la razón social.</param>
         /// <param name="top">Máximo de resultados (1 a 50).</param>
+        /// <param name="cancellationToken">Cancela la consulta.</param>
         [HttpGet]
         [ProducesResponseType<PaginaResponse>(StatusCodes.Status200OK)]
         public async Task<IActionResult> Buscar([FromQuery] string? buscar, [FromQuery] int top = 10, CancellationToken cancellationToken = default)

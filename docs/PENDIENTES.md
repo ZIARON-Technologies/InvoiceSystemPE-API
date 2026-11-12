@@ -2,7 +2,7 @@
 
 Lista única de lo que falta hacer y de lo que hay que **confirmar antes de darlo por cierto**.
 Cuando algo se resuelva: marcarlo, anotar la fecha y la fuente, y pasar la conclusión al documento que
-corresponda. Última actualización: 12 nov 2026.
+corresponda. Última actualización: 12 nov 2026 (Etapa 2).
 
 ## A. Para cerrar la Etapa 0
 
@@ -25,11 +25,11 @@ Salieron al revisar los documentos oficiales. Ninguna bloquea la Etapa 0; varias
 |---|---|---|---|---|
 | B1 | **Tasa del IGV de 10.5%**: a qué emisores aplica (¿restaurantes, hoteles, MYPE?), desde y hasta cuándo, y cómo se sabe si una empresa está en el padrón | El Excel de reglas acepta 18% y 10.5% según fecha y emisor (ERR-3291, OBS-4439). El cálculo no puede tener el 18% fijo, y afecta de lleno al producto de restaurantes | Ley vigente y página de SUNAT sobre la tasa reducida | 1 |
 | B2 | **Boleta por más de S/ 700**: monto vigente a partir del cual hay que identificar al cliente (documento y nombre) | No está en el Excel de reglas: viene del Reglamento de Comprobantes de Pago. Se debe validar por nuestra cuenta | Reglamento de Comprobantes de Pago (RS 007-99/SUNAT y modificatorias) | 1 |
-| B3 | **ICBPER** (impuesto a las bolsas plásticas): monto unitario vigente por bolsa | Se informa por ítem como monto fijo, no como porcentaje (OBS-4237) | Ley 30884 y su reglamento | 1 |
+| B3 | **ICBPER** (impuesto a las bolsas plásticas): monto unitario vigente por bolsa | Se informa por ítem como monto fijo, no como porcentaje (OBS-4237). Se usa S/ 0.50 (Ley 30884: escalonado de S/ 0.10 en 2019 a S/ 0.50 desde 2023), configurable en `Emision:IcbperPorBolsa` | Ley 30884 y su reglamento: confirmar que no cambió para 2027 | 1 |
 | B4 | **Código de producto SUNAT desde el 01/01/2027**: confirmar que en factura, boleta y notas sigue siendo opcional y que solo se rechaza si se envía y es inválido | Así lo dice el Excel (la validación empieza con "si el tag existe"), pero varias páginas de proveedores lo presentan como obligatorio. Define si el panel lo exige siempre | Comunicados de SUNAT (cpe.sunat.gob.pe/comunicados) cerca de enero de 2027 | 1 |
 | B5 | **Catálogo 01, código 25** (documento de atribución): ¿vigente desde el 01/08/2026 o desde el 01/01/2027? | La fila del control de cambios muestra las dos fechas y no figura en la lista de postergados. No afecta al MVP (no emitimos ese documento) | Hoja "Control de Cambios" de la siguiente versión del Excel | — |
-| B6 | **Envío de boletas**: ¿individual (`sendBill`), por resumen diario, o ambos? ¿Cuál conviene? | Define el flujo del Worker y los estados. El modelo ya soporta las dos vías | Manual del programador y reglas del resumen diario | 2 |
-| B7 | **Ambiente beta de SUNAT**: usuario de prueba y si acepta certificado autofirmado | Necesario para las primeras pruebas de envío sin usar credenciales reales | Manual del programador (pendiente de descargar) | 2 |
+| B6 | **Envío de boletas**: ¿individual (`sendBill`), por resumen diario, o ambos? ¿Cuál conviene? | Define el flujo del Worker y los estados. El modelo ya soporta las dos vías. **Etapa 2: se envían una por una con `sendBill`** (el manual de 2015 solo menciona el resumen, pero es la práctica habitual) | Envío a SUNAT beta (`docs/ETAPA-2-CONTEXTO.md`, sección 9) y reglas del resumen diario | 2 |
+| B7 | **Ambiente beta de SUNAT**: si acepta un certificado autofirmado | Usuario y clave **confirmados**: `RUC + MODDATOS` / `MODDATOS`, sin certificado registrado ("Pautas servicio BETA", orientacion.sunat.gob.pe, 12 nov 2026). Falta ver que acepte el autofirmado que genera la API; si no, se configura uno en `Sunat:Beta:Certificado` | Envío a SUNAT beta | 2 |
 | B8 | **Plazos de envío** vigentes por tipo de comprobante y plazo para la comunicación de baja | Para las alertas del panel y los reintentos (ERR-2108) | Parámetro 004 del Excel y norma vigente | 2–3 |
 | B10 | **Tasa (`cbc:Percent`) en ítems exonerados e inafectos**: hoy se envía `0.00`. La regla ERR-3102 parece admitir cero, pero la redacción es ambigua | Si SUNAT lo rechaza, habría que enviar la tasa vigente (18.00) también en esos ítems | Envío a SUNAT beta | 2 |
 | B11 | **Cliente sin identificar en boleta**: se envía tipo `0` y número `-` | Es la práctica habitual, pero no está confirmada contra las reglas | Envío a SUNAT beta | 2 |
@@ -52,7 +52,7 @@ Salieron al revisar los documentos oficiales. Ninguna bloquea la Etapa 0; varias
 
 | # | Pendiente | Cuándo |
 |---|---|---|
-| D1 | Descargar el **Manual del Programador**, las guías de nota de crédito, nota de débito y resumen diario, y el PDF de servicios web disponibles | Antes de las Etapas 2 y 3 |
+| D1 | Descargar las guías de nota de crédito, nota de débito y resumen diario, y el PDF de servicios web disponibles. El Manual del programador ya se consultó (12 nov 2026, `docs/ETAPA-2-CONTEXTO.md`, sección 2) | Antes de la Etapa 3 |
 | D2 | Crear la suscripción de **Azure** con alerta de presupuesto | Antes de la Etapa 6 |
 | D3 | ¿Agregar al CI una prueba de las migraciones con un SQL Server temporal? Requiere aceptar la licencia de Microsoft del contenedor | Cuando Wilmer lo decida |
 | D4 | Pantalla o endpoint de administración para editar catálogos y refrescar la caché (hoy se edita la tabla y la caché vence sola a los 30 minutos) | Etapa 5 |
@@ -77,3 +77,20 @@ del usuario y cambio de empresa, registro y edición de empresas, perfiles con p
 | E9 | **Restablecer una contraseña temporal perdida**: hoy la contraseña temporal se muestra una sola vez al dar el acceso. Si se pierde antes de que la persona entre, no hay forma de generar otra (la cuenta ya existe). Resolver con el correo (E2) o con un botón "Generar nueva contraseña temporal" solo para usuarios que nunca entraron | Junto con E1–E2 |
 | E10 | Al **editar un perfil**, los permisos nuevos llegan cuando se renueva cada sesión (máximo 15 minutos). Si hiciera falta inmediato, versionar el perfil en el token | Si se pide |
 | E11 | **Ubigeos**: datos de un repositorio público con datos del INEI (`tools/ubigeo/README.md`). Contrastar con la lista oficial de SUNAT/INEI antes de producción | Antes de la Etapa 6 |
+
+## F. Emisión y envío a SUNAT (rama `feature/sunat-emision`)
+
+Hecho: series, numeración en transacción, firma, ZIP, cliente SOAP, lectura del CDR, mensajes claros, credenciales
+beta, almacenamiento local, endpoints de emisión y reintentos en el Worker (`docs/ETAPA-2-CONTEXTO.md`).
+
+| # | Pendiente | Cuándo |
+|---|---|---|
+| F1 | **Primera factura y primera boleta aceptadas en beta**: la prueba se hace en la PC de Wilmer, porque el entorno en la nube no llega a SUNAT (`docs/ETAPA-2-CONTEXTO.md`, sección 9). Confirma también B6, B7, B10 y B11 | Wilmer, al revisar la rama |
+| F2 | **Algoritmo de la firma y ZIP**: se firma con RSA-SHA1 (ejemplos del manual y Greenter) y el ZIP va sin carpeta `dummy`. Si beta rechaza, cambiar `Sunat:AlgoritmoFirma` a `SHA256` o agregar la carpeta | Con F1 |
+| F3 | **Comprobante ya registrado (1033)**: si un envío se interrumpe y al reenviarlo SUNAT responde que ya lo tiene, hoy queda como error de envío sin reintento. Consultar su CDR con `getStatusCdr` (solo existe en producción) | Etapa 3 |
+| F4 | **Numeración en SQL Server**: `UPDATE … OUTPUT` dentro de la transacción. Las pruebas usan la base en memoria; confirmar con dos emisiones seguidas en SQL Server local que salen F001-1 y F001-2 | Wilmer, con F1 |
+| F5 | **Credenciales de producción**: pantalla para subir el certificado y el usuario SOL, y guardarlos en Key Vault (hoy se leen de la configuración con los nombres de `EmpresaCredencial`) | Etapa 4 |
+| F6 | **Almacenamiento en Azure Blob Storage** en lugar de la carpeta local | Etapa 6 |
+| F7 | **Plazo de envío** (B8): hoy se emite siempre con la fecha y hora actuales de Perú. Si se permite emitir con fecha anterior, validar el plazo máximo | Con B8 |
+| F8 | **Productos**: hoy los ítems se escriben al emitir. Elegirlos del catálogo de productos de la empresa (tabla `Producto`, sin pantalla aún) | Etapa 4–5 |
+| F9 | **IP real detrás del proxy de Azure**: los límites de peticiones sin sesión se cuentan por IP. En App Service la IP del cliente llega en `X-Forwarded-For`; configurar `ForwardedHeaders` (solo con los proxies de confianza) al desplegar | Etapa 6 |

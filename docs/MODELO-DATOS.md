@@ -264,12 +264,12 @@ bloqueo, para que **nunca se repita ni se salte** un correlativo.
 | DocModificadoTipo, DocModificadoSerie, DocModificadoNumero | null | Copia, por si el original no está en el sistema |
 | MotivoCodigo, MotivoDescripcion | char(2), nvarchar(250), null | Catálogo 09 (crédito) / 10 (débito) |
 | Estado | tinyint | Ver abajo |
-| CodigoHash | varchar(60), null | Resumen de la firma (va en el PDF y el QR) |
+| CodigoHash | varchar(100), null | Resumen de la firma (`ds:DigestValue` en Base64; va en el PDF y el QR) |
 | RutaXml, RutaCdr, RutaPdf | nvarchar(300), null | Archivos en el almacenamiento, no en la base de datos |
 | SunatCodigo, SunatMensaje | varchar(10), nvarchar(1000), null | Respuesta de SUNAT |
 | SunatObservaciones | nvarchar(max), null | JSON |
-| FechaEnvio, FechaRespuesta | datetime2, null | |
-| IntentosEnvio, ProximoIntento | int, datetime2 null | Reintentos automáticos |
+| FechaEnvio, FechaRespuesta | datetime2, null | En UTC |
+| IntentosEnvio, ProximoIntento | int, datetime2 null | Reintentos automáticos (`ProximoIntento` en UTC; null = no se reintenta solo) |
 | Origen | tinyint | `Panel` / `Api` |
 | ApiKeyId | FK, null | |
 | ClaveIdempotencia | varchar(80), null | Único por empresa: si la API recibe dos veces el mismo pedido, no duplica |
@@ -285,6 +285,10 @@ Aceptado → Anulado (comunicación de baja o resumen aceptado)
 ```
 
 En el panel se muestran como semáforo: verde (aceptado), ámbar (pendiente / con observaciones), rojo (rechazado).
+
+Desde la Etapa 2 la emisión guarda el comprobante ya firmado directamente en `PendienteEnvio` (no pasa por
+`Borrador` ni `Generado`). `ErrorEnvio` con `ProximoIntento` lo reintenta el Worker; sin `ProximoIntento` espera a
+que se corrija algo y se use "Reenviar". Detalle en `docs/ETAPA-2-CONTEXTO.md`, sección 3.
 
 ### ComprobanteItem
 | Campo | Tipo | Nota |

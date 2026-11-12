@@ -36,5 +36,19 @@ public class HealthEndpointTests
         Assert.That(body?.Status, Is.EqualTo("OK"));
     }
 
-    private sealed record HealthResponse(string Status, string Service, string Version, string Environment);
+    [Test]
+    public async Task Swagger_documenta_los_endpoints_con_sus_comentarios()
+    {
+        var documento = await _client.GetStringAsync("/swagger/v1/swagger.json");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(documento, Does.Contain("/api/comprobantes/{idPublico}/reenviar"));
+            Assert.That(documento, Does.Contain("/api/series"));
+            Assert.That(documento, Does.Contain("Emite una factura o boleta y la envía a SUNAT"), "Incluye los comentarios /// de los controladores.");
+            Assert.That(documento, Does.Contain("Serie activa del tipo de documento"), "Incluye los comentarios /// de los modelos.");
+        });
+    }
+
+    private sealed record HealthResponse(string Status);
 }
