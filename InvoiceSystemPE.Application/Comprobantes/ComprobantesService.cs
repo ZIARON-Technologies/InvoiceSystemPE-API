@@ -1,0 +1,556 @@
+using System.Globalization;
+using System.Text.Json;
+
+using InvoiceSystemPE.Application.Clientes;
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common.Catalogs;
+using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Domain.Calculo;
+using InvoiceSystemPE.Domain.Entities;
+using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Domain.Sunat;
+using InvoiceSystemPE.Domain.Validacion;
+
+using Microsoft.Extensions.Logging;
+
+namespace InvoiceSystemPE.Application.Comprobantes;
+
+/// <summary>Emisión y consulta de facturas y boletas de la empresa activa.</summary>
+public interface IComprobantesService
+{
+    /// <summary>
+    /// Emite una factura o boleta: calcula los totales, valida contra las reglas de SUNAT, toma el siguiente número
+    /// de la serie (sin saltos ni duplicados), genera y firma el XML y, si se pide, lo envía a SUNAT en el momento.
+    /// Si SUNAT no responde, el comprobante queda emitido y el Worker lo reenvía.
+    /// </summary>
+    /// <param name="empresaId">Empresa activa.</param>
+    /// <param name="datos">Datos de la venta.</param>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>El comprobante con su estado en SUNAT, o los errores de validación por campo.</returns>
+    Task<Resultado<ComprobanteDetalle>> EmitirAsync(int empresaId, DatosEmision datos, CancellationToken cancellationToken = default);
+
+    /// <summary>Lista paginada, del más reciente al más antiguo.</summary>
+    Task<Pagina<ComprobanteResumen>> BuscarAsync(FiltroLista filtro, int pagina, int tamano, CancellationToken cancellationToken = default);
+
+    /// <summary>Detalle con ítems, cuotas y estado en SUNAT.</summary>
+    Task<Resultado<ComprobanteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Vuelve a enviar a SUNAT un comprobante que quedó con error de envío (por ejemplo, tras corregir el usuario SOL).
+    /// Un comprobante aceptado o rechazado no se reenvía: SUNAT ya lo registró.
+    /// </summary>
+    Task<Resultado<ComprobanteDetalle>> ReenviarAsync(Guid idPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>XML firmado tal como se envió a SUNAT.</summary>
+    Task<Resultado<ArchivoDescarga>> DescargarXmlAsync(Guid idPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>Constancia de recepción (CDR) de SUNAT, en el ZIP que devolvió.</summary>
+    Task<Resultado<ArchivoDescarga>> DescargarCdrAsync(Guid idPublico, CancellationToken cancellationToken = default);
+}
+
+/// <inheritdoc />
+public sealed class ComprobantesService(
+    IRepositorioComprobantes comprobantes,
+    IRepositorioSeries series,
+    IRepositorioEmpresas empresas,
+    IRepositorioClientes clientes,
+    ICatalogosSunat catalogos,
+    IProductosSunat productosSunat,
+    ICredencialesSunat credenciales,
+    IGeneradorXml generador,
+    IAlmacenamientoArchivos almacenamiento,
+    IEnvioComprobantes envio,
+    OpcionesEmision opciones,
+    TimeProvider reloj,
+    ILogger<ComprobantesService> logger) : IComprobantesService
+{
+    private const int TamanoMaximo = 100;
+    private const string NoEncontrado = "No encontramos el comprobante.";
+
+    /// <summary>Nombre que usa la boleta cuando el cliente no se identifica (montos bajos).</summary>
+    public const string ClienteVarios = "CLIENTES VARIOS";
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <inheritdoc />
+    public async Task<Resultado<ComprobanteDetalle>> EmitirAsync(int empresaId, DatosEmision datos, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(datos);
+
+        // Idempotencia: el mismo pedido repetido devuelve el comprobante que ya se creó.
+        var clave = Texto.Limpiar(datos.ClaveIdempotencia);
+        if (clave is { Length: > 80 })
+        {
+            return Resultado<ComprobanteDetalle>.Invalido("claveIdempotencia", "Máximo 80 caracteres.");
+        }
+
+        if (clave is not null && await comprobantes.ObtenerPorClaveIdempotenciaAsync(clave, cancellationToken) is { } repetido)
+        {
+            return Resultado<ComprobanteDetalle>.Ok(Detalle(repetido));
+        }
+
+        var empresa = await empresas.ObtenerAsync(empresaId, cancellationToken);
+        if (empresa is null)
+        {
+            return Resultado<ComprobanteDetalle>.NoEncontrado("No encontramos la empresa activa.");
+        }
+
+        // 1. Datos de entrada: tipo, serie, cliente e ítems.
+        var errores = new Dictionary<string, string>();
+        var (serie, comprobante, lineas) = await PrepararAsync(empresa, datos, clave, errores, cancellationToken);
+        if (errores.Count > 0 || serie is null || comprobante is null)
+        {
+            return Resultado<ComprobanteDetalle>.Invalido(errores);
+        }
+
+        // 2. Cálculo de totales (como lo valida SUNAT).
+        try
+        {
+            ComprobanteCalculado.Aplicar(comprobante, lineas, new ParametrosCalculo(
+                opciones.PorcentajeIgv, opciones.IcbperPorBolsa, datos.DescuentoGlobalPorcentaje));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or InvalidOperationException)
+        {
+            return Resultado<ComprobanteDetalle>.Invalido("items", ex.Message);
+        }
+
+        AgregarCuotas(comprobante, datos);
+
+        // 3. Reglas de SUNAT (se valida con el número que tomaría; el definitivo se asigna al guardar).
+        comprobante.Numero = serie.UltimoNumero + 1;
+        var reglas = new ReglasValidacion(opciones.MontoBoletaRequiereCliente);
+        var problemas = ValidadorComprobante.Validar(comprobante, empresa, reglas).ToList();
+        problemas.AddRange(await ValidadorComprobante.ValidarCatalogosAsync(comprobante, catalogos, productosSunat, cancellationToken));
+        if (problemas.Count > 0)
+        {
+            return Resultado<ComprobanteDetalle>.Invalido(problemas
+                .GroupBy(p => p.Campo)
+                .ToDictionary(g => g.Key, g => g.First().Mensaje));
+        }
+
+        // 4. Certificado: sin él no se puede firmar, y no se gasta un número.
+        var acceso = await credenciales.ObtenerAsync(empresa, cancellationToken);
+        if (acceso is null)
+        {
+            return Resultado<ComprobanteDetalle>.Conflicto("Falta configurar el certificado digital y el usuario SOL de la empresa para emitir.");
+        }
+
+        // 5. Número, XML firmado y guardado, todo en una transacción: si algo falla, el número no se pierde.
+        DocumentoFirmado documento;
+        await using (var transaccion = await comprobantes.IniciarTransaccionAsync(cancellationToken))
+        {
+            comprobante.Numero = await series.TomarSiguienteNumeroAsync(serie.Id, cancellationToken);
+            documento = generador.GenerarFirmado(comprobante, empresa, acceso.Certificado);
+            comprobante.CodigoHash = documento.Hash;
+            comprobante.RutaXml = ArchivosComprobante.RutaXml(comprobante, empresa.Ruc);
+            comprobante.Estado = EstadoComprobante.PendienteEnvio;
+            comprobantes.Agregar(comprobante);
+            await comprobantes.GuardarCambiosAsync(cancellationToken);
+            await transaccion.ConfirmarAsync(cancellationToken);
+        }
+
+        // 6. El archivo se guarda después de confirmar (si falla, el envío lo vuelve a generar idéntico).
+        try
+        {
+            await almacenamiento.GuardarAsync(comprobante.RutaXml, documento.Xml, cancellationToken);
+        }
+        catch (IOException ex)
+        {
+            logger.LogError(ex, "No se pudo guardar el XML de {Archivo}; se generará de nuevo al enviarlo.", documento.NombreArchivo);
+        }
+
+        // 7. Envío inmediato (si SUNAT no responde, queda para el Worker).
+        if (datos.EnviarAhora ?? true)
+        {
+            await envio.EnviarAsync(comprobante.IdPublico, cancellationToken: cancellationToken);
+        }
+
+        return Resultado<ComprobanteDetalle>.Ok(Detalle(comprobante));
+    }
+
+    /// <inheritdoc />
+    public async Task<Pagina<ComprobanteResumen>> BuscarAsync(FiltroLista filtro, int pagina, int tamano, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        pagina = Math.Max(1, pagina);
+        tamano = Math.Clamp(tamano, 1, TamanoMaximo);
+        var (items, total) = await comprobantes.BuscarAsync(
+            new FiltroComprobantes(Texto.Limpiar(filtro.TipoDocumento), filtro.Estado, filtro.Desde, filtro.Hasta, Texto.Limpiar(filtro.Buscar)),
+            pagina, tamano, cancellationToken);
+        return new Pagina<ComprobanteResumen>(items.Select(Resumen).ToList(), total, pagina, tamano);
+    }
+
+    /// <inheritdoc />
+    public async Task<Resultado<ComprobanteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    {
+        var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
+        return comprobante is null
+            ? Resultado<ComprobanteDetalle>.NoEncontrado(NoEncontrado)
+            : Resultado<ComprobanteDetalle>.Ok(Detalle(comprobante));
+    }
+
+    /// <inheritdoc />
+    public async Task<Resultado<ComprobanteDetalle>> ReenviarAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    {
+        var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
+        if (comprobante is null)
+        {
+            return Resultado<ComprobanteDetalle>.NoEncontrado(NoEncontrado);
+        }
+
+        if (comprobante.Estado is not (EstadoComprobante.PendienteEnvio or EstadoComprobante.ErrorEnvio))
+        {
+            return Resultado<ComprobanteDetalle>.Conflicto(comprobante.Estado switch
+            {
+                EstadoComprobante.Enviado => "El comprobante se está enviando en este momento. Espera unos segundos.",
+                EstadoComprobante.Rechazado => "SUNAT rechazó este comprobante: no se puede reenviar. Emite uno nuevo con los datos corregidos.",
+                _ => "SUNAT ya recibió este comprobante: no hace falta reenviarlo."
+            });
+        }
+
+        await envio.EnviarAsync(idPublico, manual: true, cancellationToken);
+        return Resultado<ComprobanteDetalle>.Ok(Detalle(comprobante));
+    }
+
+    /// <inheritdoc />
+    public Task<Resultado<ArchivoDescarga>> DescargarXmlAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
+        DescargarAsync(idPublico, c => c.RutaXml, "application/xml", "Este comprobante todavía no tiene XML.", cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Resultado<ArchivoDescarga>> DescargarCdrAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
+        DescargarAsync(idPublico, c => c.RutaCdr, "application/zip", "SUNAT todavía no ha entregado la constancia de este comprobante.", cancellationToken);
+
+    /// <summary>
+    /// Valida los datos de entrada y arma el comprobante sin calcular. Deja los errores por campo en <paramref name="errores"/>.
+    /// </summary>
+    private async Task<(Serie? Serie, Comprobante? Comprobante, List<LineaVenta> Lineas)> PrepararAsync(
+        Empresa empresa, DatosEmision datos, string? clave, Dictionary<string, string> errores, CancellationToken cancellationToken)
+    {
+        var tipo = (datos.TipoDocumento ?? string.Empty).Trim();
+        if (tipo is not (TipoDocumento.Factura or TipoDocumento.Boleta))
+        {
+            errores["tipoDocumento"] = "Elige factura (01) o boleta (03).";
+        }
+
+        Serie? serie = null;
+        var codigoSerie = (datos.Serie ?? string.Empty).Trim().ToUpperInvariant();
+        if (codigoSerie.Length == 0)
+        {
+            errores["serie"] = "Elige la serie.";
+        }
+        else if (!errores.ContainsKey("tipoDocumento"))
+        {
+            serie = await series.ObtenerAsync(tipo, codigoSerie, cancellationToken);
+            if (serie is null || !serie.Activo)
+            {
+                errores["serie"] = serie is null
+                    ? $"No tienes la serie {codigoSerie} para este tipo de comprobante. Créala en Configuración > Series."
+                    : $"La serie {codigoSerie} está desactivada.";
+            }
+        }
+
+        var moneda = string.IsNullOrWhiteSpace(datos.Moneda) ? Moneda.Soles : datos.Moneda.Trim().ToUpperInvariant();
+        if (!Moneda.Soportadas.ContainsKey(moneda))
+        {
+            errores["moneda"] = $"Elige una moneda: {string.Join(", ", Moneda.Soportadas.Keys)}.";
+        }
+
+        var fechaEmision = FechaEmision(datos.FechaEmision, errores);
+
+        var formaPago = datos.FormaPago ?? FormaPago.Contado;
+        if (!Enum.IsDefined(formaPago))
+        {
+            errores["formaPago"] = "Elige contado o crédito.";
+        }
+
+        var observaciones = Texto.Limpiar(datos.Observaciones);
+        if (observaciones is { Length: > 500 })
+        {
+            errores["observaciones"] = "Máximo 500 caracteres.";
+        }
+
+        if (datos.DescuentoGlobalPorcentaje is < 0 or > 100)
+        {
+            errores["descuentoGlobalPorcentaje"] = "El descuento debe estar entre 0 y 100%.";
+        }
+
+        var lineas = ValidarItems(datos.Items, errores);
+        var cliente = await ResolverClienteAsync(empresa.Id, tipo, datos.Cliente, errores, cancellationToken);
+
+        if (errores.Count > 0 || serie is null || cliente is null)
+        {
+            return (serie, null, lineas);
+        }
+
+        var comprobante = new Comprobante
+        {
+            EmpresaId = empresa.Id,
+            TipoDocumento = tipo,
+            Serie = serie.Codigo,
+            FechaEmision = fechaEmision,
+            FechaVencimiento = tipo == TipoDocumento.Factura ? datos.FechaVencimiento : null,
+            Moneda = moneda,
+            TipoOperacion = TipoOperacion.VentaInterna,
+            ClienteId = cliente.ClienteId,
+            Cliente = cliente.Nuevo,
+            ClienteTipoDocumento = cliente.TipoDocumento,
+            ClienteNumeroDocumento = cliente.NumeroDocumento,
+            ClienteNombre = cliente.Nombre,
+            ClienteDireccion = cliente.Direccion,
+            ClienteCorreo = cliente.Correo,
+            FormaPago = tipo == TipoDocumento.Factura ? formaPago : FormaPago.Contado,
+            Observaciones = observaciones,
+            Origen = OrigenComprobante.Panel,
+            ClaveIdempotencia = clave,
+            Estado = EstadoComprobante.Borrador
+        };
+        return (serie, comprobante, lineas);
+    }
+
+    /// <summary>Convierte los ítems de entrada en líneas de venta, con los errores de forma de cada uno.</summary>
+    private List<LineaVenta> ValidarItems(IReadOnlyList<DatosItemComprobante>? items, Dictionary<string, string> errores)
+    {
+        var lineas = new List<LineaVenta>();
+        if (items is null || items.Count == 0)
+        {
+            errores["items"] = "Agrega al menos un producto o servicio.";
+            return lineas;
+        }
+
+        if (items.Count > opciones.MaximoItems)
+        {
+            errores["items"] = $"Un comprobante puede tener hasta {opciones.MaximoItems} ítems.";
+            return lineas;
+        }
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            var campo = $"items[{i + 1}]";
+            var descripcion = Texto.Limpiar(item.Descripcion);
+            if (descripcion is null)
+            {
+                errores[$"{campo}.descripcion"] = "Escribe la descripción.";
+            }
+
+            if (item.Cantidad <= 0)
+            {
+                errores[$"{campo}.cantidad"] = "La cantidad debe ser mayor a cero.";
+            }
+
+            if (item.PrecioUnitario <= 0)
+            {
+                errores[$"{campo}.precioUnitario"] = "El precio debe ser mayor a cero.";
+            }
+
+            if (item.DescuentoPorcentaje is < 0 or > 100)
+            {
+                errores[$"{campo}.descuentoPorcentaje"] = "El descuento debe estar entre 0 y 100%.";
+            }
+
+            var unidad = string.IsNullOrWhiteSpace(item.UnidadMedida) ? UnidadMedida.Unidad : item.UnidadMedida.Trim().ToUpperInvariant();
+            var afectacion = string.IsNullOrWhiteSpace(item.TipoAfectacionIgv) ? TipoAfectacionIgv.Gravado : item.TipoAfectacionIgv.Trim();
+            lineas.Add(new LineaVenta(
+                new ItemVenta(item.Cantidad, item.PrecioUnitario, afectacion, item.DescuentoPorcentaje, item.AfectoIcbper),
+                descripcion ?? string.Empty,
+                unidad,
+                Texto.Limpiar(item.Codigo),
+                Texto.Limpiar(item.CodigoProductoSunat)));
+        }
+
+        return lineas;
+    }
+
+    /// <summary>Datos del cliente que se copian al comprobante.</summary>
+    /// <param name="ClienteId">Cliente registrado que ya existía.</param>
+    /// <param name="Nuevo">Cliente nuevo que se guarda junto con el comprobante (escrito por primera vez).</param>
+    /// <param name="TipoDocumento">Catálogo 06.</param>
+    /// <param name="NumeroDocumento">Número limpio ("-" sin documento).</param>
+    /// <param name="Nombre">Nombre o razón social que va en el comprobante.</param>
+    /// <param name="Direccion">Dirección (opcional).</param>
+    /// <param name="Correo">Correo (opcional).</param>
+    private sealed record ClienteResuelto(int? ClienteId, Cliente? Nuevo, string TipoDocumento, string NumeroDocumento, string Nombre, string? Direccion, string? Correo);
+
+    /// <summary>
+    /// El cliente registrado, el escrito al emitir o, en una boleta sin cliente, "Clientes varios" (tipo 0, número "-").
+    /// Un cliente escrito a mano queda registrado en la empresa (o se enlaza al que ya tenía ese documento), para que la
+    /// próxima vez se complete solo al escribir su número.
+    /// </summary>
+    private async Task<ClienteResuelto?> ResolverClienteAsync(int empresaId, string tipoComprobante, DatosClienteComprobante? datos, Dictionary<string, string> errores, CancellationToken cancellationToken)
+    {
+        if (datos?.IdPublico is { } idCliente)
+        {
+            var registrado = await clientes.ObtenerAsync(idCliente, cancellationToken);
+            if (registrado is null || !registrado.Activo)
+            {
+                errores["cliente"] = "No encontramos el cliente elegido o está desactivado.";
+                return null;
+            }
+
+            return new ClienteResuelto(registrado.Id, null, registrado.TipoDocumentoIdentidad, registrado.NumeroDocumento, registrado.Nombre, registrado.Direccion, registrado.Correo);
+        }
+
+        var tipo = Texto.Limpiar(datos?.TipoDocumento);
+        if (tipo is null || tipo == TipoDocumentoIdentidad.SinDocumento)
+        {
+            if (tipoComprobante == TipoDocumento.Factura)
+            {
+                errores["cliente.tipoDocumento"] = "Una factura necesita un cliente con RUC.";
+                return null;
+            }
+
+            // Boleta sin cliente identificado; el validador exige identificarlo si supera el monto de la norma.
+            return new ClienteResuelto(null, null, TipoDocumentoIdentidad.SinDocumento, "-", Texto.Limpiar(datos?.Nombre) ?? ClienteVarios, null, null);
+        }
+
+        if (!ReglasCliente.TiposDocumento.ContainsKey(tipo))
+        {
+            errores["cliente.tipoDocumento"] = "Elige el tipo de documento del cliente.";
+            return null;
+        }
+
+        var (numero, error) = ReglasCliente.ValidarDocumento(tipo, datos!.NumeroDocumento);
+        if (error is not null)
+        {
+            errores["cliente.numeroDocumento"] = error;
+        }
+
+        var nombre = Texto.Limpiar(datos.Nombre);
+        if (nombre is null || nombre.Length > 200)
+        {
+            errores["cliente.nombre"] = nombre is null ? "Escribe el nombre o la razón social del cliente." : "Máximo 200 caracteres.";
+        }
+
+        var direccion = Texto.Limpiar(datos.Direccion);
+        if (direccion is { Length: > 250 })
+        {
+            errores["cliente.direccion"] = "Máximo 250 caracteres.";
+        }
+
+        if (error is not null || nombre is not { Length: <= 200 } || direccion is { Length: > 250 })
+        {
+            return null;
+        }
+
+        var correo = Texto.Limpiar(datos.Correo)?.ToLowerInvariant();
+        var existente = await clientes.ObtenerPorDocumentoAsync(tipo, numero, cancellationToken);
+        if (existente is not null)
+        {
+            // Ya lo teníamos: se completa la dirección si antes no la tenía. El comprobante lleva lo escrito ahora.
+            if (existente.Direccion is null && direccion is not null)
+            {
+                existente.Direccion = direccion;
+            }
+
+            return new ClienteResuelto(existente.Id, null, tipo, numero, nombre, direccion, correo);
+        }
+
+        var nuevo = new Cliente
+        {
+            EmpresaId = empresaId,
+            TipoDocumentoIdentidad = tipo,
+            NumeroDocumento = numero,
+            Nombre = nombre,
+            Direccion = direccion,
+            Correo = correo
+        };
+        clientes.Agregar(nuevo);
+        return new ClienteResuelto(null, nuevo, tipo, numero, nombre, direccion, correo);
+    }
+
+    /// <summary>
+    /// Fecha y hora de emisión: ahora (hora de Perú) o, si se indicó una fecha anterior, esa fecha con la hora actual.
+    /// No puede ser futura ni más antigua que el plazo de envío de SUNAT (<see cref="OpcionesEmision.DiasAtrasoMaximo"/>).
+    /// </summary>
+    private DateTime FechaEmision(DateOnly? pedida, Dictionary<string, string> errores)
+    {
+        var ahora = HoraPeru.Ahora(reloj);
+        var hoy = DateOnly.FromDateTime(ahora);
+        if (pedida is not { } fecha || fecha == hoy)
+        {
+            return ahora;
+        }
+
+        var minima = hoy.AddDays(-opciones.DiasAtrasoMaximo);
+        if (fecha > hoy)
+        {
+            errores["fechaEmision"] = "La fecha de emisión no puede ser posterior a hoy.";
+        }
+        else if (fecha < minima)
+        {
+            errores["fechaEmision"] = $"SUNAT solo acepta comprobantes con hasta {opciones.DiasAtrasoMaximo} días de atraso: elige una fecha desde el {minima.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.";
+        }
+
+        return fecha.ToDateTime(TimeOnly.FromDateTime(ahora));
+    }
+
+    /// <summary>Cuotas de la factura al crédito, numeradas desde 1. El validador revisa montos y fechas.</summary>
+    private static void AgregarCuotas(Comprobante comprobante, DatosEmision datos)
+    {
+        if (comprobante.TipoDocumento != TipoDocumento.Factura || comprobante.FormaPago != FormaPago.Credito || datos.Cuotas is null)
+        {
+            return;
+        }
+
+        var numero = 1;
+        foreach (var cuota in datos.Cuotas)
+        {
+            comprobante.Cuotas.Add(new ComprobanteCuota
+            {
+                EmpresaId = comprobante.EmpresaId,
+                Numero = numero++,
+                Monto = cuota.Monto,
+                FechaVencimiento = cuota.FechaVencimiento
+            });
+        }
+    }
+
+    private async Task<Resultado<ArchivoDescarga>> DescargarAsync(Guid idPublico, Func<Comprobante, string?> ruta, string tipoContenido, string sinArchivo, CancellationToken cancellationToken)
+    {
+        var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
+        if (comprobante is null)
+        {
+            return Resultado<ArchivoDescarga>.NoEncontrado(NoEncontrado);
+        }
+
+        var archivo = ruta(comprobante);
+        var contenido = archivo is null ? null : await almacenamiento.LeerAsync(archivo, cancellationToken);
+        return contenido is null
+            ? Resultado<ArchivoDescarga>.NoEncontrado(sinArchivo)
+            : Resultado<ArchivoDescarga>.Ok(new ArchivoDescarga(Path.GetFileName(archivo!), tipoContenido, contenido));
+    }
+
+    private static ComprobanteResumen Resumen(Comprobante c) => new(
+        c.IdPublico, c.TipoDocumento, c.Serie, c.Numero, ArchivosComprobante.SerieNumero(c.Serie, c.Numero), c.FechaEmision,
+        c.ClienteTipoDocumento, c.ClienteNumeroDocumento, c.ClienteNombre, c.Moneda, c.Total, c.Estado, c.SunatMensaje, c.ProximoIntento);
+
+    private static ComprobanteDetalle Detalle(Comprobante c) => new(
+        c.IdPublico, c.TipoDocumento, c.Serie, c.Numero, ArchivosComprobante.SerieNumero(c.Serie, c.Numero), c.FechaEmision, c.FechaVencimiento,
+        c.Moneda, c.TipoOperacion, c.ClienteTipoDocumento, c.ClienteNumeroDocumento, c.ClienteNombre, c.ClienteDireccion,
+        c.ClienteCorreo, c.FormaPago, c.TotalGravado, c.TotalExonerado, c.TotalInafecto, c.TotalGratuito, c.DescuentoGlobal,
+        c.TotalDescuentos, c.PorcentajeIgv, c.TotalIgv, c.TotalIcbper, c.TotalImpuestos, c.Total, c.MontoEnLetras,
+        c.Observaciones, c.Estado, c.CodigoHash, c.SunatCodigo, c.SunatMensaje, LeerObservaciones(c.SunatObservaciones),
+        c.IntentosEnvio, c.FechaEnvio, c.FechaRespuesta, c.ProximoIntento, c.RutaXml is not null, c.RutaCdr is not null,
+        c.Items.OrderBy(i => i.Orden).Select(i => new ItemDetalle(
+            i.Orden, i.Codigo, i.Descripcion, i.UnidadMedida, i.Cantidad, i.ValorUnitario, i.PrecioUnitario, i.TipoAfectacionIgv,
+            i.Descuento, i.ValorVenta, i.Igv, i.Icbper, i.Total, i.CodigoProductoSunat)).ToList(),
+        c.Cuotas.OrderBy(q => q.Numero).Select(q => new CuotaDetalle(q.Numero, q.Monto, q.FechaVencimiento)).ToList());
+
+    /// <summary>Las observaciones del CDR se guardan en JSON en <see cref="Comprobante.SunatObservaciones"/>.</summary>
+    private static IReadOnlyList<ObservacionDetalle> LeerObservaciones(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return [];
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<ObservacionDetalle>>(json, Json) ?? [];
+        }
+        catch (JsonException)
+        {
+            return [new ObservacionDetalle("0000", json)];
+        }
+    }
+}

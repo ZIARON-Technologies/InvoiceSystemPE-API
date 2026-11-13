@@ -109,4 +109,67 @@ public class AuthEndpointsTests
 
         Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
+
+    [Test]
+    public async Task Los_catalogos_exigen_sesion_por_la_politica_global()
+    {
+        var respuesta = await _client.GetAsync("/api/catalogos/01");
+
+        Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+    }
+
+    [Test]
+    public async Task Iniciar_sesion_en_otro_navegador_cierra_la_sesion_del_primero()
+    {
+        var registro = await _client.PostAsJsonAsync("/api/auth/registro", Registro("unica@ejemplo.pe"));
+        var tokenPrimero = (await registro.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
+
+        // Otro navegador: otro cliente, con sus propias cookies.
+        using var otroNavegador = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var segundo = await otroNavegador.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo = "unica@ejemplo.pe", clave = Clave });
+        var tokenSegundo = (await segundo.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
+
+        var conElPrimero = await GetConToken("/api/empresas", tokenPrimero);
+        var conElSegundo = await GetConToken("/api/empresas", tokenSegundo);
+        var renovarPrimero = await _client.PostAsync("/api/auth/renovar", null);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(conElPrimero.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That((await conElPrimero.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString(), Is.EqualTo("sesion-reemplazada"));
+            Assert.That(conElSegundo.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(renovarPrimero.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That((await renovarPrimero.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString(), Is.EqualTo("sesion-reemplazada"));
+        });
+    }
+
+    [Test]
+    public async Task Si_la_empresa_de_la_pantalla_no_es_la_de_la_sesion_no_ejecuta_nada()
+    {
+        using var navegador = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var registro = await navegador.PostAsJsonAsync("/api/auth/registro", Registro("pestanas@ejemplo.pe"));
+        var token = (await registro.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
+
+        var sinEmpresa = await GetConToken("/api/empresas", token, empresaEnPantalla: string.Empty);
+        var otraEmpresa = await GetConToken("/api/empresas", token, empresaEnPantalla: Guid.NewGuid().ToString());
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(sinEmpresa.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(otraEmpresa.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            Assert.That((await otraEmpresa.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString(), Is.EqualTo("empresa-cambiada"));
+        });
+    }
+
+    private async Task<HttpResponseMessage> GetConToken(string ruta, string? token, string? empresaEnPantalla = null)
+    {
+        using var peticion = new HttpRequestMessage(HttpMethod.Get, ruta);
+        peticion.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (empresaEnPantalla is not null)
+        {
+            peticion.Headers.TryAddWithoutValidation("X-Empresa", empresaEnPantalla);
+        }
+
+        return await _client.SendAsync(peticion);
+    }
 }

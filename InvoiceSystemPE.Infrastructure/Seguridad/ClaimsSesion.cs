@@ -7,6 +7,8 @@ public static class ClaimsSesion
     public const string Usuario = "sub";
     public const string Correo = "email";
     public const string Nombre = "name";
+    /// <summary>Identificador de la sesión (TokenRefresco.Sesion): si se cierra, el token deja de servir al instante.</summary>
+    public const string Sesion = "sid";
     /// <summary>IdPublico de la empresa activa (no va si el usuario aún no tiene empresas).</summary>
     public const string Empresa = "empresa";
     /// <summary>Nombre del perfil del usuario en la empresa activa.</summary>

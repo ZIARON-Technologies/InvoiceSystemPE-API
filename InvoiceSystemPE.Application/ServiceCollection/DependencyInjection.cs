@@ -1,8 +1,10 @@
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Clientes;
+using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.Empresas;
 using InvoiceSystemPE.Application.MiPerfil;
 using InvoiceSystemPE.Application.Seguridad;
+using InvoiceSystemPE.Application.Series;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -16,11 +18,15 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new OpcionesSesion());
+        services.TryAddSingleton(new OpcionesEmision());
         services.AddScoped<IAutenticacionService, AutenticacionService>();
         services.AddScoped<IMiPerfilService, MiPerfilService>();
         services.AddScoped<IEmpresasService, EmpresasService>();
         services.AddScoped<ISeguridadService, SeguridadService>();
         services.AddScoped<IClientesService, ClientesService>();
+        services.AddScoped<ISeriesService, SeriesService>();
+        services.AddScoped<IComprobantesService, ComprobantesService>();
+        services.AddScoped<IEnvioComprobantes, EnvioComprobantes>();
         return services;
     }
 }

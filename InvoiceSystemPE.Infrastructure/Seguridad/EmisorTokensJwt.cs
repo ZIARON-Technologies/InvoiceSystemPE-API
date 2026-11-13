@@ -14,7 +14,7 @@ public sealed class EmisorTokensJwt(OpcionesJwt opciones, TimeProvider reloj) : 
 {
     private static readonly JsonWebTokenHandler Handler = new();
 
-    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa? empresa)
+    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa? empresa, Guid sesion)
     {
         var ahora = reloj.GetUtcNow().UtcDateTime;
         var expira = ahora.AddMinutes(opciones.MinutosAcceso);
@@ -24,6 +24,7 @@ public sealed class EmisorTokensJwt(OpcionesJwt opciones, TimeProvider reloj) : 
             new(ClaimsSesion.Usuario, usuario.IdPublico.ToString()),
             new(ClaimsSesion.Correo, usuario.Correo),
             new(ClaimsSesion.Nombre, $"{usuario.Nombres} {usuario.Apellidos}"),
+            new(ClaimsSesion.Sesion, sesion.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
         if (usuario.DebeCambiarClave)

@@ -11,7 +11,7 @@ que en peajes (no usar instrucciones de nivel superior).
 ## Estado
 
 **Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 28 tablas; migraciones
-`ModeloInicial`, `CatalogosSunat`, `Autenticacion` y `SeguridadEmpresas`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
+`ModeloInicial`, `CatalogosSunat`, `Autenticacion`, `SeguridadEmpresas` y `SesionUnica`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
 carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
 catálogos y búsqueda de productos (`GET /api/catalogos/...`).
 
@@ -19,10 +19,18 @@ catálogos y búsqueda de productos (`GET /api/catalogos/...`).
 de factura y boleta. Contexto en `docs/ETAPA-1-CONTEXTO.md` (la sección 12 lleva el avance) y `docs/sunat/`.
 Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`, `ComprobanteCalculado`),
 `Domain/Validacion` (`ValidadorComprobante`, `Ruc`) y `Sunat/Ubl/FacturaBoletaXmlBuilder` (XML UBL 2.1 sin
-firma, validado en pruebas contra los XSD oficiales). Falta contrastar el XML con SUNAT beta (Etapa 2).
-Aún NO hay integración con SUNAT ni endpoints para emitir.
+firma, validado en pruebas contra los XSD oficiales).
 
-**Usuarios, empresas y seguridad** (rama `feature/auth`, sale de `develop`): sesión (`AuthController`,
+**Etapa 2 cerrada** (13 nov 2026, rama `feature/sunat-emision`, PR a `develop`): series, firma XMLDSig, envío a SUNAT
+(`sendBill`), lectura del CDR, estados, reintentos en el Worker, fecha de emisión anterior, factura al crédito y
+endpoints para emitir, listar, reenviar y descargar (`docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real contra SUNAT beta
+(se hace en la PC de Wilmer: el entorno en la nube no llega a SUNAT).
+
+**Etapa 3 siguiente** (rama `feature/etapa-3`): notas de crédito y débito, comunicación de baja, resumen diario,
+tickets en el Worker y PDF con QR. **Leer `docs/ETAPA-3-CONTEXTO.md` antes de empezar**: dice qué ya existe y no se
+vuelve a hacer, el alcance, el orden de trabajo y la sección de avance que hay que mantener al día.
+
+**Usuarios, empresas y seguridad** (integrado en `develop`): sesión (`AuthController`,
 `Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con
 permisos y usuarios por empresa (`Application/Seguridad`), clientes (`Application/Clientes`) y ubigeos.
 Pendientes en `docs/PENDIENTES.md`, sección E (verificación por correo, recuperar contraseña).
@@ -93,9 +101,18 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   mano (se regenera con `tools/catalogos/generar_catalogos.py`).
 - Cambio en una entidad ⇒ nueva migración (`dotnet ef migrations add`, ver `docs/MODELO-DATOS.md`).
 - Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno. Igual `Jwt:Clave`.
-- Sesión: el token de acceso (JWT, 15 min) solo lleva `IdPublico` de usuario y empresa (claims en
-  `ClaimsSesion`); `EmpresaActualMiddleware` fija la empresa activa a partir de él. El token de refresco va en
-  la cookie HttpOnly `isp_sesion` y en la base solo su hash.
+- Sesión: el token de acceso (JWT, 15 min) solo lleva `IdPublico` de usuario y empresa y el id de la sesión
+  (claims en `ClaimsSesion`); `EmpresaActualMiddleware` fija la empresa activa a partir de él. El token de refresco
+  va en la cookie HttpOnly `isp_sesion` y en la base solo su hash.
+- **Sesión única** (`Sesion:SesionUnica`): al iniciar sesión se revocan las demás (`MotivoRevocacion.OtraSesion`) y
+  `SesionActivaMiddleware` rechaza (401 `sesion-reemplazada`) los tokens de una sesión cerrada. Toda revocación de un
+  token lleva su motivo: solo el reuso de uno **renovado** se toma como robo. Con varias empresas, el inicio de sesión
+  empieza sin empresa (el frontend pide elegir).
+- **Empresa de la pantalla:** si llega la cabecera `X-Empresa` y no es la del token, `EmpresaActualMiddleware`
+  responde 409 `empresa-cambiada` (cambió de empresa en otra pestaña) y no ejecuta nada.
+- **Autorización por defecto:** la API tiene `FallbackPolicy` (todo endpoint exige token). Un endpoint público se
+  marca con `[AllowAnonymous]` a propósito. Límites de peticiones en la sección `RateLimit` (`OpcionesRateLimit`):
+  global por usuario o IP, `LimiteAutenticacion` y `LimiteEmision`.
 - **Permisos:** códigos en `Common/Seguridad/Permisos.cs` (también la lista de perfiles predefinidos). Viajan en
   el token (claim `permiso`) y cada endpoint de una empresa lleva `[RequierePermiso(Permisos.X)]`, que además
   exige empresa activa. Permiso nuevo ⇒ constante, módulo y, si aplica, perfiles predefinidos (y migración de
@@ -105,6 +122,18 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   `ProblemDetails`. Mensajes de error en lenguaje claro para el usuario final; errores de campo en camelCase.
 - Datos de una empresa: siempre de la **empresa activa** (`ApiController.EmpresaActual`), nunca un `empresaId`
   recibido del cliente.
+- **Emisión:** el número de la serie se toma con `IRepositorioSeries.TomarSiguienteNumeroAsync` dentro de la
+  transacción de `IRepositorioComprobantes.IniciarTransaccionAsync` y **después** de validar (sin saltos ni
+  duplicados). Todo envío a SUNAT pasa por `IEnvioComprobantes` (control de concurrencia con `RowVersion`: la API y
+  el Worker nunca envían lo mismo dos veces). Fechas: `FechaEmision` en hora de Perú (`HoraPeru`); `FechaEnvio`,
+  `FechaRespuesta` y `ProximoIntento` en UTC.
+- **SUNAT:** códigos de retorno solo con `CodigosRetornoSunat` (traduce a mensajes claros y clasifica: aceptado,
+  rechazado, no recibido o error temporal). `Sunat/Errores/Data` no se edita a mano (`tools/sunat/generar_codigos_retorno.py`).
+- **Credenciales SUNAT** solo con `ICredencialesSunat`: en beta, `MODDATOS` y certificado de prueba; en producción,
+  secretos de la configuración (user-secrets / Key Vault) con los nombres de `EmpresaCredencial`. Nunca en la base
+  de datos ni en el repo. Archivos (XML y CDR) solo con `IAlmacenamientoArchivos`.
+- WebAPI y Application generan su archivo de documentación XML: los comentarios `///` de controladores y modelos
+  salen en Swagger. Documentar cada endpoint, caso de uso y modelo público.
 
 ## Flujo de ramas
 

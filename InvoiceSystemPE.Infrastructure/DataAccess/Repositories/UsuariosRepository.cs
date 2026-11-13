@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -39,16 +40,19 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
 
     public void AgregarToken(TokenRefresco token) => db.TokensRefresco.Add(token);
 
-    public async Task RevocarTokensAsync(int usuarioId, DateTime ahora, long? excepto = null, CancellationToken cancellationToken = default)
+    public async Task RevocarTokensAsync(int usuarioId, DateTime ahora, MotivoRevocacion motivo, long? excepto = null, CancellationToken cancellationToken = default)
     {
         var vigentes = await db.TokensRefresco
             .Where(t => t.UsuarioId == usuarioId && t.RevocadoEl == null && t.Id != excepto)
             .ToListAsync(cancellationToken);
         foreach (var token in vigentes)
         {
-            token.RevocadoEl = ahora;
+            token.Revocar(ahora, motivo);
         }
     }
+
+    public Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default) =>
+        db.TokensRefresco.AnyAsync(t => t.Sesion == sesion && t.RevocadoEl == null && t.Expira > ahora, cancellationToken);
 
     public async Task<AccesoEmpresa?> ObtenerAccesoAsync(int usuarioId, Guid empresaIdPublico, CancellationToken cancellationToken = default) =>
         AComoAcceso(await Proyectar(Accesos(usuarioId).Where(a => a.Empresa.IdPublico == empresaIdPublico)).FirstOrDefaultAsync(cancellationToken));
@@ -69,19 +73,23 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
         }
     }
 
-    public async Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string? texto, int top, CancellationToken cancellationToken = default)
+    public async Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string? texto, int top, int saltar = 0, CancellationToken cancellationToken = default)
     {
         var consulta = Accesos(usuarioId);
         if (!string.IsNullOrWhiteSpace(texto))
         {
             var patron = $"%{EscaparLike(texto)}%";
-            consulta = consulta.Where(a =>
-                EF.Functions.Like(a.Empresa.Ruc, patron)
-                || EF.Functions.Like(EF.Functions.Collate(a.Empresa.RazonSocial, SinTildes), patron));
+            var buscado = texto.Trim().ToUpperInvariant();
+            // La intercalación sin tildes es de SQL Server; la base en memoria de las pruebas compara en mayúsculas.
+            consulta = db.Database.IsRelational()
+                ? consulta.Where(a =>
+                    EF.Functions.Like(a.Empresa.Ruc, patron)
+                    || EF.Functions.Like(EF.Functions.Collate(a.Empresa.RazonSocial, SinTildes), patron))
+                : consulta.Where(a => a.Empresa.Ruc.Contains(buscado) || a.Empresa.RazonSocial.ToUpper().Contains(buscado));
         }
 
         var total = await consulta.CountAsync(cancellationToken);
-        var filas = await Proyectar(PorUso(consulta).Take(top)).ToListAsync(cancellationToken);
+        var filas = await Proyectar(PorUso(consulta).Skip(saltar).Take(top)).ToListAsync(cancellationToken);
         return new PaginaEmpresas(filas.Select(f => AComoAcceso(f)!).ToList(), total);
     }
 

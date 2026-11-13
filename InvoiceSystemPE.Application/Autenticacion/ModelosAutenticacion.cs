@@ -15,7 +15,8 @@ public sealed record EmpresaSesion(Guid IdPublico, string Ruc, string RazonSocia
 
 /// <summary>
 /// Sesión abierta. <see cref="TokenRefresco"/> lo pone la API en una cookie HttpOnly y nunca va en el cuerpo
-/// de la respuesta.
+/// de la respuesta. <see cref="TotalEmpresas"/>: empresas a las que tiene acceso el usuario; si son varias y
+/// <see cref="Empresa"/> es null, el frontend le pide elegir con cuál trabajar.
 /// </summary>
 public sealed record Sesion(
     string AccessToken,
@@ -23,7 +24,8 @@ public sealed record Sesion(
     string TokenRefresco,
     DateTime TokenRefrescoExpira,
     UsuarioSesion Usuario,
-    EmpresaSesion? Empresa);
+    EmpresaSesion? Empresa,
+    int TotalEmpresas);
 
 public enum ErrorAutenticacion
 {
@@ -36,6 +38,8 @@ public enum ErrorAutenticacion
     CuentaInactiva,
     /// <summary>Token de refresco inexistente, vencido o revocado: hay que volver a iniciar sesión.</summary>
     SesionInvalida,
+    /// <summary>La sesión se cerró porque el usuario inició sesión en otro navegador o dispositivo.</summary>
+    SesionReemplazada,
     EmpresaNoPermitida
 }
 

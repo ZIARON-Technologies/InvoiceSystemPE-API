@@ -23,9 +23,47 @@ public sealed record ClienteDetalle(
     string? Telefono,
     bool Activo);
 
+/// <summary>De dónde salieron los datos de una consulta de documento.</summary>
+public enum OrigenConsulta
+{
+    /// <summary>Cliente ya registrado en la empresa (por ejemplo, de una venta anterior).</summary>
+    Cliente = 1,
+
+    /// <summary>Padrón de SUNAT (RUC).</summary>
+    Sunat,
+
+    /// <summary>RENIEC (DNI).</summary>
+    Reniec
+}
+
+/// <summary>Resultado de buscar un cliente por su documento al emitir.</summary>
+/// <param name="Origen">Si es un cliente registrado o un dato del padrón público.</param>
+/// <param name="IdPublico">Cliente registrado; <c>null</c> si los datos vienen de SUNAT o RENIEC.</param>
+/// <param name="TipoDocumento">Catálogo 06.</param>
+/// <param name="NumeroDocumento">Número limpio.</param>
+/// <param name="Nombre">Nombre o razón social.</param>
+/// <param name="Direccion">Dirección, si se conoce.</param>
+/// <param name="Correo">Correo (solo clientes registrados).</param>
+/// <param name="Aviso">Advertencia para el usuario (por ejemplo, RUC dado de baja o no habido), o <c>null</c>.</param>
+public sealed record ConsultaDocumento(
+    OrigenConsulta Origen,
+    Guid? IdPublico,
+    string TipoDocumento,
+    string NumeroDocumento,
+    string Nombre,
+    string? Direccion,
+    string? Correo,
+    string? Aviso);
+
 /// <summary>Clientes de la empresa activa.</summary>
 public interface IClientesService
 {
+    /// <summary>
+    /// Busca un documento para completar el cliente al emitir: primero entre los clientes de la empresa y, si no
+    /// está, en SUNAT (RUC) o RENIEC (DNI). 404 si no se encontró en ninguna parte (el usuario escribe los datos).
+    /// </summary>
+    Task<Resultado<ConsultaDocumento>> ConsultarDocumentoAsync(string? tipoDocumento, string? numero, CancellationToken cancellationToken = default);
+
     Task<Pagina<ClienteDetalle>> BuscarAsync(string? texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default);
     Task<Resultado<ClienteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
     Task<Resultado<ClienteDetalle>> CrearAsync(int empresaId, DatosCliente datos, CancellationToken cancellationToken = default);
@@ -35,9 +73,60 @@ public interface IClientesService
 }
 
 /// <inheritdoc />
-public sealed class ClientesService(IRepositorioClientes clientes) : IClientesService
+public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocumentos consulta) : IClientesService
 {
     private const int TamanoMaximo = 100;
+
+    /// <inheritdoc />
+    public async Task<Resultado<ConsultaDocumento>> ConsultarDocumentoAsync(string? tipoDocumento, string? numero, CancellationToken cancellationToken = default)
+    {
+        var tipo = (tipoDocumento ?? string.Empty).Trim();
+        if (!ReglasCliente.TiposDocumento.ContainsKey(tipo))
+        {
+            return Resultado<ConsultaDocumento>.Invalido("tipoDocumento", "Elige el tipo de documento.");
+        }
+
+        var (limpio, error) = ReglasCliente.ValidarDocumento(tipo, numero);
+        if (error is not null)
+        {
+            return Resultado<ConsultaDocumento>.Invalido("numeroDocumento", error);
+        }
+
+        var registrado = await clientes.ObtenerPorDocumentoAsync(tipo, limpio, cancellationToken);
+        if (registrado is not null)
+        {
+            return Resultado<ConsultaDocumento>.Ok(new ConsultaDocumento(OrigenConsulta.Cliente, registrado.IdPublico, tipo, limpio,
+                registrado.Nombre, registrado.Direccion, registrado.Correo, registrado.Activo ? null : "Este cliente está desactivado."));
+        }
+
+        var externo = await consulta.ConsultarAsync(tipo, limpio, cancellationToken);
+        if (externo is null)
+        {
+            return Resultado<ConsultaDocumento>.NoEncontrado("No encontramos ese documento. Escribe el nombre del cliente.");
+        }
+
+        return Resultado<ConsultaDocumento>.Ok(new ConsultaDocumento(tipo == "6" ? OrigenConsulta.Sunat : OrigenConsulta.Reniec, null, tipo, limpio,
+            Recortar(externo.Nombre, 200)!, Recortar(externo.Direccion, 250), null, Aviso(externo)));
+    }
+
+    /// <summary>Un RUC que no está activo o habido puede dar problemas al emitir factura: se avisa, sin bloquear.</summary>
+    private static string? Aviso(DatosDocumento datos)
+    {
+        var problemas = new List<string>();
+        if (datos.Estado is { } estado && !estado.Equals("ACTIVO", StringComparison.OrdinalIgnoreCase))
+        {
+            problemas.Add($"estado {estado}");
+        }
+
+        if (datos.Condicion is { } condicion && !condicion.Equals("HABIDO", StringComparison.OrdinalIgnoreCase))
+        {
+            problemas.Add($"condición {condicion}");
+        }
+
+        return problemas.Count == 0 ? null : $"Según SUNAT, este RUC está con {string.Join(" y ", problemas)}.";
+    }
+
+    private static string? Recortar(string? texto, int largo) => texto is null || texto.Length <= largo ? texto : texto[..largo];
     private const string NoEncontrado = "No encontramos el cliente.";
 
     public async Task<Pagina<ClienteDetalle>> BuscarAsync(string? texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)

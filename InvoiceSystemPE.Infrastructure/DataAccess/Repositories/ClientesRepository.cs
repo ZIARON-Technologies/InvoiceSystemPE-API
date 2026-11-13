@@ -22,9 +22,13 @@ public sealed class ClientesRepository(AppDbContext db) : IRepositorioClientes
         if (!string.IsNullOrWhiteSpace(texto))
         {
             var patron = $"%{texto.Trim().Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]")}%";
-            consulta = consulta.Where(c =>
-                EF.Functions.Like(c.NumeroDocumento, patron)
-                || EF.Functions.Like(EF.Functions.Collate(c.Nombre, SinTildes), patron));
+            var buscado = texto.Trim().ToUpperInvariant();
+            // La intercalación sin tildes es de SQL Server; la base en memoria de las pruebas compara en mayúsculas.
+            consulta = db.Database.IsRelational()
+                ? consulta.Where(c =>
+                    EF.Functions.Like(c.NumeroDocumento, patron)
+                    || EF.Functions.Like(EF.Functions.Collate(c.Nombre, SinTildes), patron))
+                : consulta.Where(c => c.NumeroDocumento.Contains(buscado) || c.Nombre.ToUpper().Contains(buscado));
         }
 
         var total = await consulta.CountAsync(cancellationToken);
@@ -39,6 +43,9 @@ public sealed class ClientesRepository(AppDbContext db) : IRepositorioClientes
 
     public Task<bool> ExisteDocumentoAsync(string tipoDocumento, string numero, int? excepto, CancellationToken cancellationToken = default) =>
         db.Clientes.AnyAsync(c => c.TipoDocumentoIdentidad == tipoDocumento && c.NumeroDocumento == numero && c.Id != excepto, cancellationToken);
+
+    public Task<Cliente?> ObtenerPorDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default) =>
+        db.Clientes.FirstOrDefaultAsync(c => c.TipoDocumentoIdentidad == tipoDocumento && c.NumeroDocumento == numero, cancellationToken);
 
     public void Agregar(Cliente cliente) => db.Clientes.Add(cliente);
 

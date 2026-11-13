@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Seguridad;
@@ -23,10 +24,12 @@ internal sealed class HasherFalso : IHasherClave
 internal sealed class EmisorFalso(TimeProvider reloj) : IEmisorTokens
 {
     public AccesoEmpresa? UltimaEmpresa { get; private set; }
+    public Guid UltimaSesion { get; private set; }
 
-    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa? empresa)
+    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa? empresa, Guid sesion)
     {
         UltimaEmpresa = empresa;
+        UltimaSesion = sesion;
         return new TokenAcceso($"jwt:{usuario.IdPublico}:{empresa?.IdPublico}", reloj.GetUtcNow().UtcDateTime.AddMinutes(15));
     }
 }
@@ -73,11 +76,14 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
         Usuarios.Add(usuario);
     }
 
-    public Task RevocarTokensAsync(int usuarioId, DateTime ahora, long? excepto = null, CancellationToken cancellationToken = default)
+    public Task RevocarTokensAsync(int usuarioId, DateTime ahora, MotivoRevocacion motivo, long? excepto = null, CancellationToken cancellationToken = default)
     {
-        Tokens.Where(t => t.UsuarioId == usuarioId && t.RevocadoEl is null && t.Id != excepto).ToList().ForEach(t => t.RevocadoEl = ahora);
+        Tokens.Where(t => t.UsuarioId == usuarioId && t.RevocadoEl is null && t.Id != excepto).ToList().ForEach(t => t.Revocar(ahora, motivo));
         return Task.CompletedTask;
     }
+
+    public Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Tokens.Exists(t => t.Sesion == sesion && t.EstaVigente(ahora)));
 
     public Task<AccesoEmpresa?> ObtenerAccesoAsync(int usuarioId, Guid empresaIdPublico, CancellationToken cancellationToken = default) =>
         Task.FromResult(Accesos.Where(a => a.UsuarioId == usuarioId && a.Acceso.IdPublico == empresaIdPublico).Select(a => a.Acceso).FirstOrDefault());
@@ -99,12 +105,12 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
         return Task.CompletedTask;
     }
 
-    public Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string? texto, int top, CancellationToken cancellationToken = default)
+    public Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string? texto, int top, int saltar = 0, CancellationToken cancellationToken = default)
     {
         var lista = PorUso(usuarioId)
             .Where(a => string.IsNullOrEmpty(texto) || a.Ruc.Contains(texto) || a.RazonSocial.Contains(texto, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        return Task.FromResult(new PaginaEmpresas(lista.Take(top).ToList(), lista.Count));
+        return Task.FromResult(new PaginaEmpresas(lista.Skip(saltar).Take(top).ToList(), lista.Count));
     }
 
     public Task GuardarCambiosAsync(CancellationToken cancellationToken = default)

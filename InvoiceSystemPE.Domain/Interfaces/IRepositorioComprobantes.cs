@@ -1,0 +1,65 @@
+using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Domain.Entities;
+
+namespace InvoiceSystemPE.Domain.Interfaces;
+
+/// <summary>Filtros de la lista de comprobantes. Todos son opcionales.</summary>
+/// <param name="TipoDocumento">Catálogo 01: 01 factura, 03 boleta…</param>
+/// <param name="Estado">Estado en SUNAT.</param>
+/// <param name="Desde">Fecha de emisión desde (inclusive).</param>
+/// <param name="Hasta">Fecha de emisión hasta (inclusive).</param>
+/// <param name="Texto">Serie-número (<c>F001-25</c>), número de documento o nombre del cliente.</param>
+public sealed record FiltroComprobantes(
+    string? TipoDocumento = null,
+    EstadoComprobante? Estado = null,
+    DateOnly? Desde = null,
+    DateOnly? Hasta = null,
+    string? Texto = null);
+
+/// <summary>
+/// Comprobantes. Las consultas de la API ven solo la empresa activa; el Worker recorre todas las empresas
+/// (el contexto de datos aplica o quita el filtro según <see cref="IEmpresaActual"/>).
+/// </summary>
+public interface IRepositorioComprobantes
+{
+    /// <summary>Página de comprobantes, del más reciente al más antiguo (sin ítems).</summary>
+    Task<(List<Comprobante> Items, int Total)> BuscarAsync(FiltroComprobantes filtro, int pagina, int tamano, CancellationToken cancellationToken = default);
+
+    /// <summary>El comprobante con sus ítems y cuotas (con seguimiento de cambios), o <c>null</c>.</summary>
+    Task<Comprobante?> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>El comprobante creado antes con la misma clave de idempotencia, o <c>null</c>.</summary>
+    Task<Comprobante?> ObtenerPorClaveIdempotenciaAsync(string clave, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Comprobantes (su <c>IdPublico</c>) que el Worker debe enviar: pendientes, con error temporal cuyo próximo intento
+    /// ya llegó, o cuyo envío quedó interrumpido. Del más antiguo al más reciente.
+    /// </summary>
+    Task<List<Guid>> ListarPorEnviarAsync(DateTime ahoraUtc, int maximo, CancellationToken cancellationToken = default);
+
+    /// <summary>El comprobante con sus ítems, cuotas, empresa y credencial (con seguimiento de cambios), o <c>null</c>.</summary>
+    Task<Comprobante?> ObtenerParaEnviarAsync(Guid idPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inicia una transacción en la base de datos. Todo lo que se guarde hasta <see cref="ITransaccion.ConfirmarAsync"/>
+    /// se confirma junto; si no se confirma, se deshace al liberar la transacción.
+    /// </summary>
+    Task<ITransaccion> IniciarTransaccionAsync(CancellationToken cancellationToken = default);
+
+    void Agregar(Comprobante comprobante);
+
+    /// <summary>Agrega una línea a la bitácora de envíos a SUNAT.</summary>
+    void RegistrarEnvio(EnvioSunat envio);
+
+    /// <summary>
+    /// Guarda los cambios. Devuelve <c>false</c> si otro proceso modificó el comprobante al mismo tiempo (por ejemplo,
+    /// la API y el Worker intentando enviarlo a la vez); en ese caso no se guardó nada.
+    /// </summary>
+    Task<bool> GuardarCambiosAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>Transacción de base de datos. Si se libera sin confirmar, se deshace.</summary>
+public interface ITransaccion : IAsyncDisposable
+{
+    Task ConfirmarAsync(CancellationToken cancellationToken = default);
+}

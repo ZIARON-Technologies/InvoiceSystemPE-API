@@ -19,8 +19,11 @@ public interface IAutenticacionService
     /// <summary>Pasa la sesión a otra empresa del usuario (nuevo token de acceso y de refresco).</summary>
     Task<ResultadoAutenticacion<Sesion>> CambiarEmpresaAsync(string? tokenRefresco, Guid empresaIdPublico, ClienteSesion cliente, CancellationToken cancellationToken = default);
 
-    /// <summary>Empresas del usuario para el selector del panel.</summary>
-    Task<PaginaEmpresas> BuscarEmpresasAsync(Guid usuarioIdPublico, string? texto, int top, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Empresas del usuario ("Elige tu empresa"), las usadas más recientemente primero, de a <paramref name="top"/>
+    /// por página (<paramref name="pagina"/> empieza en 1).
+    /// </summary>
+    Task<PaginaEmpresas> BuscarEmpresasAsync(Guid usuarioIdPublico, string? texto, int top, int pagina = 1, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Solicitud para recuperar la contraseña. Pendiente: el envío del correo con el enlace (necesita el

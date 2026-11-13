@@ -1,13 +1,25 @@
+using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Sunat.Client;
+
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace InvoiceSystemPE.Sunat.ServiceCollection;
 
 public static class DependencyInjection
 {
-    /// <summary>Registra los servicios de la capa Sunat (XML, firma, envío y CDR).</summary>
-    public static IServiceCollection AddSunatServices(this IServiceCollection services)
+    /// <summary>
+    /// Registra los servicios de la capa Sunat: XML y firma (<see cref="IGeneradorXml"/>) y envío a SUNAT
+    /// (<see cref="IServicioSunat"/>). La configuración se lee de la sección <c>Sunat</c> (<see cref="OpcionesSunat"/>).
+    /// </summary>
+    public static IServiceCollection AddSunatServices(this IServiceCollection services, IConfiguration configuration)
     {
-        // Los servicios se irán registrando aquí conforme se implementen.
+        services.Configure<OpcionesSunat>(configuration.GetSection(OpcionesSunat.Seccion));
+        services.AddSingleton<IGeneradorXml, GeneradorXml>();
+
+        // HttpClient tipado: el tiempo de espera lo controla ClienteSoapSunat con OpcionesSunat.SegundosEspera.
+        services.AddHttpClient<ClienteSoapSunat>(c => c.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddTransient<IServicioSunat, ServicioSunat>();
         return services;
     }
 }

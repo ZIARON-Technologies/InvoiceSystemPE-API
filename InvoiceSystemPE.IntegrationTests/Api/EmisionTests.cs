@@ -1,0 +1,486 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using InvoiceSystemPE.Application.Comprobantes;
+using InvoiceSystemPE.Domain.Entities;
+using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Domain.Sunat;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
+using InvoiceSystemPE.Sunat.Signing;
+
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace InvoiceSystemPE.IntegrationTests.Api;
+
+/// <summary>
+/// Emisión de punta a punta con la API en memoria: series, factura y boleta firmadas, numeración, idempotencia,
+/// errores de envío, reenvío, descargas y el camino del Worker. SUNAT se simula con <see cref="SunatFalso"/>; el
+/// resto (cálculo, validación con los catálogos cargados, firma con certificado de prueba y archivos) es el real.
+/// </summary>
+[TestFixture]
+public class EmisionTests
+{
+    private const string Clave = "Factura2027";
+    private const string RucCliente = "20131312955";
+
+    private WebApplicationFactory<WebAPI.Program> _factory = null!;
+    private string _carpeta = null!;
+    private SunatFalso _sunat = null!;
+    private HttpClient _cliente = null!;
+
+    /// <summary>SUNAT simulado: responde lo que indique la prueba (por defecto, aceptado con su CDR).</summary>
+    private sealed class SunatFalso : IServicioSunat
+    {
+        public Func<DocumentoFirmado, RespuestaSunat> Responder { get; set; } = Aceptado;
+        public List<string> Enviados { get; } = [];
+
+        public static RespuestaSunat Aceptado(DocumentoFirmado documento) =>
+            new(ResultadoEnvio.Aceptado, "0", "SUNAT aceptó el comprobante. Ya es válido y puedes entregarlo a tu cliente.", $"La Factura numero {documento.NombreArchivo}, ha sido aceptada", [], CdrDePrueba(documento.NombreArchivo), 120);
+
+        public Task<RespuestaSunat> EnviarComprobanteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(credenciales.UsuarioSol, Is.EqualTo("MODDATOS"), "En beta se usa el usuario de prueba de SUNAT.");
+                Assert.That(FirmadorXml.EsFirmaValida(documento.Xml), Is.True, "Se envía el XML firmado.");
+            });
+            Enviados.Add(documento.NombreArchivo);
+            return Task.FromResult(Responder(documento));
+        }
+
+        private static byte[] CdrDePrueba(string nombre)
+        {
+            using var memoria = new MemoryStream();
+            using (var zip = new ZipArchive(memoria, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                using var flujo = zip.CreateEntry($"R-{nombre}.xml").Open();
+                flujo.Write("<ApplicationResponse/>"u8);
+            }
+
+            return memoria.ToArray();
+        }
+    }
+
+    /// <summary>Padrón simulado: solo conoce un RUC (dado de baja, para ver el aviso) y un DNI.</summary>
+    private sealed class PadronFalso : IConsultaDocumentos
+    {
+        public Task<DatosDocumento?> ConsultarAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default) =>
+            Task.FromResult((tipoDocumento, numero) switch
+            {
+                ("6", "20600012348") => new DatosDocumento("DISTRIBUIDORA ANDINA S.A.C.", "AV. AREQUIPA 100 LIMA", "BAJA DE OFICIO", "HABIDO"),
+                ("1", "45678912") => new DatosDocumento("ANA QUISPE ROJAS", null, null, null),
+                _ => (DatosDocumento?)null
+            });
+    }
+
+    [OneTimeSetUp]
+    public async Task SetUp()
+    {
+        var baseDatos = $"emision-{Guid.NewGuid()}";
+        _carpeta = Path.Combine(Path.GetTempPath(), $"isp-archivos-{Guid.NewGuid():N}");
+        _sunat = new SunatFalso();
+        _factory = new WebApplicationFactory<WebAPI.Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Database:CargarCatalogosAlIniciar", "false");
+            builder.UseSetting("Almacenamiento:RutaLocal", _carpeta);
+            // Estas pruebas hacen muchas peticiones seguidas con el mismo usuario: se suben los límites.
+            builder.UseSetting("RateLimit:SolicitudesGeneralesPorVentana", "10000");
+            builder.UseSetting("RateLimit:OperacionesEmisionPorVentana", "10000");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<DbContextOptions<AppDbContext>>();
+                services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
+                services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase(baseDatos));
+                services.RemoveAll<IServicioSunat>();
+                services.AddSingleton<IServicioSunat>(_sunat);
+                services.RemoveAll<IConsultaDocumentos>();
+                services.AddSingleton<IConsultaDocumentos, PadronFalso>();
+            });
+        });
+
+        // Catálogos reales (el validador consulta los catálogos 07 y 51) y ubigeos.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<CatalogosInitializer>().CargarAsync();
+        }
+
+        _cliente = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var sesion = await Json(await _cliente.PostAsJsonAsync("/api/auth/registro", new { nombres = "Rosa", apellidos = "Torres", correo = "rosa@emision.pe", clave = Clave }));
+        ConToken(sesion);
+        var empresa = await Json(await _cliente.PostAsJsonAsync("/api/empresas", new { ruc = "20131312955", razonSocial = "Pollería El Buen Sabor S.A.C.", direccion = "Av. Larco 123", ubigeo = "150122" }));
+        ConToken(await Json(await _cliente.PostAsJsonAsync("/api/auth/empresa", new { idPublico = empresa.GetProperty("idPublico").GetGuid() })));
+    }
+
+    [OneTimeTearDown]
+    public void TearDown()
+    {
+        _cliente.Dispose();
+        _factory.Dispose();
+        if (Directory.Exists(_carpeta))
+        {
+            Directory.Delete(_carpeta, recursive: true);
+        }
+    }
+
+    [SetUp]
+    public void ReiniciarSunat() => _sunat.Responder = SunatFalso.Aceptado;
+
+    private static async Task<JsonElement> Json(HttpResponseMessage respuesta) => await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+
+    private void ConToken(JsonElement sesion) =>
+        _cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion.GetProperty("accessToken").GetString());
+
+    private async Task CrearSerieSiFaltaAsync(string tipo, string codigo)
+    {
+        var series = await Json(await _cliente.GetAsync($"/api/series?tipoDocumento={tipo}"));
+        if (series.EnumerateArray().All(s => s.GetProperty("codigo").GetString() != codigo))
+        {
+            Assert.That((await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = tipo, codigo })).StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        }
+    }
+
+    private static object Factura(string? clave = null, bool enviarAhora = true) => new
+    {
+        tipoDocumento = "01",
+        serie = "F001",
+        cliente = new { tipoDocumento = "6", numeroDocumento = RucCliente, nombre = "Cliente Uno S.A.C." },
+        items = new[] { new { descripcion = "Pollo a la brasa", cantidad = 2, precioUnitario = 59.00 } },
+        claveIdempotencia = clave,
+        enviarAhora
+    };
+
+    private async Task<JsonElement> EmitirAsync(object datos, HttpStatusCode esperado = HttpStatusCode.Created)
+    {
+        var respuesta = await _cliente.PostAsJsonAsync("/api/comprobantes", datos);
+        var cuerpo = await Json(respuesta);
+        Assert.That(respuesta.StatusCode, Is.EqualTo(esperado), cuerpo.ToString());
+        return cuerpo;
+    }
+
+    [Test, Order(1)]
+    public async Task Las_series_se_crean_y_validan()
+    {
+        var sinSerie = await EmitirAsync(Factura(), HttpStatusCode.BadRequest);
+        Assert.That(sinSerie.GetProperty("errors").GetProperty("serie")[0].GetString(), Does.Contain("Créala en Configuración > Series"));
+
+        var mala = await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "01", codigo = "B001" });
+        Assert.That((await Json(mala)).GetProperty("errors").GetProperty("codigo")[0].GetString(), Does.Contain("empieza con F"));
+
+        Assert.That((await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "01", codigo = "f001" })).StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        Assert.That((await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "01", codigo = "F001" })).StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        var boleta = await Json(await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "03", codigo = "B001", ultimoNumero = 120 }));
+        Assert.That(boleta.GetProperty("siguienteNumero").GetInt32(), Is.EqualTo(121), "Continúa la numeración de otro sistema.");
+
+        var series = await Json(await _cliente.GetAsync("/api/series"));
+        Assert.That(series.EnumerateArray().Select(s => s.GetProperty("codigo").GetString()), Is.EqualTo(new[] { "F001", "B001" }));
+    }
+
+    [Test, Order(2)]
+    public async Task La_factura_se_numera_firma_envia_y_descarga()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+
+        var primera = await EmitirAsync(Factura());
+        var segunda = await EmitirAsync(Factura());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(primera.GetProperty("serieNumero").GetString(), Is.EqualTo("F001-00000001"));
+            Assert.That(segunda.GetProperty("serieNumero").GetString(), Is.EqualTo("F001-00000002"), "Sin saltos ni duplicados.");
+            Assert.That(primera.GetProperty("estado").GetString(), Is.EqualTo("Aceptado"));
+            Assert.That(primera.GetProperty("total").GetDecimal(), Is.EqualTo(118.00m));
+            Assert.That(primera.GetProperty("totalIgv").GetDecimal(), Is.EqualTo(18.00m));
+            Assert.That(primera.GetProperty("montoEnLetras").GetString(), Is.EqualTo("CIENTO DIECIOCHO CON 00/100 SOLES"));
+            Assert.That(primera.GetProperty("hash").GetString(), Is.Not.Empty);
+            Assert.That(primera.GetProperty("sunatMensaje").GetString(), Does.StartWith("SUNAT aceptó el comprobante."));
+            Assert.That(primera.GetProperty("tieneCdr").GetBoolean(), Is.True);
+            Assert.That(primera.TryGetProperty("id", out _), Is.False, "La API no muestra el Id interno.");
+        });
+
+        var id = primera.GetProperty("idPublico").GetGuid();
+        var xml = await _cliente.GetAsync($"/api/comprobantes/{id}/xml");
+        var cdr = await _cliente.GetAsync($"/api/comprobantes/{id}/cdr");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(xml.Content.Headers.ContentDisposition?.FileName, Is.EqualTo("20131312955-01-F001-1.xml"));
+            Assert.That(FirmadorXml.EsFirmaValida(await xml.Content.ReadAsByteArrayAsync()), Is.True);
+            Assert.That(FirmadorXml.LeerHash(await xml.Content.ReadAsByteArrayAsync()), Is.EqualTo(primera.GetProperty("hash").GetString()));
+            Assert.That(cdr.Content.Headers.ContentDisposition?.FileName, Is.EqualTo("R-20131312955-01-F001-1.zip"));
+        });
+
+        var detalle = await Json(await _cliente.GetAsync($"/api/comprobantes/{id}"));
+        Assert.That(detalle.GetProperty("items")[0].GetProperty("descripcion").GetString(), Is.EqualTo("Pollo a la brasa"));
+    }
+
+    [Test, Order(3)]
+    public async Task La_boleta_puede_ir_sin_cliente_hasta_el_monto_de_la_norma()
+    {
+        await CrearSerieSiFaltaAsync("03", "B001");
+
+        var boleta = await EmitirAsync(new { tipoDocumento = "03", serie = "B001", items = new[] { new { descripcion = "Gaseosa", cantidad = 2, precioUnitario = 5.50 } } });
+        var grande = await EmitirAsync(new { tipoDocumento = "03", serie = "B001", items = new[] { new { descripcion = "Banquete", cantidad = 1, precioUnitario = 800 } } }, HttpStatusCode.BadRequest);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(boleta.GetProperty("clienteTipoDocumento").GetString(), Is.EqualTo("0"));
+            Assert.That(boleta.GetProperty("clienteNombre").GetString(), Is.EqualTo(ComprobantesService.ClienteVarios));
+            Assert.That(boleta.GetProperty("estado").GetString(), Is.EqualTo("Aceptado"));
+            Assert.That(grande.GetProperty("errors").GetProperty("cliente.tipoDocumento")[0].GetString(), Does.Contain("debe identificar al cliente"));
+        });
+    }
+
+    [Test, Order(4)]
+    public async Task Los_errores_de_datos_no_gastan_numero()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        var antes = await SiguienteNumeroAsync("01", "F001");
+
+        var conDni = await EmitirAsync(new
+        {
+            tipoDocumento = "01",
+            serie = "F001",
+            cliente = new { tipoDocumento = "1", numeroDocumento = "45678901", nombre = "Ana Quispe" },
+            items = new[] { new { descripcion = "", cantidad = 0, precioUnitario = 10 } }
+        }, HttpStatusCode.BadRequest);
+
+        var errores = conDni.GetProperty("errors");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(errores.TryGetProperty("items[1].descripcion", out _), Is.True);
+            Assert.That(errores.TryGetProperty("items[1].cantidad", out _), Is.True);
+            Assert.That(await SiguienteNumeroAsync("01", "F001"), Is.EqualTo(antes));
+        });
+    }
+
+    [Test, Order(5)]
+    public async Task La_misma_clave_de_idempotencia_devuelve_el_mismo_comprobante()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        var antes = await SiguienteNumeroAsync("01", "F001");
+
+        var primera = await EmitirAsync(Factura("pedido-123"));
+        var repetida = await EmitirAsync(Factura("pedido-123"));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(repetida.GetProperty("idPublico").GetGuid(), Is.EqualTo(primera.GetProperty("idPublico").GetGuid()));
+            Assert.That(await SiguienteNumeroAsync("01", "F001"), Is.EqualTo(antes + 1));
+        });
+    }
+
+    [Test, Order(6)]
+    public async Task Si_SUNAT_no_responde_queda_para_reintentar_y_se_puede_reenviar()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        _sunat.Responder = _ => new RespuestaSunat(ResultadoEnvio.ErrorTemporal, null, "No se pudo comunicar con SUNAT. Lo volveremos a enviar automáticamente.", "timeout", [], null, 60000);
+
+        var pendiente = await EmitirAsync(Factura());
+        Assert.Multiple(() =>
+        {
+            Assert.That(pendiente.GetProperty("estado").GetString(), Is.EqualTo("ErrorEnvio"));
+            Assert.That(pendiente.GetProperty("proximoIntento").ValueKind, Is.EqualTo(JsonValueKind.String));
+            Assert.That(pendiente.GetProperty("intentosEnvio").GetInt32(), Is.EqualTo(1));
+        });
+
+        _sunat.Responder = SunatFalso.Aceptado;
+        var id = pendiente.GetProperty("idPublico").GetGuid();
+        var reenviado = await Json(await _cliente.PostAsync($"/api/comprobantes/{id}/reenviar", null));
+        Assert.Multiple(() =>
+        {
+            Assert.That(reenviado.GetProperty("estado").GetString(), Is.EqualTo("Aceptado"));
+            Assert.That(reenviado.GetProperty("intentosEnvio").GetInt32(), Is.EqualTo(2));
+            Assert.That(reenviado.GetProperty("proximoIntento").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        });
+
+        var otraVez = await _cliente.PostAsync($"/api/comprobantes/{id}/reenviar", null);
+        Assert.That(otraVez.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "Un comprobante aceptado no se reenvía.");
+    }
+
+    [Test, Order(7)]
+    public async Task Un_rechazo_de_SUNAT_queda_registrado_con_su_mensaje()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        _sunat.Responder = _ => new RespuestaSunat(ResultadoEnvio.Rechazado, "3244", "SUNAT: Debe consignar la informacion del tipo de transaccion del comprobante (código 3244).", null, [], null, 300);
+
+        var rechazado = await EmitirAsync(Factura());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rechazado.GetProperty("estado").GetString(), Is.EqualTo("Rechazado"));
+            Assert.That(rechazado.GetProperty("sunatCodigo").GetString(), Is.EqualTo("3244"));
+        });
+        var reenvio = await _cliente.PostAsync($"/api/comprobantes/{rechazado.GetProperty("idPublico").GetGuid()}/reenviar", null);
+        Assert.That((await Json(reenvio)).GetProperty("title").GetString(), Does.Contain("Emite uno nuevo"));
+    }
+
+    [Test, Order(8)]
+    public async Task El_Worker_envia_los_pendientes_de_todas_las_empresas()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        var pendiente = await EmitirAsync(Factura(enviarAhora: false));
+        Assert.That(pendiente.GetProperty("estado").GetString(), Is.EqualTo("PendienteEnvio"));
+        var id = pendiente.GetProperty("idPublico").GetGuid();
+
+        // Lo mismo que hace SunatDispatchJob: un alcance sin filtro de empresa por comprobante.
+        List<Guid> porEnviar;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<EmpresaActual>().QuitarFiltro();
+            porEnviar = await scope.ServiceProvider.GetRequiredService<IRepositorioComprobantes>().ListarPorEnviarAsync(DateTime.UtcNow, 20);
+        }
+
+        Assert.That(porEnviar, Does.Contain(id));
+        using (var scope = _factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<EmpresaActual>().QuitarFiltro();
+            var respuesta = await scope.ServiceProvider.GetRequiredService<IEnvioComprobantes>().EnviarAsync(id);
+            Assert.That(respuesta?.Resultado, Is.EqualTo(ResultadoEnvio.Aceptado));
+        }
+
+        var detalle = await Json(await _cliente.GetAsync($"/api/comprobantes/{id}"));
+        Assert.That(detalle.GetProperty("estado").GetString(), Is.EqualTo("Aceptado"));
+    }
+
+    [Test, Order(9)]
+    public async Task La_lista_filtra_y_busca_por_serie_y_numero()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        await EmitirAsync(Factura());
+
+        var todos = await Json(await _cliente.GetAsync("/api/comprobantes"));
+        var porNumero = await Json(await _cliente.GetAsync("/api/comprobantes?buscar=f001-00000002"));
+        var rechazados = await Json(await _cliente.GetAsync("/api/comprobantes?estado=Rechazado"));
+        var boletas = await Json(await _cliente.GetAsync("/api/comprobantes?tipoDocumento=03"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(todos.GetProperty("total").GetInt32(), Is.GreaterThanOrEqualTo(5));
+            Assert.That(porNumero.GetProperty("items").EnumerateArray().Select(c => c.GetProperty("serieNumero").GetString()), Is.EqualTo(new[] { "F001-00000002" }));
+            Assert.That(rechazados.GetProperty("items").EnumerateArray().All(c => c.GetProperty("estado").GetString() == "Rechazado"), Is.True);
+            Assert.That(boletas.GetProperty("items").EnumerateArray().All(c => c.GetProperty("tipoDocumento").GetString() == "03"), Is.True);
+        });
+    }
+
+    private async Task<int> SiguienteNumeroAsync(string tipo, string codigo)
+    {
+        var series = await Json(await _cliente.GetAsync($"/api/series?tipoDocumento={tipo}"));
+        return series.EnumerateArray().Single(s => s.GetProperty("codigo").GetString() == codigo).GetProperty("siguienteNumero").GetInt32();
+    }
+
+    [Test, Order(10)]
+    public async Task El_cliente_escrito_al_emitir_queda_registrado_y_se_completa_la_proxima_vez()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        var antes = await _cliente.GetAsync("/api/clientes/consultar?tipoDocumento=6&numero=20100066603");
+        Assert.That(antes.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "No está registrado ni en el padrón simulado.");
+
+        await EmitirAsync(new
+        {
+            tipoDocumento = "01",
+            serie = "F001",
+            cliente = new { tipoDocumento = "6", numeroDocumento = "20100066603", nombre = "Comercial Nueva S.A.C.", direccion = "Jr. Lampa 456" },
+            items = new[] { new { descripcion = "Servicio", cantidad = 1, precioUnitario = 100 } }
+        });
+
+        var despues = await Json(await _cliente.GetAsync("/api/clientes/consultar?tipoDocumento=6&numero=20100066603"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(despues.GetProperty("origen").GetString(), Is.EqualTo("Cliente"));
+            Assert.That(despues.GetProperty("nombre").GetString(), Is.EqualTo("Comercial Nueva S.A.C."));
+            Assert.That(despues.GetProperty("direccion").GetString(), Is.EqualTo("Jr. Lampa 456"));
+            Assert.That(despues.GetProperty("idPublico").ValueKind, Is.EqualTo(JsonValueKind.String));
+        });
+
+        // Otra venta al mismo RUC no crea un cliente repetido.
+        await EmitirAsync(new
+        {
+            tipoDocumento = "01",
+            serie = "F001",
+            cliente = new { tipoDocumento = "6", numeroDocumento = "20100066603", nombre = "Comercial Nueva S.A.C." },
+            items = new[] { new { descripcion = "Servicio", cantidad = 1, precioUnitario = 50 } }
+        });
+        var clientes = await Json(await _cliente.GetAsync("/api/clientes?buscar=20100066603"));
+        Assert.That(clientes.GetProperty("total").GetInt32(), Is.EqualTo(1));
+    }
+
+    [Test, Order(11)]
+    public async Task Si_no_es_cliente_busca_en_SUNAT_o_RENIEC_y_avisa_si_el_RUC_tiene_problemas()
+    {
+        var ruc = await Json(await _cliente.GetAsync("/api/clientes/consultar?tipoDocumento=6&numero=20600012348"));
+        var dni = await Json(await _cliente.GetAsync("/api/clientes/consultar?tipoDocumento=1&numero=45678912"));
+        var malo = await _cliente.GetAsync("/api/clientes/consultar?tipoDocumento=6&numero=20600012349");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(ruc.GetProperty("origen").GetString(), Is.EqualTo("Sunat"));
+            Assert.That(ruc.GetProperty("nombre").GetString(), Is.EqualTo("DISTRIBUIDORA ANDINA S.A.C."));
+            Assert.That(ruc.GetProperty("aviso").GetString(), Does.Contain("BAJA DE OFICIO"));
+            Assert.That(ruc.GetProperty("idPublico").ValueKind, Is.EqualTo(JsonValueKind.Null));
+            Assert.That(dni.GetProperty("origen").GetString(), Is.EqualTo("Reniec"));
+            Assert.That(dni.GetProperty("nombre").GetString(), Is.EqualTo("ANA QUISPE ROJAS"));
+            Assert.That(malo.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That((await Json(malo)).GetProperty("errors").GetProperty("numeroDocumento")[0].GetString(), Does.Contain("no es válido"));
+        });
+    }
+
+    [Test]
+    public async Task La_fecha_de_emision_puede_ser_de_hasta_tres_dias_atras_pero_no_futura()
+    {
+        await CrearSerieSiFaltaAsync("03", "B001");
+        var hoy = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-5));
+        object Boleta(DateOnly fecha) => new
+        {
+            tipoDocumento = "03",
+            serie = "B001",
+            fechaEmision = fecha.ToString("yyyy-MM-dd"),
+            items = new[] { new { descripcion = "Gaseosa", cantidad = 1, precioUnitario = 5 } }
+        };
+
+        var anterior = await EmitirAsync(Boleta(hoy.AddDays(-2)));
+        var muyAntigua = await EmitirAsync(Boleta(hoy.AddDays(-4)), HttpStatusCode.BadRequest);
+        var futura = await EmitirAsync(Boleta(hoy.AddDays(1)), HttpStatusCode.BadRequest);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(anterior.GetProperty("fechaEmision").GetString(), Does.StartWith(hoy.AddDays(-2).ToString("yyyy-MM-dd")));
+            Assert.That(muyAntigua.GetProperty("errors").GetProperty("fechaEmision")[0].GetString(), Does.Contain("3 días"));
+            Assert.That(futura.GetProperty("errors").GetProperty("fechaEmision")[0].GetString(), Does.Contain("posterior a hoy"));
+        });
+    }
+
+    [Test]
+    public async Task La_factura_al_credito_lleva_sus_cuotas()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        var hoy = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-5));
+        object Credito(params (decimal Monto, DateOnly Vence)[] cuotas) => new
+        {
+            tipoDocumento = "01",
+            serie = "F001",
+            cliente = new { tipoDocumento = "6", numeroDocumento = RucCliente, nombre = "Cliente Uno S.A.C." },
+            items = new[] { new { descripcion = "Pollo a la brasa", cantidad = 2, precioUnitario = 59.00 } },
+            formaPago = "Credito",
+            cuotas = cuotas.Select(c => new { monto = c.Monto, fechaVencimiento = c.Vence.ToString("yyyy-MM-dd") }).ToArray()
+        };
+
+        var factura = await EmitirAsync(Credito((60m, hoy.AddDays(30)), (58m, hoy.AddDays(60))));
+        var sinCuotas = await EmitirAsync(Credito(), HttpStatusCode.BadRequest);
+        var vencida = await EmitirAsync(Credito((118m, hoy)), HttpStatusCode.BadRequest);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(factura.GetProperty("formaPago").GetString(), Is.EqualTo("Credito"));
+            Assert.That(factura.GetProperty("cuotas").GetArrayLength(), Is.EqualTo(2));
+            Assert.That(sinCuotas.GetProperty("errors").GetProperty("cuotas")[0].GetString(), Does.Contain("al menos una cuota"));
+            Assert.That(vencida.GetProperty("errors").GetProperty("cuotas")[0].GetString(), Does.Contain("posterior a la fecha de emisión"));
+        });
+    }
+}

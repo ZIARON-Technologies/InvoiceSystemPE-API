@@ -1,8 +1,11 @@
 using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Infrastructure.ConsultaDocumentos;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 using InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
+using InvoiceSystemPE.Infrastructure.Secrets;
 using InvoiceSystemPE.Infrastructure.Seguridad;
+using InvoiceSystemPE.Infrastructure.Storage;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -40,6 +43,18 @@ public static class DependencyInjection
         services.AddScoped<IRepositorioSeguridad, SeguridadRepository>();
         services.AddScoped<IRepositorioClientes, ClientesRepository>();
         services.AddScoped<IUbigeos, UbigeosRepository>();
+
+        // Emisión: series, comprobantes, archivos (XML y CDR) y credenciales SUNAT de cada empresa.
+        services.AddScoped<IRepositorioSeries, SeriesRepository>();
+        services.AddScoped<IRepositorioComprobantes, ComprobantesRepository>();
+        services.Configure<OpcionesAlmacenamiento>(configuration.GetSection(OpcionesAlmacenamiento.Seccion));
+        services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();
+        services.Configure<OpcionesCredencialesBeta>(configuration.GetSection(OpcionesCredencialesBeta.Seccion));
+        services.AddScoped<ICredencialesSunat, CredencialesSunatProvider>();
+
+        // Consulta de RUC y DNI (ayuda al escribir el cliente). Sin token configurado, no consulta nada.
+        services.Configure<OpcionesConsultaDocumentos>(configuration.GetSection(OpcionesConsultaDocumentos.Seccion));
+        services.AddHttpClient<IConsultaDocumentos, ConsultaDocumentosDecolecta>(c => c.Timeout = Timeout.InfiniteTimeSpan);
 
         return services;
     }

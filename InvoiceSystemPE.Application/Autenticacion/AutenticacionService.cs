@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Application.Seguridad;
+using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Seguridad;
@@ -49,9 +50,14 @@ public sealed class AutenticacionService(
         await usuarios.RegistrarAsync(usuario, cuenta, cancellationToken);
         logger.LogInformation("Usuario {UsuarioId} registrado", usuario.IdPublico);
 
-        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(usuario, null, cliente, cancellationToken));
+        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(usuario, null, Guid.NewGuid(), cliente, cancellationToken));
     }
 
+    /// <remarks>
+    /// Con <see cref="OpcionesSesion.SesionUnica"/>, cierra las sesiones que el usuario tenga abiertas en otros
+    /// navegadores. Si tiene una sola empresa, entra con ella; si tiene varias, la sesión empieza sin empresa y el
+    /// frontend le pide elegir (así no trabaja por error en la empresa equivocada).
+    /// </remarks>
     public async Task<ResultadoAutenticacion<Sesion>> IniciarSesionAsync(SolicitudInicioSesion solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default)
     {
         var correo = ReglasCuenta.NormalizarCorreo(solicitud.Correo);
@@ -93,8 +99,14 @@ public sealed class AutenticacionService(
         usuario.IntentosFallidos = 0;
         usuario.BloqueadoHasta = null;
         usuario.UltimoAcceso = ahora;
-        var empresa = await usuarios.ObtenerAccesoRecienteAsync(usuario.Id, cancellationToken);
-        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(usuario, empresa, cliente, cancellationToken));
+        if (opciones.SesionUnica)
+        {
+            await usuarios.RevocarTokensAsync(usuario.Id, ahora, MotivoRevocacion.OtraSesion, cancellationToken: cancellationToken);
+        }
+
+        var empresas = await usuarios.BuscarEmpresasAsync(usuario.Id, null, 2, cancellationToken: cancellationToken);
+        var empresa = empresas.Total == 1 ? await usuarios.ObtenerAccesoRecienteAsync(usuario.Id, cancellationToken) : null;
+        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(usuario, empresa, Guid.NewGuid(), cliente, cancellationToken));
     }
 
     public async Task<ResultadoAutenticacion<Sesion>> RenovarAsync(string? tokenRefresco, ClienteSesion cliente, CancellationToken cancellationToken = default)
@@ -110,8 +122,8 @@ public sealed class AutenticacionService(
             ? await usuarios.ObtenerAccesoAsync(anterior.UsuarioId, empresaId, cancellationToken)
             : null;
 
-        anterior.RevocadoEl = Ahora();
-        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, cliente, cancellationToken));
+        anterior.Revocar(Ahora(), MotivoRevocacion.Renovacion);
+        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken));
     }
 
     public async Task CerrarSesionAsync(string? tokenRefresco, CancellationToken cancellationToken = default)
@@ -124,7 +136,7 @@ public sealed class AutenticacionService(
         var token = await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken);
         if (token is { RevocadoEl: null })
         {
-            token.RevocadoEl = Ahora();
+            token.Revocar(Ahora(), MotivoRevocacion.CierreSesion);
             await usuarios.GuardarCambiosAsync(cancellationToken);
         }
     }
@@ -143,11 +155,11 @@ public sealed class AutenticacionService(
             return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.EmpresaNoPermitida);
         }
 
-        anterior.RevocadoEl = Ahora();
-        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, cliente, cancellationToken));
+        anterior.Revocar(Ahora(), MotivoRevocacion.Renovacion);
+        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken));
     }
 
-    public async Task<PaginaEmpresas> BuscarEmpresasAsync(Guid usuarioIdPublico, string? texto, int top, CancellationToken cancellationToken = default)
+    public async Task<PaginaEmpresas> BuscarEmpresasAsync(Guid usuarioIdPublico, string? texto, int top, int pagina = 1, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is not { Activo: true })
@@ -155,7 +167,9 @@ public sealed class AutenticacionService(
             return new PaginaEmpresas([], 0);
         }
 
-        return await usuarios.BuscarEmpresasAsync(usuario.Id, texto?.Trim(), Math.Clamp(top, 1, TopMaximo), cancellationToken);
+        top = Math.Clamp(top, 1, TopMaximo);
+        var saltar = (Math.Max(pagina, 1) - 1) * top;
+        return await usuarios.BuscarEmpresasAsync(usuario.Id, texto?.Trim(), top, saltar, cancellationToken);
     }
 
     public Task SolicitarRecuperacionAsync(string? correo, CancellationToken cancellationToken = default)
@@ -165,7 +179,10 @@ public sealed class AutenticacionService(
         return Task.CompletedTask;
     }
 
-    /// <summary>Busca el token; si llega uno ya revocado se asume robo y se cierran todas las sesiones del usuario.</summary>
+    /// <summary>
+    /// Busca el token. Si llega uno que ya se renovó, se asume robo y se cierran todas las sesiones del usuario. Si se
+    /// cerró porque el usuario entró desde otro lado (sesión única), se avisa con <see cref="ErrorAutenticacion.SesionReemplazada"/>.
+    /// </summary>
     private async Task<(TokenRefresco? Token, ErrorAutenticacion Error)> ValidarTokenAsync(string? tokenRefresco, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(tokenRefresco))
@@ -180,10 +197,20 @@ public sealed class AutenticacionService(
             return (null, ErrorAutenticacion.SesionInvalida);
         }
 
+        if (token.MotivoRevocacion == MotivoRevocacion.OtraSesion)
+        {
+            return (null, ErrorAutenticacion.SesionReemplazada);
+        }
+
+        if (token.MotivoRevocacion is MotivoRevocacion.CierreSesion or MotivoRevocacion.CambioClave or MotivoRevocacion.Seguridad)
+        {
+            return (null, ErrorAutenticacion.SesionInvalida);
+        }
+
         if (token.RevocadoEl is not null)
         {
             logger.LogWarning("Se reutilizó un token de refresco revocado del usuario {UsuarioId}: se cierran todas sus sesiones", token.Usuario.IdPublico);
-            await usuarios.RevocarTokensAsync(token.UsuarioId, ahora, null, cancellationToken);
+            await usuarios.RevocarTokensAsync(token.UsuarioId, ahora, MotivoRevocacion.Seguridad, cancellationToken: cancellationToken);
             await usuarios.GuardarCambiosAsync(cancellationToken);
             return (null, ErrorAutenticacion.SesionInvalida);
         }
@@ -196,7 +223,8 @@ public sealed class AutenticacionService(
         return (token, default);
     }
 
-    private async Task<Sesion> AbrirSesionAsync(Usuario usuario, AccesoEmpresa? empresa, ClienteSesion cliente, CancellationToken cancellationToken)
+    /// <summary>Emite el token de refresco (cookie) y el de acceso de la sesión <paramref name="sesion"/>.</summary>
+    private async Task<Sesion> AbrirSesionAsync(Usuario usuario, AccesoEmpresa? empresa, Guid sesion, ClienteSesion cliente, CancellationToken cancellationToken)
     {
         var ahora = Ahora();
         var tokenRefresco = TokensRefresco.Generar();
@@ -206,6 +234,7 @@ public sealed class AutenticacionService(
         {
             UsuarioId = usuario.Id,
             Usuario = usuario,
+            Sesion = sesion,
             HashToken = TokensRefresco.Hash(tokenRefresco),
             Expira = expiraRefresco,
             EmpresaId = empresa?.EmpresaId,
@@ -220,14 +249,16 @@ public sealed class AutenticacionService(
 
         await usuarios.GuardarCambiosAsync(cancellationToken);
 
-        var acceso = emisor.Emitir(usuario, empresa);
+        var acceso = emisor.Emitir(usuario, empresa, sesion);
+        var totalEmpresas = (await usuarios.BuscarEmpresasAsync(usuario.Id, null, 1, cancellationToken: cancellationToken)).Total;
         return new Sesion(
             acceso.Token,
             acceso.Expira,
             tokenRefresco,
             expiraRefresco,
             new UsuarioSesion(usuario.IdPublico, usuario.Nombres, usuario.Apellidos, usuario.Correo, usuario.CorreoConfirmado, usuario.DebeCambiarClave),
-            empresa is null ? null : new EmpresaSesion(empresa.IdPublico, empresa.Ruc, empresa.RazonSocial, empresa.Perfil, empresa.Permisos));
+            empresa is null ? null : new EmpresaSesion(empresa.IdPublico, empresa.Ruc, empresa.RazonSocial, empresa.Perfil, empresa.Permisos),
+            totalEmpresas);
     }
 
     private DateTime Ahora() => reloj.GetUtcNow().UtcDateTime;

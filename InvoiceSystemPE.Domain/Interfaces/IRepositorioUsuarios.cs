@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Seguridad;
 
@@ -21,7 +22,10 @@ public interface IRepositorioUsuarios
     void AgregarToken(TokenRefresco token);
 
     /// <summary>Revoca todas las sesiones vigentes del usuario, salvo la indicada (la del navegador en uso).</summary>
-    Task RevocarTokensAsync(int usuarioId, DateTime ahora, long? excepto = null, CancellationToken cancellationToken = default);
+    Task RevocarTokensAsync(int usuarioId, DateTime ahora, MotivoRevocacion motivo, long? excepto = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Indica si la sesión (claim <c>sid</c> del token de acceso) sigue abierta.</summary>
+    Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default);
 
     /// <summary>Acceso activo del usuario a una empresa activa; null si no lo tiene.</summary>
     Task<AccesoEmpresa?> ObtenerAccesoAsync(int usuarioId, Guid empresaIdPublico, CancellationToken cancellationToken = default);
@@ -37,7 +41,7 @@ public interface IRepositorioUsuarios
     /// Empresas del usuario: por RUC o razón social (sin distinguir tildes ni mayúsculas); sin texto, las usadas
     /// más recientemente primero.
     /// </summary>
-    Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string? texto, int top, CancellationToken cancellationToken = default);
+    Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string? texto, int top, int saltar = 0, CancellationToken cancellationToken = default);
 
     Task GuardarCambiosAsync(CancellationToken cancellationToken = default);
 }

@@ -1,0 +1,52 @@
+using System.Text.RegularExpressions;
+
+using InvoiceSystemPE.Common.Catalogs;
+
+namespace InvoiceSystemPE.Application.Series;
+
+/// <summary>
+/// Qué series se pueden crear. Formato de SUNAT (Manual del programador y reglas de validación): 4 caracteres; la
+/// factura y sus notas empiezan con F, la boleta y sus notas con B. Las series que empiezan con un número son de
+/// contingencia (comprobantes físicos) y no se usan aquí.
+/// </summary>
+public static partial class ReglasSerie
+{
+    /// <summary>Número más alto que admite SUNAT (8 dígitos).</summary>
+    public const int NumeroMaximo = 99_999_999;
+
+    /// <summary>
+    /// Tipos de documento con serie (catálogo 01) y su nombre para la pantalla. Todo lo que emite el sistema es
+    /// electrónico ("Factura electrónica", "Boleta de venta electrónica" en las Reglas de validación de SUNAT; la
+    /// boleta se abrevia "Boleta electrónica"). El catálogo 01 guarda la descripción oficial corta ("Factura").
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> TiposDocumento = new Dictionary<string, string>
+    {
+        [TipoDocumento.Factura] = "Factura electrónica",
+        [TipoDocumento.Boleta] = "Boleta electrónica",
+        [TipoDocumento.NotaCredito] = "Nota de crédito electrónica",
+        [TipoDocumento.NotaDebito] = "Nota de débito electrónica"
+    };
+
+    /// <summary>Código limpio (sin espacios, en mayúsculas) y el error si no cumple el formato del tipo.</summary>
+    /// <param name="tipoDocumento">Tipo de documento ya validado.</param>
+    /// <param name="codigo">Código escrito por el usuario.</param>
+    public static (string Codigo, string? Error) ValidarCodigo(string tipoDocumento, string? codigo)
+    {
+        var limpio = (codigo ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Formato().IsMatch(limpio))
+        {
+            return (limpio, "La serie tiene 4 caracteres: una letra F o B y 3 letras o números. Ejemplo: F001.");
+        }
+
+        var error = tipoDocumento switch
+        {
+            TipoDocumento.Factura when limpio[0] != 'F' => "La serie de una factura empieza con F. Ejemplo: F001.",
+            TipoDocumento.Boleta when limpio[0] != 'B' => "La serie de una boleta empieza con B. Ejemplo: B001.",
+            _ => null
+        };
+        return (limpio, error);
+    }
+
+    [GeneratedRegex("^[FB][A-Z0-9]{3}$")]
+    private static partial Regex Formato();
+}

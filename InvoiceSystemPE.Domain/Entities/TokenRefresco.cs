@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Common.Enums;
+
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>
@@ -9,10 +11,17 @@ public class TokenRefresco : EntidadAuditable
 {
     public long Id { get; set; }
     public int UsuarioId { get; set; }
+    /// <summary>
+    /// Identificador de la sesión: se conserva al renovar y al cambiar de empresa (cada vez cambia el token, no la
+    /// sesión). Viaja en el token de acceso (claim <c>sid</c>) para cerrar la sesión de inmediato si se revoca.
+    /// </summary>
+    public Guid Sesion { get; set; }
     /// <summary>SHA-256 del token en hexadecimal; nunca el token.</summary>
     public string HashToken { get; set; } = null!;
     public DateTime Expira { get; set; }
     public DateTime? RevocadoEl { get; set; }
+    /// <summary>Por qué se revocó (null si sigue vigente).</summary>
+    public MotivoRevocacion? MotivoRevocacion { get; set; }
     /// <summary>Empresa con la que se trabajaba en esta sesión (se conserva al renovar).</summary>
     public int? EmpresaId { get; set; }
     public string? Ip { get; set; }
@@ -22,4 +31,11 @@ public class TokenRefresco : EntidadAuditable
     public Empresa? Empresa { get; set; }
 
     public bool EstaVigente(DateTime ahora) => RevocadoEl is null && Expira > ahora;
+
+    /// <summary>Cierra la sesión de este token.</summary>
+    public void Revocar(DateTime ahora, MotivoRevocacion motivo)
+    {
+        RevocadoEl = ahora;
+        MotivoRevocacion = motivo;
+    }
 }

@@ -1,16 +1,19 @@
 using InvoiceSystemPE.Domain.Interfaces;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceSystemPE.WebAPI.Controllers
 {
     /// <summary>Consulta de los catálogos de SUNAT (tablas maestras). Solo lectura.</summary>
     [ApiController]
+    [Authorize]
     [Route("api/catalogos")]
     public class CatalogosController(ICatalogosSunat catalogos, IProductosSunat productos, IUbigeos ubigeos) : ControllerBase
     {
         /// <summary>Devuelve un catálogo del Anexo 8 con sus códigos vigentes y activos.</summary>
         /// <param name="numero">Número del catálogo con dos dígitos: 01, 07, 51…</param>
+        /// <param name="cancellationToken">Cancela la consulta.</param>
         [HttpGet("{numero}")]
         public async Task<IActionResult> Obtener(string numero, CancellationToken cancellationToken)
         {
@@ -31,6 +34,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <summary>Busca códigos de producto SUNAT (catálogo 25) por texto o por inicio de código.</summary>
         /// <param name="texto">Parte de la descripción ("arroz", "servicio de taxi") o los primeros dígitos del código.</param>
         /// <param name="maximo">Cantidad máxima de resultados (1 a 100).</param>
+        /// <param name="cancellationToken">Cancela la consulta.</param>
         [HttpGet("productos")]
         public async Task<IActionResult> BuscarProductos([FromQuery] string? texto, [FromQuery] int maximo = 20, CancellationToken cancellationToken = default)
         {
@@ -58,6 +62,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <summary>Busca distritos del Perú (ubigeo del INEI) por nombre o por código.</summary>
         /// <param name="buscar">Parte del nombre del distrito, provincia o departamento ("miraflores"), o el inicio del código.</param>
         /// <param name="maximo">Cantidad máxima de resultados (1 a 50).</param>
+        /// <param name="cancellationToken">Cancela la consulta.</param>
         [HttpGet("ubigeos")]
         public async Task<IActionResult> BuscarUbigeos([FromQuery] string? buscar, [FromQuery] int maximo = 15, CancellationToken cancellationToken = default)
         {
