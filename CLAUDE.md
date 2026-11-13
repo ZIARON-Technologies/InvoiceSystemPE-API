@@ -11,7 +11,7 @@ que en peajes (no usar instrucciones de nivel superior).
 ## Estado
 
 **Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 28 tablas; migraciones
-`ModeloInicial`, `CatalogosSunat`, `Autenticacion` y `SeguridadEmpresas`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
+`ModeloInicial`, `CatalogosSunat`, `Autenticacion`, `SeguridadEmpresas` y `SesionUnica`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
 carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
 catálogos y búsqueda de productos (`GET /api/catalogos/...`).
 
@@ -21,10 +21,14 @@ Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`, `Comprobante
 `Domain/Validacion` (`ValidadorComprobante`, `Ruc`) y `Sunat/Ubl/FacturaBoletaXmlBuilder` (XML UBL 2.1 sin
 firma, validado en pruebas contra los XSD oficiales).
 
-**Etapa 2 en curso** (rama `feature/sunat-emision`): series, firma XMLDSig, envío a SUNAT (`sendBill`), lectura del
-CDR, estados, reintentos en el Worker y endpoints para emitir, listar, reenviar y descargar. Contexto y avance en
-`docs/ETAPA-2-CONTEXTO.md`. Falta la prueba real contra SUNAT beta (se hace en la PC de Wilmer: el entorno en la
-nube no llega a SUNAT).
+**Etapa 2 cerrada** (13 nov 2026, rama `feature/sunat-emision`, PR a `develop`): series, firma XMLDSig, envío a SUNAT
+(`sendBill`), lectura del CDR, estados, reintentos en el Worker, fecha de emisión anterior, factura al crédito y
+endpoints para emitir, listar, reenviar y descargar (`docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real contra SUNAT beta
+(se hace en la PC de Wilmer: el entorno en la nube no llega a SUNAT).
+
+**Etapa 3 siguiente** (rama `feature/etapa-3`): notas de crédito y débito, comunicación de baja, resumen diario,
+tickets en el Worker y PDF con QR. **Leer `docs/ETAPA-3-CONTEXTO.md` antes de empezar**: dice qué ya existe y no se
+vuelve a hacer, el alcance, el orden de trabajo y la sección de avance que hay que mantener al día.
 
 **Usuarios, empresas y seguridad** (integrado en `develop`): sesión (`AuthController`,
 `Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con
@@ -97,9 +101,15 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   mano (se regenera con `tools/catalogos/generar_catalogos.py`).
 - Cambio en una entidad ⇒ nueva migración (`dotnet ef migrations add`, ver `docs/MODELO-DATOS.md`).
 - Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno. Igual `Jwt:Clave`.
-- Sesión: el token de acceso (JWT, 15 min) solo lleva `IdPublico` de usuario y empresa (claims en
-  `ClaimsSesion`); `EmpresaActualMiddleware` fija la empresa activa a partir de él. El token de refresco va en
-  la cookie HttpOnly `isp_sesion` y en la base solo su hash.
+- Sesión: el token de acceso (JWT, 15 min) solo lleva `IdPublico` de usuario y empresa y el id de la sesión
+  (claims en `ClaimsSesion`); `EmpresaActualMiddleware` fija la empresa activa a partir de él. El token de refresco
+  va en la cookie HttpOnly `isp_sesion` y en la base solo su hash.
+- **Sesión única** (`Sesion:SesionUnica`): al iniciar sesión se revocan las demás (`MotivoRevocacion.OtraSesion`) y
+  `SesionActivaMiddleware` rechaza (401 `sesion-reemplazada`) los tokens de una sesión cerrada. Toda revocación de un
+  token lleva su motivo: solo el reuso de uno **renovado** se toma como robo. Con varias empresas, el inicio de sesión
+  empieza sin empresa (el frontend pide elegir).
+- **Empresa de la pantalla:** si llega la cabecera `X-Empresa` y no es la del token, `EmpresaActualMiddleware`
+  responde 409 `empresa-cambiada` (cambió de empresa en otra pestaña) y no ejecuta nada.
 - **Autorización por defecto:** la API tiene `FallbackPolicy` (todo endpoint exige token). Un endpoint público se
   marca con `[AllowAnonymous]` a propósito. Límites de peticiones en la sección `RateLimit` (`OpcionesRateLimit`):
   global por usuario o IP, `LimiteAutenticacion` y `LimiteEmision`.

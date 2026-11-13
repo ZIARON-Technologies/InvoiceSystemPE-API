@@ -2,7 +2,7 @@
 
 Lista única de lo que falta hacer y de lo que hay que **confirmar antes de darlo por cierto**.
 Cuando algo se resuelva: marcarlo, anotar la fecha y la fuente, y pasar la conclusión al documento que
-corresponda. Última actualización: 12 nov 2026 (Etapa 2).
+corresponda. Última actualización: 13 nov 2026 (cierre de la Etapa 2; dudas de la Etapa 3 en la sección G).
 
 ## A. Para cerrar la Etapa 0
 
@@ -30,7 +30,7 @@ Salieron al revisar los documentos oficiales. Ninguna bloquea la Etapa 0; varias
 | B5 | **Catálogo 01, código 25** (documento de atribución): ¿vigente desde el 01/08/2026 o desde el 01/01/2027? | La fila del control de cambios muestra las dos fechas y no figura en la lista de postergados. No afecta al MVP (no emitimos ese documento) | Hoja "Control de Cambios" de la siguiente versión del Excel | — |
 | B6 | **Envío de boletas**: ¿individual (`sendBill`), por resumen diario, o ambos? ¿Cuál conviene? | Define el flujo del Worker y los estados. El modelo ya soporta las dos vías. **Etapa 2: se envían una por una con `sendBill`** (el manual de 2015 solo menciona el resumen, pero es la práctica habitual) | Envío a SUNAT beta (`docs/ETAPA-2-CONTEXTO.md`, sección 9) y reglas del resumen diario | 2 |
 | B7 | **Ambiente beta de SUNAT**: si acepta un certificado autofirmado | Usuario y clave **confirmados**: `RUC + MODDATOS` / `MODDATOS`, sin certificado registrado ("Pautas servicio BETA", orientacion.sunat.gob.pe, 12 nov 2026). Falta ver que acepte el autofirmado que genera la API; si no, se configura uno en `Sunat:Beta:Certificado` | Envío a SUNAT beta | 2 |
-| B8 | **Plazos de envío** vigentes por tipo de comprobante y plazo para la comunicación de baja | Para las alertas del panel y los reintentos (ERR-2108) | Parámetro 004 del Excel y norma vigente | 2–3 |
+| B8 | **Plazos de envío** vigentes por tipo de comprobante y plazo para la comunicación de baja. **Factura y nota de crédito: confirmado**, hasta el tercer día calendario siguiente a la emisión (R. S. 000003-2023/SUNAT, vigente desde el 06/01/2023; `Emision:DiasAtrasoMaximo` = 3). Falta confirmar la boleta (hoy se le aplica el mismo plazo) y la comunicación de baja para 2027 | Para las alertas del panel y los reintentos (ERR-2108) | Parámetro 004 del Excel y norma vigente | 2–3 |
 | B10 | **Tasa (`cbc:Percent`) en ítems exonerados e inafectos**: hoy se envía `0.00`. La regla ERR-3102 parece admitir cero, pero la redacción es ambigua | Si SUNAT lo rechaza, habría que enviar la tasa vigente (18.00) también en esos ítems | Envío a SUNAT beta | 2 |
 | B11 | **Cliente sin identificar en boleta**: se envía tipo `0` y número `-` | Es la práctica habitual, pero no está confirmada contra las reglas | Envío a SUNAT beta | 2 |
 | B9 | **Nueva versión de las reglas de validación**: SUNAT puede publicar otra antes de enero de 2027 | La nuestra es del 26.08.2026 | cpe.sunat.gob.pe/guias-y-manuales, revisar en diciembre y enero | Todas |
@@ -76,21 +76,42 @@ del usuario y cambio de empresa, registro y edición de empresas, perfiles con p
 | E8 | **Consulta de RUC y DNI** para autocompletar empresa y cliente (padrón reducido de SUNAT o un servicio de terceros) | Etapa 5 |
 | E9 | **Restablecer una contraseña temporal perdida**: hoy la contraseña temporal se muestra una sola vez al dar el acceso. Si se pierde antes de que la persona entre, no hay forma de generar otra (la cuenta ya existe). Resolver con el correo (E2) o con un botón "Generar nueva contraseña temporal" solo para usuarios que nunca entraron | Junto con E1–E2 |
 | E10 | Al **editar un perfil**, los permisos nuevos llegan cuando se renueva cada sesión (máximo 15 minutos). Si hiciera falta inmediato, versionar el perfil en el token | Si se pide |
+| E12 | **Sesión única** (hecho, pedido de Wilmer): al iniciar sesión se cierran las sesiones de otros navegadores (`Sesion:SesionUnica`, activa por defecto). Quien se queda sin sesión recibe 401 `sesion-reemplazada` en su siguiente acción; la API guarda 10 s si una sesión sigue abierta, así que puede tardar hasta 10 s. Si algún cliente necesita varias sesiones (por ejemplo, la misma persona en la PC y el celular a la vez), decidir si se permite por plan o por usuario | Si se pide |
+| E13 | **Varias pestañas** (hecho): todas comparten la sesión y la empresa. Cada llamada lleva la empresa de la pantalla (`X-Empresa`) y la API responde 409 `empresa-cambiada` si no es la de la sesión. Trabajar con dos empresas a la vez, cada una en su pestaña, no se permite a propósito (es la causa de ventas registradas en otra empresa); si se pidiera, haría falta una sesión por pestaña | Si se pide |
 | E11 | **Ubigeos**: datos de un repositorio público con datos del INEI (`tools/ubigeo/README.md`). Contrastar con la lista oficial de SUNAT/INEI antes de producción | Antes de la Etapa 6 |
 
-## F. Emisión y envío a SUNAT (rama `feature/sunat-emision`)
+## F. Emisión y envío a SUNAT (Etapa 2, cerrada el 13 nov 2026)
 
 Hecho: series, numeración en transacción, firma, ZIP, cliente SOAP, lectura del CDR, mensajes claros, credenciales
-beta, almacenamiento local, endpoints de emisión y reintentos en el Worker (`docs/ETAPA-2-CONTEXTO.md`).
+beta, almacenamiento local, endpoints de emisión, reintentos en el Worker, fecha de emisión anterior, factura al
+crédito y consulta de RUC/DNI (`docs/ETAPA-2-CONTEXTO.md`). Quedan las verificaciones en beta (F1, F2, F4), que no
+bloquean la Etapa 3.
 
 | # | Pendiente | Cuándo |
 |---|---|---|
 | F1 | **Primera factura y primera boleta aceptadas en beta**: la prueba se hace en la PC de Wilmer, porque el entorno en la nube no llega a SUNAT (`docs/ETAPA-2-CONTEXTO.md`, sección 9). Confirma también B6, B7, B10 y B11 | Wilmer, al revisar la rama |
 | F2 | **Algoritmo de la firma y ZIP**: se firma con RSA-SHA1 (ejemplos del manual y Greenter) y el ZIP va sin carpeta `dummy`. Si beta rechaza, cambiar `Sunat:AlgoritmoFirma` a `SHA256` o agregar la carpeta | Con F1 |
-| F3 | **Comprobante ya registrado (1033)**: si un envío se interrumpe y al reenviarlo SUNAT responde que ya lo tiene, hoy queda como error de envío sin reintento. Consultar su CDR con `getStatusCdr` (solo existe en producción) | Etapa 3 |
+| F3 | **Comprobante ya registrado (1033)**: si un envío se interrumpe y al reenviarlo SUNAT responde que ya lo tiene, hoy queda como error de envío sin reintento. Consultar su CDR con `getStatusCdr` (solo existe en producción) | Etapa 3 (`docs/ETAPA-3-CONTEXTO.md`, 4.4) |
 | F4 | **Numeración en SQL Server**: `UPDATE … OUTPUT` dentro de la transacción. Las pruebas usan la base en memoria; confirmar con dos emisiones seguidas en SQL Server local que salen F001-1 y F001-2 | Wilmer, con F1 |
 | F5 | **Credenciales de producción**: pantalla para subir el certificado y el usuario SOL, y guardarlos en Key Vault (hoy se leen de la configuración con los nombres de `EmpresaCredencial`) | Etapa 4 |
 | F6 | **Almacenamiento en Azure Blob Storage** en lugar de la carpeta local | Etapa 6 |
-| F7 | **Plazo de envío** (B8): hoy se emite siempre con la fecha y hora actuales de Perú. Si se permite emitir con fecha anterior, validar el plazo máximo | Con B8 |
+| F7 | ~~Fecha de emisión anterior~~ **Hecho** (13 nov 2026): `DatosEmision.FechaEmision` acepta hasta `Emision:DiasAtrasoMaximo` días atrás (3) y nunca una futura; la hora es la actual. Pendiente solo lo de la boleta en B8 | — |
+| F12 | Una fecha de emisión anterior puede dejar un número mayor con una fecha menor que el anterior (por ejemplo, B001-5 del día 10 y B001-6 del día 8). SUNAT no lo rechaza en `sendBill`; revisar si afecta al resumen diario de boletas | Etapa 3 (`docs/ETAPA-3-CONTEXTO.md`, 4.3) |
 | F8 | **Productos**: hoy los ítems se escriben al emitir. Elegirlos del catálogo de productos de la empresa (tabla `Producto`, sin pantalla aún) | Etapa 4–5 |
 | F9 | **IP real detrás del proxy de Azure**: los límites de peticiones sin sesión se cuentan por IP. En App Service la IP del cliente llega en `X-Forwarded-For`; configurar `ForwardedHeaders` (solo con los proxies de confianza) al desplegar | Etapa 6 |
+| F10 | **Consulta de RUC y DNI** (`GET /api/clientes/consultar`): primero busca en los clientes de la empresa y luego en Decolecta (antes apis.net.pe). Falta crear la cuenta y poner el token en user-secrets (`ConsultaDocumentos:Token`); sin token solo busca en los clientes registrados. Confirmar con una consulta real los nombres de los campos de la respuesta (el lector acepta `razon_social`/`razonSocial`, `full_name` o nombres y apellidos por separado) y el límite gratuito. Alternativa sin costo para RUC: el padrón reducido de SUNAT (descarga diaria) | Wilmer, al crear la cuenta |
+| F11 | **Carga masiva de comprobantes** desde Excel o desde una foto (pedido de Wilmer) | Más adelante (después de la Etapa 5) |
+
+## G. Etapa 3: notas, baja, resumen diario y PDF
+
+Plan y alcance en `docs/ETAPA-3-CONTEXTO.md`. Dudas a resolver durante la etapa (pasarlas aquí con su fuente al
+confirmarlas):
+
+| # | Duda | Dónde confirmar |
+|---|---|---|
+| G1 | Formato de la serie de las notas (¿`F001` o `FC01`?) y si una nota de boleta puede ir por `sendBill` | Hojas NotaCredito2_0 / NotaDebito2_0 y prueba en beta |
+| G2 | Plazo de la comunicación de baja y del resumen diario para 2027 (ver B8) | Parámetros del Excel y norma vigente |
+| G3 | Códigos de estado de `getStatus` (98 en proceso, 99 con errores, 0 aceptado) y si beta los devuelve igual | Manual del programador y prueba en beta |
+| G4 | Contenido exacto del QR y leyendas obligatorias de la representación impresa | Reglamento de Comprobantes de Pago y guías de SUNAT |
+| G5 | Licencia de QuestPDF (o la librería de PDF que se elija) para el uso comercial de ZIARON | Sitio oficial de la librería |
+| G6 | ¿Enviar por resumen diario las boletas que no pasaron con `sendBill`, o solo usarlo para anular? | Decisión de Wilmer |

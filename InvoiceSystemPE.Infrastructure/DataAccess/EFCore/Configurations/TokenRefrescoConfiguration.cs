@@ -16,6 +16,9 @@ public class TokenRefrescoConfiguration : IEntityTypeConfiguration<TokenRefresco
         builder.HasOne(x => x.Usuario).WithMany().HasForeignKey(x => x.UsuarioId);
         builder.HasOne(x => x.Empresa).WithMany().HasForeignKey(x => x.EmpresaId);
         builder.HasIndex(x => x.HashToken).IsUnique();
+        builder.Property(x => x.MotivoRevocacion).HasConversion<byte>();
         builder.HasIndex(x => new { x.UsuarioId, x.RevocadoEl });
+        // Se consulta en cada petición (sesión única): ¿sigue vigente la sesión del token de acceso?
+        builder.HasIndex(x => new { x.Sesion, x.RevocadoEl });
     }
 }

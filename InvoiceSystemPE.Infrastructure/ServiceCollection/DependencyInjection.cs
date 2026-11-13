@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Infrastructure.ConsultaDocumentos;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 using InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
@@ -50,6 +51,10 @@ public static class DependencyInjection
         services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();
         services.Configure<OpcionesCredencialesBeta>(configuration.GetSection(OpcionesCredencialesBeta.Seccion));
         services.AddScoped<ICredencialesSunat, CredencialesSunatProvider>();
+
+        // Consulta de RUC y DNI (ayuda al escribir el cliente). Sin token configurado, no consulta nada.
+        services.Configure<OpcionesConsultaDocumentos>(configuration.GetSection(OpcionesConsultaDocumentos.Seccion));
+        services.AddHttpClient<IConsultaDocumentos, ConsultaDocumentosDecolecta>(c => c.Timeout = Timeout.InfiniteTimeSpan);
 
         return services;
     }

@@ -1,7 +1,9 @@
 # Etapa 2: series, firma, envío a SUNAT y CDR
 
-> **Estado: en curso** desde el 12 nov 2026, en la rama `feature/sunat-emision`. El avance está en la sección 10.
+> **Estado: cerrada** el 13 nov 2026 (rama `feature/sunat-emision`, PR a `develop`). Solo queda la **prueba real en
+> SUNAT beta** en la PC de Wilmer (F1, F2 y F4 en `docs/PENDIENTES.md`), que no bloquea la Etapa 3. Avance: sección 10.
 > Plan general: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`. Etapa anterior: `docs/ETAPA-1-CONTEXTO.md`.
+> Etapa siguiente: `docs/ETAPA-3-CONTEXTO.md`.
 
 ## 1. Objetivo y entregable
 
@@ -46,6 +48,10 @@ Worker (cada 30 s)
 ```
 
 ### Numeración sin saltos ni duplicados
+
+Para mostrar (pantallas, avisos, PDF), la API entrega `serieNumero` con el número a 8 dígitos: `F001-00000025`.
+En el XML y en el nombre del archivo va sin ceros (`F001-25`): para SUNAT son el mismo comprobante y así ya se
+acepta en beta. La búsqueda acepta las dos formas.
 
 `IRepositorioSeries.TomarSiguienteNumeroAsync` ejecuta en SQL Server un único
 `UPDATE Serie SET UltimoNumero = UltimoNumero + 1 OUTPUT inserted.UltimoNumero WHERE Id = …` dentro de la
@@ -131,11 +137,12 @@ configuración (Etapa 4). Nunca se guardan en la base de datos ni en el reposito
 | `GET /api/series/tipos-documento` | igual | Tipos con serie (01, 03, 07, 08) |
 | `POST /api/series` | `empresa.editar` | Crea una serie (`ultimoNumero` para continuar la numeración de otro sistema) |
 | `PUT /api/series/{tipo}/{codigo}/estado` | `empresa.editar` | Activa o desactiva (las series no se borran) |
-| `POST /api/comprobantes` | `comprobantes.emitir` | Emite y envía |
+| `POST /api/comprobantes` | `comprobantes.emitir` | Emite y envía. `fechaEmision` opcional (hasta 3 días atrás); factura con `formaPago` `Contado`/`Credito` y `cuotas` |
 | `GET /api/comprobantes?tipoDocumento=&estado=&desde=&hasta=&buscar=&pagina=&tamano=` | `comprobantes.ver` | Lista; `buscar` acepta `F001-25`, documento o nombre del cliente |
 | `GET /api/comprobantes/{id}` | `comprobantes.ver` | Detalle con ítems, cuotas, estado y observaciones |
 | `POST /api/comprobantes/{id}/reenviar` | `comprobantes.emitir` | Reenvía uno con error de envío (409 si ya fue aceptado o rechazado) |
 | `GET /api/comprobantes/{id}/xml`, `/cdr` | `comprobantes.ver` | Descarga el XML firmado o el CDR |
+| `GET /api/clientes/consultar?tipoDocumento=&numero=` | `comprobantes.emitir` o `clientes.editar` | Completa el cliente al emitir: primero los clientes de la empresa, luego SUNAT (RUC) o RENIEC (DNI) con `IConsultaDocumentos` (Decolecta; sin token configurado solo busca en los clientes). 404 si no lo encuentra |
 
 Emitir y reenviar tienen además su propia cuota: 30 por minuto por usuario (`RateLimit:OperacionesEmisionPorVentana`).
 
@@ -151,6 +158,9 @@ Ejemplo mínimo (factura al contado de S/ 118.00):
 ```
 
 Boleta sin cliente (hasta S/ 700): `"tipoDocumento": "03"`, `"serie": "B001"` y sin `cliente`.
+
+Un cliente escrito al emitir (con RUC, DNI u otro documento) **queda registrado** en la empresa, o se enlaza al que
+ya tenía ese documento: la próxima vez se completa solo al escribir su número.
 
 ## 8. Configuración (appsettings, sin secretos)
 
@@ -194,7 +204,10 @@ cliente con tipo 0 y "-"), B6 (boleta individual con `sendBill`) y el algoritmo 
 | Almacenamiento local de XML y CDR | **Hecho** | `Infrastructure/Storage` |
 | Emitir, listar, detalle, reenviar, descargar | **Hecho** | `Application/Comprobantes`, `ComprobantesController` |
 | Reintentos en el Worker | **Hecho** | `Worker/Jobs/SunatDispatchJob.cs` |
-| Primera factura y boleta aceptadas en beta | **Pendiente**: prueba en la PC de Wilmer (sección 9) | |
+| Fecha de emisión anterior (hasta 3 días) y factura al crédito con cuotas | **Hecho** | `ComprobantesService`, `OpcionesEmision` |
+| Consulta de RUC y DNI al emitir (clientes de la empresa, luego Decolecta) | **Hecho** (falta el token, F10) | `Application/Clientes`, `Infrastructure/ConsultaDocumentos` |
+| Panel: Emitir, lista de facturas y boletas, detalle, reenviar, descargas, series | **Hecho** | `InvoiceSystemPE-UI` |
+| Primera factura y boleta aceptadas en beta | **Pendiente**: prueba en la PC de Wilmer (sección 9). No bloquea la Etapa 3 | |
 
-Pruebas: 195 unitarias y 39 de integración (firma válida y conforme al XSD, numeración, idempotencia, errores,
-reenvío, Worker y descargas, con SUNAT simulado).
+Pruebas: 201 unitarias y 50 de integración (firma válida y conforme al XSD, numeración, idempotencia, errores,
+reenvío, Worker, descargas, fecha anterior y crédito, con SUNAT simulado).

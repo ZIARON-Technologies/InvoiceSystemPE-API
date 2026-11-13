@@ -47,7 +47,7 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         if (respuesta.ErrorComunicacion is not null)
         {
             return Respuesta(ResultadoEnvio.ErrorTemporal, null,
-                "No se pudo comunicar con SUNAT. Lo volveremos a enviar automáticamente.", respuesta.ErrorComunicacion, duracion);
+                "No pudimos comunicarnos con SUNAT. El comprobante quedó guardado y lo enviaremos de nuevo automáticamente.", respuesta.ErrorComunicacion, duracion);
         }
 
         if (respuesta.EsFalla)
@@ -96,8 +96,8 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         {
             var observado = cdr.Observaciones.Count > 0;
             var mensaje = observado
-                ? $"SUNAT aceptó el comprobante con {cdr.Observaciones.Count} observación(es). Es válido; revisa las observaciones para los próximos."
-                : "SUNAT aceptó el comprobante.";
+                ? $"SUNAT aceptó el comprobante con {cdr.Observaciones.Count} observación(es). Es válido y puedes entregarlo; revisa las observaciones para evitarlas en los próximos."
+                : "SUNAT aceptó el comprobante. Ya es válido y puedes entregarlo a tu cliente.";
             return new RespuestaSunat(observado ? ResultadoEnvio.AceptadoConObservaciones : ResultadoEnvio.Aceptado,
                 "0", mensaje, cdr.Descripcion, cdr.Observaciones, zip, duracion);
         }

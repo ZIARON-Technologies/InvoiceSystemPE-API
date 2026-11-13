@@ -10,6 +10,14 @@ namespace InvoiceSystemPE.Application.Comprobantes;
 /// </summary>
 public static class ArchivosComprobante
 {
+    /// <summary>
+    /// Serie y número para mostrar, con el número a 8 dígitos como en los comprobantes impresos: <c>F001-00000025</c>.
+    /// Es solo visual: en el XML y en el nombre del archivo el número va sin ceros (<c>F001-25</c>), que es lo que ya
+    /// acepta SUNAT; para SUNAT ambos son el mismo comprobante.
+    /// </summary>
+    public static string SerieNumero(string serie, int numero) =>
+        $"{serie}-{numero.ToString("D8", CultureInfo.InvariantCulture)}";
+
     /// <summary>Nombre sin extensión: <c>20123456789-01-F001-1</c>.</summary>
     public static string Nombre(Comprobante comprobante, string ruc) =>
         $"{ruc}-{comprobante.TipoDocumento}-{comprobante.Serie}-{comprobante.Numero.ToString(CultureInfo.InvariantCulture)}";

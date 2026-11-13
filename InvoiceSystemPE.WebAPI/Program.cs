@@ -5,6 +5,7 @@ using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.ServiceCollection;
 using InvoiceSystemPE.Documents.ServiceCollection;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 using InvoiceSystemPE.Infrastructure.Seguridad;
 using InvoiceSystemPE.Infrastructure.ServiceCollection;
@@ -16,6 +17,7 @@ using InvoiceSystemPE.WebAPI.Seguridad;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
 namespace InvoiceSystemPE.WebAPI
@@ -139,6 +141,7 @@ namespace InvoiceSystemPE.WebAPI
                 app.Logger.LogWarning("Jwt:Clave no está configurada: se usa una clave temporal. Las sesiones se cierran al reiniciar la API (ver README).");
             }
 
+            await AvisarMigracionesPendientesAsync(app);
             await CargarCatalogosAsync(app);
 
             if (app.Environment.IsDevelopment())
@@ -153,11 +156,46 @@ namespace InvoiceSystemPE.WebAPI
             app.UseCors(CorsPolicyName);                // CORS (antes de auth)
             app.UseAuthentication();                    // Lee el token de acceso
             app.UseRateLimiter();                       // Cuotas globales y de operaciones sensibles
+            app.UseMiddleware<SesionActivaMiddleware>();  // Sesión única: el token deja de servir si se cerró su sesión
             app.UseMiddleware<CambioClaveMiddleware>();   // Con contraseña temporal, solo puede cambiarla
             app.UseMiddleware<EmpresaActualMiddleware>(); // Empresa activa según el token
             app.UseAuthorization();                     // [Authorize]
             app.MapControllers();                       // Controladores
             await app.RunAsync();
+        }
+
+        /// <summary>
+        /// Avisa en el log si la base de datos no tiene todas las migraciones aplicadas: sin ellas la API arranca, pero
+        /// falla en cuanto usa una tabla o columna nueva (por ejemplo, el inicio de sesión responde 500).
+        /// </summary>
+        private static async Task AvisarMigracionesPendientesAsync(WebApplication app)
+        {
+            if (string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Default")))
+            {
+                return;
+            }
+
+            try
+            {
+                using var scope = app.Services.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                if (!db.Database.IsRelational())
+                {
+                    return;
+                }
+
+                var pendientes = (await db.Database.GetPendingMigrationsAsync()).ToList();
+                if (pendientes.Count > 0)
+                {
+                    app.Logger.LogError(
+                        "La base de datos no está al día. Migraciones pendientes: {Migraciones}. Ejecuta: dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI",
+                        string.Join(", ", pendientes));
+                }
+            }
+            catch (Exception ex)
+            {
+                app.Logger.LogError(ex, "No se pudo revisar si la base de datos tiene las migraciones al día.");
+            }
         }
 
         /// <summary>

@@ -1,5 +1,6 @@
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -122,7 +123,7 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
 
         // Cierra las sesiones de otros navegadores; la de este se mantiene.
         var actual = string.IsNullOrWhiteSpace(tokenRefresco) ? null : await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken);
-        await usuarios.RevocarTokensAsync(usuario.Id, reloj.GetUtcNow().UtcDateTime, actual?.UsuarioId == usuario.Id ? actual.Id : null, cancellationToken);
+        await usuarios.RevocarTokensAsync(usuario.Id, reloj.GetUtcNow().UtcDateTime, MotivoRevocacion.CambioClave, actual?.UsuarioId == usuario.Id ? actual.Id : null, cancellationToken);
         await usuarios.GuardarCambiosAsync(cancellationToken);
         return Resultado<bool>.Ok(true);
     }

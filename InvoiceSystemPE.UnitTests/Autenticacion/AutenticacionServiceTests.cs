@@ -75,20 +75,91 @@ public class AutenticacionServiceTests
     }
 
     [Test]
-    public async Task Iniciar_sesion_entra_con_la_empresa_usada_mas_recientemente()
+    public async Task Iniciar_sesion_con_una_sola_empresa_entra_con_ella()
+    {
+        await RegistrarAsync();
+        var unica = new AccesoEmpresa(1, Guid.NewGuid(), "20601234565", "Unica S.A.C.", "Emisor", ["comprobantes.ver"]);
+        _repo.Accesos.Add((_repo.Usuarios[0].Id, unica, null));
+
+        var resultado = await _servicio.IniciarSesionAsync(new SolicitudInicioSesion("WILMER@ejemplo.pe", Clave), Navegador);
+
+        Assert.That(resultado.Valor!.Empresa!.RazonSocial, Is.EqualTo("Unica S.A.C."));
+        Assert.That(resultado.Valor.TotalEmpresas, Is.EqualTo(1));
+        Assert.That(_emisor.UltimaEmpresa, Is.EqualTo(unica));
+    }
+
+    [Test]
+    public async Task Iniciar_sesion_con_varias_empresas_empieza_sin_empresa_para_que_el_usuario_elija()
     {
         await RegistrarAsync();
         var usuarioId = _repo.Usuarios[0].Id;
-        var antigua = new AccesoEmpresa(1, Guid.NewGuid(), "20601234565", "Antigua S.A.C.", "Emisor", ["comprobantes.ver"]);
-        var reciente = new AccesoEmpresa(2, Guid.NewGuid(), "20512345671", "Reciente S.A.C.", "Administrador", ["comprobantes.ver", "seguridad.administrar"]);
-        _repo.Accesos.Add((usuarioId, antigua, _reloj.Ahora.AddDays(-5)));
-        _repo.Accesos.Add((usuarioId, reciente, _reloj.Ahora.AddDays(-1)));
+        _repo.Accesos.Add((usuarioId, new AccesoEmpresa(1, Guid.NewGuid(), "20601234565", "Antigua S.A.C.", "Emisor", ["comprobantes.ver"]), _reloj.Ahora.AddDays(-5)));
+        _repo.Accesos.Add((usuarioId, new AccesoEmpresa(2, Guid.NewGuid(), "20512345671", "Reciente S.A.C.", "Administrador", ["comprobantes.ver"]), _reloj.Ahora.AddDays(-1)));
 
         var resultado = await _servicio.IniciarSesionAsync(new SolicitudInicioSesion("WILMER@ejemplo.pe", Clave), Navegador);
 
         Assert.That(resultado.Exito, Is.True);
-        Assert.That(resultado.Valor!.Empresa!.RazonSocial, Is.EqualTo("Reciente S.A.C."));
-        Assert.That(_emisor.UltimaEmpresa, Is.EqualTo(reciente));
+        Assert.That(resultado.Valor!.Empresa, Is.Null);
+        Assert.That(resultado.Valor.TotalEmpresas, Is.EqualTo(2));
+        Assert.That(_emisor.UltimaEmpresa, Is.Null);
+    }
+
+    [Test]
+    public async Task Las_empresas_se_listan_por_paginas()
+    {
+        await RegistrarAsync();
+        var usuario = _repo.Usuarios[0];
+        for (var i = 1; i <= 3; i++)
+        {
+            _repo.Accesos.Add((usuario.Id, new AccesoEmpresa(i, Guid.NewGuid(), $"2060123456{i}", $"Empresa {i} S.A.C.", "Emisor", []), _reloj.Ahora.AddDays(-i)));
+        }
+
+        var primera = await _servicio.BuscarEmpresasAsync(usuario.IdPublico, null, 2);
+        var segunda = await _servicio.BuscarEmpresasAsync(usuario.IdPublico, null, 2, pagina: 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(primera.Items.Select(e => e.RazonSocial), Is.EqualTo(new[] { "Empresa 1 S.A.C.", "Empresa 2 S.A.C." }));
+            Assert.That(segunda.Items.Select(e => e.RazonSocial), Is.EqualTo(new[] { "Empresa 3 S.A.C." }));
+            Assert.That(segunda.Total, Is.EqualTo(3));
+        });
+    }
+
+    [Test]
+    public async Task Iniciar_sesion_en_otro_navegador_cierra_la_sesion_anterior_sin_cerrar_la_nueva()
+    {
+        var primera = (await RegistrarAsync()).Valor!;
+        var sesionPrimera = _emisor.UltimaSesion;
+
+        var segunda = (await _servicio.IniciarSesionAsync(new SolicitudInicioSesion("wilmer@ejemplo.pe", Clave), Navegador)).Valor!;
+        var sesionSegunda = _emisor.UltimaSesion;
+        var renovarPrimera = await _servicio.RenovarAsync(primera.TokenRefresco, Navegador);
+        var renovarSegunda = await _servicio.RenovarAsync(segunda.TokenRefresco, Navegador);
+        var primeraVigente = await _repo.SesionVigenteAsync(sesionPrimera, _reloj.Ahora);
+        var segundaVigente = await _repo.SesionVigenteAsync(sesionSegunda, _reloj.Ahora);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sesionSegunda, Is.Not.EqualTo(sesionPrimera));
+            Assert.That(primeraVigente, Is.False);
+            // La primera recibe el aviso (no se toma como robo): la segunda sigue abierta.
+            Assert.That(renovarPrimera.Error, Is.EqualTo(ErrorAutenticacion.SesionReemplazada));
+            Assert.That(renovarSegunda.Exito, Is.True);
+            Assert.That(_emisor.UltimaSesion, Is.EqualTo(sesionSegunda));
+            Assert.That(segundaVigente, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task Sin_sesion_unica_se_pueden_tener_varias_sesiones()
+    {
+        var servicio = new AutenticacionService(_repo, new HasherFalso(), _emisor, new OpcionesSesion { SesionUnica = false }, _reloj,
+            NullLogger<AutenticacionService>.Instance);
+        var primera = (await RegistrarAsync()).Valor!;
+
+        await servicio.IniciarSesionAsync(new SolicitudInicioSesion("wilmer@ejemplo.pe", Clave), Navegador);
+
+        Assert.That((await servicio.RenovarAsync(primera.TokenRefresco, Navegador)).Exito, Is.True);
     }
 
     [Test]
@@ -138,6 +209,8 @@ public class AutenticacionServiceTests
         Assert.That(renovada.Exito, Is.True);
         Assert.That(renovada.Valor!.TokenRefresco, Is.Not.EqualTo(sesion.TokenRefresco));
         Assert.That(_repo.Tokens.Count(t => t.RevocadoEl is null), Is.EqualTo(1));
+        // Cambia el token, no la sesión: el token de acceso sigue siendo de la misma sesión.
+        Assert.That(_repo.Tokens.Select(t => t.Sesion).Distinct().Count(), Is.EqualTo(1));
     }
 
     [Test]

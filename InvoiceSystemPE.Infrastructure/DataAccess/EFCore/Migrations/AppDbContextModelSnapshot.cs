@@ -1720,12 +1720,18 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<int?>("ModificadoPor")
                         .HasColumnType("int");
 
+                    b.Property<byte?>("MotivoRevocacion")
+                        .HasColumnType("tinyint");
+
                     b.Property<string>("Navegador")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
                     b.Property<DateTime?>("RevocadoEl")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid>("Sesion")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("UsuarioId")
                         .HasColumnType("int");
@@ -1736,6 +1742,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.HasIndex("HashToken")
                         .IsUnique();
+
+                    b.HasIndex("Sesion", "RevocadoEl");
 
                     b.HasIndex("UsuarioId", "RevocadoEl");
 

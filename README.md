@@ -15,8 +15,9 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras, con consulta por API | Hecho y probado |
 | 1 | Cálculo de totales y XML de factura y boleta | Hecho (en `develop`): cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/ETAPA-1-CONTEXTO.md`, sección 12) |
 | 4 (adelantado) | Usuarios y sesión, registro de empresas, perfiles y permisos, usuarios por empresa, Mi perfil, clientes, ubigeos | Hecho (en `develop`). Falta: verificación por correo y recuperación de contraseña (`docs/PENDIENTES.md`, sección E) |
-| 2 | Series, firma, envío a SUNAT, CDR, reintentos y endpoints de emisión | En `feature/sunat-emision` (`docs/ETAPA-2-CONTEXTO.md`). Falta la prueba contra SUNAT beta (`docs/PENDIENTES.md`, F1) |
-| 3–7 | Notas y resúmenes, multiempresa y API, panel, Azure, cierre | Pendiente |
+| 2 | Series, firma, envío a SUNAT, CDR, reintentos y endpoints de emisión; fecha anterior y factura al crédito | **Cerrada** (13 nov 2026, `docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real en SUNAT beta (`docs/PENDIENTES.md`, F1) |
+| 3 | Notas de crédito y débito, comunicación de baja, resumen diario, tickets en el Worker, PDF A4 y ticket con QR | **Siguiente** (rama `feature/etapa-3`, `docs/ETAPA-3-CONTEXTO.md`) |
+| 4–7 | Suscripciones, API keys y API pública, productos, credenciales de producción; panel completo; Azure; cierre | Pendiente (alcance actualizado en el plan) |
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
@@ -30,6 +31,7 @@ La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 | `docs/CATALOGOS-SUNAT.md` | Catálogos: origen, uso, actualización y cambios de validación de 2027 |
 | `docs/ETAPA-1-CONTEXTO.md` | Estructura del XML, reglas de cálculo y casos de prueba para la Etapa 1 |
 | `docs/ETAPA-2-CONTEXTO.md` | Series, firma, envío a SUNAT, estados, reintentos y cómo probar contra beta |
+| `docs/ETAPA-3-CONTEXTO.md` | Plan de la Etapa 3: notas, baja, resumen diario, PDF; qué ya existe y no se repite |
 | `docs/sunat/REGLAS-FACTURA.md`, `REGLAS-BOLETA.md` | Validaciones de SUNAT por campo, con sus códigos de error |
 | `docs/sunat/fuentes/` | Documentos oficiales de SUNAT usados como base |
 
@@ -74,13 +76,19 @@ Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en var
 | Endpoint | Qué hace |
 |---|---|
 | `POST /api/auth/registro` | Crea el usuario (con su propia cuenta) y abre la sesión |
-| `POST /api/auth/iniciar-sesion` | Correo y contraseña. 5 intentos fallidos bloquean 15 minutos |
+| `POST /api/auth/iniciar-sesion` | Correo y contraseña. 5 intentos fallidos bloquean 15 minutos. Cierra la sesión que el usuario tenga en otro navegador (sesión única). Con varias empresas responde sin empresa (`totalEmpresas` > 1) para que el usuario elija |
 | `POST /api/auth/renovar` | Nueva sesión con la cookie `isp_sesion` (rotación del token de refresco) |
 | `POST /api/auth/cerrar-sesion` | Revoca la sesión de ese navegador y borra la cookie |
 | `POST /api/auth/empresa` | Cambia la empresa activa (requiere token) |
 | `POST /api/auth/recuperar-clave` | Responde 202; el envío del correo está pendiente |
 | `POST /api/auth/cambiar-clave` | Cambia la contraseña (también la temporal) y cierra las sesiones de otros navegadores |
-| `GET /api/empresas?buscar=&top=` | Empresas del usuario, por RUC o razón social (requiere token) |
+| `GET /api/empresas?buscar=&top=&pagina=` | Empresas del usuario, por RUC o razón social, paginadas (requiere token) |
+
+**Sesión única y varias pestañas.** El token de acceso lleva la sesión (claim `sid`); `SesionActivaMiddleware`
+responde 401 con `codigo = "sesion-reemplazada"` si esa sesión se cerró (por ejemplo, porque el usuario entró desde
+otro navegador). Se desactiva con `Sesion:SesionUnica = false`. Además, el frontend manda en cada llamada la empresa
+que muestra la pantalla (`X-Empresa`); si no es la del token, `EmpresaActualMiddleware` responde 409 con
+`codigo = "empresa-cambiada"` y no ejecuta nada.
 
 Con sesión (token), y el permiso indicado en la empresa activa:
 
@@ -117,12 +125,16 @@ Detalle, configuración y pasos de prueba: `docs/ETAPA-2-CONTEXTO.md`.
 |---|---|---|
 | `GET /api/series` | `comprobantes.emitir` o `empresa.editar` | Series de la empresa activa |
 | `POST /api/series`, `PUT /api/series/{tipo}/{codigo}/estado` | `empresa.editar` | Crear, activar o desactivar una serie |
-| `POST /api/comprobantes` | `comprobantes.emitir` | Emite una factura o boleta, la firma y la envía a SUNAT |
+| `POST /api/comprobantes` | `comprobantes.emitir` | Emite una factura o boleta, la firma y la envía a SUNAT. Fecha de emisión opcional (hasta 3 días atrás); factura al contado o al crédito con cuotas |
 | `GET /api/comprobantes`, `GET /api/comprobantes/{id}` | `comprobantes.ver` | Lista con filtros y detalle con el estado en SUNAT |
 | `POST /api/comprobantes/{id}/reenviar` | `comprobantes.emitir` | Reenvía uno con error de envío |
 | `GET /api/comprobantes/{id}/xml`, `/cdr` | `comprobantes.ver` | Descarga el XML firmado o la constancia de SUNAT |
 
 Si SUNAT no responde, el comprobante queda en `ErrorEnvio` y el Worker lo reintenta con espera creciente.
+
+Al emitir, el cliente se completa con su RUC o DNI (`GET /api/clientes/consultar`): primero entre los clientes de la
+empresa y luego en SUNAT o RENIEC mediante Decolecta. Para activar esa consulta externa, guarda el token en
+user-secrets: `dotnet user-secrets set "ConsultaDocumentos:Token" "TU_TOKEN" --project InvoiceSystemPE.WebAPI`.
 
 ## Arquitectura (Clean Architecture)
 

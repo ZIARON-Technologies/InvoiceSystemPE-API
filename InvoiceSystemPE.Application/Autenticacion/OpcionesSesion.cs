@@ -5,4 +5,11 @@ public sealed class OpcionesSesion
 {
     /// <summary>Días que dura la sesión sin usarse (cada renovación la extiende).</summary>
     public int DiasRefresco { get; set; } = 7;
+
+    /// <summary>
+    /// Una sola sesión por usuario: al iniciar sesión en otro navegador o dispositivo, se cierran las demás (quien
+    /// estaba dentro ve el aviso en su siguiente acción). Evita que una cuenta se comparta entre varias personas;
+    /// para eso, cada una debe tener su propio usuario.
+    /// </summary>
+    public bool SesionUnica { get; set; } = true;
 }

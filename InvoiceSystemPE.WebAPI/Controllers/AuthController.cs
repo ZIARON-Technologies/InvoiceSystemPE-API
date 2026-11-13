@@ -21,8 +21,27 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         public sealed record CambiarEmpresaRequest(Guid IdPublico);
         public sealed record RecuperarClaveRequest(string? Correo);
 
-        /// <summary>Respuesta con la sesión abierta (sin el token de refresco, que va en la cookie).</summary>
-        public sealed record SesionResponse(string AccessToken, DateTime ExpiraEl, UsuarioSesion Usuario, EmpresaSesion? Empresa);
+        /// <summary>
+        /// Respuesta con la sesión abierta (sin el token de refresco, que va en la cookie). Si
+        /// <paramref name="TotalEmpresas"/> es mayor que 1 y <paramref name="Empresa"/> es null, el usuario debe elegir
+        /// con qué empresa trabajar (POST /api/auth/empresa).
+        /// </summary>
+        /// <param name="AccessToken">Token de acceso (JWT); el frontend lo guarda solo en memoria.</param>
+        /// <param name="ExpiraEl">Vencimiento del token de acceso (UTC).</param>
+        /// <param name="Usuario">Datos del usuario.</param>
+        /// <param name="Empresa">Empresa activa, su perfil y sus permisos; null si aún no eligió o no tiene ninguna.</param>
+        /// <param name="TotalEmpresas">Empresas a las que el usuario tiene acceso.</param>
+        public sealed record SesionResponse(string AccessToken, DateTime ExpiraEl, UsuarioSesion Usuario, EmpresaSesion? Empresa, int TotalEmpresas);
+
+        /// <summary>
+        /// Código que acompaña al 401 cuando la sesión se cerró porque el usuario entró desde otro navegador o
+        /// dispositivo (extensión <c>codigo</c> del ProblemDetails). Lo usa también <c>SesionActivaMiddleware</c>.
+        /// </summary>
+        public const string CodigoSesionReemplazada = "sesion-reemplazada";
+
+        /// <summary>Mensaje para quien se quedó sin sesión porque entró desde otro lado.</summary>
+        public const string MensajeSesionReemplazada =
+            "Tu sesión se cerró porque se inició sesión con tu cuenta en otro navegador o dispositivo. Si no fuiste tú, cambia tu contraseña.";
 
         /// <summary>Crea la cuenta y abre la sesión.</summary>
         [AllowAnonymous]
@@ -39,6 +58,10 @@ namespace InvoiceSystemPE.WebAPI.Controllers
             return Responder(resultado, StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Inicia sesión. Cierra las sesiones abiertas en otros navegadores (sesión única). Con una sola empresa entra
+        /// con ella; con varias, la sesión empieza sin empresa hasta que el usuario elija.
+        /// </summary>
         [AllowAnonymous]
         [HttpPost("iniciar-sesion")]
         [EnableRateLimiting(Program.LimiteAutenticacion)]
@@ -115,10 +138,10 @@ namespace InvoiceSystemPE.WebAPI.Controllers
             if (resultado.Valor is { } sesion)
             {
                 CookieRefresco.Escribir(Response, sesion.TokenRefresco, sesion.TokenRefrescoExpira);
-                return StatusCode(estadoExito, new SesionResponse(sesion.AccessToken, sesion.AccessTokenExpira, sesion.Usuario, sesion.Empresa));
+                return StatusCode(estadoExito, new SesionResponse(sesion.AccessToken, sesion.AccessTokenExpira, sesion.Usuario, sesion.Empresa, sesion.TotalEmpresas));
             }
 
-            if (resultado.Error is ErrorAutenticacion.SesionInvalida or ErrorAutenticacion.CuentaInactiva)
+            if (resultado.Error is ErrorAutenticacion.SesionInvalida or ErrorAutenticacion.SesionReemplazada or ErrorAutenticacion.CuentaInactiva)
             {
                 CookieRefresco.Borrar(Response);
             }
@@ -136,8 +159,16 @@ namespace InvoiceSystemPE.WebAPI.Controllers
                     $"Por seguridad bloqueamos el acceso tras varios intentos fallidos. Vuelve a intentarlo en {MinutosRestantes(resultado.BloqueadoHasta)} minutos o recupera tu contraseña."),
                 ErrorAutenticacion.CuentaInactiva => Problema(StatusCodes.Status403Forbidden, "Esta cuenta está desactivada. Comunícate con soporte."),
                 ErrorAutenticacion.EmpresaNoPermitida => Problema(StatusCodes.Status403Forbidden, "No tienes acceso a esa empresa."),
+                ErrorAutenticacion.SesionReemplazada => SesionReemplazada(),
                 _ => Problema(StatusCodes.Status401Unauthorized, "Tu sesión venció. Vuelve a iniciar sesión.")
             };
+        }
+
+        private ObjectResult SesionReemplazada()
+        {
+            var problema = new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = MensajeSesionReemplazada };
+            problema.Extensions["codigo"] = CodigoSesionReemplazada;
+            return StatusCode(StatusCodes.Status401Unauthorized, problema);
         }
 
         private ObjectResult Problema(int estado, string titulo) =>

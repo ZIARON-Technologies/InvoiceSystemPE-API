@@ -12,6 +12,9 @@ public interface IRepositorioClientes
 
     Task<bool> ExisteDocumentoAsync(string tipoDocumento, string numero, int? excepto, CancellationToken cancellationToken = default);
 
+    /// <summary>El cliente de la empresa activa con ese documento (con seguimiento de cambios), o <c>null</c>.</summary>
+    Task<Cliente?> ObtenerPorDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default);
+
     void Agregar(Cliente cliente);
 
     Task GuardarCambiosAsync(CancellationToken cancellationToken = default);

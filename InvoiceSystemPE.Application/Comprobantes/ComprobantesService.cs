@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 using InvoiceSystemPE.Application.Clientes;
@@ -254,6 +255,8 @@ public sealed class ComprobantesService(
             errores["moneda"] = $"Elige una moneda: {string.Join(", ", Moneda.Soportadas.Keys)}.";
         }
 
+        var fechaEmision = FechaEmision(datos.FechaEmision, errores);
+
         var formaPago = datos.FormaPago ?? FormaPago.Contado;
         if (!Enum.IsDefined(formaPago))
         {
@@ -272,7 +275,7 @@ public sealed class ComprobantesService(
         }
 
         var lineas = ValidarItems(datos.Items, errores);
-        var cliente = await ResolverClienteAsync(tipo, datos.Cliente, errores, cancellationToken);
+        var cliente = await ResolverClienteAsync(empresa.Id, tipo, datos.Cliente, errores, cancellationToken);
 
         if (errores.Count > 0 || serie is null || cliente is null)
         {
@@ -284,11 +287,12 @@ public sealed class ComprobantesService(
             EmpresaId = empresa.Id,
             TipoDocumento = tipo,
             Serie = serie.Codigo,
-            FechaEmision = HoraPeru.Ahora(reloj),
+            FechaEmision = fechaEmision,
             FechaVencimiento = tipo == TipoDocumento.Factura ? datos.FechaVencimiento : null,
             Moneda = moneda,
             TipoOperacion = TipoOperacion.VentaInterna,
             ClienteId = cliente.ClienteId,
+            Cliente = cliente.Nuevo,
             ClienteTipoDocumento = cliente.TipoDocumento,
             ClienteNumeroDocumento = cliente.NumeroDocumento,
             ClienteNombre = cliente.Nombre,
@@ -358,12 +362,21 @@ public sealed class ComprobantesService(
     }
 
     /// <summary>Datos del cliente que se copian al comprobante.</summary>
-    private sealed record ClienteResuelto(int? ClienteId, string TipoDocumento, string NumeroDocumento, string Nombre, string? Direccion, string? Correo);
+    /// <param name="ClienteId">Cliente registrado que ya existía.</param>
+    /// <param name="Nuevo">Cliente nuevo que se guarda junto con el comprobante (escrito por primera vez).</param>
+    /// <param name="TipoDocumento">Catálogo 06.</param>
+    /// <param name="NumeroDocumento">Número limpio ("-" sin documento).</param>
+    /// <param name="Nombre">Nombre o razón social que va en el comprobante.</param>
+    /// <param name="Direccion">Dirección (opcional).</param>
+    /// <param name="Correo">Correo (opcional).</param>
+    private sealed record ClienteResuelto(int? ClienteId, Cliente? Nuevo, string TipoDocumento, string NumeroDocumento, string Nombre, string? Direccion, string? Correo);
 
     /// <summary>
     /// El cliente registrado, el escrito al emitir o, en una boleta sin cliente, "Clientes varios" (tipo 0, número "-").
+    /// Un cliente escrito a mano queda registrado en la empresa (o se enlaza al que ya tenía ese documento), para que la
+    /// próxima vez se complete solo al escribir su número.
     /// </summary>
-    private async Task<ClienteResuelto?> ResolverClienteAsync(string tipoComprobante, DatosClienteComprobante? datos, Dictionary<string, string> errores, CancellationToken cancellationToken)
+    private async Task<ClienteResuelto?> ResolverClienteAsync(int empresaId, string tipoComprobante, DatosClienteComprobante? datos, Dictionary<string, string> errores, CancellationToken cancellationToken)
     {
         if (datos?.IdPublico is { } idCliente)
         {
@@ -374,7 +387,7 @@ public sealed class ComprobantesService(
                 return null;
             }
 
-            return new ClienteResuelto(registrado.Id, registrado.TipoDocumentoIdentidad, registrado.NumeroDocumento, registrado.Nombre, registrado.Direccion, registrado.Correo);
+            return new ClienteResuelto(registrado.Id, null, registrado.TipoDocumentoIdentidad, registrado.NumeroDocumento, registrado.Nombre, registrado.Direccion, registrado.Correo);
         }
 
         var tipo = Texto.Limpiar(datos?.TipoDocumento);
@@ -387,7 +400,7 @@ public sealed class ComprobantesService(
             }
 
             // Boleta sin cliente identificado; el validador exige identificarlo si supera el monto de la norma.
-            return new ClienteResuelto(null, TipoDocumentoIdentidad.SinDocumento, "-", Texto.Limpiar(datos?.Nombre) ?? ClienteVarios, null, null);
+            return new ClienteResuelto(null, null, TipoDocumentoIdentidad.SinDocumento, "-", Texto.Limpiar(datos?.Nombre) ?? ClienteVarios, null, null);
         }
 
         if (!ReglasCliente.TiposDocumento.ContainsKey(tipo))
@@ -414,9 +427,61 @@ public sealed class ComprobantesService(
             errores["cliente.direccion"] = "Máximo 250 caracteres.";
         }
 
-        return error is null && nombre is { Length: <= 200 } && direccion is not { Length: > 250 }
-            ? new ClienteResuelto(null, tipo, numero, nombre, direccion, Texto.Limpiar(datos.Correo)?.ToLowerInvariant())
-            : null;
+        if (error is not null || nombre is not { Length: <= 200 } || direccion is { Length: > 250 })
+        {
+            return null;
+        }
+
+        var correo = Texto.Limpiar(datos.Correo)?.ToLowerInvariant();
+        var existente = await clientes.ObtenerPorDocumentoAsync(tipo, numero, cancellationToken);
+        if (existente is not null)
+        {
+            // Ya lo teníamos: se completa la dirección si antes no la tenía. El comprobante lleva lo escrito ahora.
+            if (existente.Direccion is null && direccion is not null)
+            {
+                existente.Direccion = direccion;
+            }
+
+            return new ClienteResuelto(existente.Id, null, tipo, numero, nombre, direccion, correo);
+        }
+
+        var nuevo = new Cliente
+        {
+            EmpresaId = empresaId,
+            TipoDocumentoIdentidad = tipo,
+            NumeroDocumento = numero,
+            Nombre = nombre,
+            Direccion = direccion,
+            Correo = correo
+        };
+        clientes.Agregar(nuevo);
+        return new ClienteResuelto(null, nuevo, tipo, numero, nombre, direccion, correo);
+    }
+
+    /// <summary>
+    /// Fecha y hora de emisión: ahora (hora de Perú) o, si se indicó una fecha anterior, esa fecha con la hora actual.
+    /// No puede ser futura ni más antigua que el plazo de envío de SUNAT (<see cref="OpcionesEmision.DiasAtrasoMaximo"/>).
+    /// </summary>
+    private DateTime FechaEmision(DateOnly? pedida, Dictionary<string, string> errores)
+    {
+        var ahora = HoraPeru.Ahora(reloj);
+        var hoy = DateOnly.FromDateTime(ahora);
+        if (pedida is not { } fecha || fecha == hoy)
+        {
+            return ahora;
+        }
+
+        var minima = hoy.AddDays(-opciones.DiasAtrasoMaximo);
+        if (fecha > hoy)
+        {
+            errores["fechaEmision"] = "La fecha de emisión no puede ser posterior a hoy.";
+        }
+        else if (fecha < minima)
+        {
+            errores["fechaEmision"] = $"SUNAT solo acepta comprobantes con hasta {opciones.DiasAtrasoMaximo} días de atraso: elige una fecha desde el {minima.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.";
+        }
+
+        return fecha.ToDateTime(TimeOnly.FromDateTime(ahora));
     }
 
     /// <summary>Cuotas de la factura al crédito, numeradas desde 1. El validador revisa montos y fechas.</summary>
@@ -456,11 +521,11 @@ public sealed class ComprobantesService(
     }
 
     private static ComprobanteResumen Resumen(Comprobante c) => new(
-        c.IdPublico, c.TipoDocumento, c.Serie, c.Numero, $"{c.Serie}-{c.Numero}", c.FechaEmision,
-        c.ClienteTipoDocumento, c.ClienteNumeroDocumento, c.ClienteNombre, c.Moneda, c.Total, c.Estado, c.SunatMensaje);
+        c.IdPublico, c.TipoDocumento, c.Serie, c.Numero, ArchivosComprobante.SerieNumero(c.Serie, c.Numero), c.FechaEmision,
+        c.ClienteTipoDocumento, c.ClienteNumeroDocumento, c.ClienteNombre, c.Moneda, c.Total, c.Estado, c.SunatMensaje, c.ProximoIntento);
 
     private static ComprobanteDetalle Detalle(Comprobante c) => new(
-        c.IdPublico, c.TipoDocumento, c.Serie, c.Numero, $"{c.Serie}-{c.Numero}", c.FechaEmision, c.FechaVencimiento,
+        c.IdPublico, c.TipoDocumento, c.Serie, c.Numero, ArchivosComprobante.SerieNumero(c.Serie, c.Numero), c.FechaEmision, c.FechaVencimiento,
         c.Moneda, c.TipoOperacion, c.ClienteTipoDocumento, c.ClienteNumeroDocumento, c.ClienteNombre, c.ClienteDireccion,
         c.ClienteCorreo, c.FormaPago, c.TotalGravado, c.TotalExonerado, c.TotalInafecto, c.TotalGratuito, c.DescuentoGlobal,
         c.TotalDescuentos, c.PorcentajeIgv, c.TotalIgv, c.TotalIcbper, c.TotalImpuestos, c.Total, c.MontoEnLetras,

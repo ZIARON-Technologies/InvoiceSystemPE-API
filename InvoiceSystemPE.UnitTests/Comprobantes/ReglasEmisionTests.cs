@@ -62,4 +62,11 @@ public class ReglasEmisionTests
             Assert.That(ArchivosComprobante.RutaCdr(comprobante, "20123456789"), Is.EqualTo("20123456789/2027/03/R-20123456789-01-F001-25.zip"));
         });
     }
+
+    [TestCase("F001", 1, "F001-00000001")]
+    [TestCase("B001", 99_999_999, "B001-99999999")]
+    public void La_serie_y_numero_se_muestran_con_8_digitos(string serie, int numero, string esperado)
+    {
+        Assert.That(ArchivosComprobante.SerieNumero(serie, numero), Is.EqualTo(esperado));
+    }
 }

@@ -59,6 +59,10 @@ public sealed record DatosCuota(decimal Monto, DateOnly FechaVencimiento);
 /// conexión), se devuelve el comprobante ya creado en lugar de emitir otro.
 /// </param>
 /// <param name="EnviarAhora">Si se envía a SUNAT en la misma petición (por defecto sí). Si no, lo envía el Worker.</param>
+/// <param name="FechaEmision">
+/// Fecha de la venta (hora de Perú). Vacía: hoy. Puede ser anterior, hasta <see cref="OpcionesEmision.DiasAtrasoMaximo"/>
+/// días (plazo de envío de SUNAT); nunca futura.
+/// </param>
 public sealed record DatosEmision(
     string? TipoDocumento,
     string? Serie,
@@ -71,7 +75,8 @@ public sealed record DatosEmision(
     DateOnly? FechaVencimiento,
     string? Observaciones,
     string? ClaveIdempotencia,
-    bool? EnviarAhora);
+    bool? EnviarAhora,
+    DateOnly? FechaEmision = null);
 
 /// <summary>Filtros de la lista de comprobantes.</summary>
 public sealed record FiltroLista(string? TipoDocumento, EstadoComprobante? Estado, DateOnly? Desde, DateOnly? Hasta, string? Buscar);
@@ -81,7 +86,7 @@ public sealed record FiltroLista(string? TipoDocumento, EstadoComprobante? Estad
 /// <param name="TipoDocumento">Catálogo 01.</param>
 /// <param name="Serie">Serie.</param>
 /// <param name="Numero">Número.</param>
-/// <param name="SerieNumero">"F001-25".</param>
+/// <param name="SerieNumero">Para mostrar, con el número a 8 dígitos: "F001-00000025".</param>
 /// <param name="FechaEmision">Fecha y hora de emisión (hora de Perú).</param>
 /// <param name="ClienteTipoDocumento">Tipo de documento del cliente.</param>
 /// <param name="ClienteNumeroDocumento">Número de documento del cliente.</param>
@@ -90,6 +95,7 @@ public sealed record FiltroLista(string? TipoDocumento, EstadoComprobante? Estad
 /// <param name="Total">Importe total.</param>
 /// <param name="Estado">Estado en SUNAT.</param>
 /// <param name="SunatMensaje">Último mensaje de SUNAT, en lenguaje claro.</param>
+/// <param name="ProximoIntento">Cuándo se reintentará el envío solo (UTC); <c>null</c> si no se reintentará.</param>
 public sealed record ComprobanteResumen(
     Guid IdPublico,
     string TipoDocumento,
@@ -103,7 +109,8 @@ public sealed record ComprobanteResumen(
     string Moneda,
     decimal Total,
     EstadoComprobante Estado,
-    string? SunatMensaje);
+    string? SunatMensaje,
+    DateTime? ProximoIntento);
 
 /// <summary>Un ítem del comprobante emitido.</summary>
 public sealed record ItemDetalle(
@@ -133,7 +140,7 @@ public sealed record ObservacionDetalle(string Codigo, string Mensaje);
 /// <param name="TipoDocumento">Catálogo 01: 01 factura, 03 boleta.</param>
 /// <param name="Serie">Serie.</param>
 /// <param name="Numero">Número correlativo.</param>
-/// <param name="SerieNumero">"F001-25".</param>
+/// <param name="SerieNumero">Para mostrar, con el número a 8 dígitos: "F001-00000025".</param>
 /// <param name="FechaEmision">Fecha y hora de emisión (hora de Perú).</param>
 /// <param name="FechaVencimiento">Fecha de vencimiento (solo factura, opcional).</param>
 /// <param name="Moneda">PEN, USD o EUR.</param>

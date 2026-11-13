@@ -17,20 +17,22 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         public sealed record PaginaResponse(IReadOnlyList<EmpresaResponse> Items, int Total);
 
         /// <summary>
-        /// Empresas del usuario para el selector del panel. Sin <paramref name="buscar"/> devuelve las usadas más
-        /// recientemente; con texto, busca por RUC o razón social (sin distinguir tildes ni mayúsculas).
+        /// Empresas del usuario ("Elige tu empresa"), las usadas más recientemente primero. Con
+        /// <paramref name="buscar"/>, solo las que coinciden por RUC o razón social (sin distinguir tildes ni
+        /// mayúsculas). Paginado: <paramref name="top"/> por página; <c>Total</c> cuenta todas las que coinciden.
         /// </summary>
         /// <param name="buscar">Parte del RUC o de la razón social.</param>
-        /// <param name="top">Máximo de resultados (1 a 50).</param>
+        /// <param name="top">Empresas por página (1 a 50).</param>
+        /// <param name="pagina">Página, desde 1.</param>
         /// <param name="cancellationToken">Cancela la consulta.</param>
         [HttpGet]
         [ProducesResponseType<PaginaResponse>(StatusCodes.Status200OK)]
-        public async Task<IActionResult> Buscar([FromQuery] string? buscar, [FromQuery] int top = 10, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Buscar([FromQuery] string? buscar, [FromQuery] int top = 10, [FromQuery] int pagina = 1, CancellationToken cancellationToken = default)
         {
-            var pagina = await autenticacion.BuscarEmpresasAsync(UsuarioActual, buscar, top, cancellationToken);
+            var resultado = await autenticacion.BuscarEmpresasAsync(UsuarioActual, buscar, top, pagina, cancellationToken);
             return Ok(new PaginaResponse(
-                pagina.Items.Select(e => new EmpresaResponse(e.IdPublico, e.Ruc, e.RazonSocial, e.Perfil)).ToList(),
-                pagina.Total));
+                resultado.Items.Select(e => new EmpresaResponse(e.IdPublico, e.Ruc, e.RazonSocial, e.Perfil)).ToList(),
+                resultado.Total));
         }
 
         /// <summary>Registra una empresa en la cuenta del usuario, que queda como su administrador.</summary>

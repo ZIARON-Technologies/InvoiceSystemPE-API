@@ -18,6 +18,14 @@ public sealed class OpcionesEmision
     /// <summary>Monto desde el que la boleta debe identificar al cliente (Reglamento de Comprobantes de Pago).</summary>
     public decimal MontoBoletaRequiereCliente { get; set; } = 700m;
 
+    /// <summary>
+    /// Días hacia atrás que puede tener la fecha de emisión. SUNAT recibe la factura y sus notas hasta el tercer día
+    /// calendario siguiente a la emisión (R. S. 000003-2023/SUNAT, vigente desde el 06/01/2023). Se aplica igual a la
+    /// boleta para no arriesgar un rechazo por presentación fuera de plazo (ERR-2108). Duda B8 de
+    /// <c>docs/PENDIENTES.md</c>: confirmar el plazo de la boleta para 2027.
+    /// </summary>
+    public int DiasAtrasoMaximo { get; set; } = 3;
+
     /// <summary>Máximo de ítems por comprobante.</summary>
     public int MaximoItems { get; set; } = 500;
 
