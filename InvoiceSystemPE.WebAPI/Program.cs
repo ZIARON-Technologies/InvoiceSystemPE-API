@@ -12,6 +12,7 @@ using InvoiceSystemPE.Infrastructure.ServiceCollection;
 using InvoiceSystemPE.Sunat.ServiceCollection;
 using InvoiceSystemPE.WebAPI.Configuracion;
 using InvoiceSystemPE.WebAPI.Middleware;
+using InvoiceSystemPE.WebAPI.Respuestas;
 using InvoiceSystemPE.WebAPI.Seguridad;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -60,7 +61,7 @@ namespace InvoiceSystemPE.WebAPI
             builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesEmision.Seccion).Get<OpcionesEmision>() ?? new OpcionesEmision());
 
             // Enumeraciones como texto en el JSON ("Administrador", no 1).
-            builder.Services.AddControllers()
+            builder.Services.AddControllers(o => o.Filters.Add<FiltroRespuestaApi>())
                 .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
             // ----------------------------

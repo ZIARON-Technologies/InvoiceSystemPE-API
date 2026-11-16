@@ -12,6 +12,8 @@ public class ReglasEmisionTests
     [TestCase("01", "f001", "F001", null)]
     [TestCase("03", " b002 ", "B002", null)]
     [TestCase("07", "B001", "B001", null)]
+    [TestCase("07", "F001", "F001", null)]
+    [TestCase("08", "A001", "A001", "La serie tiene 4 caracteres: una letra F o B y 3 letras o números. Ejemplo: F001.")]
     [TestCase("01", "B001", "B001", "La serie de una factura empieza con F. Ejemplo: F001.")]
     [TestCase("03", "F001", "F001", "La serie de una boleta empieza con B. Ejemplo: B001.")]
     [TestCase("01", "0001", "0001", "La serie tiene 4 caracteres: una letra F o B y 3 letras o números. Ejemplo: F001.")]

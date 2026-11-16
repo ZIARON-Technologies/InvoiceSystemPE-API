@@ -243,12 +243,42 @@ public class ValidadorComprobanteTests
     }
 
     [Test]
-    public void Solo_valida_facturas_y_boletas()
+    public void Una_nota_exige_referencia_motivo_y_sustento()
     {
         var notaDeCredito = Factura();
         notaDeCredito.TipoDocumento = TipoDocumento.NotaCredito;
 
-        Assert.That(Campos(notaDeCredito), Is.EqualTo(["tipoDocumento"]));
+        Assert.That(Campos(notaDeCredito), Is.EqualTo(["documentoModificado", "motivo.codigo", "motivo.sustento"]));
+    }
+
+    [Test]
+    public void Una_nota_inafecta_con_motivo_13_es_valida_y_con_otro_tipo_no()
+    {
+        var valida = Factura(Linea(1, 100m, TipoAfectacionIgv.Inafecto));
+        valida.TipoDocumento = TipoDocumento.NotaDebito;
+        valida.Serie = "F001";
+        valida.DocumentoModificadoId = 1;
+        valida.DocModificadoTipo = TipoDocumento.Factura;
+        valida.DocModificadoSerie = "F001";
+        valida.DocModificadoNumero = 1;
+        valida.MotivoCodigo = MotivoNotaDebito.Penalidades;
+        valida.MotivoDescripcion = "Penalidad contractual";
+
+        var invalida = Factura();
+        invalida.TipoDocumento = TipoDocumento.NotaDebito;
+        invalida.Serie = "F001";
+        invalida.DocumentoModificadoId = 1;
+        invalida.DocModificadoTipo = TipoDocumento.Factura;
+        invalida.DocModificadoSerie = "F001";
+        invalida.DocModificadoNumero = 1;
+        invalida.MotivoCodigo = MotivoNotaDebito.Penalidades;
+        invalida.MotivoDescripcion = "Penalidad contractual";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Campos(valida), Is.Empty);
+            Assert.That(Campos(invalida), Is.EqualTo(["motivo.codigo"]));
+        });
     }
 
     [Test]

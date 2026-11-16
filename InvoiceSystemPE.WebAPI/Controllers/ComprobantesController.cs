@@ -1,6 +1,8 @@
 using InvoiceSystemPE.Application.Comprobantes;
+using InvoiceSystemPE.Application.Lotes;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
+using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.WebAPI.Seguridad;
 
 using Microsoft.AspNetCore.Authorization;
@@ -9,13 +11,13 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace InvoiceSystemPE.WebAPI.Controllers
 {
-    /// <summary>Facturas y boletas de la empresa activa: emitir, consultar, reenviar y descargar.</summary>
+    /// <summary>Comprobantes electrónicos de la empresa activa: emitir, consultar, reenviar y descargar.</summary>
     [Authorize]
     [Route("api/comprobantes")]
-    public class ComprobantesController(IComprobantesService comprobantes) : ApiController
+    public class ComprobantesController(IComprobantesService comprobantes, ILotesSunatService lotes) : ApiController
     {
         /// <summary>
-        /// Emite una factura o boleta y la envía a SUNAT. Responde 201 con el comprobante y su estado: <c>Aceptado</c>,
+        /// Emite una factura, boleta o nota electrónica y la envía a SUNAT. Responde 201 con el comprobante y su estado: <c>Aceptado</c>,
         /// <c>AceptadoConObservaciones</c>, <c>Rechazado</c> o <c>ErrorEnvio</c> (si SUNAT no respondió, se reintenta
         /// solo). Con <c>claveIdempotencia</c> repetida devuelve el comprobante ya emitido.
         /// </summary>
@@ -49,12 +51,25 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         public async Task<IActionResult> Obtener(Guid idPublico, CancellationToken cancellationToken) =>
             Responder(await comprobantes.ObtenerAsync(idPublico, cancellationToken), Ok);
 
+        /// <summary>Lista las notas de crédito y débito emitidas para este comprobante.</summary>
+        [HttpGet("{idPublico:guid}/notas")]
+        [RequierePermiso(Permisos.ComprobantesVer)]
+        public async Task<IActionResult> ListarNotas(Guid idPublico, CancellationToken cancellationToken) =>
+            Responder(await comprobantes.ListarNotasAsync(idPublico, cancellationToken), Ok);
+
         /// <summary>Vuelve a enviar a SUNAT un comprobante con error de envío. Responde 409 si ya fue aceptado o rechazado.</summary>
         [HttpPost("{idPublico:guid}/reenviar")]
         [RequierePermiso(Permisos.ComprobantesEmitir)]
         [EnableRateLimiting(Program.LimiteEmision)]
         public async Task<IActionResult> Reenviar(Guid idPublico, CancellationToken cancellationToken) =>
             Responder(await comprobantes.ReenviarAsync(idPublico, cancellationToken), Ok);
+
+        /// <summary>Solicita la anulación mediante comunicación de baja o resumen diario, según el tipo de comprobante.</summary>
+        [HttpPost("{idPublico:guid}/anular")]
+        [RequierePermiso(Permisos.ComprobantesAnular)]
+        [EnableRateLimiting(Program.LimiteEmision)]
+        public async Task<IActionResult> Anular(Guid idPublico, SolicitudAnulacion solicitud, CancellationToken cancellationToken) =>
+            Responder(await lotes.AnularAsync(idPublico, solicitud, cancellationToken), resultado => Accepted(resultado));
 
         /// <summary>Descarga el XML firmado.</summary>
         [HttpGet("{idPublico:guid}/xml")]
@@ -67,6 +82,13 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         [RequierePermiso(Permisos.ComprobantesVer)]
         public async Task<IActionResult> DescargarCdr(Guid idPublico, CancellationToken cancellationToken) =>
             Responder(await comprobantes.DescargarCdrAsync(idPublico, cancellationToken), Archivo);
+
+        /// <summary>Genera la representación impresa A4 o ticket de 80 mm.</summary>
+        [HttpGet("{idPublico:guid}/pdf")]
+        [RequierePermiso(Permisos.ComprobantesVer)]
+        public async Task<IActionResult> GenerarPdf(Guid idPublico, [FromQuery] FormatoPdfComprobante formato = FormatoPdfComprobante.A4,
+            CancellationToken cancellationToken = default) =>
+            Responder(await comprobantes.GenerarPdfAsync(idPublico, formato, cancellationToken), Archivo);
 
         private FileContentResult Archivo(ArchivoDescarga archivo) => File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
     }

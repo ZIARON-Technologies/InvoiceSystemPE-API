@@ -43,8 +43,14 @@ public sealed record DatosItemComprobante(
 /// <param name="FechaVencimiento">Fecha de pago; posterior a la de emisión.</param>
 public sealed record DatosCuota(decimal Monto, DateOnly FechaVencimiento);
 
-/// <summary>Lo que se necesita para emitir una factura o una boleta.</summary>
-/// <param name="TipoDocumento">01 factura o 03 boleta.</param>
+/// <summary>Documento y sustento obligatorios al emitir una nota electrónica.</summary>
+/// <param name="DocumentoModificadoIdPublico">Factura electrónica o boleta electrónica aceptada que la nota modifica.</param>
+/// <param name="MotivoCodigo">Catálogo 09 para crédito o catálogo 10 para débito.</param>
+/// <param name="Sustento">Motivo legible para SUNAT, de 1 a 500 caracteres sin saltos de línea.</param>
+public sealed record DatosNota(Guid? DocumentoModificadoIdPublico, string? MotivoCodigo, string? Sustento);
+
+/// <summary>Lo que se necesita para emitir una factura, boleta o nota electrónica.</summary>
+/// <param name="TipoDocumento">01 factura, 03 boleta, 07 nota de crédito u 08 nota de débito.</param>
 /// <param name="Serie">Serie activa del tipo de documento (F001, B001…). El número lo asigna el sistema.</param>
 /// <param name="Moneda">PEN, USD o EUR. Por defecto PEN.</param>
 /// <param name="Cliente">Cliente. En una boleta de hasta S/ 700 puede omitirse ("Clientes varios").</param>
@@ -63,6 +69,7 @@ public sealed record DatosCuota(decimal Monto, DateOnly FechaVencimiento);
 /// Fecha de la venta (hora de Perú). Vacía: hoy. Puede ser anterior, hasta <see cref="OpcionesEmision.DiasAtrasoMaximo"/>
 /// días (plazo de envío de SUNAT); nunca futura.
 /// </param>
+/// <param name="Nota">Referencia, motivo y sustento; obligatorio para los tipos 07 y 08.</param>
 public sealed record DatosEmision(
     string? TipoDocumento,
     string? Serie,
@@ -76,7 +83,8 @@ public sealed record DatosEmision(
     string? Observaciones,
     string? ClaveIdempotencia,
     bool? EnviarAhora,
-    DateOnly? FechaEmision = null);
+    DateOnly? FechaEmision = null,
+    DatosNota? Nota = null);
 
 /// <summary>Filtros de la lista de comprobantes.</summary>
 public sealed record FiltroLista(string? TipoDocumento, EstadoComprobante? Estado, DateOnly? Desde, DateOnly? Hasta, string? Buscar);
@@ -111,6 +119,17 @@ public sealed record ComprobanteResumen(
     EstadoComprobante Estado,
     string? SunatMensaje,
     DateTime? ProximoIntento);
+
+/// <summary>Nota asociada a un comprobante, para mostrar su trazabilidad.</summary>
+public sealed record NotaResumen(
+    Guid IdPublico,
+    string TipoDocumento,
+    string SerieNumero,
+    DateTime FechaEmision,
+    string MotivoCodigo,
+    string MotivoDescripcion,
+    decimal Total,
+    EstadoComprobante Estado);
 
 /// <summary>Un ítem del comprobante emitido.</summary>
 public sealed record ItemDetalle(

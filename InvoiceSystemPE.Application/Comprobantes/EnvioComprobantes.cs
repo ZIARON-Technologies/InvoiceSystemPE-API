@@ -91,6 +91,12 @@ public sealed class EnvioComprobantes(
 
         // 3. Envío.
         var respuesta = await sunat.EnviarComprobanteAsync(empresa, documento, acceso, cancellationToken);
+        // 1033 significa que SUNAT ya registró el comprobante, normalmente tras perderse la respuesta anterior.
+        // En producción se consulta el CDR en vez de reenviarlo y duplicar el intento.
+        if (respuesta.Codigo == "1033")
+        {
+            respuesta = await sunat.ConsultarCdrAsync(empresa, documento, acceso, cancellationToken);
+        }
         if (respuesta.Cdr is not null)
         {
             // Si no se puede guardar el CDR, igual se registra lo que respondió SUNAT (el estado es lo importante).

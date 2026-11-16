@@ -56,6 +56,15 @@ public class EmisionTests
             return Task.FromResult(Responder(documento));
         }
 
+        public Task<RespuestaLoteSunat> EnviarLoteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new RespuestaLoteSunat(ResultadoEnvio.Aceptado, "TICKET-PRUEBA", "0", "SUNAT recibió el lote.", null, 1));
+
+        public Task<RespuestaLoteSunat> ConsultarTicketAsync(Empresa empresa, string ticket, CredencialesSunat credenciales, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new RespuestaLoteSunat(ResultadoEnvio.Aceptado, ticket, "0", "SUNAT aceptó el lote.", null, 1));
+
+        public Task<RespuestaSunat> ConsultarCdrAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Aceptado(documento));
+
         private static byte[] CdrDePrueba(string nombre)
         {
             using var memoria = new MemoryStream();

@@ -324,17 +324,30 @@ public class FacturaBoletaXmlBuilderTests
     }
 
     [Test]
-    public void Solo_genera_facturas_y_boletas_con_items()
+    public void Las_notas_generan_su_estructura_y_esquema_oficial()
     {
-        var notaDeCredito = Factura(null, Linea(1, 10m));
-        notaDeCredito.TipoDocumento = TipoDocumento.NotaCredito;
+        var notaDeCredito = Nota(TipoDocumento.NotaCredito, MotivoNotaCredito.AnulacionOperacion);
+        var notaDeDebito = Nota(TipoDocumento.NotaDebito, MotivoNotaDebito.AumentoValor);
         var sinItems = Factura(null, Linea(1, 10m));
         sinItems.Items.Clear();
 
         Assert.Multiple(() =>
         {
-            Assert.That(() => FacturaBoletaXmlBuilder.Generar(notaDeCredito, EmpresaDePrueba()), Throws.ArgumentException);
+            Assert.That(EsquemasSunat.ValidarNotaCredito(FacturaBoletaXmlBuilder.Generar(notaDeCredito, EmpresaDePrueba())), Is.Empty);
+            Assert.That(EsquemasSunat.ValidarNotaDebito(FacturaBoletaXmlBuilder.Generar(notaDeDebito, EmpresaDePrueba())), Is.Empty);
             Assert.That(() => FacturaBoletaXmlBuilder.Generar(sinItems, EmpresaDePrueba()), Throws.ArgumentException);
         });
+    }
+
+    private static Comprobante Nota(string tipo, string motivo)
+    {
+        var nota = Factura(null, Linea(1, 118m));
+        nota.TipoDocumento = tipo;
+        nota.DocModificadoTipo = TipoDocumento.Factura;
+        nota.DocModificadoSerie = "F001";
+        nota.DocModificadoNumero = 100;
+        nota.MotivoCodigo = motivo;
+        nota.MotivoDescripcion = "Corrección solicitada por el cliente";
+        return nota;
     }
 }

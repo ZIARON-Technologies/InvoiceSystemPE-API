@@ -85,6 +85,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
             return Responder(resultado, StatusCodes.Status200OK);
         }
 
+        /// <summary>Cierra la sesión actual y elimina la cookie de refresco.</summary>
         [AllowAnonymous]
         [HttpPost("cerrar-sesion")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]

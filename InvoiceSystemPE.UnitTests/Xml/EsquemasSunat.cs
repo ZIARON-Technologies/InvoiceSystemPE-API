@@ -13,9 +13,20 @@ internal static class EsquemasSunat
 {
     private const string Zip = "Archivos XSD - 2.1 (28.02.2022).zip";
     private static readonly Lazy<XmlSchemaSet> Factura = new(() => Cargar("UBL-Invoice-2.1.xsd"));
+    private static readonly Lazy<XmlSchemaSet> NotaCredito = new(() => Cargar("UBL-CreditNote-2.1.xsd"));
+    private static readonly Lazy<XmlSchemaSet> NotaDebito = new(() => Cargar("UBL-DebitNote-2.1.xsd"));
 
     /// <summary>Devuelve los errores de validación del XML de una factura o boleta (vacío si es válido).</summary>
     public static IReadOnlyList<string> ValidarFactura(XDocument xml)
+        => Validar(xml, Factura.Value);
+
+    public static IReadOnlyList<string> ValidarNotaCredito(XDocument xml)
+        => Validar(xml, NotaCredito.Value);
+
+    public static IReadOnlyList<string> ValidarNotaDebito(XDocument xml)
+        => Validar(xml, NotaDebito.Value);
+
+    private static IReadOnlyList<string> Validar(XDocument xml, XmlSchemaSet esquema)
     {
         // El XML aún no lleva firma; el esquema exige que ExtensionContent tenga contenido,
         // así que se valida una copia con un marcador en el lugar de la firma.
@@ -27,7 +38,7 @@ internal static class EsquemasSunat
         }
 
         var errores = new List<string>();
-        copia.Validate(Factura.Value, (_, e) => errores.Add($"{e.Severity}: {e.Message}"));
+        copia.Validate(esquema, (_, e) => errores.Add($"{e.Severity}: {e.Message}"));
         return errores;
     }
 

@@ -87,6 +87,13 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
             .FirstOrDefaultAsync(c => c.IdPublico == idPublico, cancellationToken);
 
     /// <inheritdoc />
+    public Task<List<Comprobante>> ListarNotasAsync(long documentoModificadoId, CancellationToken cancellationToken = default) =>
+        db.Comprobantes.AsNoTracking()
+            .Where(c => c.DocumentoModificadoId == documentoModificadoId)
+            .OrderByDescending(c => c.FechaEmision).ThenByDescending(c => c.Id)
+            .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
     public Task<Comprobante?> ObtenerPorClaveIdempotenciaAsync(string clave, CancellationToken cancellationToken = default) =>
         db.Comprobantes
             .Include(c => c.Items)

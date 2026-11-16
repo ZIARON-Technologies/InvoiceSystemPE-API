@@ -42,6 +42,7 @@ public static partial class ReglasSerie
         {
             TipoDocumento.Factura when limpio[0] != 'F' => "La serie de una factura empieza con F. Ejemplo: F001.",
             TipoDocumento.Boleta when limpio[0] != 'B' => "La serie de una boleta empieza con B. Ejemplo: B001.",
+            TipoDocumento.NotaCredito or TipoDocumento.NotaDebito when limpio[0] is not ('F' or 'B') => "La serie de una nota empieza con F o B, según el documento que modifica. Ejemplo: F001.",
             _ => null
         };
         return (limpio, error);

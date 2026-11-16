@@ -60,6 +60,107 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         return LeerConstancia(respuesta.Valor("applicationResponse"), documento.NombreArchivo, duracion);
     }
 
+    /// <inheritdoc />
+    public async Task<RespuestaLoteSunat> EnviarLoteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
+    {
+        var url = DireccionServicio(empresa);
+        if (url is null)
+        {
+            return Lote(ResultadoEnvio.NoRecibido, null, null, "La empresa no tiene configurada la dirección SUNAT u OSE.", null, 0);
+        }
+
+        var reloj = Stopwatch.StartNew();
+        var zip = ArchivoZip.Comprimir(documento.NombreArchivo + ".xml", documento.Xml);
+        var respuesta = await cliente.SendSummaryAsync(url, empresa.Ruc + credenciales.UsuarioSol, credenciales.ClaveSol,
+            documento.NombreArchivo + ".zip", zip, cancellationToken);
+        var duracion = (int)reloj.ElapsedMilliseconds;
+        if (respuesta.ErrorComunicacion is not null)
+        {
+            return Lote(ResultadoEnvio.ErrorTemporal, null, null, "No pudimos comunicarnos con SUNAT. Reintentaremos el lote.", null, duracion);
+        }
+
+        if (respuesta.EsFalla)
+        {
+            var resultado = CodigosRetornoSunat.Clasificar(respuesta.CodigoFalla);
+            return Lote(resultado, null, respuesta.CodigoFalla, CodigosRetornoSunat.MensajeParaUsuario(respuesta.CodigoFalla, respuesta.MensajeFalla), null, duracion);
+        }
+
+        var ticket = respuesta.Valor("ticket");
+        return string.IsNullOrWhiteSpace(ticket)
+            ? Lote(ResultadoEnvio.ErrorTemporal, null, null, "SUNAT respondió sin ticket. Reintentaremos el lote.", null, duracion)
+            : Lote(ResultadoEnvio.Aceptado, ticket, null, "SUNAT recibió el lote; estamos consultando su resultado.", null, duracion);
+    }
+
+    /// <inheritdoc />
+    public async Task<RespuestaLoteSunat> ConsultarTicketAsync(Empresa empresa, string ticket, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
+    {
+        var url = DireccionServicio(empresa);
+        if (url is null)
+        {
+            return Lote(ResultadoEnvio.NoRecibido, ticket, null, "La empresa no tiene configurada la dirección SUNAT u OSE.", null, 0);
+        }
+
+        var reloj = Stopwatch.StartNew();
+        var respuesta = await cliente.GetStatusAsync(url, empresa.Ruc + credenciales.UsuarioSol, credenciales.ClaveSol, ticket, cancellationToken);
+        var duracion = (int)reloj.ElapsedMilliseconds;
+        if (respuesta.ErrorComunicacion is not null)
+        {
+            return Lote(ResultadoEnvio.ErrorTemporal, ticket, null, "No pudimos consultar el ticket de SUNAT. Reintentaremos.", null, duracion);
+        }
+
+        var estado = respuesta.Valor("statusCode");
+        if (estado == "98")
+        {
+            return Lote(ResultadoEnvio.ErrorTemporal, ticket, "98", "SUNAT aún está procesando el lote.", null, duracion);
+        }
+
+        if (estado == "99")
+        {
+            return Lote(ResultadoEnvio.Rechazado, ticket, "99", "SUNAT reportó errores al procesar el lote.", null, duracion);
+        }
+
+        var cdr = LeerConstancia(respuesta.Valor("content"), ticket, duracion);
+        return Lote(cdr.Resultado, ticket, cdr.Codigo, cdr.Mensaje, cdr.Cdr, duracion);
+    }
+
+    /// <inheritdoc />
+    public async Task<RespuestaSunat> ConsultarCdrAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
+    {
+        if (empresa.Ambiente != AmbienteSunat.Produccion)
+        {
+            return Respuesta(ResultadoEnvio.ErrorTemporal, "1033", "SUNAT indicó que el comprobante ya existe; en beta se volverá a consultar automáticamente.", null, 0);
+        }
+
+        var partes = documento.NombreArchivo.Split('-');
+        if (partes.Length != 4)
+        {
+            return Respuesta(ResultadoEnvio.NoRecibido, null, "No se puede consultar el CDR porque el nombre del comprobante no es válido.", null, 0);
+        }
+
+        var url = DireccionServicio(empresa);
+        if (url is null)
+        {
+            return Respuesta(ResultadoEnvio.NoRecibido, null, "La empresa no tiene configurada la dirección SUNAT u OSE.", null, 0);
+        }
+
+        var reloj = Stopwatch.StartNew();
+        var respuesta = await cliente.GetStatusCdrAsync(url, empresa.Ruc + credenciales.UsuarioSol, credenciales.ClaveSol,
+            partes[0], partes[1], partes[2], partes[3], cancellationToken);
+        var duracion = (int)reloj.ElapsedMilliseconds;
+        if (respuesta.ErrorComunicacion is not null)
+        {
+            return Respuesta(ResultadoEnvio.ErrorTemporal, "1033", "No pudimos consultar la constancia del comprobante ya registrado. Reintentaremos.", respuesta.ErrorComunicacion, duracion);
+        }
+
+        if (respuesta.EsFalla)
+        {
+            return Respuesta(CodigosRetornoSunat.Clasificar(respuesta.CodigoFalla), respuesta.CodigoFalla,
+                CodigosRetornoSunat.MensajeParaUsuario(respuesta.CodigoFalla, respuesta.MensajeFalla), respuesta.MensajeFalla, duracion);
+        }
+
+        return LeerConstancia(respuesta.Valor("content"), documento.NombreArchivo, duracion);
+    }
+
     /// <summary>Servicio al que se envía: el de la OSE, o el de SUNAT según el ambiente de la empresa.</summary>
     private string? DireccionServicio(Empresa empresa) => empresa.ModoEnvio switch
     {
@@ -109,4 +210,7 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
 
     private static RespuestaSunat Respuesta(ResultadoEnvio resultado, string? codigo, string mensaje, string? mensajeSunat, int duracion) =>
         new(resultado, codigo, mensaje, mensajeSunat, [], null, duracion);
+
+    private static RespuestaLoteSunat Lote(ResultadoEnvio resultado, string? ticket, string? codigo, string mensaje, byte[]? cdr, int duracion) =>
+        new(resultado, ticket, codigo, mensaje, cdr, duracion);
 }

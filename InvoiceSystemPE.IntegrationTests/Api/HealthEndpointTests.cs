@@ -45,7 +45,7 @@ public class HealthEndpointTests
         {
             Assert.That(documento, Does.Contain("/api/comprobantes/{idPublico}/reenviar"));
             Assert.That(documento, Does.Contain("/api/series"));
-            Assert.That(documento, Does.Contain("Emite una factura o boleta y la envía a SUNAT"), "Incluye los comentarios /// de los controladores.");
+            Assert.That(documento, Does.Contain("Emite una factura, boleta o nota electrónica y la envía a SUNAT"), "Incluye los comentarios /// de los controladores.");
             Assert.That(documento, Does.Contain("Serie activa del tipo de documento"), "Incluye los comentarios /// de los modelos.");
         });
     }

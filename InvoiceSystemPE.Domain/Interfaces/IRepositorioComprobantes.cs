@@ -28,6 +28,9 @@ public interface IRepositorioComprobantes
     /// <summary>El comprobante con sus ítems y cuotas (con seguimiento de cambios), o <c>null</c>.</summary>
     Task<Comprobante?> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
+    /// <summary>Notas emitidas para un comprobante, de la más reciente a la más antigua.</summary>
+    Task<List<Comprobante>> ListarNotasAsync(long documentoModificadoId, CancellationToken cancellationToken = default);
+
     /// <summary>El comprobante creado antes con la misma clave de idempotencia, o <c>null</c>.</summary>
     Task<Comprobante?> ObtenerPorClaveIdempotenciaAsync(string clave, CancellationToken cancellationToken = default);
 

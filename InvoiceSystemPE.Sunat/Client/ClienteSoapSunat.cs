@@ -65,6 +65,10 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
     public Task<RespuestaSoap> GetStatusAsync(string url, string usuario, string clave, string ticket, CancellationToken cancellationToken = default) =>
         LlamarAsync(url, usuario, clave, "getStatus", [new XElement("ticket", ticket)], cancellationToken);
 
+    /// <summary>Consulta el CDR de un comprobante ya registrado (servicio disponible en producción).</summary>
+    public Task<RespuestaSoap> GetStatusCdrAsync(string url, string usuario, string clave, string ruc, string tipo, string serie, string numero, CancellationToken cancellationToken = default) =>
+        LlamarAsync(url, usuario, clave, "getStatusCdr", [new XElement("rucComprobante", ruc), new XElement("tipoComprobante", tipo), new XElement("serieComprobante", serie), new XElement("numeroComprobante", numero)], cancellationToken);
+
     /// <summary>Arma el sobre SOAP con WS-Security (sirve también para las pruebas).</summary>
     public static XDocument ArmarSobre(string usuario, string clave, string operacion, IEnumerable<XElement> parametros) =>
         new(new XElement(Soap + "Envelope",

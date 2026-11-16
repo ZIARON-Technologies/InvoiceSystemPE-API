@@ -67,3 +67,12 @@ public sealed record RespuestaSunat(
     IReadOnlyList<ObservacionSunat> Observaciones,
     byte[]? Cdr,
     int DuracionMs);
+
+/// <summary>Respuesta de envío o consulta de un lote RA/RC.</summary>
+public sealed record RespuestaLoteSunat(
+    ResultadoEnvio Resultado,
+    string? Ticket,
+    string? Codigo,
+    string Mensaje,
+    byte[]? Cdr,
+    int DuracionMs);

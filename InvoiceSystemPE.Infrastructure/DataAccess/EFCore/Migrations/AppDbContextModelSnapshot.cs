@@ -446,8 +446,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .IsFixedLength();
 
                     b.Property<string>("MotivoDescripcion")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<int>("Numero")
                         .HasColumnType("int");

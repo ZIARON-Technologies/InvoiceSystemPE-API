@@ -41,16 +41,19 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         public IActionResult TiposDocumento() =>
             Ok(ReglasCliente.TiposDocumento.Select(t => new { Codigo = t.Key, Nombre = t.Value }));
 
+        /// <summary>Obtiene un cliente de la empresa activa por su identificador público.</summary>
         [HttpGet("{idPublico:guid}")]
         [RequierePermiso(Permisos.ClientesVer)]
         public async Task<IActionResult> Obtener(Guid idPublico, CancellationToken cancellationToken) =>
             Responder(await clientes.ObtenerAsync(idPublico, cancellationToken), Ok);
 
+        /// <summary>Crea un cliente para la empresa activa.</summary>
         [HttpPost]
         [RequierePermiso(Permisos.ClientesEditar)]
         public async Task<IActionResult> Crear(DatosCliente datos, CancellationToken cancellationToken) =>
             Responder(await clientes.CrearAsync(EmpresaActual, datos, cancellationToken), c => StatusCode(StatusCodes.Status201Created, c));
 
+        /// <summary>Actualiza los datos de un cliente existente.</summary>
         [HttpPut("{idPublico:guid}")]
         [RequierePermiso(Permisos.ClientesEditar)]
         public async Task<IActionResult> Actualizar(Guid idPublico, DatosCliente datos, CancellationToken cancellationToken) =>

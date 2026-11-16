@@ -29,9 +29,9 @@ public static partial class ValidadorComprobante
         var errores = new List<ErrorValidacion>();
         void Error(string campo, string mensaje) => errores.Add(new ErrorValidacion(campo, mensaje));
 
-        if (comprobante.TipoDocumento is not (TipoDocumento.Factura or TipoDocumento.Boleta))
+        if (comprobante.TipoDocumento is not (TipoDocumento.Factura or TipoDocumento.Boleta or TipoDocumento.NotaCredito or TipoDocumento.NotaDebito))
         {
-            Error("tipoDocumento", $"Solo se validan facturas (01) y boletas (03), no el tipo '{comprobante.TipoDocumento}'.");
+            Error("tipoDocumento", $"No se admite el tipo de comprobante '{comprobante.TipoDocumento}'.");
             return errores;
         }
 
@@ -41,6 +41,7 @@ public static partial class ValidadorComprobante
         ValidarItems(comprobante, Error);
         ValidarTotales(comprobante, reglas, Error);
         ValidarFormaDePago(comprobante, Error);
+        ValidarNota(comprobante, Error);
 
         return errores;
     }
@@ -113,10 +114,13 @@ public static partial class ValidadorComprobante
     private static void ValidarCabecera(Comprobante c, Action<string, string> error)
     {
         var esFactura = c.TipoDocumento == TipoDocumento.Factura;
+        var esNota = TipoDocumento.EsNota(c.TipoDocumento);
 
-        if (c.Serie is null || !(esFactura ? SerieFactura() : SerieBoleta()).IsMatch(c.Serie))
+        if (c.Serie is null || !(esNota ? SerieNota() : esFactura ? SerieFactura() : SerieBoleta()).IsMatch(c.Serie))
         {
-            error("serie", esFactura
+            error("serie", esNota
+                ? $"La serie '{c.Serie}' no es válida: la de una nota empieza con F o B y tiene 4 caracteres (por ejemplo F001)."
+                : esFactura
                 ? $"La serie '{c.Serie}' no es válida: la de una factura empieza con F y tiene 4 caracteres (por ejemplo F001)."
                 : $"La serie '{c.Serie}' no es válida: la de una boleta empieza con B y tiene 4 caracteres (por ejemplo B001).");
         }
@@ -358,12 +362,79 @@ public static partial class ValidadorComprobante
         }
     }
 
+    private static void ValidarNota(Comprobante c, Action<string, string> error)
+    {
+        if (!TipoDocumento.EsNota(c.TipoDocumento))
+        {
+            return;
+        }
+
+        if (c.DocumentoModificadoId is null
+            || c.DocModificadoTipo is not (TipoDocumento.Factura or TipoDocumento.Boleta)
+            || string.IsNullOrWhiteSpace(c.DocModificadoSerie)
+            || c.DocModificadoNumero is not > 0)
+        {
+            error("documentoModificado", "Una nota debe indicar una factura electrónica o boleta electrónica válida que modifica.");
+        }
+
+        if (string.IsNullOrWhiteSpace(c.MotivoCodigo))
+        {
+            error("motivo.codigo", "Elige el motivo de la nota.");
+        }
+
+        if (string.IsNullOrWhiteSpace(c.MotivoDescripcion)
+            || c.MotivoDescripcion.Length > 500
+            || c.MotivoDescripcion.Any(char.IsControl))
+        {
+            error("motivo.sustento", "El sustento debe tener entre 1 y 500 caracteres, sin saltos de línea.");
+        }
+
+        if (c.TipoDocumento == TipoDocumento.NotaCredito
+            && c.MotivoCodigo is not null
+            && !MotivosNotaCredito.Contains(c.MotivoCodigo))
+        {
+            error("motivo.codigo", "El motivo de la nota de crédito no es válido.");
+        }
+
+        if (c.TipoDocumento == TipoDocumento.NotaDebito)
+        {
+            if (c.MotivoCodigo is not null && !MotivosNotaDebito.Contains(c.MotivoCodigo))
+            {
+                error("motivo.codigo", "El motivo de la nota de débito no es válido.");
+            }
+
+            if (c.MotivoCodigo == MotivoNotaDebito.Penalidades && c.TotalInafecto <= 0)
+            {
+                error("motivo.codigo", "El motivo 13 (penalidades) solo se admite para operaciones inafectas desde 2027.");
+            }
+        }
+    }
+
     [GeneratedRegex("^F[A-Z0-9]{3}$")]
     private static partial Regex SerieFactura();
 
     [GeneratedRegex("^B[A-Z0-9]{3}$")]
     private static partial Regex SerieBoleta();
 
+    [GeneratedRegex("^[FB][A-Z0-9]{3}$")]
+    private static partial Regex SerieNota();
+
     [GeneratedRegex("^[A-Z0-9]{2,3}$")]
     private static partial Regex UnidadDeMedida();
+
+    private static readonly IReadOnlySet<string> MotivosNotaCredito = new HashSet<string>
+    {
+        MotivoNotaCredito.AnulacionOperacion, MotivoNotaCredito.AnulacionErrorRuc,
+        MotivoNotaCredito.CorreccionDescripcion, MotivoNotaCredito.DescuentoGlobal,
+        MotivoNotaCredito.DescuentoPorItem, MotivoNotaCredito.DevolucionTotal,
+        MotivoNotaCredito.DevolucionPorItem, MotivoNotaCredito.Bonificacion,
+        MotivoNotaCredito.DisminucionValor, MotivoNotaCredito.OtrosConceptos,
+        MotivoNotaCredito.AjusteMontosFechasPago
+    };
+
+    private static readonly IReadOnlySet<string> MotivosNotaDebito = new HashSet<string>
+    {
+        MotivoNotaDebito.InteresesMora, MotivoNotaDebito.AumentoValor,
+        MotivoNotaDebito.PenalidadesOtrosConceptos, MotivoNotaDebito.Penalidades
+    };
 }
