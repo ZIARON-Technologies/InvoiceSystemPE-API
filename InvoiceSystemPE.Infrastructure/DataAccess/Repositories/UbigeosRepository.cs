@@ -43,7 +43,7 @@ public sealed class UbigeosRepository(AppDbContext db, IMemoryCache cache) : IUb
             .ToList();
     }
 
-    public async Task<Ubigeo?> ObtenerAsync(string codigo, CancellationToken cancellationToken = default) =>
+    public async Task<Ubigeo> ObtenerAsync(string codigo, CancellationToken cancellationToken = default) =>
         (await TodosAsync(cancellationToken)).FirstOrDefault(e => e.Ubigeo.Codigo == codigo)?.Ubigeo;
 
     private async Task<List<Entrada>> TodosAsync(CancellationToken cancellationToken) =>
@@ -55,7 +55,7 @@ public sealed class UbigeosRepository(AppDbContext db, IMemoryCache cache) : IUb
         }))!;
 
     /// <summary>Mayúsculas, sin tildes y sin espacios repetidos.</summary>
-    internal static string Normalizar(string? texto)
+    internal static string Normalizar(string texto)
     {
         var descompuesto = (texto ?? string.Empty).Trim().ToUpperInvariant().Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(descompuesto.Length);

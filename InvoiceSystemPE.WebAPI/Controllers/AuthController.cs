@@ -16,10 +16,10 @@ namespace InvoiceSystemPE.WebAPI.Controllers
     [Route("api/auth")]
     public class AuthController(IAutenticacionService autenticacion, IMiPerfilService perfil) : ApiController
     {
-        public sealed record RegistroRequest(string? Nombres, string? Apellidos, string? Correo, string? Clave);
-        public sealed record InicioSesionRequest(string? Correo, string? Clave);
+        public sealed record RegistroRequest(string Nombres, string Apellidos, string Correo, string Clave);
+        public sealed record InicioSesionRequest(string Correo, string Clave);
         public sealed record CambiarEmpresaRequest(Guid IdPublico);
-        public sealed record RecuperarClaveRequest(string? Correo);
+        public sealed record RecuperarClaveRequest(string Correo);
 
         /// <summary>
         /// Respuesta con la sesión abierta (sin el token de refresco, que va en la cookie). Si
@@ -31,7 +31,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="Usuario">Datos del usuario.</param>
         /// <param name="Empresa">Empresa activa, su perfil y sus permisos; null si aún no eligió o no tiene ninguna.</param>
         /// <param name="TotalEmpresas">Empresas a las que el usuario tiene acceso.</param>
-        public sealed record SesionResponse(string AccessToken, DateTime ExpiraEl, UsuarioSesion Usuario, EmpresaSesion? Empresa, int TotalEmpresas);
+        public sealed record SesionResponse(string AccessToken, DateTime ExpiraEl, UsuarioSesion Usuario, EmpresaSesion Empresa, int TotalEmpresas);
 
         /// <summary>
         /// Código que acompaña al 401 cuando la sesión se cerró porque el usuario entró desde otro navegador o

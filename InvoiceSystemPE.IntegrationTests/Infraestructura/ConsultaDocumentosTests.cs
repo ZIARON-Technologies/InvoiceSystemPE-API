@@ -17,7 +17,7 @@ public class ConsultaDocumentosTests
     private sealed class ServidorFalso(HttpStatusCode estado, string cuerpo) : HttpMessageHandler
     {
         public int Llamadas { get; private set; }
-        public HttpRequestMessage? Ultima { get; private set; }
+        public HttpRequestMessage Ultima { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -27,7 +27,7 @@ public class ConsultaDocumentosTests
         }
     }
 
-    private static (ConsultaDocumentosDecolecta Consulta, ServidorFalso Servidor) Crear(string? token, HttpStatusCode estado = HttpStatusCode.OK, string cuerpo = "{}")
+    private static (ConsultaDocumentosDecolecta Consulta, ServidorFalso Servidor) Crear(string token, HttpStatusCode estado = HttpStatusCode.OK, string cuerpo = "{}")
     {
         var servidor = new ServidorFalso(estado, cuerpo);
         var consulta = new ConsultaDocumentosDecolecta(new HttpClient(servidor), Options.Create(new OpcionesConsultaDocumentos { Token = token }),

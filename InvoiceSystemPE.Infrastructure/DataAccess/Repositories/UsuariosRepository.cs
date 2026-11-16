@@ -21,10 +21,10 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     public Task<bool> ExisteCorreoAsync(string correo, CancellationToken cancellationToken = default) =>
         db.Usuarios.AnyAsync(u => u.Correo == correo, cancellationToken);
 
-    public Task<Usuario?> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default) =>
+    public Task<Usuario> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default) =>
         db.Usuarios.FirstOrDefaultAsync(u => u.Correo == correo, cancellationToken);
 
-    public Task<Usuario?> ObtenerPorIdPublicoAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
+    public Task<Usuario> ObtenerPorIdPublicoAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
         db.Usuarios.FirstOrDefaultAsync(u => u.IdPublico == idPublico, cancellationToken);
 
     public async Task RegistrarAsync(Usuario usuario, Cuenta cuenta, CancellationToken cancellationToken = default)
@@ -35,7 +35,7 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
 
     public void Agregar(Usuario usuario) => db.Usuarios.Add(usuario);
 
-    public Task<TokenRefresco?> ObtenerTokenAsync(string hashToken, CancellationToken cancellationToken = default) =>
+    public Task<TokenRefresco> ObtenerTokenAsync(string hashToken, CancellationToken cancellationToken = default) =>
         db.TokensRefresco.Include(t => t.Usuario).FirstOrDefaultAsync(t => t.HashToken == hashToken, cancellationToken);
 
     public void AgregarToken(TokenRefresco token) => db.TokensRefresco.Add(token);
@@ -54,13 +54,13 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     public Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default) =>
         db.TokensRefresco.AnyAsync(t => t.Sesion == sesion && t.RevocadoEl == null && t.Expira > ahora, cancellationToken);
 
-    public async Task<AccesoEmpresa?> ObtenerAccesoAsync(int usuarioId, Guid empresaIdPublico, CancellationToken cancellationToken = default) =>
+    public async Task<AccesoEmpresa> ObtenerAccesoAsync(int usuarioId, Guid empresaIdPublico, CancellationToken cancellationToken = default) =>
         AComoAcceso(await Proyectar(Accesos(usuarioId).Where(a => a.Empresa.IdPublico == empresaIdPublico)).FirstOrDefaultAsync(cancellationToken));
 
-    public async Task<AccesoEmpresa?> ObtenerAccesoAsync(int usuarioId, int empresaId, CancellationToken cancellationToken = default) =>
+    public async Task<AccesoEmpresa> ObtenerAccesoAsync(int usuarioId, int empresaId, CancellationToken cancellationToken = default) =>
         AComoAcceso(await Proyectar(Accesos(usuarioId).Where(a => a.EmpresaId == empresaId)).FirstOrDefaultAsync(cancellationToken));
 
-    public async Task<AccesoEmpresa?> ObtenerAccesoRecienteAsync(int usuarioId, CancellationToken cancellationToken = default) =>
+    public async Task<AccesoEmpresa> ObtenerAccesoRecienteAsync(int usuarioId, CancellationToken cancellationToken = default) =>
         AComoAcceso(await Proyectar(PorUso(Accesos(usuarioId))).FirstOrDefaultAsync(cancellationToken));
 
     public async Task MarcarUsoAsync(int usuarioId, int empresaId, DateTime ahora, CancellationToken cancellationToken = default)
@@ -73,7 +73,7 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
         }
     }
 
-    public async Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string? texto, int top, int saltar = 0, CancellationToken cancellationToken = default)
+    public async Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string texto, int top, int saltar = 0, CancellationToken cancellationToken = default)
     {
         var consulta = Accesos(usuarioId);
         if (!string.IsNullOrWhiteSpace(texto))
@@ -111,7 +111,7 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
             a.Perfil.Nombre, a.Perfil.EsAdministrador, a.Perfil.Permisos.Select(p => p.Permiso).ToList()));
 
     /// <summary>El perfil administrador tiene todos los permisos, también los que se agreguen después.</summary>
-    private static AccesoEmpresa? AComoAcceso(FilaAcceso? f) =>
+    private static AccesoEmpresa AComoAcceso(FilaAcceso f) =>
         f is null ? null : new AccesoEmpresa(f.EmpresaId, f.IdPublico, f.Ruc, f.RazonSocial, f.Perfil,
             f.EsAdministrador ? Permisos.Todos : Permisos.Todos.Where(f.Permisos.Contains).ToList());
 

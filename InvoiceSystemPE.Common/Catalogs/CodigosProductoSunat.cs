@@ -28,20 +28,20 @@ public static class CodigosProductoSunat
     public static IReadOnlyDictionary<string, string> Todos => _codigos.Value;
 
     /// <summary>Comprueba el formato que exige SUNAT, sin consultar el catálogo: 8 dígitos y al menos a nivel de clase.</summary>
-    public static bool TieneFormatoValido(string? codigo) =>
+    public static bool TieneFormatoValido(string codigo) =>
         codigo is { Length: 8 } && codigo.All(char.IsAsciiDigit)
         && (codigo is SinClasificar or Otros || !codigo.EndsWith("0000", StringComparison.Ordinal));
 
-    public static bool Existe(string? codigo) => codigo is not null && _codigos.Value.ContainsKey(codigo);
+    public static bool Existe(string codigo) => codigo is not null && _codigos.Value.ContainsKey(codigo);
 
-    public static string? Descripcion(string? codigo) =>
+    public static string Descripcion(string codigo) =>
         codigo is not null && _codigos.Value.TryGetValue(codigo, out var descripcion) ? descripcion : null;
 
     /// <summary>
     /// Valida el código como lo hace SUNAT: 8 dígitos, al menos a nivel de clase (no termina en "0000")
     /// y existente en el catálogo, salvo los valores genéricos.
     /// </summary>
-    public static bool EsValido(string? codigo)
+    public static bool EsValido(string codigo)
     {
         if (codigo is null || codigo.Length != 8 || !codigo.All(char.IsAsciiDigit))
         {

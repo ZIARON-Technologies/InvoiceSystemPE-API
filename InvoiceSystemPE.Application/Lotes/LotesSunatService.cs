@@ -9,7 +9,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Lotes;
 
 /// <summary>Solicitud de anulación de un comprobante aceptado.</summary>
-public sealed record SolicitudAnulacion(string? Motivo);
+public sealed record SolicitudAnulacion(string Motivo);
 
 /// <summary>Resultado de crear un lote RA o RC.</summary>
 public sealed record LoteCreado(string Tipo, string Identificador, EstadoEnvioLote Estado);

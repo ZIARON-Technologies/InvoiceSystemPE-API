@@ -26,7 +26,7 @@ public sealed class ConsultaDocumentosDecolecta(
     private static readonly string[] CamposDireccion = ["direccion", "direccion_completa", "domicilio_fiscal"];
 
     /// <inheritdoc />
-    public async Task<DatosDocumento?> ConsultarAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default)
+    public async Task<DatosDocumento> ConsultarAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default)
     {
         var ruta = tipoDocumento switch
         {
@@ -41,7 +41,7 @@ public sealed class ConsultaDocumentosDecolecta(
         }
 
         var clave = $"documento:{tipoDocumento}:{numero}";
-        if (cache.TryGetValue(clave, out DatosDocumento? guardado))
+        if (cache.TryGetValue(clave, out DatosDocumento guardado))
         {
             return guardado;
         }
@@ -55,7 +55,7 @@ public sealed class ConsultaDocumentosDecolecta(
             using var respuesta = await http.SendAsync(peticion, limite.Token);
             if (respuesta.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity)
             {
-                cache.Set(clave, (DatosDocumento?)null, TimeSpan.FromHours(1));
+                cache.Set(clave, (DatosDocumento)null, TimeSpan.FromHours(1));
                 return null;
             }
 
@@ -82,7 +82,7 @@ public sealed class ConsultaDocumentosDecolecta(
     }
 
     /// <summary>Extrae nombre, dirección, estado y condición de la respuesta (también para las pruebas).</summary>
-    public static DatosDocumento? Leer(JsonElement raiz, string tipoDocumento)
+    public static DatosDocumento Leer(JsonElement raiz, string tipoDocumento)
     {
         if (raiz.ValueKind != JsonValueKind.Object)
         {
@@ -112,7 +112,7 @@ public sealed class ConsultaDocumentosDecolecta(
         return new DatosDocumento(nombre, direccion, Texto(raiz, ["estado"]), Texto(raiz, ["condicion"]));
     }
 
-    private static string? Texto(JsonElement raiz, string[] campos)
+    private static string Texto(JsonElement raiz, string[] campos)
     {
         foreach (var campo in campos)
         {

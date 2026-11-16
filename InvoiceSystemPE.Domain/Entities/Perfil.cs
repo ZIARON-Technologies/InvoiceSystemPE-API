@@ -10,7 +10,7 @@ public class Perfil : EntidadAuditable
     public Guid IdPublico { get; set; } = Guid.NewGuid();
     public int CuentaId { get; set; }
     public string Nombre { get; set; } = null!;
-    public string? Descripcion { get; set; }
+    public string Descripcion { get; set; }
     /// <summary>Tiene todos los permisos (también los que se agreguen después); sus permisos no se editan.</summary>
     public bool EsAdministrador { get; set; }
     /// <summary>Creado con la cuenta (Administrador, Emisor, Solo lectura).</summary>

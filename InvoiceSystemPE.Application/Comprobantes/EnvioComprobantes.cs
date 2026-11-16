@@ -21,7 +21,7 @@ public interface IEnvioComprobantes
     /// Si lo pidió una persona ("Reenviar"): también envía los que quedaron con error sin reintento automático.
     /// </param>
     /// <param name="cancellationToken">Cancela la espera de SUNAT.</param>
-    Task<RespuestaSunat?> EnviarAsync(Guid idPublico, bool manual = false, CancellationToken cancellationToken = default);
+    Task<RespuestaSunat> EnviarAsync(Guid idPublico, bool manual = false, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -55,7 +55,7 @@ public sealed class EnvioComprobantes(
     private static readonly EstadoComprobante[] PorEnviar = [EstadoComprobante.PendienteEnvio, EstadoComprobante.ErrorEnvio, EstadoComprobante.Enviado];
 
     /// <inheritdoc />
-    public async Task<RespuestaSunat?> EnviarAsync(Guid idPublico, bool manual = false, CancellationToken cancellationToken = default)
+    public async Task<RespuestaSunat> EnviarAsync(Guid idPublico, bool manual = false, CancellationToken cancellationToken = default)
     {
         var comprobante = await comprobantes.ObtenerParaEnviarAsync(idPublico, cancellationToken);
         if (comprobante is null || !PorEnviar.Contains(comprobante.Estado)
@@ -201,6 +201,6 @@ public sealed class EnvioComprobantes(
         }
     }
 
-    private static string? Recortar(string? texto) =>
+    private static string Recortar(string texto) =>
         texto is null || texto.Length <= LargoMensaje ? texto : texto[..(LargoMensaje - 1)] + "…";
 }

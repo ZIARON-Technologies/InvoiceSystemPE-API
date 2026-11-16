@@ -14,13 +14,13 @@ namespace InvoiceSystemPE.Sunat.Client;
 /// <param name="CodigoFalla">Código de SUNAT extraído de la falla SOAP (por ejemplo "0102"), si lo hubo.</param>
 /// <param name="MensajeFalla">Texto de la falla SOAP (<c>faultstring</c> y detalle).</param>
 /// <param name="ErrorComunicacion">Descripción del error de red o del tiempo agotado; <c>null</c> si SUNAT respondió.</param>
-public sealed record RespuestaSoap(XElement? Resultado, string? CodigoFalla, string? MensajeFalla, string? ErrorComunicacion)
+public sealed record RespuestaSoap(XElement Resultado, string CodigoFalla, string MensajeFalla, string ErrorComunicacion)
 {
     /// <summary>Si SUNAT respondió con una falla SOAP.</summary>
     public bool EsFalla => ErrorComunicacion is null && (CodigoFalla is not null || MensajeFalla is not null);
 
     /// <summary>Texto del primer elemento con ese nombre dentro del resultado (sin importar el espacio de nombres).</summary>
-    public string? Valor(string elemento) =>
+    public string Valor(string elemento) =>
         Resultado?.DescendantsAndSelf().FirstOrDefault(e => e.Name.LocalName == elemento)?.Value;
 }
 
@@ -117,7 +117,7 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
     /// <summary>
     /// SUNAT pone el código en <c>faultcode</c> ("soap-env:Client.0102") o al inicio de <c>faultstring</c> ("0102 - …").
     /// </summary>
-    public static string? ExtraerCodigo(string faultcode, string faultstring)
+    public static string ExtraerCodigo(string faultcode, string faultstring)
     {
         var enCodigo = CodigoAlFinal().Match(faultcode);
         if (enCodigo.Success)

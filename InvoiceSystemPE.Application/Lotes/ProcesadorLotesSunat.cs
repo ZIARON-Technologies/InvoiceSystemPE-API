@@ -46,7 +46,7 @@ public sealed class ProcesadorLotesSunat(IRepositorioLotesSunat lotes, ICredenci
         await lotes.GuardarCambiosAsync(cancellationToken);
     }
 
-    private async Task<(RespuestaLoteSunat Respuesta, bool EsConsulta)?> EjecutarAsync(Empresa empresa, EstadoEnvioLote estado, string? ticket, Func<CredencialesSunat, DocumentoFirmado> crear, CancellationToken cancellationToken)
+    private async Task<(RespuestaLoteSunat Respuesta, bool EsConsulta)?> EjecutarAsync(Empresa empresa, EstadoEnvioLote estado, string ticket, Func<CredencialesSunat, DocumentoFirmado> crear, CancellationToken cancellationToken)
     {
         var acceso = await credenciales.ObtenerAsync(empresa, cancellationToken);
         if (acceso is null)
@@ -75,7 +75,7 @@ public sealed class ProcesadorLotesSunat(IRepositorioLotesSunat lotes, ICredenci
     }
 
     private void ActualizarComun(object lote, RespuestaLoteSunat respuesta, bool consulta, IEnumerable<Comprobante> comprobantes,
-        Action<EstadoEnvioLote, string?, string?, string?, DateTime?, DateTime?, int, DateTime?> aplicar)
+        Action<EstadoEnvioLote, string, string, string, DateTime?, DateTime?, int, DateTime?> aplicar)
     {
         var (intentosPrevios, ticketPrevio, fechaEnvioPrevia, fechaRespuestaPrevia) = lote switch
         {

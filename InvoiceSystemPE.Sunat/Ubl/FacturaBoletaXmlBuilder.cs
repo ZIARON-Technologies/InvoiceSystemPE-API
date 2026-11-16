@@ -54,7 +54,7 @@ public static class FacturaBoletaXmlBuilder
         var (espacioNombre, nombreRaiz, nombreTipo, nombreLinea, nombreCantidad) = comprobante.TipoDocumento switch
         {
             TipoDocumento.NotaCredito => (NotaCreditoNs, "CreditNote", "CreditNoteTypeCode", "CreditNoteLine", "CreditedQuantity"),
-            TipoDocumento.NotaDebito => (NotaDebitoNs, "DebitNote", (string?)null, "DebitNoteLine", "DebitedQuantity"),
+            TipoDocumento.NotaDebito => (NotaDebitoNs, "DebitNote", (string)null, "DebitNoteLine", "DebitedQuantity"),
             _ => (FacturaNs, "Invoice", "InvoiceTypeCode", "InvoiceLine", "InvoicedQuantity")
         };
 
@@ -203,7 +203,7 @@ public static class FacturaBoletaXmlBuilder
             monto is null ? null : Monto("Amount", monto.Value, moneda),
             vencimiento is null ? null : new XElement(Cbc + "PaymentDueDate", vencimiento.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
 
-    private static XElement? DescuentoGlobal(Comprobante c, IReadOnlyList<ComprobanteItem> items)
+    private static XElement DescuentoGlobal(Comprobante c, IReadOnlyList<ComprobanteItem> items)
     {
         if (c.DescuentoGlobal <= 0)
         {

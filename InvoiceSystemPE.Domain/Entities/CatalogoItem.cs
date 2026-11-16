@@ -8,7 +8,7 @@ public class CatalogoItem : EntidadAuditable
     public string Codigo { get; set; } = null!;
     public string Descripcion { get; set; } = null!;
     /// <summary>Columnas adicionales del catálogo en JSON (p. ej. el código de tributo en el catálogo 07).</summary>
-    public string? Extras { get; set; }
+    public string Extras { get; set; }
     /// <summary>Si tiene valor, el código recién es válido desde esa fecha de emisión.</summary>
     public DateOnly? VigenteDesde { get; set; }
     /// <summary>Si tiene valor, el código deja de ser válido después de esa fecha de emisión.</summary>

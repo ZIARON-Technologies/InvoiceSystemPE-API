@@ -6,21 +6,21 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Clientes;
 
 public sealed record DatosCliente(
-    string? TipoDocumento,
-    string? NumeroDocumento,
-    string? Nombre,
-    string? Direccion,
-    string? Correo,
-    string? Telefono);
+    string TipoDocumento,
+    string NumeroDocumento,
+    string Nombre,
+    string Direccion,
+    string Correo,
+    string Telefono);
 
 public sealed record ClienteDetalle(
     Guid IdPublico,
     string TipoDocumento,
     string NumeroDocumento,
     string Nombre,
-    string? Direccion,
-    string? Correo,
-    string? Telefono,
+    string Direccion,
+    string Correo,
+    string Telefono,
     bool Activo);
 
 /// <summary>De dónde salieron los datos de una consulta de documento.</summary>
@@ -51,9 +51,9 @@ public sealed record ConsultaDocumento(
     string TipoDocumento,
     string NumeroDocumento,
     string Nombre,
-    string? Direccion,
-    string? Correo,
-    string? Aviso);
+    string Direccion,
+    string Correo,
+    string Aviso);
 
 /// <summary>Clientes de la empresa activa.</summary>
 public interface IClientesService
@@ -62,9 +62,9 @@ public interface IClientesService
     /// Busca un documento para completar el cliente al emitir: primero entre los clientes de la empresa y, si no
     /// está, en SUNAT (RUC) o RENIEC (DNI). 404 si no se encontró en ninguna parte (el usuario escribe los datos).
     /// </summary>
-    Task<Resultado<ConsultaDocumento>> ConsultarDocumentoAsync(string? tipoDocumento, string? numero, CancellationToken cancellationToken = default);
+    Task<Resultado<ConsultaDocumento>> ConsultarDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default);
 
-    Task<Pagina<ClienteDetalle>> BuscarAsync(string? texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default);
+    Task<Pagina<ClienteDetalle>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default);
     Task<Resultado<ClienteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
     Task<Resultado<ClienteDetalle>> CrearAsync(int empresaId, DatosCliente datos, CancellationToken cancellationToken = default);
     Task<Resultado<ClienteDetalle>> ActualizarAsync(Guid idPublico, DatosCliente datos, CancellationToken cancellationToken = default);
@@ -78,7 +78,7 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
     private const int TamanoMaximo = 100;
 
     /// <inheritdoc />
-    public async Task<Resultado<ConsultaDocumento>> ConsultarDocumentoAsync(string? tipoDocumento, string? numero, CancellationToken cancellationToken = default)
+    public async Task<Resultado<ConsultaDocumento>> ConsultarDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default)
     {
         var tipo = (tipoDocumento ?? string.Empty).Trim();
         if (!ReglasCliente.TiposDocumento.ContainsKey(tipo))
@@ -110,7 +110,7 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
     }
 
     /// <summary>Un RUC que no está activo o habido puede dar problemas al emitir factura: se avisa, sin bloquear.</summary>
-    private static string? Aviso(DatosDocumento datos)
+    private static string Aviso(DatosDocumento datos)
     {
         var problemas = new List<string>();
         if (datos.Estado is { } estado && !estado.Equals("ACTIVO", StringComparison.OrdinalIgnoreCase))
@@ -126,10 +126,10 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         return problemas.Count == 0 ? null : $"Según SUNAT, este RUC está con {string.Join(" y ", problemas)}.";
     }
 
-    private static string? Recortar(string? texto, int largo) => texto is null || texto.Length <= largo ? texto : texto[..largo];
+    private static string Recortar(string texto, int largo) => texto is null || texto.Length <= largo ? texto : texto[..largo];
     private const string NoEncontrado = "No encontramos el cliente.";
 
-    public async Task<Pagina<ClienteDetalle>> BuscarAsync(string? texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)
+    public async Task<Pagina<ClienteDetalle>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)
     {
         pagina = Math.Max(1, pagina);
         tamano = Math.Clamp(tamano, 1, TamanoMaximo);
@@ -249,7 +249,7 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         return (new DatosValidos(tipo, numero, nombre ?? string.Empty, direccion, correo, telefono), errores);
     }
 
-    private sealed record DatosValidos(string TipoDocumento, string NumeroDocumento, string Nombre, string? Direccion, string? Correo, string? Telefono);
+    private sealed record DatosValidos(string TipoDocumento, string NumeroDocumento, string Nombre, string Direccion, string Correo, string Telefono);
 
     private static void Aplicar(Cliente cliente, DatosValidos d)
     {

@@ -109,7 +109,7 @@ public sealed class AutenticacionService(
         return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(usuario, empresa, Guid.NewGuid(), cliente, cancellationToken));
     }
 
-    public async Task<ResultadoAutenticacion<Sesion>> RenovarAsync(string? tokenRefresco, ClienteSesion cliente, CancellationToken cancellationToken = default)
+    public async Task<ResultadoAutenticacion<Sesion>> RenovarAsync(string tokenRefresco, ClienteSesion cliente, CancellationToken cancellationToken = default)
     {
         var (anterior, error) = await ValidarTokenAsync(tokenRefresco, cancellationToken);
         if (anterior is null)
@@ -126,7 +126,7 @@ public sealed class AutenticacionService(
         return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken));
     }
 
-    public async Task CerrarSesionAsync(string? tokenRefresco, CancellationToken cancellationToken = default)
+    public async Task CerrarSesionAsync(string tokenRefresco, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(tokenRefresco))
         {
@@ -141,7 +141,7 @@ public sealed class AutenticacionService(
         }
     }
 
-    public async Task<ResultadoAutenticacion<Sesion>> CambiarEmpresaAsync(string? tokenRefresco, Guid empresaIdPublico, ClienteSesion cliente, CancellationToken cancellationToken = default)
+    public async Task<ResultadoAutenticacion<Sesion>> CambiarEmpresaAsync(string tokenRefresco, Guid empresaIdPublico, ClienteSesion cliente, CancellationToken cancellationToken = default)
     {
         var (anterior, error) = await ValidarTokenAsync(tokenRefresco, cancellationToken);
         if (anterior is null)
@@ -159,7 +159,7 @@ public sealed class AutenticacionService(
         return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken));
     }
 
-    public async Task<PaginaEmpresas> BuscarEmpresasAsync(Guid usuarioIdPublico, string? texto, int top, int pagina = 1, CancellationToken cancellationToken = default)
+    public async Task<PaginaEmpresas> BuscarEmpresasAsync(Guid usuarioIdPublico, string texto, int top, int pagina = 1, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is not { Activo: true })
@@ -172,7 +172,7 @@ public sealed class AutenticacionService(
         return await usuarios.BuscarEmpresasAsync(usuario.Id, texto?.Trim(), top, saltar, cancellationToken);
     }
 
-    public Task SolicitarRecuperacionAsync(string? correo, CancellationToken cancellationToken = default)
+    public Task SolicitarRecuperacionAsync(string correo, CancellationToken cancellationToken = default)
     {
         // Pendiente (ver docs/PENDIENTES.md): generar un token de un solo uso y enviar el enlace por correo.
         logger.LogInformation("Solicitud de recuperación de contraseña recibida (envío de correo pendiente de implementar)");
@@ -183,7 +183,7 @@ public sealed class AutenticacionService(
     /// Busca el token. Si llega uno que ya se renovó, se asume robo y se cierran todas las sesiones del usuario. Si se
     /// cerró porque el usuario entró desde otro lado (sesión única), se avisa con <see cref="ErrorAutenticacion.SesionReemplazada"/>.
     /// </summary>
-    private async Task<(TokenRefresco? Token, ErrorAutenticacion Error)> ValidarTokenAsync(string? tokenRefresco, CancellationToken cancellationToken)
+    private async Task<(TokenRefresco Token, ErrorAutenticacion Error)> ValidarTokenAsync(string tokenRefresco, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(tokenRefresco))
         {
@@ -224,7 +224,7 @@ public sealed class AutenticacionService(
     }
 
     /// <summary>Emite el token de refresco (cookie) y el de acceso de la sesión <paramref name="sesion"/>.</summary>
-    private async Task<Sesion> AbrirSesionAsync(Usuario usuario, AccesoEmpresa? empresa, Guid sesion, ClienteSesion cliente, CancellationToken cancellationToken)
+    private async Task<Sesion> AbrirSesionAsync(Usuario usuario, AccesoEmpresa empresa, Guid sesion, ClienteSesion cliente, CancellationToken cancellationToken)
     {
         var ahora = Ahora();
         var tokenRefresco = TokensRefresco.Generar();
@@ -263,11 +263,11 @@ public sealed class AutenticacionService(
 
     private DateTime Ahora() => reloj.GetUtcNow().UtcDateTime;
 
-    private static string? Recortar(string? texto, int maximo) =>
+    private static string Recortar(string texto, int maximo) =>
         texto is null ? null : texto.Length <= maximo ? texto : texto[..maximo];
 
     /// <summary>Hash de una contraseña cualquiera, para igualar el tiempo de respuesta cuando el correo no existe.</summary>
     private Lazy<string> HashDeRelleno => _hashDeRelleno ??= new Lazy<string>(() => hasher.Generar(Guid.NewGuid().ToString()));
 
-    private Lazy<string>? _hashDeRelleno;
+    private Lazy<string> _hashDeRelleno;
 }

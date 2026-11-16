@@ -162,14 +162,14 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
     }
 
     /// <summary>Servicio al que se envía: el de la OSE, o el de SUNAT según el ambiente de la empresa.</summary>
-    private string? DireccionServicio(Empresa empresa) => empresa.ModoEnvio switch
+    private string DireccionServicio(Empresa empresa) => empresa.ModoEnvio switch
     {
         ModoEnvio.Ose => string.IsNullOrWhiteSpace(empresa.Credencial?.OseUrl) ? null : empresa.Credencial.OseUrl,
         _ => empresa.Ambiente == AmbienteSunat.Produccion ? opciones.Value.UrlProduccion : opciones.Value.UrlBeta
     };
 
     /// <summary>Lee el CDR (ZIP en Base64) y decide si fue aceptado, observado o rechazado.</summary>
-    private RespuestaSunat LeerConstancia(string? base64, string nombreArchivo, int duracion)
+    private RespuestaSunat LeerConstancia(string base64, string nombreArchivo, int duracion)
     {
         if (string.IsNullOrWhiteSpace(base64))
         {
@@ -208,9 +208,9 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
             codigo, CodigosRetornoSunat.MensajeParaUsuario(codigo, cdr.Descripcion), cdr.Descripcion, cdr.Observaciones, zip, duracion);
     }
 
-    private static RespuestaSunat Respuesta(ResultadoEnvio resultado, string? codigo, string mensaje, string? mensajeSunat, int duracion) =>
+    private static RespuestaSunat Respuesta(ResultadoEnvio resultado, string codigo, string mensaje, string mensajeSunat, int duracion) =>
         new(resultado, codigo, mensaje, mensajeSunat, [], null, duracion);
 
-    private static RespuestaLoteSunat Lote(ResultadoEnvio resultado, string? ticket, string? codigo, string mensaje, byte[]? cdr, int duracion) =>
+    private static RespuestaLoteSunat Lote(ResultadoEnvio resultado, string ticket, string codigo, string mensaje, byte[] cdr, int duracion) =>
         new(resultado, ticket, codigo, mensaje, cdr, duracion);
 }

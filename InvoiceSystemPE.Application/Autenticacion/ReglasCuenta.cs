@@ -15,7 +15,7 @@ public static class ReglasCuenta
     public static readonly TimeSpan DuracionBloqueo = TimeSpan.FromMinutes(15);
 
     /// <summary>Correo en minúsculas y sin espacios: es el usuario de inicio de sesión.</summary>
-    public static string NormalizarCorreo(string? correo) => (correo ?? string.Empty).Trim().ToLowerInvariant();
+    public static string NormalizarCorreo(string correo) => (correo ?? string.Empty).Trim().ToLowerInvariant();
 
     public static bool EsCorreoValido(string correo)
     {
@@ -30,7 +30,7 @@ public static class ReglasCuenta
     }
 
     /// <summary>Mínimo 8 caracteres, con al menos una letra y un número. Devuelve el mensaje de error o null.</summary>
-    public static string? ValidarClave(string? clave)
+    public static string ValidarClave(string clave)
     {
         if (string.IsNullOrEmpty(clave) || clave.Length < ClaveMinimo)
         {
@@ -70,7 +70,7 @@ public static class ReglasCuenta
         return errores;
     }
 
-    private static void ValidarNombre(Dictionary<string, string> errores, string campo, string? valor, string texto)
+    private static void ValidarNombre(Dictionary<string, string> errores, string campo, string valor, string texto)
     {
         var limpio = valor?.Trim() ?? string.Empty;
         if (limpio.Length == 0)

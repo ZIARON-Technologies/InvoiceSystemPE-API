@@ -20,7 +20,7 @@ public static partial class ValidadorComprobante
     private const string Coutas = "cuotas";
 
     /// <summary>Validaciones que no necesitan la base de datos: formatos, coherencia de importes y reglas del comprobante.</summary>
-    public static IReadOnlyList<ErrorValidacion> Validar(Comprobante comprobante, Empresa empresa, ReglasValidacion? reglas = null)
+    public static IReadOnlyList<ErrorValidacion> Validar(Comprobante comprobante, Empresa empresa, ReglasValidacion reglas = null)
     {
         ArgumentNullException.ThrowIfNull(comprobante);
         ArgumentNullException.ThrowIfNull(empresa);

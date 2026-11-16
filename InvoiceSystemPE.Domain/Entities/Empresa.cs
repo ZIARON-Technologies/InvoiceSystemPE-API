@@ -10,11 +10,11 @@ public class Empresa : EntidadAuditable
     public int CuentaId { get; set; }
     public string Ruc { get; set; } = null!;
     public string RazonSocial { get; set; } = null!;
-    public string? NombreComercial { get; set; }
+    public string NombreComercial { get; set; }
 
     // Domicilio fiscal
     public string Direccion { get; set; } = null!;
-    public string? Urbanizacion { get; set; }
+    public string Urbanizacion { get; set; }
     public string Departamento { get; set; } = null!;
     public string Provincia { get; set; } = null!;
     public string Distrito { get; set; } = null!;
@@ -22,10 +22,10 @@ public class Empresa : EntidadAuditable
     /// <summary>Código de establecimiento anexo; "0000" es el domicilio fiscal.</summary>
     public string CodigoEstablecimiento { get; set; } = "0000";
 
-    public string? Correo { get; set; }
-    public string? Telefono { get; set; }
-    public string? SitioWeb { get; set; }
-    public string? LogoRuta { get; set; }
+    public string Correo { get; set; }
+    public string Telefono { get; set; }
+    public string SitioWeb { get; set; }
+    public string LogoRuta { get; set; }
 
     public AmbienteSunat Ambiente { get; set; } = AmbienteSunat.Beta;
     public ModoEnvio ModoEnvio { get; set; } = ModoEnvio.Sunat;
@@ -34,7 +34,7 @@ public class Empresa : EntidadAuditable
     public bool Activo { get; set; } = true;
 
     public Cuenta Cuenta { get; set; } = null!;
-    public EmpresaCredencial? Credencial { get; set; }
+    public EmpresaCredencial Credencial { get; set; }
     public ICollection<EmpresaUsuario> Usuarios { get; set; } = [];
     public ICollection<Serie> Series { get; set; } = [];
 }

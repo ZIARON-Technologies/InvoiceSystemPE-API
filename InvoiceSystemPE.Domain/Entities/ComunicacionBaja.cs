@@ -15,12 +15,12 @@ public class ComunicacionBaja : EntidadAuditable, IPerteneceAEmpresa
     public DateOnly FechaGeneracion { get; set; }
     public int Correlativo { get; set; }
     /// <summary>Ticket que devuelve SUNAT para consultar el resultado.</summary>
-    public string? Ticket { get; set; }
+    public string Ticket { get; set; }
     public EstadoEnvioLote Estado { get; set; } = EstadoEnvioLote.Generado;
-    public string? SunatCodigo { get; set; }
-    public string? SunatMensaje { get; set; }
-    public string? RutaXml { get; set; }
-    public string? RutaCdr { get; set; }
+    public string SunatCodigo { get; set; }
+    public string SunatMensaje { get; set; }
+    public string RutaXml { get; set; }
+    public string RutaCdr { get; set; }
     public DateTime? FechaEnvio { get; set; }
     public DateTime? FechaRespuesta { get; set; }
     public int IntentosConsulta { get; set; }

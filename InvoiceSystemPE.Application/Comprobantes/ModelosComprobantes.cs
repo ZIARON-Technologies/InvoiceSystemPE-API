@@ -11,11 +11,11 @@ namespace InvoiceSystemPE.Application.Comprobantes;
 /// <param name="Correo">Correo para enviarle el comprobante (opcional).</param>
 public sealed record DatosClienteComprobante(
     Guid? IdPublico,
-    string? TipoDocumento,
-    string? NumeroDocumento,
-    string? Nombre,
-    string? Direccion,
-    string? Correo);
+    string TipoDocumento,
+    string NumeroDocumento,
+    string Nombre,
+    string Direccion,
+    string Correo);
 
 /// <summary>Un ítem tal como lo ingresa el usuario.</summary>
 /// <param name="Codigo">Código interno del producto (opcional).</param>
@@ -28,15 +28,15 @@ public sealed record DatosClienteComprobante(
 /// <param name="AfectoIcbper">Si es una bolsa de plástico (la cantidad es el número de bolsas).</param>
 /// <param name="CodigoProductoSunat">Catálogo 25, 8 dígitos (opcional).</param>
 public sealed record DatosItemComprobante(
-    string? Codigo,
-    string? Descripcion,
-    string? UnidadMedida,
+    string Codigo,
+    string Descripcion,
+    string UnidadMedida,
     decimal Cantidad,
     decimal PrecioUnitario,
-    string? TipoAfectacionIgv,
+    string TipoAfectacionIgv,
     decimal DescuentoPorcentaje,
     bool AfectoIcbper,
-    string? CodigoProductoSunat);
+    string CodigoProductoSunat);
 
 /// <summary>Cuota de una factura al crédito.</summary>
 /// <param name="Monto">Monto de la cuota.</param>
@@ -47,7 +47,7 @@ public sealed record DatosCuota(decimal Monto, DateOnly FechaVencimiento);
 /// <param name="DocumentoModificadoIdPublico">Factura electrónica o boleta electrónica aceptada que la nota modifica.</param>
 /// <param name="MotivoCodigo">Catálogo 09 para crédito o catálogo 10 para débito.</param>
 /// <param name="Sustento">Motivo legible para SUNAT, de 1 a 500 caracteres sin saltos de línea.</param>
-public sealed record DatosNota(Guid? DocumentoModificadoIdPublico, string? MotivoCodigo, string? Sustento);
+public sealed record DatosNota(Guid? DocumentoModificadoIdPublico, string MotivoCodigo, string Sustento);
 
 /// <summary>Lo que se necesita para emitir una factura, boleta o nota electrónica.</summary>
 /// <param name="TipoDocumento">01 factura, 03 boleta, 07 nota de crédito u 08 nota de débito.</param>
@@ -71,23 +71,23 @@ public sealed record DatosNota(Guid? DocumentoModificadoIdPublico, string? Motiv
 /// </param>
 /// <param name="Nota">Referencia, motivo y sustento; obligatorio para los tipos 07 y 08.</param>
 public sealed record DatosEmision(
-    string? TipoDocumento,
-    string? Serie,
-    string? Moneda,
-    DatosClienteComprobante? Cliente,
-    IReadOnlyList<DatosItemComprobante>? Items,
+    string TipoDocumento,
+    string Serie,
+    string Moneda,
+    DatosClienteComprobante Cliente,
+    IReadOnlyList<DatosItemComprobante> Items,
     decimal DescuentoGlobalPorcentaje,
     FormaPago? FormaPago,
-    IReadOnlyList<DatosCuota>? Cuotas,
+    IReadOnlyList<DatosCuota> Cuotas,
     DateOnly? FechaVencimiento,
-    string? Observaciones,
-    string? ClaveIdempotencia,
+    string Observaciones,
+    string ClaveIdempotencia,
     bool? EnviarAhora,
     DateOnly? FechaEmision = null,
-    DatosNota? Nota = null);
+    DatosNota Nota = null);
 
 /// <summary>Filtros de la lista de comprobantes.</summary>
-public sealed record FiltroLista(string? TipoDocumento, EstadoComprobante? Estado, DateOnly? Desde, DateOnly? Hasta, string? Buscar);
+public sealed record FiltroLista(string TipoDocumento, EstadoComprobante? Estado, DateOnly? Desde, DateOnly? Hasta, string Buscar);
 
 /// <summary>Un comprobante en la lista.</summary>
 /// <param name="IdPublico">Identificador para la API.</param>
@@ -117,7 +117,7 @@ public sealed record ComprobanteResumen(
     string Moneda,
     decimal Total,
     EstadoComprobante Estado,
-    string? SunatMensaje,
+    string SunatMensaje,
     DateTime? ProximoIntento);
 
 /// <summary>Nota asociada a un comprobante, para mostrar su trazabilidad.</summary>
@@ -134,7 +134,7 @@ public sealed record NotaResumen(
 /// <summary>Un ítem del comprobante emitido.</summary>
 public sealed record ItemDetalle(
     int Orden,
-    string? Codigo,
+    string Codigo,
     string Descripcion,
     string UnidadMedida,
     decimal Cantidad,
@@ -146,7 +146,7 @@ public sealed record ItemDetalle(
     decimal Igv,
     decimal Icbper,
     decimal Total,
-    string? CodigoProductoSunat);
+    string CodigoProductoSunat);
 
 /// <summary>Una cuota del comprobante emitido.</summary>
 public sealed record CuotaDetalle(int Numero, decimal Monto, DateOnly FechaVencimiento);
@@ -209,8 +209,8 @@ public sealed record ComprobanteDetalle(
     string ClienteTipoDocumento,
     string ClienteNumeroDocumento,
     string ClienteNombre,
-    string? ClienteDireccion,
-    string? ClienteCorreo,
+    string ClienteDireccion,
+    string ClienteCorreo,
     FormaPago FormaPago,
     decimal TotalGravado,
     decimal TotalExonerado,
@@ -224,11 +224,11 @@ public sealed record ComprobanteDetalle(
     decimal TotalImpuestos,
     decimal Total,
     string MontoEnLetras,
-    string? Observaciones,
+    string Observaciones,
     EstadoComprobante Estado,
-    string? Hash,
-    string? SunatCodigo,
-    string? SunatMensaje,
+    string Hash,
+    string SunatCodigo,
+    string SunatMensaje,
     IReadOnlyList<ObservacionDetalle> ObservacionesSunat,
     int IntentosEnvio,
     DateTime? FechaEnvio,

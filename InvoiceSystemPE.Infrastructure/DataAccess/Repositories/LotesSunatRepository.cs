@@ -10,7 +10,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 /// <summary>Lotes RA/RC, aislados por el filtro de empresa del contexto.</summary>
 public sealed class LotesSunatRepository(AppDbContext db) : IRepositorioLotesSunat
 {
-    public Task<Comprobante?> ObtenerComprobanteAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
+    public Task<Comprobante> ObtenerComprobanteAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
         db.Comprobantes.Include(x => x.Items).FirstOrDefaultAsync(x => x.IdPublico == idPublico, cancellationToken);
 
     public async Task<int> SiguienteCorrelativoAsync(int empresaId, DateOnly fecha, bool baja, CancellationToken cancellationToken = default)
@@ -31,7 +31,7 @@ public sealed class LotesSunatRepository(AppDbContext db) : IRepositorioLotesSun
         return resumenes.Concat(bajas).OrderByDescending(x => x.FechaGeneracion).ThenByDescending(x => x.Identificador).ToList();
     }
 
-    public async Task<LoteSunatDetalle?> ObtenerAsync(string identificador, CancellationToken cancellationToken = default)
+    public async Task<LoteSunatDetalle> ObtenerAsync(string identificador, CancellationToken cancellationToken = default)
     {
         var resumen = await db.ResumenesDiarios.Include(x => x.Detalles).ThenInclude(x => x.Comprobante).FirstOrDefaultAsync(x => x.Identificador == identificador, cancellationToken);
         if (resumen is not null)

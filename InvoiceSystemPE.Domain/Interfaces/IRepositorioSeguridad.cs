@@ -10,7 +10,7 @@ public interface IRepositorioSeguridad
     /// <summary>Perfiles de la cuenta con sus permisos, por nombre.</summary>
     Task<List<Perfil>> PerfilesAsync(int cuentaId, CancellationToken cancellationToken = default);
 
-    Task<Perfil?> PerfilAsync(int cuentaId, Guid idPublico, CancellationToken cancellationToken = default);
+    Task<Perfil> PerfilAsync(int cuentaId, Guid idPublico, CancellationToken cancellationToken = default);
 
     Task<bool> ExisteNombrePerfilAsync(int cuentaId, string nombre, int? excepto, CancellationToken cancellationToken = default);
 
@@ -24,7 +24,7 @@ public interface IRepositorioSeguridad
     /// <summary>Accesos a la empresa, con el usuario y el perfil.</summary>
     Task<List<EmpresaUsuario>> AccesosAsync(int empresaId, CancellationToken cancellationToken = default);
 
-    Task<EmpresaUsuario?> AccesoAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+    Task<EmpresaUsuario> AccesoAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 
     Task<bool> TieneAccesoAsync(int empresaId, int usuarioId, CancellationToken cancellationToken = default);
 

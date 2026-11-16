@@ -8,7 +8,7 @@ public class Usuario : EntidadAuditable
     public string Correo { get; set; } = null!;
     public string Nombres { get; set; } = null!;
     public string Apellidos { get; set; } = null!;
-    public string? Telefono { get; set; }
+    public string Telefono { get; set; }
     /// <summary>Hash con sal; nunca la contraseña.</summary>
     public string PasswordHash { get; set; } = null!;
     public bool CorreoConfirmado { get; set; }

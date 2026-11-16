@@ -15,11 +15,11 @@ public class EnvioSunat : IPerteneceAEmpresa
     public OperacionSunat Operacion { get; set; }
     public DateTime Fecha { get; set; }
     public bool Exitoso { get; set; }
-    public string? Codigo { get; set; }
-    public string? Mensaje { get; set; }
+    public string Codigo { get; set; }
+    public string Mensaje { get; set; }
     public int DuracionMs { get; set; }
 
-    public Comprobante? Comprobante { get; set; }
-    public ResumenDiario? ResumenDiario { get; set; }
-    public ComunicacionBaja? ComunicacionBaja { get; set; }
+    public Comprobante Comprobante { get; set; }
+    public ResumenDiario ResumenDiario { get; set; }
+    public ComunicacionBaja ComunicacionBaja { get; set; }
 }

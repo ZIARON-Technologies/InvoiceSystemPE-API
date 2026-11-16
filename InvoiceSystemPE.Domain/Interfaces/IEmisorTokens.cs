@@ -13,5 +13,5 @@ public interface IEmisorTokens
     /// <param name="usuario">Usuario de la sesión.</param>
     /// <param name="empresa">Empresa activa, o null si aún no eligió (o no tiene) una.</param>
     /// <param name="sesion">Identificador de la sesión (<see cref="TokenRefresco.Sesion"/>), para cerrarla al instante.</param>
-    TokenAcceso Emitir(Usuario usuario, AccesoEmpresa? empresa, Guid sesion);
+    TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion);
 }

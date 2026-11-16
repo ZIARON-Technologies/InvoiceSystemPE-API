@@ -18,7 +18,7 @@ public class ReglasEmisionTests
     [TestCase("03", "F001", "F001", "La serie de una boleta empieza con B. Ejemplo: B001.")]
     [TestCase("01", "0001", "0001", "La serie tiene 4 caracteres: una letra F o B y 3 letras o números. Ejemplo: F001.")]
     [TestCase("01", "F01", "F01", "La serie tiene 4 caracteres: una letra F o B y 3 letras o números. Ejemplo: F001.")]
-    public void Valida_el_codigo_de_la_serie(string tipo, string codigo, string limpio, string? error)
+    public void Valida_el_codigo_de_la_serie(string tipo, string codigo, string limpio, string error)
     {
         Assert.That(ReglasSerie.ValidarCodigo(tipo, codigo), Is.EqualTo((limpio, error)));
     }

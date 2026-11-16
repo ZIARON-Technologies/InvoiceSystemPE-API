@@ -40,7 +40,7 @@ public sealed class OpcionesEmision
     /// está caído. Si no se configura, se usa <see cref="EsperasPorDefecto"/>: 1, 2, 5, 10, 30 y luego cada 60 minutos.
     /// (Sin valor inicial a propósito: el enlazador de configuración agrega a los arreglos en vez de reemplazarlos.)
     /// </summary>
-    public int[]? MinutosEntreIntentos { get; set; }
+    public int[] MinutosEntreIntentos { get; set; }
 
     /// <summary>Comprobantes que el Worker envía en cada vuelta.</summary>
     public int LoteWorker { get; set; } = 20;

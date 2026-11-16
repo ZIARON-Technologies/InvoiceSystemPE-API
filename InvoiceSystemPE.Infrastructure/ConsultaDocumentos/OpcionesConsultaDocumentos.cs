@@ -14,7 +14,7 @@ public sealed class OpcionesConsultaDocumentos
     public string UrlBase { get; set; } = "https://api.decolecta.com/";
 
     /// <summary>Token del servicio. Es un secreto: solo en user-secrets o Key Vault, nunca en appsettings.</summary>
-    public string? Token { get; set; }
+    public string Token { get; set; }
 
     /// <summary>Tiempo máximo de espera, en segundos (corto: el usuario está escribiendo).</summary>
     public int SegundosEspera { get; set; } = 8;

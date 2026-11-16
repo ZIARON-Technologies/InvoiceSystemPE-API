@@ -26,7 +26,7 @@ public sealed class AlmacenamientoLocal(IOptions<OpcionesAlmacenamiento> opcione
     }
 
     /// <inheritdoc />
-    public async Task<byte[]?> LeerAsync(string ruta, CancellationToken cancellationToken = default)
+    public async Task<byte[]> LeerAsync(string ruta, CancellationToken cancellationToken = default)
     {
         var origen = RutaCompleta(ruta);
         return File.Exists(origen) ? await File.ReadAllBytesAsync(origen, cancellationToken) : null;

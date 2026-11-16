@@ -10,14 +10,14 @@ public class EmpresaCredencial : EntidadAuditable, IPerteneceAEmpresa
 {
     public int Id { get; set; }
     public int EmpresaId { get; set; }
-    public string? UsuarioSol { get; set; }
+    public string UsuarioSol { get; set; }
     /// <summary>Nombre del secreto en Key Vault con la clave SOL.</summary>
-    public string? SecretoClaveSol { get; set; }
+    public string SecretoClaveSol { get; set; }
     /// <summary>Nombre del secreto en Key Vault con el certificado (.pfx) y su contraseña.</summary>
-    public string? SecretoCertificado { get; set; }
+    public string SecretoCertificado { get; set; }
     public DateTime? CertificadoVence { get; set; }
-    public string? CertificadoTitular { get; set; }
-    public string? OseUrl { get; set; }
+    public string CertificadoTitular { get; set; }
+    public string OseUrl { get; set; }
 
     public Empresa Empresa { get; set; } = null!;
 }

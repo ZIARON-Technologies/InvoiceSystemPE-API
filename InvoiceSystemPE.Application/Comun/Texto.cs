@@ -6,7 +6,7 @@ namespace InvoiceSystemPE.Application.Comun;
 public static partial class Texto
 {
     /// <summary>Sin espacios al inicio ni al final, y sin espacios repetidos. Vacío → null.</summary>
-    public static string? Limpiar(string? texto)
+    public static string Limpiar(string texto)
     {
         if (string.IsNullOrWhiteSpace(texto))
         {

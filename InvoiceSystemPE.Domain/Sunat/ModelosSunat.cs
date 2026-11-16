@@ -61,18 +61,18 @@ public sealed record ObservacionSunat(string Codigo, string Mensaje);
 /// <param name="DuracionMs">Lo que tardó la llamada, en milisegundos.</param>
 public sealed record RespuestaSunat(
     ResultadoEnvio Resultado,
-    string? Codigo,
+    string Codigo,
     string Mensaje,
-    string? MensajeSunat,
+    string MensajeSunat,
     IReadOnlyList<ObservacionSunat> Observaciones,
-    byte[]? Cdr,
+    byte[] Cdr,
     int DuracionMs);
 
 /// <summary>Respuesta de envío o consulta de un lote RA/RC.</summary>
 public sealed record RespuestaLoteSunat(
     ResultadoEnvio Resultado,
-    string? Ticket,
-    string? Codigo,
+    string Ticket,
+    string Codigo,
     string Mensaje,
-    byte[]? Cdr,
+    byte[] Cdr,
     int DuracionMs);

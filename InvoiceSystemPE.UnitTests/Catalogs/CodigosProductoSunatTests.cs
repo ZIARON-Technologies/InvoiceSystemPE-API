@@ -25,7 +25,7 @@ public class CodigosProductoSunatTests
     [TestCase("1010150", false, TestName = "Menos de 8 dígitos")]
     [TestCase("1010150A", false, TestName = "No numérico")]
     [TestCase(null, false, TestName = "Nulo")]
-    public void Valida_el_codigo_como_SUNAT(string? codigo, bool esperado)
+    public void Valida_el_codigo_como_SUNAT(string codigo, bool esperado)
     {
         Assert.That(CodigosProductoSunat.EsValido(codigo), Is.EqualTo(esperado));
     }

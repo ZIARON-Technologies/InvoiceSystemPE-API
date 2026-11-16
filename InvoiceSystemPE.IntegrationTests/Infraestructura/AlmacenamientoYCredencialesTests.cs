@@ -54,7 +54,7 @@ public class AlmacenamientoYCredencialesTests
         });
     }
 
-    private static (CredencialesSunatProvider Proveedor, AppDbContext Db) Proveedor(Dictionary<string, string?>? secretos = null)
+    private static (CredencialesSunatProvider Proveedor, AppDbContext Db) Proveedor(Dictionary<string, string> secretos = null)
     {
         var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options, new EmpresaActual());
         var configuracion = new ConfigurationBuilder().AddInMemoryCollection(secretos ?? []).Build();
@@ -86,7 +86,7 @@ public class AlmacenamientoYCredencialesTests
     {
         using var certificado = CertificadoPrueba.Crear("20123456789", "EMPRESA S.A.C.");
         var pfx = Convert.ToBase64String(certificado.Export(X509ContentType.Pkcs12, "clave-pfx"));
-        var (proveedor, db) = Proveedor(new Dictionary<string, string?>
+        var (proveedor, db) = Proveedor(new Dictionary<string, string>
         {
             ["empresa-1-sol"] = "ClaveSol123",
             ["empresa-1-certificado"] = pfx,

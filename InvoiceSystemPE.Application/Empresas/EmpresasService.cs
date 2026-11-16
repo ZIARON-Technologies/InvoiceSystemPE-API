@@ -10,28 +10,28 @@ namespace InvoiceSystemPE.Application.Empresas;
 
 /// <summary>Datos de la empresa que se pueden registrar o editar. El RUC no se edita.</summary>
 public sealed record DatosEmpresa(
-    string? Ruc,
-    string? RazonSocial,
-    string? NombreComercial,
-    string? Direccion,
-    string? Urbanizacion,
-    string? Ubigeo,
-    string? Correo,
-    string? Telefono);
+    string Ruc,
+    string RazonSocial,
+    string NombreComercial,
+    string Direccion,
+    string Urbanizacion,
+    string Ubigeo,
+    string Correo,
+    string Telefono);
 
 public sealed record EmpresaDetalle(
     Guid IdPublico,
     string Ruc,
     string RazonSocial,
-    string? NombreComercial,
+    string NombreComercial,
     string Direccion,
-    string? Urbanizacion,
+    string Urbanizacion,
     string Ubigeo,
     string Departamento,
     string Provincia,
     string Distrito,
-    string? Correo,
-    string? Telefono,
+    string Correo,
+    string Telefono,
     string Ambiente,
     bool ConfiguracionCompleta);
 
@@ -127,7 +127,7 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         return Resultado<EmpresaDetalle>.Ok(Mapear(empresa));
     }
 
-    private async Task<(Ubigeo? Ubigeo, Dictionary<string, string> Errores)> ValidarAsync(DatosEmpresa datos, CancellationToken cancellationToken)
+    private async Task<(Ubigeo Ubigeo, Dictionary<string, string> Errores)> ValidarAsync(DatosEmpresa datos, CancellationToken cancellationToken)
     {
         var errores = new Dictionary<string, string>();
         Requerido(errores, "razonSocial", datos.RazonSocial, 200, "Escribe la razón social (como figura en SUNAT).");
@@ -157,7 +157,7 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         return (ubigeo, errores);
     }
 
-    private static void Requerido(Dictionary<string, string> errores, string campo, string? valor, int maximo, string mensaje)
+    private static void Requerido(Dictionary<string, string> errores, string campo, string valor, int maximo, string mensaje)
     {
         var limpio = Texto.Limpiar(valor);
         if (limpio is null)
@@ -170,7 +170,7 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         }
     }
 
-    private static void Opcional(Dictionary<string, string> errores, string campo, string? valor, int maximo)
+    private static void Opcional(Dictionary<string, string> errores, string campo, string valor, int maximo)
     {
         if (Texto.Limpiar(valor) is { Length: var largo } && largo > maximo)
         {

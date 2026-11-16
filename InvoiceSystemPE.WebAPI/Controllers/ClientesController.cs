@@ -18,7 +18,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <summary>Busca por número de documento o por nombre (sin distinguir tildes ni mayúsculas).</summary>
         [HttpGet]
         [RequierePermiso(Permisos.ClientesVer)]
-        public async Task<IActionResult> Buscar([FromQuery] string? buscar, [FromQuery] bool incluirInactivos = false,
+        public async Task<IActionResult> Buscar([FromQuery] string buscar, [FromQuery] bool incluirInactivos = false,
             [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default) =>
             Ok(await clientes.BuscarAsync(buscar, incluirInactivos, pagina, tamano, cancellationToken));
 
@@ -32,7 +32,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         [HttpGet("consultar")]
         [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.ClientesEditar)]
         [EnableRateLimiting(Program.LimiteEmision)]
-        public async Task<IActionResult> Consultar([FromQuery] string? tipoDocumento, [FromQuery] string? numero, CancellationToken cancellationToken) =>
+        public async Task<IActionResult> Consultar([FromQuery] string tipoDocumento, [FromQuery] string numero, CancellationToken cancellationToken) =>
             Responder(await clientes.ConsultarDocumentoAsync(tipoDocumento, numero, cancellationToken), Ok);
 
         /// <summary>Tipos de documento aceptados (catálogo 06).</summary>

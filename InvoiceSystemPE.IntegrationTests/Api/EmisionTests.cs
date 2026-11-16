@@ -81,12 +81,12 @@ public class EmisionTests
     /// <summary>Padrón simulado: solo conoce un RUC (dado de baja, para ver el aviso) y un DNI.</summary>
     private sealed class PadronFalso : IConsultaDocumentos
     {
-        public Task<DatosDocumento?> ConsultarAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default) =>
+        public Task<DatosDocumento> ConsultarAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default) =>
             Task.FromResult((tipoDocumento, numero) switch
             {
                 ("6", "20600012348") => new DatosDocumento("DISTRIBUIDORA ANDINA S.A.C.", "AV. AREQUIPA 100 LIMA", "BAJA DE OFICIO", "HABIDO"),
                 ("1", "45678912") => new DatosDocumento("ANA QUISPE ROJAS", null, null, null),
-                _ => (DatosDocumento?)null
+                _ => (DatosDocumento)null
             });
     }
 
@@ -166,7 +166,7 @@ public class EmisionTests
         }
     }
 
-    private static object Factura(string? clave = null, bool enviarAhora = true) => new
+    private static object Factura(string clave = null, bool enviarAhora = true) => new
     {
         tipoDocumento = "01",
         serie = "F001",

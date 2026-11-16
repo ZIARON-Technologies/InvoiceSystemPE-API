@@ -57,7 +57,7 @@ public static class CodigosRetornoSunat
 
     /// <summary>Descripción oficial de SUNAT para el código, o <c>null</c> si no está en la lista.</summary>
     /// <param name="codigo">Código con o sin ceros a la izquierda ("100" o "0100").</param>
-    public static string? Descripcion(string? codigo)
+    public static string Descripcion(string codigo)
     {
         var normalizado = Normalizar(codigo);
         return normalizado is not null && Descripciones.Value.TryGetValue(normalizado, out var texto) ? texto : null;
@@ -69,7 +69,7 @@ public static class CodigosRetornoSunat
     /// </summary>
     /// <param name="codigo">Código de SUNAT.</param>
     /// <param name="textoRespuesta">Texto que vino en la respuesta (se usa si el código no es conocido).</param>
-    public static string MensajeParaUsuario(string? codigo, string? textoRespuesta)
+    public static string MensajeParaUsuario(string codigo, string textoRespuesta)
     {
         var normalizado = Normalizar(codigo);
         if (normalizado is not null && MensajesClaros.TryGetValue(normalizado, out var claro))
@@ -88,7 +88,7 @@ public static class CodigosRetornoSunat
     }
 
     /// <summary>Qué significa el código de un error (no de un CDR aceptado) para el envío.</summary>
-    public static ResultadoEnvio Clasificar(string? codigo)
+    public static ResultadoEnvio Clasificar(string codigo)
     {
         var normalizado = Normalizar(codigo);
         if (normalizado is null)
@@ -108,7 +108,7 @@ public static class CodigosRetornoSunat
     }
 
     /// <summary>"100" → "0100". <c>null</c> si no es un número de 1 a 4 dígitos.</summary>
-    public static string? Normalizar(string? codigo)
+    public static string Normalizar(string codigo)
     {
         var limpio = codigo?.Trim();
         return !string.IsNullOrEmpty(limpio) && limpio.Length <= 4 && limpio.All(char.IsAsciiDigit) ? limpio.PadLeft(4, '0') : null;

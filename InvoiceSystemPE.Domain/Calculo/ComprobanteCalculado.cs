@@ -8,8 +8,8 @@ public sealed record LineaVenta(
     ItemVenta Venta,
     string Descripcion,
     string UnidadMedida = UnidadMedida.Unidad,
-    string? Codigo = null,
-    string? CodigoProductoSunat = null,
+    string Codigo = null,
+    string CodigoProductoSunat = null,
     int? ProductoId = null);
 
 /// <summary>Lleva el resultado del cálculo a las entidades <see cref="Comprobante"/> y <see cref="ComprobanteItem"/>.</summary>

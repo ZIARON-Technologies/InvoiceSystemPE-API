@@ -15,7 +15,7 @@ public class RucTests
     [TestCase("2012345678A", false, TestName = "Con letras")]
     [TestCase("", false, TestName = "Vacío")]
     [TestCase(null, false, TestName = "Nulo")]
-    public void Valida_el_formato_y_el_digito_verificador(string? ruc, bool esperado)
+    public void Valida_el_formato_y_el_digito_verificador(string ruc, bool esperado)
     {
         Assert.That(Ruc.EsValido(ruc), Is.EqualTo(esperado));
     }

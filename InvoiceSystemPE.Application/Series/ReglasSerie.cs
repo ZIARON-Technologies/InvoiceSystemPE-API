@@ -30,7 +30,7 @@ public static partial class ReglasSerie
     /// <summary>Código limpio (sin espacios, en mayúsculas) y el error si no cumple el formato del tipo.</summary>
     /// <param name="tipoDocumento">Tipo de documento ya validado.</param>
     /// <param name="codigo">Código escrito por el usuario.</param>
-    public static (string Codigo, string? Error) ValidarCodigo(string tipoDocumento, string? codigo)
+    public static (string Codigo, string Error) ValidarCodigo(string tipoDocumento, string codigo)
     {
         var limpio = (codigo ?? string.Empty).Trim().ToUpperInvariant();
         if (!Formato().IsMatch(limpio))

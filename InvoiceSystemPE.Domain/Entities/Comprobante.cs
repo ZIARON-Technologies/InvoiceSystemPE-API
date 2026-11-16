@@ -31,8 +31,8 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     public string ClienteTipoDocumento { get; set; } = null!;
     public string ClienteNumeroDocumento { get; set; } = null!;
     public string ClienteNombre { get; set; } = null!;
-    public string? ClienteDireccion { get; set; }
-    public string? ClienteCorreo { get; set; }
+    public string ClienteDireccion { get; set; }
+    public string ClienteCorreo { get; set; }
 
     // Totales
     public decimal TotalGravado { get; set; }
@@ -50,28 +50,28 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     public decimal Total { get; set; }
     public string MontoEnLetras { get; set; } = null!;
     public FormaPago FormaPago { get; set; } = FormaPago.Contado;
-    public string? Observaciones { get; set; }
+    public string Observaciones { get; set; }
 
     // Documento que modifica (solo notas de crédito y débito)
     public long? DocumentoModificadoId { get; set; }
-    public string? DocModificadoTipo { get; set; }
-    public string? DocModificadoSerie { get; set; }
+    public string DocModificadoTipo { get; set; }
+    public string DocModificadoSerie { get; set; }
     public int? DocModificadoNumero { get; set; }
     /// <summary>Catálogo 09 (crédito) o 10 (débito).</summary>
-    public string? MotivoCodigo { get; set; }
-    public string? MotivoDescripcion { get; set; }
+    public string MotivoCodigo { get; set; }
+    public string MotivoDescripcion { get; set; }
 
     // Envío a SUNAT
     public EstadoComprobante Estado { get; set; } = EstadoComprobante.Borrador;
     /// <summary>Resumen de la firma digital (va en el PDF y en el QR).</summary>
-    public string? CodigoHash { get; set; }
-    public string? RutaXml { get; set; }
-    public string? RutaCdr { get; set; }
-    public string? RutaPdf { get; set; }
-    public string? SunatCodigo { get; set; }
-    public string? SunatMensaje { get; set; }
+    public string CodigoHash { get; set; }
+    public string RutaXml { get; set; }
+    public string RutaCdr { get; set; }
+    public string RutaPdf { get; set; }
+    public string SunatCodigo { get; set; }
+    public string SunatMensaje { get; set; }
     /// <summary>JSON con las observaciones del CDR.</summary>
-    public string? SunatObservaciones { get; set; }
+    public string SunatObservaciones { get; set; }
     public DateTime? FechaEnvio { get; set; }
     public DateTime? FechaRespuesta { get; set; }
     public int IntentosEnvio { get; set; }
@@ -81,14 +81,14 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     public OrigenComprobante Origen { get; set; } = OrigenComprobante.Panel;
     public int? ApiKeyId { get; set; }
     /// <summary>Evita duplicados si la API recibe dos veces el mismo pedido.</summary>
-    public string? ClaveIdempotencia { get; set; }
+    public string ClaveIdempotencia { get; set; }
 
     public byte[] RowVersion { get; set; } = [];
 
     public Empresa Empresa { get; set; } = null!;
-    public Cliente? Cliente { get; set; }
-    public Comprobante? DocumentoModificado { get; set; }
-    public ApiKey? ApiKey { get; set; }
+    public Cliente Cliente { get; set; }
+    public Comprobante DocumentoModificado { get; set; }
+    public ApiKey ApiKey { get; set; }
     public ICollection<ComprobanteItem> Items { get; set; } = [];
     public ICollection<ComprobanteCuota> Cuotas { get; set; } = [];
 }

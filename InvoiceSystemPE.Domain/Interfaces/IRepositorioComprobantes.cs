@@ -10,11 +10,11 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 /// <param name="Hasta">Fecha de emisión hasta (inclusive).</param>
 /// <param name="Texto">Serie-número (<c>F001-25</c>), número de documento o nombre del cliente.</param>
 public sealed record FiltroComprobantes(
-    string? TipoDocumento = null,
+    string TipoDocumento = null,
     EstadoComprobante? Estado = null,
     DateOnly? Desde = null,
     DateOnly? Hasta = null,
-    string? Texto = null);
+    string Texto = null);
 
 /// <summary>
 /// Comprobantes. Las consultas de la API ven solo la empresa activa; el Worker recorre todas las empresas
@@ -26,13 +26,13 @@ public interface IRepositorioComprobantes
     Task<(List<Comprobante> Items, int Total)> BuscarAsync(FiltroComprobantes filtro, int pagina, int tamano, CancellationToken cancellationToken = default);
 
     /// <summary>El comprobante con sus ítems y cuotas (con seguimiento de cambios), o <c>null</c>.</summary>
-    Task<Comprobante?> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
+    Task<Comprobante> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
     /// <summary>Notas emitidas para un comprobante, de la más reciente a la más antigua.</summary>
     Task<List<Comprobante>> ListarNotasAsync(long documentoModificadoId, CancellationToken cancellationToken = default);
 
     /// <summary>El comprobante creado antes con la misma clave de idempotencia, o <c>null</c>.</summary>
-    Task<Comprobante?> ObtenerPorClaveIdempotenciaAsync(string clave, CancellationToken cancellationToken = default);
+    Task<Comprobante> ObtenerPorClaveIdempotenciaAsync(string clave, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Comprobantes (su <c>IdPublico</c>) que el Worker debe enviar: pendientes, con error temporal cuyo próximo intento
@@ -41,7 +41,7 @@ public interface IRepositorioComprobantes
     Task<List<Guid>> ListarPorEnviarAsync(DateTime ahoraUtc, int maximo, CancellationToken cancellationToken = default);
 
     /// <summary>El comprobante con sus ítems, cuotas, empresa y credencial (con seguimiento de cambios), o <c>null</c>.</summary>
-    Task<Comprobante?> ObtenerParaEnviarAsync(Guid idPublico, CancellationToken cancellationToken = default);
+    Task<Comprobante> ObtenerParaEnviarAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Inicia una transacción en la base de datos. Todo lo que se guarde hasta <see cref="ITransaccion.ConfirmarAsync"/>

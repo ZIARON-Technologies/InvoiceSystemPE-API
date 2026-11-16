@@ -20,8 +20,8 @@ public sealed class OpcionesCredencialesBeta
     /// Certificado de prueba (.pfx en Base64), opcional. Va en user-secrets, nunca en el repositorio. Si falta, se
     /// genera uno autofirmado para cada empresa (duda B7 de <c>docs/PENDIENTES.md</c>).
     /// </summary>
-    public string? Certificado { get; set; }
+    public string Certificado { get; set; }
 
     /// <summary>Contraseña del certificado de prueba (user-secrets).</summary>
-    public string? ClaveCertificado { get; set; }
+    public string ClaveCertificado { get; set; }
 }

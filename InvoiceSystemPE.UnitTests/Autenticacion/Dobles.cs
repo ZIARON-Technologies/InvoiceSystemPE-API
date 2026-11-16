@@ -23,10 +23,10 @@ internal sealed class HasherFalso : IHasherClave
 
 internal sealed class EmisorFalso(TimeProvider reloj) : IEmisorTokens
 {
-    public AccesoEmpresa? UltimaEmpresa { get; private set; }
+    public AccesoEmpresa UltimaEmpresa { get; private set; }
     public Guid UltimaSesion { get; private set; }
 
-    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa? empresa, Guid sesion)
+    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion)
     {
         UltimaEmpresa = empresa;
         UltimaSesion = sesion;
@@ -46,10 +46,10 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
     public Task<bool> ExisteCorreoAsync(string correo, CancellationToken cancellationToken = default) =>
         Task.FromResult(Usuarios.Exists(u => u.Correo == correo));
 
-    public Task<Usuario?> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default) =>
+    public Task<Usuario> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default) =>
         Task.FromResult(Usuarios.Find(u => u.Correo == correo));
 
-    public Task<Usuario?> ObtenerPorIdPublicoAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
+    public Task<Usuario> ObtenerPorIdPublicoAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
         Task.FromResult(Usuarios.Find(u => u.IdPublico == idPublico));
 
     public Task RegistrarAsync(Usuario usuario, Cuenta cuenta, CancellationToken cancellationToken = default)
@@ -61,7 +61,7 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
         return Task.CompletedTask;
     }
 
-    public Task<TokenRefresco?> ObtenerTokenAsync(string hashToken, CancellationToken cancellationToken = default) =>
+    public Task<TokenRefresco> ObtenerTokenAsync(string hashToken, CancellationToken cancellationToken = default) =>
         Task.FromResult(Tokens.Find(t => t.HashToken == hashToken));
 
     public void AgregarToken(TokenRefresco token)
@@ -85,13 +85,13 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
     public Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default) =>
         Task.FromResult(Tokens.Exists(t => t.Sesion == sesion && t.EstaVigente(ahora)));
 
-    public Task<AccesoEmpresa?> ObtenerAccesoAsync(int usuarioId, Guid empresaIdPublico, CancellationToken cancellationToken = default) =>
+    public Task<AccesoEmpresa> ObtenerAccesoAsync(int usuarioId, Guid empresaIdPublico, CancellationToken cancellationToken = default) =>
         Task.FromResult(Accesos.Where(a => a.UsuarioId == usuarioId && a.Acceso.IdPublico == empresaIdPublico).Select(a => a.Acceso).FirstOrDefault());
 
-    public Task<AccesoEmpresa?> ObtenerAccesoAsync(int usuarioId, int empresaId, CancellationToken cancellationToken = default) =>
+    public Task<AccesoEmpresa> ObtenerAccesoAsync(int usuarioId, int empresaId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Accesos.Where(a => a.UsuarioId == usuarioId && a.Acceso.EmpresaId == empresaId).Select(a => a.Acceso).FirstOrDefault());
 
-    public Task<AccesoEmpresa?> ObtenerAccesoRecienteAsync(int usuarioId, CancellationToken cancellationToken = default) =>
+    public Task<AccesoEmpresa> ObtenerAccesoRecienteAsync(int usuarioId, CancellationToken cancellationToken = default) =>
         Task.FromResult(PorUso(usuarioId).FirstOrDefault());
 
     public Task MarcarUsoAsync(int usuarioId, int empresaId, DateTime ahora, CancellationToken cancellationToken = default)
@@ -105,7 +105,7 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
         return Task.CompletedTask;
     }
 
-    public Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string? texto, int top, int saltar = 0, CancellationToken cancellationToken = default)
+    public Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string texto, int top, int saltar = 0, CancellationToken cancellationToken = default)
     {
         var lista = PorUso(usuarioId)
             .Where(a => string.IsNullOrEmpty(texto) || a.Ruc.Contains(texto) || a.RazonSocial.Contains(texto, StringComparison.OrdinalIgnoreCase))

@@ -40,8 +40,8 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Cancela la consulta.</param>
         [HttpGet]
         [RequierePermiso(Permisos.ComprobantesVer)]
-        public async Task<IActionResult> Buscar([FromQuery] string? tipoDocumento, [FromQuery] EstadoComprobante? estado,
-            [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta, [FromQuery] string? buscar,
+        public async Task<IActionResult> Buscar([FromQuery] string tipoDocumento, [FromQuery] EstadoComprobante? estado,
+            [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta, [FromQuery] string buscar,
             [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default) =>
             Ok(await comprobantes.BuscarAsync(new FiltroLista(tipoDocumento, estado, desde, hasta, buscar), pagina, tamano, cancellationToken));
 

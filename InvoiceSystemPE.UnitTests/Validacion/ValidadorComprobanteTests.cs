@@ -23,7 +23,7 @@ public class ValidadorComprobanteTests
         Ubigeo = "150122"
     };
 
-    private static LineaVenta Linea(decimal cantidad, decimal precio, string afectacion = TipoAfectacionIgv.Gravado, string? codigoSunat = null) =>
+    private static LineaVenta Linea(decimal cantidad, decimal precio, string afectacion = TipoAfectacionIgv.Gravado, string codigoSunat = null) =>
         new(new ItemVenta(cantidad, precio, afectacion), "Producto de prueba", CodigoProductoSunat: codigoSunat);
 
     private static Comprobante Factura(params LineaVenta[] lineas)
@@ -53,7 +53,7 @@ public class ValidadorComprobanteTests
         return comprobante;
     }
 
-    private static List<string> Campos(Comprobante comprobante, Empresa? empresa = null) =>
+    private static List<string> Campos(Comprobante comprobante, Empresa empresa = null) =>
         ValidadorComprobante.Validar(comprobante, empresa ?? EmpresaValida()).Select(e => e.Campo).ToList();
 
     [Test]
@@ -302,13 +302,13 @@ public class ValidadorComprobanteTests
     /// <summary>Catálogos en memoria con los datos oficiales, en lugar de las tablas maestras.</summary>
     private sealed class CatalogosDePrueba : ICatalogosSunat, IProductosSunat
     {
-        public Task<CatalogoSunat?> ObtenerAsync(string numero, CancellationToken cancellationToken = default) =>
+        public Task<CatalogoSunat> ObtenerAsync(string numero, CancellationToken cancellationToken = default) =>
             Task.FromResult(CatalogosSunat.Todos.FirstOrDefault(c => c.Numero == numero));
 
-        public Task<CatalogoSunatItem?> BuscarAsync(string numero, string? codigo, CancellationToken cancellationToken = default) =>
+        public Task<CatalogoSunatItem> BuscarAsync(string numero, string codigo, CancellationToken cancellationToken = default) =>
             Task.FromResult(CatalogosSunat.Buscar(numero, codigo));
 
-        public Task<bool> EsValidoAsync(string numero, string? codigo, DateOnly fecha, CancellationToken cancellationToken = default) =>
+        public Task<bool> EsValidoAsync(string numero, string codigo, DateOnly fecha, CancellationToken cancellationToken = default) =>
             Task.FromResult(CatalogosSunat.EsValido(numero, codigo, fecha));
 
         public void Refrescar()
@@ -316,10 +316,10 @@ public class ValidadorComprobanteTests
             // Los datos de prueba no cambian.
         }
 
-        public Task<bool> EsValidoAsync(string? codigo, CancellationToken cancellationToken = default) =>
+        public Task<bool> EsValidoAsync(string codigo, CancellationToken cancellationToken = default) =>
             Task.FromResult(CodigosProductoSunat.EsValido(codigo));
 
-        public Task<string?> DescripcionAsync(string? codigo, CancellationToken cancellationToken = default) =>
+        public Task<string> DescripcionAsync(string codigo, CancellationToken cancellationToken = default) =>
             Task.FromResult(CodigosProductoSunat.Descripcion(codigo));
 
         public Task<IReadOnlyList<KeyValuePair<string, string>>> BuscarAsync(string texto, int maximo = 20, CancellationToken cancellationToken = default) =>

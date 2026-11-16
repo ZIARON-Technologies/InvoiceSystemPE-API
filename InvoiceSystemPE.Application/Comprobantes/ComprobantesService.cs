@@ -274,8 +274,8 @@ public sealed class ComprobantesService(
     /// <summary>
     /// Valida los datos de entrada y arma el comprobante sin calcular. Deja los errores por campo en <paramref name="errores"/>.
     /// </summary>
-    private async Task<(Serie? Serie, Comprobante? Comprobante, List<LineaVenta> Lineas)> PrepararAsync(
-        Empresa empresa, DatosEmision datos, string? clave, Dictionary<string, string> errores, CancellationToken cancellationToken)
+    private async Task<(Serie Serie, Comprobante Comprobante, List<LineaVenta> Lineas)> PrepararAsync(
+        Empresa empresa, DatosEmision datos, string clave, Dictionary<string, string> errores, CancellationToken cancellationToken)
     {
         var tipo = (datos.TipoDocumento ?? string.Empty).Trim();
         if (tipo is not (TipoDocumento.Factura or TipoDocumento.Boleta or TipoDocumento.NotaCredito or TipoDocumento.NotaDebito))
@@ -284,7 +284,7 @@ public sealed class ComprobantesService(
         }
 
         var esNota = TipoDocumento.EsNota(tipo);
-        Comprobante? documentoModificado = null;
+        Comprobante documentoModificado = null;
         if (esNota)
         {
             if (datos.Nota?.DocumentoModificadoIdPublico is not { } idDocumentoModificado)
@@ -317,7 +317,7 @@ public sealed class ComprobantesService(
             }
         }
 
-        Serie? serie = null;
+        Serie serie = null;
         var codigoSerie = (datos.Serie ?? string.Empty).Trim().ToUpperInvariant();
         if (codigoSerie.Length == 0)
         {
@@ -408,7 +408,7 @@ public sealed class ComprobantesService(
     }
 
     /// <summary>Convierte los ítems de entrada en líneas de venta, con los errores de forma de cada uno.</summary>
-    private List<LineaVenta> ValidarItems(IReadOnlyList<DatosItemComprobante>? items, Dictionary<string, string> errores)
+    private List<LineaVenta> ValidarItems(IReadOnlyList<DatosItemComprobante> items, Dictionary<string, string> errores)
     {
         var lineas = new List<LineaVenta>();
         if (items is null || items.Count == 0)
@@ -469,14 +469,14 @@ public sealed class ComprobantesService(
     /// <param name="Nombre">Nombre o razón social que va en el comprobante.</param>
     /// <param name="Direccion">Dirección (opcional).</param>
     /// <param name="Correo">Correo (opcional).</param>
-    private sealed record ClienteResuelto(int? ClienteId, Cliente? Nuevo, string TipoDocumento, string NumeroDocumento, string Nombre, string? Direccion, string? Correo);
+    private sealed record ClienteResuelto(int? ClienteId, Cliente Nuevo, string TipoDocumento, string NumeroDocumento, string Nombre, string Direccion, string Correo);
 
     /// <summary>
     /// El cliente registrado, el escrito al emitir o, en una boleta sin cliente, "Clientes varios" (tipo 0, número "-").
     /// Un cliente escrito a mano queda registrado en la empresa (o se enlaza al que ya tenía ese documento), para que la
     /// próxima vez se complete solo al escribir su número.
     /// </summary>
-    private async Task<ClienteResuelto?> ResolverClienteAsync(int empresaId, string tipoComprobante, DatosClienteComprobante? datos, Dictionary<string, string> errores, CancellationToken cancellationToken)
+    private async Task<ClienteResuelto> ResolverClienteAsync(int empresaId, string tipoComprobante, DatosClienteComprobante datos, Dictionary<string, string> errores, CancellationToken cancellationToken)
     {
         if (datos?.IdPublico is { } idCliente)
         {
@@ -606,7 +606,7 @@ public sealed class ComprobantesService(
     }
 
     /// <summary>Evita que una nota de crédito exceda el documento que modifica, sin depender de tolerancias de SUNAT.</summary>
-    private static string? ValidarImportesNota(Comprobante nota, Comprobante origen)
+    private static string ValidarImportesNota(Comprobante nota, Comprobante origen)
     {
         if (nota.TipoDocumento != TipoDocumento.NotaCredito)
         {
@@ -630,7 +630,7 @@ public sealed class ComprobantesService(
             : $"La nota de crédito no puede superar el {excedido.Nombre} ({excedido.Origen:0.00}) del comprobante que modifica.";
     }
 
-    private async Task<Resultado<ArchivoDescarga>> DescargarAsync(Guid idPublico, Func<Comprobante, string?> ruta, string tipoContenido, string sinArchivo, CancellationToken cancellationToken)
+    private async Task<Resultado<ArchivoDescarga>> DescargarAsync(Guid idPublico, Func<Comprobante, string> ruta, string tipoContenido, string sinArchivo, CancellationToken cancellationToken)
     {
         var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
         if (comprobante is null)
@@ -662,7 +662,7 @@ public sealed class ComprobantesService(
         c.Cuotas.OrderBy(q => q.Numero).Select(q => new CuotaDetalle(q.Numero, q.Monto, q.FechaVencimiento)).ToList());
 
     /// <summary>Las observaciones del CDR se guardan en JSON en <see cref="Comprobante.SunatObservaciones"/>.</summary>
-    private static IReadOnlyList<ObservacionDetalle> LeerObservaciones(string? json)
+    private static IReadOnlyList<ObservacionDetalle> LeerObservaciones(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
         {

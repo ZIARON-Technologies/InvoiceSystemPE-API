@@ -161,7 +161,7 @@ public class AuthEndpointsTests
         });
     }
 
-    private async Task<HttpResponseMessage> GetConToken(string ruta, string? token, string? empresaEnPantalla = null)
+    private async Task<HttpResponseMessage> GetConToken(string ruta, string token, string empresaEnPantalla = null)
     {
         using var peticion = new HttpRequestMessage(HttpMethod.Get, ruta);
         peticion.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);

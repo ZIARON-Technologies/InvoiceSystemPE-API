@@ -27,7 +27,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Cancela la consulta.</param>
         [HttpGet]
         [ProducesResponseType<PaginaResponse>(StatusCodes.Status200OK)]
-        public async Task<IActionResult> Buscar([FromQuery] string? buscar, [FromQuery] int top = 10, [FromQuery] int pagina = 1, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Buscar([FromQuery] string buscar, [FromQuery] int top = 10, [FromQuery] int pagina = 1, CancellationToken cancellationToken = default)
         {
             var resultado = await autenticacion.BuscarEmpresasAsync(UsuarioActual, buscar, top, pagina, cancellationToken);
             return Ok(new PaginaResponse(

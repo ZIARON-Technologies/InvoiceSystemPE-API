@@ -53,18 +53,18 @@ namespace InvoiceSystemPE.Worker.Jobs
             if (pendientes.Count > 0)
             {
                 logger.LogInformation("SunatDispatchJob: {Cantidad} comprobante(s) por enviar.", pendientes.Count);
-            foreach (var idPublico in pendientes)
-            {
-                using var scope = CrearAlcance();
-                try
+                foreach (var idPublico in pendientes)
                 {
-                    await scope.ServiceProvider.GetRequiredService<IEnvioComprobantes>().EnviarAsync(idPublico, cancellationToken: cancellationToken);
+                    using var scope = CrearAlcance();
+                    try
+                    {
+                        await scope.ServiceProvider.GetRequiredService<IEnvioComprobantes>().EnviarAsync(idPublico, cancellationToken: cancellationToken);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        logger.LogError(ex, "SunatDispatchJob: no se pudo enviar el comprobante {Comprobante}.", idPublico);
+                    }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    logger.LogError(ex, "SunatDispatchJob: no se pudo enviar el comprobante {Comprobante}.", idPublico);
-                }
-            }
             }
 
             // RA y RC devuelven ticket; el mismo proceso los envía y consulta hasta que SUNAT resuelva el lote.

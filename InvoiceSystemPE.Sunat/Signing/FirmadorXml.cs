@@ -95,7 +95,7 @@ public static class FirmadorXml
     }
 
     /// <summary>Valor de <c>ds:DigestValue</c> de un XML firmado (el hash del comprobante), o <c>null</c>.</summary>
-    public static string? LeerHash(byte[] contenido)
+    public static string LeerHash(byte[] contenido)
     {
         ArgumentNullException.ThrowIfNull(contenido);
         var documento = XDocument.Load(new MemoryStream(contenido));

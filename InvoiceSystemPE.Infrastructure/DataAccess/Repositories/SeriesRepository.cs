@@ -10,7 +10,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 public sealed class SeriesRepository(AppDbContext db) : IRepositorioSeries
 {
     /// <inheritdoc />
-    public Task<List<Serie>> ListarAsync(string? tipoDocumento, CancellationToken cancellationToken = default)
+    public Task<List<Serie>> ListarAsync(string tipoDocumento, CancellationToken cancellationToken = default)
     {
         var consulta = db.Series.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(tipoDocumento))
@@ -22,7 +22,7 @@ public sealed class SeriesRepository(AppDbContext db) : IRepositorioSeries
     }
 
     /// <inheritdoc />
-    public Task<Serie?> ObtenerAsync(string tipoDocumento, string codigo, CancellationToken cancellationToken = default) =>
+    public Task<Serie> ObtenerAsync(string tipoDocumento, string codigo, CancellationToken cancellationToken = default) =>
         db.Series.FirstOrDefaultAsync(s => s.TipoDocumento == tipoDocumento && s.Codigo == codigo, cancellationToken);
 
     /// <inheritdoc />

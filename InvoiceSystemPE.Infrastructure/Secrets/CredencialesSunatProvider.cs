@@ -40,7 +40,7 @@ public sealed class CredencialesSunatProvider(
     private static readonly TimeSpan DuracionCache = TimeSpan.FromMinutes(30);
 
     /// <inheritdoc />
-    public async Task<CredencialesSunat?> ObtenerAsync(Empresa empresa, CancellationToken cancellationToken = default)
+    public async Task<CredencialesSunat> ObtenerAsync(Empresa empresa, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(empresa);
 
@@ -84,7 +84,7 @@ public sealed class CredencialesSunatProvider(
     }
 
     /// <summary>Lee el .pfx (Base64) y su contraseña de la configuración; <c>null</c> si falta el secreto.</summary>
-    private X509Certificate2? CertificadoDeSecreto(string nombreSecreto) =>
+    private X509Certificate2 CertificadoDeSecreto(string nombreSecreto) =>
         cache.GetOrCreate($"sunat:certificado:{nombreSecreto}", entrada =>
         {
             entrada.AbsoluteExpirationRelativeToNow = DuracionCache;
@@ -92,7 +92,7 @@ public sealed class CredencialesSunatProvider(
             return string.IsNullOrWhiteSpace(base64) ? null : Cargar(base64, configuration[nombreSecreto + SufijoClaveCertificado], nombreSecreto);
         });
 
-    private static X509Certificate2 Cargar(string base64, string? clave, string origen)
+    private static X509Certificate2 Cargar(string base64, string clave, string origen)
     {
         try
         {

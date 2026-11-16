@@ -3,11 +3,11 @@ using System.Globalization;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 
+using QRCoder;
+
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
-
-using QRCoder;
 
 namespace InvoiceSystemPE.Documents.Comprobantes;
 
@@ -64,7 +64,11 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
 
     private static string Nombre(string tipo) => tipo switch
     {
-        "01" => "Factura electrónica", "03" => "Boleta electrónica", "07" => "Nota de crédito electrónica", "08" => "Nota de débito electrónica", _ => "Comprobante electrónico"
+        "01" => "Factura electrónica",
+        "03" => "Boleta electrónica",
+        "07" => "Nota de crédito electrónica",
+        "08" => "Nota de débito electrónica",
+        _ => "Comprobante electrónico"
     };
 
     /// <summary>Formato QR de SUNAT: RUC|tipo|serie|número|IGV|total|fecha|tipoDocCliente|docCliente|hash|.</summary>
