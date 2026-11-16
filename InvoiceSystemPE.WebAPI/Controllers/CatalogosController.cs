@@ -36,7 +36,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="maximo">Cantidad máxima de resultados (1 a 100).</param>
         /// <param name="cancellationToken">Cancela la consulta.</param>
         [HttpGet("productos")]
-        public async Task<IActionResult> BuscarProductos([FromQuery] string? texto, [FromQuery] int maximo = 20, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> BuscarProductos([FromQuery] string texto, [FromQuery] int maximo = 20, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(texto) || texto.Trim().Length < 3)
             {
@@ -64,7 +64,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="maximo">Cantidad máxima de resultados (1 a 50).</param>
         /// <param name="cancellationToken">Cancela la consulta.</param>
         [HttpGet("ubigeos")]
-        public async Task<IActionResult> BuscarUbigeos([FromQuery] string? buscar, [FromQuery] int maximo = 15, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> BuscarUbigeos([FromQuery] string buscar, [FromQuery] int maximo = 15, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(buscar) || buscar.Trim().Length < 2)
             {

@@ -16,4 +16,13 @@ public interface IServicioSunat
     /// <param name="credenciales">Usuario y clave SOL de la empresa.</param>
     /// <param name="cancellationToken">Cancela la espera de la respuesta.</param>
     Task<RespuestaSunat> EnviarComprobanteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default);
+
+    /// <summary>Envía un lote RA o RC y devuelve el ticket de SUNAT.</summary>
+    Task<RespuestaLoteSunat> EnviarLoteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default);
+
+    /// <summary>Consulta el ticket de un lote RA o RC.</summary>
+    Task<RespuestaLoteSunat> ConsultarTicketAsync(Empresa empresa, string ticket, CredencialesSunat credenciales, CancellationToken cancellationToken = default);
+
+    /// <summary>Consulta el CDR de un comprobante previamente registrado (caso SUNAT 1033, solo producción).</summary>
+    Task<RespuestaSunat> ConsultarCdrAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default);
 }

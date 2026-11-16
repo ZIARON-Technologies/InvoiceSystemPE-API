@@ -11,7 +11,7 @@ public sealed class ClientesRepository(AppDbContext db) : IRepositorioClientes
 {
     private const string SinTildes = "Latin1_General_CI_AI";
 
-    public async Task<(List<Cliente> Items, int Total)> BuscarAsync(string? texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)
+    public async Task<(List<Cliente> Items, int Total)> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)
     {
         var consulta = db.Clientes.AsNoTracking();
         if (!incluirInactivos)
@@ -38,13 +38,13 @@ public sealed class ClientesRepository(AppDbContext db) : IRepositorioClientes
         return (items, total);
     }
 
-    public Task<Cliente?> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
+    public Task<Cliente> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
         db.Clientes.FirstOrDefaultAsync(c => c.IdPublico == idPublico, cancellationToken);
 
     public Task<bool> ExisteDocumentoAsync(string tipoDocumento, string numero, int? excepto, CancellationToken cancellationToken = default) =>
         db.Clientes.AnyAsync(c => c.TipoDocumentoIdentidad == tipoDocumento && c.NumeroDocumento == numero && c.Id != excepto, cancellationToken);
 
-    public Task<Cliente?> ObtenerPorDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default) =>
+    public Task<Cliente> ObtenerPorDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default) =>
         db.Clientes.FirstOrDefaultAsync(c => c.TipoDocumentoIdentidad == tipoDocumento && c.NumeroDocumento == numero, cancellationToken);
 
     public void Agregar(Cliente cliente) => db.Clientes.Add(cliente);

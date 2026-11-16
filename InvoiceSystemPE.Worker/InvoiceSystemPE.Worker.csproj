@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <!-- Mismos user-secrets que la WebAPI: comparten la cadena de conexión y las credenciales SUNAT. -->
     <UserSecretsId>6210f47e-50ca-49ab-98dd-7632316aedaf</UserSecretsId>
+    <Nullable>disable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>

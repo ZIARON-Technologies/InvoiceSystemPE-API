@@ -13,9 +13,9 @@ public class Cliente : EntidadAuditable, IPerteneceAEmpresa
     public string NumeroDocumento { get; set; } = null!;
     /// <summary>Razón social o nombres y apellidos.</summary>
     public string Nombre { get; set; } = null!;
-    public string? Direccion { get; set; }
-    public string? Correo { get; set; }
-    public string? Telefono { get; set; }
+    public string Direccion { get; set; }
+    public string Correo { get; set; }
+    public string Telefono { get; set; }
     public bool Activo { get; set; } = true;
 
     public Empresa Empresa { get; set; } = null!;

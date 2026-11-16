@@ -7,7 +7,7 @@ public class Cuenta : EntidadAuditable
     public Guid IdPublico { get; set; } = Guid.NewGuid();
     public string Nombre { get; set; } = null!;
     public string CorreoContacto { get; set; } = null!;
-    public string? Telefono { get; set; }
+    public string Telefono { get; set; }
     /// <summary>Cuenta de la demo sin registro.</summary>
     public bool EsDemo { get; set; }
     public bool Activo { get; set; } = true;

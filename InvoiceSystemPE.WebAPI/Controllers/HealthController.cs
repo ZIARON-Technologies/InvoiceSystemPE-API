@@ -9,6 +9,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
     [Route("api/[controller]")]
     public class HealthController : ControllerBase
     {
+        /// <summary>Indica si la API está disponible y devuelve la hora UTC del servidor.</summary>
         [HttpGet]
         public IActionResult Get()
         {

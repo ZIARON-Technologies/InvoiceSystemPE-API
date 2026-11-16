@@ -10,10 +10,10 @@ public class ComprobanteItem : IPerteneceAEmpresa
     public long ComprobanteId { get; set; }
     public int Orden { get; set; }
     public int? ProductoId { get; set; }
-    public string? Codigo { get; set; }
+    public string Codigo { get; set; }
     public string Descripcion { get; set; } = null!;
     public string UnidadMedida { get; set; } = "NIU";
-    public string? CodigoProductoSunat { get; set; }
+    public string CodigoProductoSunat { get; set; }
     public decimal Cantidad { get; set; }
     /// <summary>Valor unitario sin IGV.</summary>
     public decimal ValorUnitario { get; set; }
@@ -29,5 +29,5 @@ public class ComprobanteItem : IPerteneceAEmpresa
     public decimal Total { get; set; }
 
     public Comprobante Comprobante { get; set; } = null!;
-    public Producto? Producto { get; set; }
+    public Producto Producto { get; set; }
 }

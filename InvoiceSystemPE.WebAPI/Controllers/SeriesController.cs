@@ -23,7 +23,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Cancela la consulta.</param>
         [HttpGet]
         [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.EmpresaEditar)]
-        public async Task<IActionResult> Listar([FromQuery] string? tipoDocumento, CancellationToken cancellationToken) =>
+        public async Task<IActionResult> Listar([FromQuery] string tipoDocumento, CancellationToken cancellationToken) =>
             Ok(await series.ListarAsync(tipoDocumento, cancellationToken));
 
         /// <summary>Tipos de comprobante que llevan serie.</summary>

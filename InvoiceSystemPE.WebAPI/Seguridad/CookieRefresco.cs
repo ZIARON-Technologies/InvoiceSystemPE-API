@@ -10,7 +10,7 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
         public const string Nombre = "isp_sesion";
         public const string Ruta = "/api/auth";
 
-        public static string? Leer(HttpRequest request) => request.Cookies[Nombre];
+        public static string Leer(HttpRequest request) => request.Cookies[Nombre];
 
         public static void Escribir(HttpResponse response, string token, DateTime expira) =>
             response.Cookies.Append(Nombre, token, Opciones(expira));

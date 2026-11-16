@@ -10,5 +10,5 @@ public interface IAlmacenamientoArchivos
     Task GuardarAsync(string ruta, byte[] contenido, CancellationToken cancellationToken = default);
 
     /// <summary>Lee el archivo; <c>null</c> si no existe.</summary>
-    Task<byte[]?> LeerAsync(string ruta, CancellationToken cancellationToken = default);
+    Task<byte[]> LeerAsync(string ruta, CancellationToken cancellationToken = default);
 }

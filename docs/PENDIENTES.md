@@ -91,7 +91,7 @@ bloquean la Etapa 3.
 |---|---|---|
 | F1 | **Primera factura y primera boleta aceptadas en beta**: la prueba se hace en la PC de Wilmer, porque el entorno en la nube no llega a SUNAT (`docs/ETAPA-2-CONTEXTO.md`, sección 9). Confirma también B6, B7, B10 y B11 | Wilmer, al revisar la rama |
 | F2 | **Algoritmo de la firma y ZIP**: se firma con RSA-SHA1 (ejemplos del manual y Greenter) y el ZIP va sin carpeta `dummy`. Si beta rechaza, cambiar `Sunat:AlgoritmoFirma` a `SHA256` o agregar la carpeta | Con F1 |
-| F3 | **Comprobante ya registrado (1033)**: si un envío se interrumpe y al reenviarlo SUNAT responde que ya lo tiene, hoy queda como error de envío sin reintento. Consultar su CDR con `getStatusCdr` (solo existe en producción) | Etapa 3 (`docs/ETAPA-3-CONTEXTO.md`, 4.4) |
+| F3 | ~~Comprobante ya registrado (1033)~~ **Hecho en código** (13 nov 2026): ante 1033, en producción se consulta el CDR con `getStatusCdr` en vez de reenviar. Confirmar con SUNAT beta/producción cuando corresponda. | Etapa 3 (`docs/ETAPA-3-CONTEXTO.md`, 4.4) |
 | F4 | **Numeración en SQL Server**: `UPDATE … OUTPUT` dentro de la transacción. Las pruebas usan la base en memoria; confirmar con dos emisiones seguidas en SQL Server local que salen F001-1 y F001-2 | Wilmer, con F1 |
 | F5 | **Credenciales de producción**: pantalla para subir el certificado y el usuario SOL, y guardarlos en Key Vault (hoy se leen de la configuración con los nombres de `EmpresaCredencial`) | Etapa 4 |
 | F6 | **Almacenamiento en Azure Blob Storage** en lugar de la carpeta local | Etapa 6 |
@@ -113,5 +113,10 @@ confirmarlas):
 | G2 | Plazo de la comunicación de baja y del resumen diario para 2027 (ver B8) | Parámetros del Excel y norma vigente |
 | G3 | Códigos de estado de `getStatus` (98 en proceso, 99 con errores, 0 aceptado) y si beta los devuelve igual | Manual del programador y prueba en beta |
 | G4 | Contenido exacto del QR y leyendas obligatorias de la representación impresa | Reglamento de Comprobantes de Pago y guías de SUNAT |
-| G5 | Licencia de QuestPDF (o la librería de PDF que se elija) para el uso comercial de ZIARON | Sitio oficial de la librería |
+| G5 | ~~Licencia de QuestPDF~~ **Resuelto (13 nov 2026)**: Community v3.0 permite uso comercial si la entidad legal tiene ingresos brutos anuales menores a USD 1,000,000 y no es entidad pública ni compañía cotizada. Si deja de ser elegible, adquirir Professional/Enterprise. Fuente oficial: `https://www.questpdf.com/license/community.html`, `https://www.questpdf.com/license/guide.html`. | — |
 | G6 | ¿Enviar por resumen diario las boletas que no pasaron con `sendBill`, o solo usarlo para anular? | Decisión de Wilmer |
+| G7 | La hoja oficial permite documentos autorizados adicionales en las notas, pero la primera versión solo admite factura (01) y boleta (03) internas y aceptadas. Ampliar solo con modelo, XML y pruebas específicas. | Hojas `NotaCredito2_0` y `NotaDebito2_0`, filas de `BillingReference`, revisadas el 13 nov 2026 |
+| G8 | Validar los XML RA y RC generados contra los XSD oficiales y añadir las pruebas automatizadas equivalentes a las de factura/boleta/notas. | Criterio de cierre, `docs/ETAPA-3-CONTEXTO.md`, sección 8 |
+| G9 | ~~Motivo de notas en UI~~ **Hecho (13 nov 2026)**: la pantalla carga catálogo 09 para crédito y 10 para débito; exige seleccionar un motivo SUNAT antes de emitir. La validación funcional queda diferida. | — |
+| G10 | ~~Documentar endpoints Swagger~~ **Hecho en código (13 nov 2026)**: se completaron comentarios XML de acciones faltantes. La revisión visual de `/swagger` queda diferida junto con pruebas manuales. | — |
+| G11 | Capturas de las pantallas nuevas en modo claro, oscuro y 320 px; comprobar que no hay scroll horizontal. | Criterio de cierre, `docs/ETAPA-3-CONTEXTO.md`, sección 8 |

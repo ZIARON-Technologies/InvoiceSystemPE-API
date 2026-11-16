@@ -138,7 +138,7 @@ public class CatalogosTablasTests
     [TestCase("12345678", false)]
     [TestCase("1010150A", false)]
     [TestCase(null, false)]
-    public async Task Valida_el_codigo_de_producto_contra_la_tabla(string? codigo, bool esperado)
+    public async Task Valida_el_codigo_de_producto_contra_la_tabla(string codigo, bool esperado)
     {
         var productos = new ProductosSunatRepository(_contexto);
 

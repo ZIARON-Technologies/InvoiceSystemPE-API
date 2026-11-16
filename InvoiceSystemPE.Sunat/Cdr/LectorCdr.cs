@@ -11,7 +11,7 @@ namespace InvoiceSystemPE.Sunat.Cdr;
 /// <param name="Descripcion"><c>cbc:Description</c>, por ejemplo "La Factura numero F001-1, ha sido aceptada".</param>
 /// <param name="Observaciones">Notas del CDR (<c>cbc:Note</c>) con el formato "código - descripción".</param>
 /// <param name="Referencia">Serie y número del comprobante al que responde (<c>cbc:ReferenceID</c>).</param>
-public sealed record ContenidoCdr(int CodigoRespuesta, string Descripcion, IReadOnlyList<ObservacionSunat> Observaciones, string? Referencia);
+public sealed record ContenidoCdr(int CodigoRespuesta, string Descripcion, IReadOnlyList<ObservacionSunat> Observaciones, string Referencia);
 
 /// <summary>
 /// Lee el CDR (UBL <c>ApplicationResponse</c>) que devuelve SUNAT dentro de un ZIP. Estructura según el
@@ -58,7 +58,7 @@ public static partial class LectorCdr
     }
 
     /// <summary>Convierte "4287 - El precio unitario…" en código y mensaje. Sin código, usa "0000".</summary>
-    private static ObservacionSunat? LeerObservacion(string texto)
+    private static ObservacionSunat LeerObservacion(string texto)
     {
         var limpio = texto.Trim();
         if (limpio.Length == 0)

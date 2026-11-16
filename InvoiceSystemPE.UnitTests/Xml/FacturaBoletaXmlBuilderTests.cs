@@ -30,7 +30,7 @@ public class FacturaBoletaXmlBuilderTests
         Ubigeo = "150122"
     };
 
-    private static Comprobante Factura(ParametrosCalculo? parametros = null, params LineaVenta[] lineas)
+    private static Comprobante Factura(ParametrosCalculo parametros = null, params LineaVenta[] lineas)
     {
         var comprobante = new Comprobante
         {
@@ -48,11 +48,11 @@ public class FacturaBoletaXmlBuilderTests
     }
 
     private static LineaVenta Linea(decimal cantidad, decimal precio, string afectacion = TipoAfectacionIgv.Gravado,
-        decimal descuento = 0m, bool bolsa = false, string? codigoSunat = null) =>
+        decimal descuento = 0m, bool bolsa = false, string codigoSunat = null) =>
         new(new ItemVenta(cantidad, precio, afectacion, descuento, bolsa), "Producto de prueba", Codigo: "P001", CodigoProductoSunat: codigoSunat);
 
-    private static string? Valor(XContainer xml, params XName[] ruta) =>
-        ruta.Aggregate<XName, XElement?>(xml as XElement ?? ((XDocument)xml).Root, (e, nombre) => e?.Element(nombre))?.Value;
+    private static string Valor(XContainer xml, params XName[] ruta) =>
+        ruta.Aggregate<XName, XElement>(xml as XElement ?? ((XDocument)xml).Root, (e, nombre) => e?.Element(nombre))?.Value;
 
     [Test]
     public void La_factura_cumple_el_esquema_oficial_de_SUNAT()
@@ -246,7 +246,7 @@ public class FacturaBoletaXmlBuilderTests
             Assert.That(subtotales[Tributo.Exonerado], Is.EqualTo(("50.00", "0.00")));
             Assert.That(subtotales[Tributo.Inafecto], Is.EqualTo(("20.00", "0.00")));
             Assert.That(subtotales[Tributo.Gratuito], Is.EqualTo(("20.00", "3.60")));
-            Assert.That(subtotales[Tributo.Icbper], Is.EqualTo(((string?)null, "1.50")));
+            Assert.That(subtotales[Tributo.Icbper], Is.EqualTo(((string)null, "1.50")));
             Assert.That(Valor(xml, Cac + "TaxTotal", Cbc + "TaxAmount"), Is.EqualTo("19.55"));
             Assert.That(Valor(xml, Cac + "LegalMonetaryTotal", Cbc + "PayableAmount"), Is.EqualTo("189.80"));
         });
@@ -324,17 +324,30 @@ public class FacturaBoletaXmlBuilderTests
     }
 
     [Test]
-    public void Solo_genera_facturas_y_boletas_con_items()
+    public void Las_notas_generan_su_estructura_y_esquema_oficial()
     {
-        var notaDeCredito = Factura(null, Linea(1, 10m));
-        notaDeCredito.TipoDocumento = TipoDocumento.NotaCredito;
+        var notaDeCredito = Nota(TipoDocumento.NotaCredito, MotivoNotaCredito.AnulacionOperacion);
+        var notaDeDebito = Nota(TipoDocumento.NotaDebito, MotivoNotaDebito.AumentoValor);
         var sinItems = Factura(null, Linea(1, 10m));
         sinItems.Items.Clear();
 
         Assert.Multiple(() =>
         {
-            Assert.That(() => FacturaBoletaXmlBuilder.Generar(notaDeCredito, EmpresaDePrueba()), Throws.ArgumentException);
+            Assert.That(EsquemasSunat.ValidarNotaCredito(FacturaBoletaXmlBuilder.Generar(notaDeCredito, EmpresaDePrueba())), Is.Empty);
+            Assert.That(EsquemasSunat.ValidarNotaDebito(FacturaBoletaXmlBuilder.Generar(notaDeDebito, EmpresaDePrueba())), Is.Empty);
             Assert.That(() => FacturaBoletaXmlBuilder.Generar(sinItems, EmpresaDePrueba()), Throws.ArgumentException);
         });
+    }
+
+    private static Comprobante Nota(string tipo, string motivo)
+    {
+        var nota = Factura(null, Linea(1, 118m));
+        nota.TipoDocumento = tipo;
+        nota.DocModificadoTipo = TipoDocumento.Factura;
+        nota.DocModificadoSerie = "F001";
+        nota.DocModificadoNumero = 100;
+        nota.MotivoCodigo = motivo;
+        nota.MotivoDescripcion = "Corrección solicitada por el cliente";
+        return nota;
     }
 }

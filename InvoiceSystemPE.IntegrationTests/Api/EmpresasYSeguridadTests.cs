@@ -53,7 +53,17 @@ public class EmpresasYSeguridadTests
     private HttpClient Navegador() =>
         _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
-    private static async Task<JsonElement> Json(HttpResponseMessage respuesta) => await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+    private static async Task<JsonElement> Json(HttpResponseMessage respuesta)
+    {
+        var contenido = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        return contenido.TryGetProperty("status", out var status) && status.ValueKind is JsonValueKind.True && contenido.TryGetProperty("value", out var valor)
+            ? valor
+            : contenido;
+    }
+
+    private static JsonElement Errores(JsonElement respuesta) => respuesta.TryGetProperty("metadata", out var metadata)
+        ? metadata
+        : respuesta.GetProperty("errors");
 
     private static void ConToken(HttpClient cliente, JsonElement sesion) =>
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion.GetProperty("accessToken").GetString());
@@ -72,7 +82,7 @@ public class EmpresasYSeguridadTests
 
         var invalida = await duena.PostAsJsonAsync("/api/empresas", new { ruc = "20131312956", razonSocial = "", direccion = "", ubigeo = "999999" });
         Assert.That(invalida.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-        var errores = (await Json(invalida)).GetProperty("errors");
+        var errores = Errores(await Json(invalida));
         Assert.That(new[] { "ruc", "razonSocial", "direccion", "ubigeo" }.All(c => errores.TryGetProperty(c, out _)), Is.True);
 
         var registro = await duena.PostAsJsonAsync("/api/empresas", new
@@ -116,7 +126,7 @@ public class EmpresasYSeguridadTests
         var repetido = await duena.PostAsJsonAsync("/api/clientes", new { tipoDocumento = "6", numeroDocumento = "20131312955", nombre = "Otro" });
         Assert.That(repetido.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         var dniMalo = await duena.PostAsJsonAsync("/api/clientes", new { tipoDocumento = "1", numeroDocumento = "123", nombre = "Juan" });
-        Assert.That((await Json(dniMalo)).GetProperty("errors").GetProperty("numeroDocumento")[0].GetString(), Is.EqualTo("El DNI debe tener 8 dígitos."));
+        Assert.That(Errores(await Json(dniMalo)).GetProperty("numeroDocumento")[0].GetString(), Is.EqualTo("El DNI debe tener 8 dígitos."));
         await duena.PostAsJsonAsync("/api/clientes", new { tipoDocumento = "1", numeroDocumento = "45678901", nombre = "Ana Quispe" });
         var lista = await Json(await duena.GetAsync("/api/clientes"));
         Assert.That(lista.GetProperty("total").GetInt32(), Is.EqualTo(2));

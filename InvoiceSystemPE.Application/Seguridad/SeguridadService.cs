@@ -6,12 +6,12 @@ using InvoiceSystemPE.Domain.Interfaces;
 
 namespace InvoiceSystemPE.Application.Seguridad;
 
-public sealed record DatosPerfilAcceso(string? Nombre, string? Descripcion, IReadOnlyList<string>? Permisos);
+public sealed record DatosPerfilAcceso(string Nombre, string Descripcion, IReadOnlyList<string> Permisos);
 
 public sealed record PerfilDetalle(
     Guid IdPublico,
     string Nombre,
-    string? Descripcion,
+    string Descripcion,
     bool EsAdministrador,
     bool EsPredefinido,
     IReadOnlyList<string> Permisos,
@@ -31,7 +31,7 @@ public sealed record UsuarioEmpresa(
     bool EsUstedMismo);
 
 /// <summary>Correo de la persona; nombres y apellidos solo si todavía no tiene cuenta.</summary>
-public sealed record DatosNuevoAcceso(string? Correo, string? Nombres, string? Apellidos, Guid PerfilIdPublico);
+public sealed record DatosNuevoAcceso(string Correo, string Nombres, string Apellidos, Guid PerfilIdPublico);
 
 public sealed record DatosAcceso(Guid PerfilIdPublico, bool Activo);
 
@@ -39,7 +39,7 @@ public sealed record DatosAcceso(Guid PerfilIdPublico, bool Activo);
 /// Usuario agregado. <see cref="ClaveTemporal"/> solo viene si se creó la cuenta: se muestra una sola vez y el
 /// usuario debe cambiarla al entrar.
 /// </summary>
-public sealed record UsuarioAgregado(UsuarioEmpresa Usuario, string? ClaveTemporal);
+public sealed record UsuarioAgregado(UsuarioEmpresa Usuario, string ClaveTemporal);
 
 /// <summary>
 /// Seguridad de la empresa activa: perfiles (de la cuenta dueña de la empresa) y usuarios con acceso.
@@ -210,7 +210,7 @@ public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositor
             return Resultado<UsuarioAgregado>.Invalido("perfil", "Elige un perfil.");
         }
 
-        string? claveTemporal = null;
+        string claveTemporal = null;
         var usuario = await usuarios.ObtenerPorCorreoAsync(correo, cancellationToken);
         if (usuario is null)
         {
@@ -322,7 +322,7 @@ public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositor
     private async Task<bool> QuedaOtroAdministradorAsync(int empresaId, int accesoId, CancellationToken cancellationToken) =>
         (await seguridad.AccesosAsync(empresaId, cancellationToken)).Any(a => a.Id != accesoId && a.Activo && a.Perfil.EsAdministrador && a.Usuario.Activo);
 
-    private static (string? Nombre, string? Descripcion, List<string> Permisos, Dictionary<string, string> Errores) ValidarPerfil(DatosPerfilAcceso datos)
+    private static (string Nombre, string Descripcion, List<string> Permisos, Dictionary<string, string> Errores) ValidarPerfil(DatosPerfilAcceso datos)
     {
         var errores = new Dictionary<string, string>();
         var nombre = Texto.Limpiar(datos.Nombre);

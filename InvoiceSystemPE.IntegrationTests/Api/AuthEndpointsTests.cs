@@ -59,7 +59,7 @@ public class AuthEndpointsTests
         Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         var cookie = registro.Headers.GetValues("Set-Cookie").Single();
         Assert.That(cookie, Does.StartWith("isp_sesion=").And.Contain("httponly").IgnoreCase.And.Contain("path=/api/auth").IgnoreCase);
-        var sesion = await registro.Content.ReadFromJsonAsync<JsonElement>();
+        var sesion = await Json(registro);
         Assert.That(sesion.TryGetProperty("tokenRefresco", out _), Is.False, "El token de refresco solo va en la cookie.");
         Assert.That(sesion.GetProperty("usuario").GetProperty("correo").GetString(), Is.EqualTo("flujo@ejemplo.pe"));
 
@@ -67,7 +67,7 @@ public class AuthEndpointsTests
         empresas.Headers.Authorization = new AuthenticationHeaderValue("Bearer", sesion.GetProperty("accessToken").GetString());
         var listado = await _client.SendAsync(empresas);
         Assert.That(listado.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That((await listado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("total").GetInt32(), Is.Zero);
+        Assert.That((await Json(listado)).GetProperty("total").GetInt32(), Is.Zero);
 
         var renovada = await _client.PostAsync("/api/auth/renovar", null);
         Assert.That(renovada.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -93,11 +93,11 @@ public class AuthEndpointsTests
         {
             Assert.That(correcto.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(incorrecto.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
-            Assert.That((await incorrecto.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString(),
+            Assert.That((await Json(incorrecto)).GetProperty("message").GetString(),
                 Is.EqualTo("El correo o la contraseña no son correctos."));
             Assert.That(duplicado.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
             Assert.That(invalido.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-            var errores = (await invalido.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+            var errores = Errores(await Json(invalido));
             Assert.That(errores.TryGetProperty("correo", out _) && errores.TryGetProperty("clave", out _), Is.True);
         });
     }
@@ -122,12 +122,12 @@ public class AuthEndpointsTests
     public async Task Iniciar_sesion_en_otro_navegador_cierra_la_sesion_del_primero()
     {
         var registro = await _client.PostAsJsonAsync("/api/auth/registro", Registro("unica@ejemplo.pe"));
-        var tokenPrimero = (await registro.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
+        var tokenPrimero = (await Json(registro)).GetProperty("accessToken").GetString();
 
         // Otro navegador: otro cliente, con sus propias cookies.
         using var otroNavegador = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         var segundo = await otroNavegador.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo = "unica@ejemplo.pe", clave = Clave });
-        var tokenSegundo = (await segundo.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
+        var tokenSegundo = (await Json(segundo)).GetProperty("accessToken").GetString();
 
         var conElPrimero = await GetConToken("/api/empresas", tokenPrimero);
         var conElSegundo = await GetConToken("/api/empresas", tokenSegundo);
@@ -136,10 +136,10 @@ public class AuthEndpointsTests
         Assert.Multiple(async () =>
         {
             Assert.That(conElPrimero.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
-            Assert.That((await conElPrimero.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString(), Is.EqualTo("sesion-reemplazada"));
+            Assert.That((await Json(conElPrimero)).GetProperty("errorCode").GetString(), Is.EqualTo("sesion-reemplazada"));
             Assert.That(conElSegundo.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(renovarPrimero.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
-            Assert.That((await renovarPrimero.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString(), Is.EqualTo("sesion-reemplazada"));
+            Assert.That((await Json(renovarPrimero)).GetProperty("errorCode").GetString(), Is.EqualTo("sesion-reemplazada"));
         });
     }
 
@@ -148,7 +148,7 @@ public class AuthEndpointsTests
     {
         using var navegador = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         var registro = await navegador.PostAsJsonAsync("/api/auth/registro", Registro("pestanas@ejemplo.pe"));
-        var token = (await registro.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
+        var token = (await Json(registro)).GetProperty("accessToken").GetString();
 
         var sinEmpresa = await GetConToken("/api/empresas", token, empresaEnPantalla: string.Empty);
         var otraEmpresa = await GetConToken("/api/empresas", token, empresaEnPantalla: Guid.NewGuid().ToString());
@@ -157,11 +157,11 @@ public class AuthEndpointsTests
         {
             Assert.That(sinEmpresa.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(otraEmpresa.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-            Assert.That((await otraEmpresa.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString(), Is.EqualTo("empresa-cambiada"));
+            Assert.That((await Json(otraEmpresa)).GetProperty("errorCode").GetString(), Is.EqualTo("empresa-cambiada"));
         });
     }
 
-    private async Task<HttpResponseMessage> GetConToken(string ruta, string? token, string? empresaEnPantalla = null)
+    private async Task<HttpResponseMessage> GetConToken(string ruta, string token, string empresaEnPantalla = null)
     {
         using var peticion = new HttpRequestMessage(HttpMethod.Get, ruta);
         peticion.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -172,4 +172,16 @@ public class AuthEndpointsTests
 
         return await _client.SendAsync(peticion);
     }
+
+    private static async Task<JsonElement> Json(HttpResponseMessage respuesta)
+    {
+        var contenido = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        return contenido.TryGetProperty("status", out var status) && status.ValueKind is JsonValueKind.True && contenido.TryGetProperty("value", out var valor)
+            ? valor
+            : contenido;
+    }
+
+    private static JsonElement Errores(JsonElement respuesta) => respuesta.TryGetProperty("metadata", out var metadata)
+        ? metadata
+        : respuesta.GetProperty("errors");
 }

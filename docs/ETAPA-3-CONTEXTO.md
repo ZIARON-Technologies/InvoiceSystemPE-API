@@ -1,6 +1,6 @@
 # Etapa 3: notas, comunicación de baja, resumen diario y PDF
 
-> **Estado: por empezar** (planificada el 13 nov 2026). Rama `feature/etapa-3`, creada desde `feature/sunat-emision`.
+> **Estado: por empezar** (planificada el 13 nov 2026). Rama `feature/etapa-3`, creada desde `develop` con la Etapa 2 integrada (PR #6).
 > Plan general: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`. Etapa anterior: `docs/ETAPA-2-CONTEXTO.md`.
 > Pendientes y dudas: `docs/PENDIENTES.md`. Avance de esta etapa: sección 9 de este archivo (mantenerla al día).
 
@@ -176,7 +176,7 @@ Al resolver cada una, pasarla a `docs/PENDIENTES.md` con su fuente.
 
 ## 8. Criterios de cierre
 
-- Pruebas unitarias e integración en verde (hoy: 201 unitarias y 50 de integración en la API; 66 en la UI).
+- Pruebas unitarias e integración en verde (última ejecución: **204 unitarias + 50 integración** en la API; **66** en la UI).
 - XML de notas, resumen y baja válidos contra los XSD.
 - `dotnet build` sin advertencias nuevas; `ng build` sin errores ni avisos de presupuesto; `ng test` en verde.
 - Capturas de las pantallas nuevas en claro, oscuro y celular.
@@ -186,11 +186,11 @@ Al resolver cada una, pasarla a `docs/PENDIENTES.md` con su fuente.
 
 | Parte | Estado |
 |---|---|
-| Reglas en Markdown y constantes de catálogos | Pendiente |
-| Notas de crédito y débito (dominio, XML, emisión, endpoints) | Pendiente |
-| Comunicación de baja | Pendiente |
-| Resumen diario (anulación de boletas) | Pendiente |
-| Tickets en el Worker y `getStatusCdr` (F3) | Pendiente |
-| PDF A4 y ticket con QR | Pendiente |
-| Panel: acciones en el detalle, emitir nota, listas, resúmenes y bajas, PDF | Pendiente |
+| Reglas en Markdown y constantes de catálogos | Hecho: reglas Markdown, catálogos y validación 2027 incorporados |
+| Notas de crédito y débito (dominio, XML, emisión, endpoints) | Implementado en código: dominio, XML, emisión, listas, flujo visual desde el comprobante origen y selector catálogo 09/10; quedan pruebas diferidas |
+| Comunicación de baja | Implementado en código: XML RA, persistencia, endpoint y procesamiento por Worker; falta validación contra XSD/beta y capturas |
+| Resumen diario (anulación de boletas) | Implementado en código: XML RC, persistencia, endpoint y procesamiento por Worker; falta validación contra XSD/beta y capturas |
+| Tickets en el Worker y `getStatusCdr` (F3) | Hecho en código: Worker consulta tickets y el caso 1033 consulta CDR en producción |
+| PDF A4 y ticket con QR | Hecho en código: QuestPDF y QR; pendiente validación visual con datos beta |
+| Panel: acciones en el detalle, emitir nota, listas, resúmenes y bajas, PDF | Implementado en código: listas, nota desde origen, anulación con motivo y confirmación, resúmenes/bajas, PDF A4/ticket; faltan pruebas UI manuales y capturas |
 | Prueba en beta | Pendiente |

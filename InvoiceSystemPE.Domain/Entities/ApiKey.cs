@@ -19,5 +19,5 @@ public class ApiKey : EntidadAuditable
     public bool Revocada { get; set; }
 
     public Cuenta Cuenta { get; set; } = null!;
-    public Empresa? Empresa { get; set; }
+    public Empresa Empresa { get; set; }
 }

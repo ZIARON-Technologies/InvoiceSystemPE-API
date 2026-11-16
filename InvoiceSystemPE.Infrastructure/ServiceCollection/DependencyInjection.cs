@@ -47,6 +47,7 @@ public static class DependencyInjection
         // Emisión: series, comprobantes, archivos (XML y CDR) y credenciales SUNAT de cada empresa.
         services.AddScoped<IRepositorioSeries, SeriesRepository>();
         services.AddScoped<IRepositorioComprobantes, ComprobantesRepository>();
+        services.AddScoped<IRepositorioLotesSunat, LotesSunatRepository>();
         services.Configure<OpcionesAlmacenamiento>(configuration.GetSection(OpcionesAlmacenamiento.Seccion));
         services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();
         services.Configure<OpcionesCredencialesBeta>(configuration.GetSection(OpcionesCredencialesBeta.Seccion));

@@ -6,16 +6,16 @@ using InvoiceSystemPE.Domain.Interfaces;
 
 namespace InvoiceSystemPE.Application.MiPerfil;
 
-public sealed record DatosPerfil(string? Nombres, string? Apellidos, string? Telefono);
+public sealed record DatosPerfil(string Nombres, string Apellidos, string Telefono);
 
-public sealed record CambioClave(string? ClaveActual, string? ClaveNueva);
+public sealed record CambioClave(string ClaveActual, string ClaveNueva);
 
 public sealed record PerfilUsuario(
     Guid IdPublico,
     string Nombres,
     string Apellidos,
     string Correo,
-    string? Telefono,
+    string Telefono,
     bool CorreoConfirmado,
     DateTime CreadoEl,
     DateTime? UltimoAcceso);
@@ -31,7 +31,7 @@ public interface IMiPerfilService
     Task<Resultado<PerfilUsuario>> ActualizarAsync(Guid usuarioIdPublico, DatosPerfil datos, CancellationToken cancellationToken = default);
 
     /// <summary>Cambia la contraseña y cierra las demás sesiones (se mantiene la de este navegador).</summary>
-    Task<Resultado<bool>> CambiarClaveAsync(Guid usuarioIdPublico, CambioClave cambio, string? tokenRefresco, CancellationToken cancellationToken = default);
+    Task<Resultado<bool>> CambiarClaveAsync(Guid usuarioIdPublico, CambioClave cambio, string tokenRefresco, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -93,7 +93,7 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
         return Resultado<PerfilUsuario>.Ok(Mapear(usuario));
     }
 
-    public async Task<Resultado<bool>> CambiarClaveAsync(Guid usuarioIdPublico, CambioClave cambio, string? tokenRefresco, CancellationToken cancellationToken = default)
+    public async Task<Resultado<bool>> CambiarClaveAsync(Guid usuarioIdPublico, CambioClave cambio, string tokenRefresco, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)

@@ -20,7 +20,7 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
             .OrderByDescending(p => p.EsAdministrador).ThenBy(p => p.Nombre)
             .ToListAsync(cancellationToken);
 
-    public Task<Perfil?> PerfilAsync(int cuentaId, Guid idPublico, CancellationToken cancellationToken = default) =>
+    public Task<Perfil> PerfilAsync(int cuentaId, Guid idPublico, CancellationToken cancellationToken = default) =>
         db.Perfiles.Include(p => p.Permisos).FirstOrDefaultAsync(p => p.CuentaId == cuentaId && p.IdPublico == idPublico, cancellationToken);
 
     public Task<bool> ExisteNombrePerfilAsync(int cuentaId, string nombre, int? excepto, CancellationToken cancellationToken = default) =>
@@ -46,7 +46,7 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
             .OrderBy(a => a.Usuario.Nombres).ThenBy(a => a.Usuario.Apellidos)
             .ToListAsync(cancellationToken);
 
-    public Task<EmpresaUsuario?> AccesoAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default) =>
+    public Task<EmpresaUsuario> AccesoAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default) =>
         db.EmpresasUsuarios.IgnoreQueryFilters()
             .Include(a => a.Usuario).Include(a => a.Perfil)
             .FirstOrDefaultAsync(a => a.EmpresaId == empresaId && a.Usuario.IdPublico == usuarioIdPublico, cancellationToken);

@@ -14,13 +14,13 @@ namespace InvoiceSystemPE.Sunat.Client;
 /// <param name="CodigoFalla">Código de SUNAT extraído de la falla SOAP (por ejemplo "0102"), si lo hubo.</param>
 /// <param name="MensajeFalla">Texto de la falla SOAP (<c>faultstring</c> y detalle).</param>
 /// <param name="ErrorComunicacion">Descripción del error de red o del tiempo agotado; <c>null</c> si SUNAT respondió.</param>
-public sealed record RespuestaSoap(XElement? Resultado, string? CodigoFalla, string? MensajeFalla, string? ErrorComunicacion)
+public sealed record RespuestaSoap(XElement Resultado, string CodigoFalla, string MensajeFalla, string ErrorComunicacion)
 {
     /// <summary>Si SUNAT respondió con una falla SOAP.</summary>
     public bool EsFalla => ErrorComunicacion is null && (CodigoFalla is not null || MensajeFalla is not null);
 
     /// <summary>Texto del primer elemento con ese nombre dentro del resultado (sin importar el espacio de nombres).</summary>
-    public string? Valor(string elemento) =>
+    public string Valor(string elemento) =>
         Resultado?.DescendantsAndSelf().FirstOrDefault(e => e.Name.LocalName == elemento)?.Value;
 }
 
@@ -64,6 +64,10 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
     /// <summary>Consulta un ticket. El resultado trae <c>statusCode</c> (0 listo, 98 en proceso, 99 con errores) y <c>content</c>.</summary>
     public Task<RespuestaSoap> GetStatusAsync(string url, string usuario, string clave, string ticket, CancellationToken cancellationToken = default) =>
         LlamarAsync(url, usuario, clave, "getStatus", [new XElement("ticket", ticket)], cancellationToken);
+
+    /// <summary>Consulta el CDR de un comprobante ya registrado (servicio disponible en producción).</summary>
+    public Task<RespuestaSoap> GetStatusCdrAsync(string url, string usuario, string clave, string ruc, string tipo, string serie, string numero, CancellationToken cancellationToken = default) =>
+        LlamarAsync(url, usuario, clave, "getStatusCdr", [new XElement("rucComprobante", ruc), new XElement("tipoComprobante", tipo), new XElement("serieComprobante", serie), new XElement("numeroComprobante", numero)], cancellationToken);
 
     /// <summary>Arma el sobre SOAP con WS-Security (sirve también para las pruebas).</summary>
     public static XDocument ArmarSobre(string usuario, string clave, string operacion, IEnumerable<XElement> parametros) =>
@@ -113,7 +117,7 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
     /// <summary>
     /// SUNAT pone el código en <c>faultcode</c> ("soap-env:Client.0102") o al inicio de <c>faultstring</c> ("0102 - …").
     /// </summary>
-    public static string? ExtraerCodigo(string faultcode, string faultstring)
+    public static string ExtraerCodigo(string faultcode, string faultstring)
     {
         var enCodigo = CodigoAlFinal().Match(faultcode);
         if (enCodigo.Success)

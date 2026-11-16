@@ -19,7 +19,7 @@ public class Producto : EntidadAuditable, IPerteneceAEmpresa
     public string TipoAfectacionIgv { get; set; } = "10";
     public bool AfectoIcbper { get; set; }
     /// <summary>Catálogo 25 (opcional).</summary>
-    public string? CodigoProductoSunat { get; set; }
+    public string CodigoProductoSunat { get; set; }
     public bool Activo { get; set; } = true;
 
     public Empresa Empresa { get; set; } = null!;

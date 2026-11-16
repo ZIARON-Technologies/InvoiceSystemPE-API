@@ -21,7 +21,7 @@ public interface IEnvioComprobantes
     /// Si lo pidió una persona ("Reenviar"): también envía los que quedaron con error sin reintento automático.
     /// </param>
     /// <param name="cancellationToken">Cancela la espera de SUNAT.</param>
-    Task<RespuestaSunat?> EnviarAsync(Guid idPublico, bool manual = false, CancellationToken cancellationToken = default);
+    Task<RespuestaSunat> EnviarAsync(Guid idPublico, bool manual = false, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -55,7 +55,7 @@ public sealed class EnvioComprobantes(
     private static readonly EstadoComprobante[] PorEnviar = [EstadoComprobante.PendienteEnvio, EstadoComprobante.ErrorEnvio, EstadoComprobante.Enviado];
 
     /// <inheritdoc />
-    public async Task<RespuestaSunat?> EnviarAsync(Guid idPublico, bool manual = false, CancellationToken cancellationToken = default)
+    public async Task<RespuestaSunat> EnviarAsync(Guid idPublico, bool manual = false, CancellationToken cancellationToken = default)
     {
         var comprobante = await comprobantes.ObtenerParaEnviarAsync(idPublico, cancellationToken);
         if (comprobante is null || !PorEnviar.Contains(comprobante.Estado)
@@ -91,6 +91,12 @@ public sealed class EnvioComprobantes(
 
         // 3. Envío.
         var respuesta = await sunat.EnviarComprobanteAsync(empresa, documento, acceso, cancellationToken);
+        // 1033 significa que SUNAT ya registró el comprobante, normalmente tras perderse la respuesta anterior.
+        // En producción se consulta el CDR en vez de reenviarlo y duplicar el intento.
+        if (respuesta.Codigo == "1033")
+        {
+            respuesta = await sunat.ConsultarCdrAsync(empresa, documento, acceso, cancellationToken);
+        }
         if (respuesta.Cdr is not null)
         {
             // Si no se puede guardar el CDR, igual se registra lo que respondió SUNAT (el estado es lo importante).
@@ -195,6 +201,6 @@ public sealed class EnvioComprobantes(
         }
     }
 
-    private static string? Recortar(string? texto) =>
+    private static string Recortar(string texto) =>
         texto is null || texto.Length <= LargoMensaje ? texto : texto[..(LargoMensaje - 1)] + "…";
 }

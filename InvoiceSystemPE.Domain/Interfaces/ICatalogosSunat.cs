@@ -9,12 +9,12 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 public interface ICatalogosSunat
 {
     /// <param name="numero">Número del catálogo con dos dígitos: "01", "07", "51"…</param>
-    Task<CatalogoSunat?> ObtenerAsync(string numero, CancellationToken cancellationToken = default);
+    Task<CatalogoSunat> ObtenerAsync(string numero, CancellationToken cancellationToken = default);
 
-    Task<CatalogoSunatItem?> BuscarAsync(string numero, string? codigo, CancellationToken cancellationToken = default);
+    Task<CatalogoSunatItem> BuscarAsync(string numero, string codigo, CancellationToken cancellationToken = default);
 
     /// <summary>Indica si el código existe, está activo y está vigente en la fecha de emisión.</summary>
-    Task<bool> EsValidoAsync(string numero, string? codigo, DateOnly fecha, CancellationToken cancellationToken = default);
+    Task<bool> EsValidoAsync(string numero, string codigo, DateOnly fecha, CancellationToken cancellationToken = default);
 
     /// <summary>Vuelve a leer las tablas (después de modificar un catálogo).</summary>
     void Refrescar();

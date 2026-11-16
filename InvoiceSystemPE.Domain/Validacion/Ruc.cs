@@ -7,7 +7,7 @@ public static class Ruc
     private static readonly string[] Prefijos = ["10", "15", "16", "17", "20"];
 
     /// <summary>11 dígitos, prefijo válido (10, 15, 16, 17 o 20) y dígito verificador correcto.</summary>
-    public static bool EsValido(string? ruc)
+    public static bool EsValido(string ruc)
     {
         if (ruc is not { Length: 11 } || !ruc.All(char.IsAsciiDigit) || !Prefijos.Contains(ruc[..2]))
         {

@@ -29,7 +29,7 @@ public class ComprobanteConfiguration : IEntityTypeConfiguration<Comprobante>
         builder.Property(x => x.DocModificadoTipo).CodigoFijoOpcional(2);
         builder.Property(x => x.DocModificadoSerie).CodigoFijoOpcional(4);
         builder.Property(x => x.MotivoCodigo).CodigoFijoOpcional(2);
-        builder.Property(x => x.MotivoDescripcion).HasMaxLength(250);
+        builder.Property(x => x.MotivoDescripcion).HasMaxLength(500);
 
         builder.Property(x => x.CodigoHash).Ascii(100);
         builder.Property(x => x.RutaXml).HasMaxLength(300);

@@ -9,10 +9,10 @@ public class Auditoria
     public int? UsuarioId { get; set; }
     public int? ApiKeyId { get; set; }
     public string Accion { get; set; } = null!;
-    public string? Entidad { get; set; }
-    public string? EntidadId { get; set; }
+    public string Entidad { get; set; }
+    public string EntidadId { get; set; }
     /// <summary>JSON con el detalle.</summary>
-    public string? Detalle { get; set; }
-    public string? Ip { get; set; }
+    public string Detalle { get; set; }
+    public string Ip { get; set; }
     public DateTime Fecha { get; set; }
 }

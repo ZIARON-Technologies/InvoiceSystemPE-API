@@ -16,10 +16,10 @@ public static class ReglasCliente
     };
 
     /// <summary>Número limpio (sin espacios, en mayúsculas) y el error si no cumple el formato del tipo.</summary>
-    public static (string Numero, string? Error) ValidarDocumento(string tipo, string? numero)
+    public static (string Numero, string Error) ValidarDocumento(string tipo, string numero)
     {
         var limpio = string.Concat((numero ?? string.Empty).Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
-        string? error = tipo switch
+        string error = tipo switch
         {
             TipoDocumentoIdentidad.Ruc when !Ruc.EsValido(limpio) =>
                 limpio.Length == 11 ? "El RUC no es válido: revisa los dígitos." : "El RUC debe tener 11 dígitos.",

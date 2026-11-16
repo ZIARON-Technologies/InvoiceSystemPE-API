@@ -22,8 +22,8 @@ public class ServicioSunatTests
     /// <summary>Servidor simulado: guarda la última petición y responde lo que la prueba indique.</summary>
     private sealed class ServidorFalso(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
-        public HttpRequestMessage? Peticion { get; private set; }
-        public string? Cuerpo { get; private set; }
+        public HttpRequestMessage Peticion { get; private set; }
+        public string Cuerpo { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {

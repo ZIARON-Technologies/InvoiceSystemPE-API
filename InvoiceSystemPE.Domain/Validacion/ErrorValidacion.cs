@@ -11,7 +11,7 @@ public sealed record ErrorValidacion(string Campo, string Mensaje);
 /// (Reglamento de Comprobantes de Pago). Monto por confirmar: duda B2 de <c>docs/PENDIENTES.md</c>.
 /// </param>
 /// <param name="TasasIgvPermitidas">Tasas del IGV que acepta SUNAT (ERR-3291), en porcentaje.</param>
-public sealed record ReglasValidacion(decimal MontoBoletaRequiereCliente = 700m, IReadOnlyList<decimal>? TasasIgvPermitidas = null)
+public sealed record ReglasValidacion(decimal MontoBoletaRequiereCliente = 700m, IReadOnlyList<decimal> TasasIgvPermitidas = null)
 {
     public IReadOnlyList<decimal> TasasIgv { get; } = TasasIgvPermitidas ?? [18m, 10.5m];
 }

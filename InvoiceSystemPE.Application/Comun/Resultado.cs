@@ -16,7 +16,7 @@ public enum TipoError
 /// <summary>Resultado de un caso de uso: el valor, o el error con un mensaje claro para el usuario.</summary>
 public sealed class Resultado<T>
 {
-    private Resultado(T? valor, TipoError? error, string? mensaje, IReadOnlyDictionary<string, string>? errores)
+    private Resultado(T valor, TipoError? error, string mensaje, IReadOnlyDictionary<string, string> errores)
     {
         Valor = valor;
         Error = error;
@@ -24,9 +24,9 @@ public sealed class Resultado<T>
         Errores = errores ?? new Dictionary<string, string>();
     }
 
-    public T? Valor { get; }
+    public T Valor { get; }
     public TipoError? Error { get; }
-    public string? Mensaje { get; }
+    public string Mensaje { get; }
     /// <summary>Errores por campo (nombre en camelCase → mensaje) cuando el error es <see cref="TipoError.Invalido"/>.</summary>
     public IReadOnlyDictionary<string, string> Errores { get; }
     public bool Exito => Error is null;

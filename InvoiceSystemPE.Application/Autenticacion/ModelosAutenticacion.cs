@@ -5,7 +5,7 @@ public sealed record SolicitudRegistro(string Nombres, string Apellidos, string 
 public sealed record SolicitudInicioSesion(string Correo, string Clave);
 
 /// <summary>Datos del cliente (navegador) que abre la sesión; se guardan con el token de refresco.</summary>
-public sealed record ClienteSesion(string? Ip, string? Navegador);
+public sealed record ClienteSesion(string Ip, string Navegador);
 
 /// <summary>Datos del usuario en la sesión. <see cref="DebeCambiarClave"/>: entró con una contraseña temporal.</summary>
 public sealed record UsuarioSesion(Guid IdPublico, string Nombres, string Apellidos, string Correo, bool CorreoConfirmado, bool DebeCambiarClave);
@@ -24,7 +24,7 @@ public sealed record Sesion(
     string TokenRefresco,
     DateTime TokenRefrescoExpira,
     UsuarioSesion Usuario,
-    EmpresaSesion? Empresa,
+    EmpresaSesion Empresa,
     int TotalEmpresas);
 
 public enum ErrorAutenticacion
@@ -46,7 +46,7 @@ public enum ErrorAutenticacion
 /// <summary>Resultado de una operación de autenticación: el valor o el motivo del rechazo.</summary>
 public sealed class ResultadoAutenticacion<T>
 {
-    private ResultadoAutenticacion(T? valor, ErrorAutenticacion? error, IReadOnlyDictionary<string, string>? errores, DateTime? bloqueadoHasta)
+    private ResultadoAutenticacion(T valor, ErrorAutenticacion? error, IReadOnlyDictionary<string, string> errores, DateTime? bloqueadoHasta)
     {
         Valor = valor;
         Error = error;
@@ -54,7 +54,7 @@ public sealed class ResultadoAutenticacion<T>
         BloqueadoHasta = bloqueadoHasta;
     }
 
-    public T? Valor { get; }
+    public T Valor { get; }
     public ErrorAutenticacion? Error { get; }
     /// <summary>Errores por campo (nombre del campo → mensaje) cuando el error es <see cref="ErrorAutenticacion.DatosInvalidos"/>.</summary>
     public IReadOnlyDictionary<string, string> Errores { get; }

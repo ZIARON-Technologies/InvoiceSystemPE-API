@@ -46,7 +46,7 @@ public class ReglasSeguridadTests
     [TestCase(TipoDocumentoIdentidad.Ruc, "20131312956", "20131312956", "El RUC no es válido: revisa los dígitos.")]
     [TestCase(TipoDocumentoIdentidad.Pasaporte, "ab123456", "AB123456", null)]
     [TestCase(TipoDocumentoIdentidad.CarnetExtranjeria, "001-234", "001-234", "Escribe hasta 12 letras o números.")]
-    public void Valida_el_documento_del_cliente(string tipo, string numero, string limpio, string? error)
+    public void Valida_el_documento_del_cliente(string tipo, string numero, string limpio, string error)
     {
         var resultado = ReglasCliente.ValidarDocumento(tipo, numero);
 

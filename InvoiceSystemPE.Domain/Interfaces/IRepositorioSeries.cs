@@ -6,10 +6,10 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 public interface IRepositorioSeries
 {
     /// <summary>Todas las series, ordenadas por tipo de documento y código.</summary>
-    Task<List<Serie>> ListarAsync(string? tipoDocumento, CancellationToken cancellationToken = default);
+    Task<List<Serie>> ListarAsync(string tipoDocumento, CancellationToken cancellationToken = default);
 
     /// <summary>La serie del tipo y código indicados (con seguimiento de cambios), o <c>null</c>.</summary>
-    Task<Serie?> ObtenerAsync(string tipoDocumento, string codigo, CancellationToken cancellationToken = default);
+    Task<Serie> ObtenerAsync(string tipoDocumento, string codigo, CancellationToken cancellationToken = default);
 
     /// <summary>Si la serie ya tiene algún comprobante emitido.</summary>
     Task<bool> TieneComprobantesAsync(string tipoDocumento, string codigo, CancellationToken cancellationToken = default);

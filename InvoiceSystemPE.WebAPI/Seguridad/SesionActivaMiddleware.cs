@@ -2,9 +2,9 @@ using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.Seguridad;
 using InvoiceSystemPE.WebAPI.Controllers;
+using InvoiceSystemPE.WebAPI.Respuestas;
 
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace InvoiceSystemPE.WebAPI.Seguridad
@@ -39,10 +39,11 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
 
             if (!vigente)
             {
-                var problema = new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = AuthController.MensajeSesionReemplazada };
-                problema.Extensions["codigo"] = AuthController.CodigoSesionReemplazada;
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                await context.Response.WriteAsJsonAsync(problema, options: null, contentType: "application/problem+json");
+                await context.Response.WriteAsJsonAsync(
+                    new ApiResponse<object>(false, null, AuthController.MensajeSesionReemplazada, AuthController.CodigoSesionReemplazada),
+                    options: null,
+                    contentType: "application/json");
                 return;
             }
 

@@ -56,6 +56,15 @@ public class EmisionTests
             return Task.FromResult(Responder(documento));
         }
 
+        public Task<RespuestaLoteSunat> EnviarLoteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new RespuestaLoteSunat(ResultadoEnvio.Aceptado, "TICKET-PRUEBA", "0", "SUNAT recibió el lote.", null, 1));
+
+        public Task<RespuestaLoteSunat> ConsultarTicketAsync(Empresa empresa, string ticket, CredencialesSunat credenciales, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new RespuestaLoteSunat(ResultadoEnvio.Aceptado, ticket, "0", "SUNAT aceptó el lote.", null, 1));
+
+        public Task<RespuestaSunat> ConsultarCdrAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Aceptado(documento));
+
         private static byte[] CdrDePrueba(string nombre)
         {
             using var memoria = new MemoryStream();
@@ -72,12 +81,12 @@ public class EmisionTests
     /// <summary>Padrón simulado: solo conoce un RUC (dado de baja, para ver el aviso) y un DNI.</summary>
     private sealed class PadronFalso : IConsultaDocumentos
     {
-        public Task<DatosDocumento?> ConsultarAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default) =>
+        public Task<DatosDocumento> ConsultarAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default) =>
             Task.FromResult((tipoDocumento, numero) switch
             {
                 ("6", "20600012348") => new DatosDocumento("DISTRIBUIDORA ANDINA S.A.C.", "AV. AREQUIPA 100 LIMA", "BAJA DE OFICIO", "HABIDO"),
                 ("1", "45678912") => new DatosDocumento("ANA QUISPE ROJAS", null, null, null),
-                _ => (DatosDocumento?)null
+                _ => (DatosDocumento)null
             });
     }
 
@@ -133,7 +142,17 @@ public class EmisionTests
     [SetUp]
     public void ReiniciarSunat() => _sunat.Responder = SunatFalso.Aceptado;
 
-    private static async Task<JsonElement> Json(HttpResponseMessage respuesta) => await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+    private static async Task<JsonElement> Json(HttpResponseMessage respuesta)
+    {
+        var contenido = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        return contenido.TryGetProperty("status", out var status) && status.ValueKind is JsonValueKind.True && contenido.TryGetProperty("value", out var valor)
+            ? valor
+            : contenido;
+    }
+
+    private static JsonElement Errores(JsonElement respuesta) => respuesta.TryGetProperty("metadata", out var metadata)
+        ? metadata
+        : respuesta.GetProperty("errors");
 
     private void ConToken(JsonElement sesion) =>
         _cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion.GetProperty("accessToken").GetString());
@@ -147,7 +166,7 @@ public class EmisionTests
         }
     }
 
-    private static object Factura(string? clave = null, bool enviarAhora = true) => new
+    private static object Factura(string clave = null, bool enviarAhora = true) => new
     {
         tipoDocumento = "01",
         serie = "F001",
@@ -169,10 +188,10 @@ public class EmisionTests
     public async Task Las_series_se_crean_y_validan()
     {
         var sinSerie = await EmitirAsync(Factura(), HttpStatusCode.BadRequest);
-        Assert.That(sinSerie.GetProperty("errors").GetProperty("serie")[0].GetString(), Does.Contain("Créala en Configuración > Series"));
+        Assert.That(Errores(sinSerie).GetProperty("serie")[0].GetString(), Does.Contain("Créala en Configuración > Series"));
 
         var mala = await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "01", codigo = "B001" });
-        Assert.That((await Json(mala)).GetProperty("errors").GetProperty("codigo")[0].GetString(), Does.Contain("empieza con F"));
+        Assert.That(Errores(await Json(mala)).GetProperty("codigo")[0].GetString(), Does.Contain("empieza con F"));
 
         Assert.That((await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "01", codigo = "f001" })).StatusCode, Is.EqualTo(HttpStatusCode.Created));
         Assert.That((await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "01", codigo = "F001" })).StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
@@ -233,7 +252,7 @@ public class EmisionTests
             Assert.That(boleta.GetProperty("clienteTipoDocumento").GetString(), Is.EqualTo("0"));
             Assert.That(boleta.GetProperty("clienteNombre").GetString(), Is.EqualTo(ComprobantesService.ClienteVarios));
             Assert.That(boleta.GetProperty("estado").GetString(), Is.EqualTo("Aceptado"));
-            Assert.That(grande.GetProperty("errors").GetProperty("cliente.tipoDocumento")[0].GetString(), Does.Contain("debe identificar al cliente"));
+            Assert.That(Errores(grande).GetProperty("cliente.tipoDocumento")[0].GetString(), Does.Contain("debe identificar al cliente"));
         });
     }
 
@@ -251,7 +270,7 @@ public class EmisionTests
             items = new[] { new { descripcion = "", cantidad = 0, precioUnitario = 10 } }
         }, HttpStatusCode.BadRequest);
 
-        var errores = conDni.GetProperty("errors");
+        var errores = Errores(conDni);
         Assert.Multiple(async () =>
         {
             Assert.That(errores.TryGetProperty("items[1].descripcion", out _), Is.True);
@@ -318,7 +337,7 @@ public class EmisionTests
             Assert.That(rechazado.GetProperty("sunatCodigo").GetString(), Is.EqualTo("3244"));
         });
         var reenvio = await _cliente.PostAsync($"/api/comprobantes/{rechazado.GetProperty("idPublico").GetGuid()}/reenviar", null);
-        Assert.That((await Json(reenvio)).GetProperty("title").GetString(), Does.Contain("Emite uno nuevo"));
+        Assert.That((await Json(reenvio)).GetProperty("message").GetString(), Does.Contain("Emite uno nuevo"));
     }
 
     [Test, Order(8)]
@@ -427,7 +446,7 @@ public class EmisionTests
             Assert.That(dni.GetProperty("origen").GetString(), Is.EqualTo("Reniec"));
             Assert.That(dni.GetProperty("nombre").GetString(), Is.EqualTo("ANA QUISPE ROJAS"));
             Assert.That(malo.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-            Assert.That((await Json(malo)).GetProperty("errors").GetProperty("numeroDocumento")[0].GetString(), Does.Contain("no es válido"));
+            Assert.That(Errores(await Json(malo)).GetProperty("numeroDocumento")[0].GetString(), Does.Contain("no es válido"));
         });
     }
 
@@ -451,8 +470,8 @@ public class EmisionTests
         Assert.Multiple(() =>
         {
             Assert.That(anterior.GetProperty("fechaEmision").GetString(), Does.StartWith(hoy.AddDays(-2).ToString("yyyy-MM-dd")));
-            Assert.That(muyAntigua.GetProperty("errors").GetProperty("fechaEmision")[0].GetString(), Does.Contain("3 días"));
-            Assert.That(futura.GetProperty("errors").GetProperty("fechaEmision")[0].GetString(), Does.Contain("posterior a hoy"));
+            Assert.That(Errores(muyAntigua).GetProperty("fechaEmision")[0].GetString(), Does.Contain("3 días"));
+            Assert.That(Errores(futura).GetProperty("fechaEmision")[0].GetString(), Does.Contain("posterior a hoy"));
         });
     }
 
@@ -479,8 +498,8 @@ public class EmisionTests
         {
             Assert.That(factura.GetProperty("formaPago").GetString(), Is.EqualTo("Credito"));
             Assert.That(factura.GetProperty("cuotas").GetArrayLength(), Is.EqualTo(2));
-            Assert.That(sinCuotas.GetProperty("errors").GetProperty("cuotas")[0].GetString(), Does.Contain("al menos una cuota"));
-            Assert.That(vencida.GetProperty("errors").GetProperty("cuotas")[0].GetString(), Does.Contain("posterior a la fecha de emisión"));
+            Assert.That(Errores(sinCuotas).GetProperty("cuotas")[0].GetString(), Does.Contain("al menos una cuota"));
+            Assert.That(Errores(vencida).GetProperty("cuotas")[0].GetString(), Does.Contain("posterior a la fecha de emisión"));
         });
     }
 }

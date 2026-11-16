@@ -14,7 +14,7 @@ public sealed class EmisorTokensJwt(OpcionesJwt opciones, TimeProvider reloj) : 
 {
     private static readonly JsonWebTokenHandler Handler = new();
 
-    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa? empresa, Guid sesion)
+    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion)
     {
         var ahora = reloj.GetUtcNow().UtcDateTime;
         var expira = ahora.AddMinutes(opciones.MinutosAcceso);

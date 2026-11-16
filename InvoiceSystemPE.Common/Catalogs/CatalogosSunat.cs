@@ -27,7 +27,7 @@ public static class CatalogosSunat
             ? catalogo
             : throw new KeyNotFoundException($"No existe el catálogo SUNAT N.° {numero}.");
 
-    public static CatalogoSunatItem? Buscar(string numero, string? codigo) =>
+    public static CatalogoSunatItem Buscar(string numero, string codigo) =>
         codigo is not null
         && _datos.Value.Catalogos.TryGetValue(numero, out var catalogo)
         && _datos.Value.Indices[numero].TryGetValue(codigo, out var item)
@@ -35,13 +35,13 @@ public static class CatalogosSunat
             : null;
 
     /// <summary>Indica si el código existe en el catálogo, sin considerar fechas de vigencia.</summary>
-    public static bool Existe(string numero, string? codigo) => Buscar(numero, codigo) is not null;
+    public static bool Existe(string numero, string codigo) => Buscar(numero, codigo) is not null;
 
     /// <summary>Indica si el código existe y está vigente en la fecha indicada (fecha de emisión).</summary>
-    public static bool EsValido(string numero, string? codigo, DateOnly fecha) =>
+    public static bool EsValido(string numero, string codigo, DateOnly fecha) =>
         Buscar(numero, codigo)?.EstaVigente(fecha) ?? false;
 
-    public static string? Descripcion(string numero, string? codigo) => Buscar(numero, codigo)?.Descripcion;
+    public static string Descripcion(string numero, string codigo) => Buscar(numero, codigo)?.Descripcion;
 
     private static Datos Cargar()
     {

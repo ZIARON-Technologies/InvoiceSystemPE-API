@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Application.Comprobantes;
+using InvoiceSystemPE.Application.Lotes;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 
@@ -49,24 +50,26 @@ namespace InvoiceSystemPE.Worker.Jobs
                 pendientes = await repositorio.ListarPorEnviarAsync(reloj.GetUtcNow().UtcDateTime, Math.Max(1, opciones.LoteWorker), cancellationToken);
             }
 
-            if (pendientes.Count == 0)
+            if (pendientes.Count > 0)
             {
-                return;
+                logger.LogInformation("SunatDispatchJob: {Cantidad} comprobante(s) por enviar.", pendientes.Count);
+                foreach (var idPublico in pendientes)
+                {
+                    using var scope = CrearAlcance();
+                    try
+                    {
+                        await scope.ServiceProvider.GetRequiredService<IEnvioComprobantes>().EnviarAsync(idPublico, cancellationToken: cancellationToken);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        logger.LogError(ex, "SunatDispatchJob: no se pudo enviar el comprobante {Comprobante}.", idPublico);
+                    }
+                }
             }
 
-            logger.LogInformation("SunatDispatchJob: {Cantidad} comprobante(s) por enviar.", pendientes.Count);
-            foreach (var idPublico in pendientes)
-            {
-                using var scope = CrearAlcance();
-                try
-                {
-                    await scope.ServiceProvider.GetRequiredService<IEnvioComprobantes>().EnviarAsync(idPublico, cancellationToken: cancellationToken);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    logger.LogError(ex, "SunatDispatchJob: no se pudo enviar el comprobante {Comprobante}.", idPublico);
-                }
-            }
+            // RA y RC devuelven ticket; el mismo proceso los envía y consulta hasta que SUNAT resuelva el lote.
+            using var alcanceLotes = CrearAlcance();
+            await alcanceLotes.ServiceProvider.GetRequiredService<IProcesadorLotesSunat>().ProcesarPendientesAsync(cancellationToken);
         }
 
         /// <summary>Alcance nuevo sin filtro de empresa: el Worker trabaja con todas.</summary>

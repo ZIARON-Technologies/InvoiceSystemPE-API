@@ -16,7 +16,7 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | 1 | Cálculo de totales y XML de factura y boleta | Hecho (en `develop`): cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/ETAPA-1-CONTEXTO.md`, sección 12) |
 | 4 (adelantado) | Usuarios y sesión, registro de empresas, perfiles y permisos, usuarios por empresa, Mi perfil, clientes, ubigeos | Hecho (en `develop`). Falta: verificación por correo y recuperación de contraseña (`docs/PENDIENTES.md`, sección E) |
 | 2 | Series, firma, envío a SUNAT, CDR, reintentos y endpoints de emisión; fecha anterior y factura al crédito | **Cerrada** (13 nov 2026, `docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real en SUNAT beta (`docs/PENDIENTES.md`, F1) |
-| 3 | Notas de crédito y débito, comunicación de baja, resumen diario, tickets en el Worker, PDF A4 y ticket con QR | **Siguiente** (rama `feature/etapa-3`, `docs/ETAPA-3-CONTEXTO.md`) |
+| 3 | Notas de crédito y débito, comunicación de baja, resumen diario, tickets en el Worker, PDF A4 y ticket con QR | **En curso** (rama `feature/etapa-3`, `docs/ETAPA-3-CONTEXTO.md`) |
 | 4–7 | Suscripciones, API keys y API pública, productos, credenciales de producción; panel completo; Azure; cierre | Pendiente (alcance actualizado en el plan) |
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
@@ -32,6 +32,7 @@ La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 | `docs/ETAPA-1-CONTEXTO.md` | Estructura del XML, reglas de cálculo y casos de prueba para la Etapa 1 |
 | `docs/ETAPA-2-CONTEXTO.md` | Series, firma, envío a SUNAT, estados, reintentos y cómo probar contra beta |
 | `docs/ETAPA-3-CONTEXTO.md` | Plan de la Etapa 3: notas, baja, resumen diario, PDF; qué ya existe y no se repite |
+| `docs/ETAPA-3-VALIDACION.md` | Estado verificable, lista de validación y prompt de relevo de la Etapa 3 |
 | `docs/sunat/REGLAS-FACTURA.md`, `REGLAS-BOLETA.md` | Validaciones de SUNAT por campo, con sus códigos de error |
 | `docs/sunat/fuentes/` | Documentos oficiales de SUNAT usados como base |
 

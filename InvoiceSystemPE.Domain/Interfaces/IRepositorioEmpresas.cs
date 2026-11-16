@@ -6,7 +6,7 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 public interface IRepositorioEmpresas
 {
     /// <summary>Cuenta de la que el usuario es propietario, con sus perfiles; null si no tiene.</summary>
-    Task<Cuenta?> ObtenerCuentaPropiaAsync(int usuarioId, CancellationToken cancellationToken = default);
+    Task<Cuenta> ObtenerCuentaPropiaAsync(int usuarioId, CancellationToken cancellationToken = default);
 
     Task<bool> ExisteRucEnCuentaAsync(int cuentaId, string ruc, CancellationToken cancellationToken = default);
 
@@ -15,7 +15,7 @@ public interface IRepositorioEmpresas
 
     void AgregarCuenta(Cuenta cuenta, CuentaUsuario propietario);
 
-    Task<Empresa?> ObtenerAsync(int empresaId, CancellationToken cancellationToken = default);
+    Task<Empresa> ObtenerAsync(int empresaId, CancellationToken cancellationToken = default);
 
     Task GuardarCambiosAsync(CancellationToken cancellationToken = default);
 }

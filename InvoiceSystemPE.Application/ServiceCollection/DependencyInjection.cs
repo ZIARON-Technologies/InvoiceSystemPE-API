@@ -2,6 +2,7 @@ using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Clientes;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.Empresas;
+using InvoiceSystemPE.Application.Lotes;
 using InvoiceSystemPE.Application.MiPerfil;
 using InvoiceSystemPE.Application.Seguridad;
 using InvoiceSystemPE.Application.Series;
@@ -27,6 +28,8 @@ public static class DependencyInjection
         services.AddScoped<ISeriesService, SeriesService>();
         services.AddScoped<IComprobantesService, ComprobantesService>();
         services.AddScoped<IEnvioComprobantes, EnvioComprobantes>();
+        services.AddScoped<ILotesSunatService, LotesSunatService>();
+        services.AddScoped<IProcesadorLotesSunat, ProcesadorLotesSunat>();
         return services;
     }
 }

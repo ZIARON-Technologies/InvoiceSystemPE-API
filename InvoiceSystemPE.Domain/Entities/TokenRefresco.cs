@@ -24,11 +24,11 @@ public class TokenRefresco : EntidadAuditable
     public MotivoRevocacion? MotivoRevocacion { get; set; }
     /// <summary>Empresa con la que se trabajaba en esta sesión (se conserva al renovar).</summary>
     public int? EmpresaId { get; set; }
-    public string? Ip { get; set; }
-    public string? Navegador { get; set; }
+    public string Ip { get; set; }
+    public string Navegador { get; set; }
 
     public Usuario Usuario { get; set; } = null!;
-    public Empresa? Empresa { get; set; }
+    public Empresa Empresa { get; set; }
 
     public bool EstaVigente(DateTime ahora) => RevocadoEl is null && Expira > ahora;
 

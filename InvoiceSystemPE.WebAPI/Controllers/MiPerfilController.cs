@@ -10,11 +10,13 @@ namespace InvoiceSystemPE.WebAPI.Controllers
     [Route("api/perfil")]
     public class MiPerfilController(IMiPerfilService perfil) : ApiController
     {
+        /// <summary>Obtiene el perfil de la persona autenticada.</summary>
         [HttpGet]
         [ProducesResponseType<PerfilUsuario>(StatusCodes.Status200OK)]
         public async Task<IActionResult> Obtener(CancellationToken cancellationToken) =>
             Responder(await perfil.ObtenerAsync(UsuarioActual, cancellationToken), Ok);
 
+        /// <summary>Actualiza nombres, apellidos y teléfono del perfil de la persona autenticada.</summary>
         [HttpPut]
         [ProducesResponseType<PerfilUsuario>(StatusCodes.Status200OK)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

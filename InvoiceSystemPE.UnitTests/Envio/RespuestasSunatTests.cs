@@ -51,7 +51,7 @@ public class RespuestasSunatTests
     [TestCase("soap-env:Client.2800", "El dato ingresado en el tipo de documento...", "2800")]
     [TestCase("soap-env:Server", "0100 - El sistema no puede responder su solicitud", "0100")]
     [TestCase("env:Client", "Error sin código", null)]
-    public void Lee_el_codigo_de_una_falla_SOAP(string faultcode, string faultstring, string? esperado)
+    public void Lee_el_codigo_de_una_falla_SOAP(string faultcode, string faultstring, string esperado)
     {
         var respuesta = ClienteSoapSunat.LeerRespuesta(DatosPrueba.Falla(faultcode, faultstring), "sendBill");
 
@@ -130,7 +130,7 @@ public class RespuestasSunatTests
     [TestCase("3244", ResultadoEnvio.Rechazado)]
     [TestCase("4287", ResultadoEnvio.AceptadoConObservaciones)]
     [TestCase(null, ResultadoEnvio.ErrorTemporal)]
-    public void Clasifica_los_codigos_por_rango(string? codigo, ResultadoEnvio esperado)
+    public void Clasifica_los_codigos_por_rango(string codigo, ResultadoEnvio esperado)
     {
         Assert.That(CodigosRetornoSunat.Clasificar(codigo), Is.EqualTo(esperado));
     }

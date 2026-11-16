@@ -23,7 +23,7 @@ public class ValidadorComprobanteTests
         Ubigeo = "150122"
     };
 
-    private static LineaVenta Linea(decimal cantidad, decimal precio, string afectacion = TipoAfectacionIgv.Gravado, string? codigoSunat = null) =>
+    private static LineaVenta Linea(decimal cantidad, decimal precio, string afectacion = TipoAfectacionIgv.Gravado, string codigoSunat = null) =>
         new(new ItemVenta(cantidad, precio, afectacion), "Producto de prueba", CodigoProductoSunat: codigoSunat);
 
     private static Comprobante Factura(params LineaVenta[] lineas)
@@ -53,7 +53,7 @@ public class ValidadorComprobanteTests
         return comprobante;
     }
 
-    private static List<string> Campos(Comprobante comprobante, Empresa? empresa = null) =>
+    private static List<string> Campos(Comprobante comprobante, Empresa empresa = null) =>
         ValidadorComprobante.Validar(comprobante, empresa ?? EmpresaValida()).Select(e => e.Campo).ToList();
 
     [Test]
@@ -243,12 +243,42 @@ public class ValidadorComprobanteTests
     }
 
     [Test]
-    public void Solo_valida_facturas_y_boletas()
+    public void Una_nota_exige_referencia_motivo_y_sustento()
     {
         var notaDeCredito = Factura();
         notaDeCredito.TipoDocumento = TipoDocumento.NotaCredito;
 
-        Assert.That(Campos(notaDeCredito), Is.EqualTo(["tipoDocumento"]));
+        Assert.That(Campos(notaDeCredito), Is.EqualTo(["documentoModificado", "motivo.codigo", "motivo.sustento"]));
+    }
+
+    [Test]
+    public void Una_nota_inafecta_con_motivo_13_es_valida_y_con_otro_tipo_no()
+    {
+        var valida = Factura(Linea(1, 100m, TipoAfectacionIgv.Inafecto));
+        valida.TipoDocumento = TipoDocumento.NotaDebito;
+        valida.Serie = "F001";
+        valida.DocumentoModificadoId = 1;
+        valida.DocModificadoTipo = TipoDocumento.Factura;
+        valida.DocModificadoSerie = "F001";
+        valida.DocModificadoNumero = 1;
+        valida.MotivoCodigo = MotivoNotaDebito.Penalidades;
+        valida.MotivoDescripcion = "Penalidad contractual";
+
+        var invalida = Factura();
+        invalida.TipoDocumento = TipoDocumento.NotaDebito;
+        invalida.Serie = "F001";
+        invalida.DocumentoModificadoId = 1;
+        invalida.DocModificadoTipo = TipoDocumento.Factura;
+        invalida.DocModificadoSerie = "F001";
+        invalida.DocModificadoNumero = 1;
+        invalida.MotivoCodigo = MotivoNotaDebito.Penalidades;
+        invalida.MotivoDescripcion = "Penalidad contractual";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Campos(valida), Is.Empty);
+            Assert.That(Campos(invalida), Is.EqualTo(["motivo.codigo"]));
+        });
     }
 
     [Test]
@@ -272,13 +302,13 @@ public class ValidadorComprobanteTests
     /// <summary>Catálogos en memoria con los datos oficiales, en lugar de las tablas maestras.</summary>
     private sealed class CatalogosDePrueba : ICatalogosSunat, IProductosSunat
     {
-        public Task<CatalogoSunat?> ObtenerAsync(string numero, CancellationToken cancellationToken = default) =>
+        public Task<CatalogoSunat> ObtenerAsync(string numero, CancellationToken cancellationToken = default) =>
             Task.FromResult(CatalogosSunat.Todos.FirstOrDefault(c => c.Numero == numero));
 
-        public Task<CatalogoSunatItem?> BuscarAsync(string numero, string? codigo, CancellationToken cancellationToken = default) =>
+        public Task<CatalogoSunatItem> BuscarAsync(string numero, string codigo, CancellationToken cancellationToken = default) =>
             Task.FromResult(CatalogosSunat.Buscar(numero, codigo));
 
-        public Task<bool> EsValidoAsync(string numero, string? codigo, DateOnly fecha, CancellationToken cancellationToken = default) =>
+        public Task<bool> EsValidoAsync(string numero, string codigo, DateOnly fecha, CancellationToken cancellationToken = default) =>
             Task.FromResult(CatalogosSunat.EsValido(numero, codigo, fecha));
 
         public void Refrescar()
@@ -286,10 +316,10 @@ public class ValidadorComprobanteTests
             // Los datos de prueba no cambian.
         }
 
-        public Task<bool> EsValidoAsync(string? codigo, CancellationToken cancellationToken = default) =>
+        public Task<bool> EsValidoAsync(string codigo, CancellationToken cancellationToken = default) =>
             Task.FromResult(CodigosProductoSunat.EsValido(codigo));
 
-        public Task<string?> DescripcionAsync(string? codigo, CancellationToken cancellationToken = default) =>
+        public Task<string> DescripcionAsync(string codigo, CancellationToken cancellationToken = default) =>
             Task.FromResult(CodigosProductoSunat.Descripcion(codigo));
 
         public Task<IReadOnlyList<KeyValuePair<string, string>>> BuscarAsync(string texto, int maximo = 20, CancellationToken cancellationToken = default) =>

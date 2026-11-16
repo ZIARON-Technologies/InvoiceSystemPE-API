@@ -9,7 +9,7 @@ internal static class PropertyBuilderExtensions
     public static PropertyBuilder<string> CodigoFijo(this PropertyBuilder<string> builder, int longitud) =>
         builder.HasMaxLength(longitud).IsFixedLength().IsUnicode(false).IsRequired();
 
-    public static PropertyBuilder<string?> CodigoFijoOpcional(this PropertyBuilder<string?> builder, int longitud) =>
+    public static PropertyBuilder<string> CodigoFijoOpcional(this PropertyBuilder<string> builder, int longitud) =>
         builder.HasMaxLength(longitud).IsFixedLength().IsUnicode(false);
 
     /// <summary>Texto sin acentos (códigos, hashes, rutas): varchar(n).</summary>

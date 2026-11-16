@@ -79,7 +79,7 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
     }
 
     /// <inheritdoc />
-    public Task<Comprobante?> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
+    public Task<Comprobante> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
         db.Comprobantes
             .Include(c => c.Items)
             .Include(c => c.Cuotas)
@@ -87,7 +87,14 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
             .FirstOrDefaultAsync(c => c.IdPublico == idPublico, cancellationToken);
 
     /// <inheritdoc />
-    public Task<Comprobante?> ObtenerPorClaveIdempotenciaAsync(string clave, CancellationToken cancellationToken = default) =>
+    public Task<List<Comprobante>> ListarNotasAsync(long documentoModificadoId, CancellationToken cancellationToken = default) =>
+        db.Comprobantes.AsNoTracking()
+            .Where(c => c.DocumentoModificadoId == documentoModificadoId)
+            .OrderByDescending(c => c.FechaEmision).ThenByDescending(c => c.Id)
+            .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Comprobante> ObtenerPorClaveIdempotenciaAsync(string clave, CancellationToken cancellationToken = default) =>
         db.Comprobantes
             .Include(c => c.Items)
             .Include(c => c.Cuotas)
@@ -113,7 +120,7 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
     }
 
     /// <inheritdoc />
-    public Task<Comprobante?> ObtenerParaEnviarAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
+    public Task<Comprobante> ObtenerParaEnviarAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
         db.Comprobantes
             .Include(c => c.Empresa).ThenInclude(e => e.Credencial)
             .Include(c => c.Items)
@@ -151,7 +158,7 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
     private static partial Regex SerieNumero();
 
     /// <summary>Envuelve la transacción de EF Core (o ninguna, en memoria).</summary>
-    private sealed class Transaccion(IDbContextTransaction? transaccion) : ITransaccion
+    private sealed class Transaccion(IDbContextTransaction transaccion) : ITransaccion
     {
         public Task ConfirmarAsync(CancellationToken cancellationToken = default) =>
             transaccion?.CommitAsync(cancellationToken) ?? Task.CompletedTask;

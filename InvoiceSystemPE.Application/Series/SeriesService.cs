@@ -10,7 +10,7 @@ namespace InvoiceSystemPE.Application.Series;
 /// <param name="UltimoNumero">
 /// Último número ya usado con esta serie en otro sistema (0 si es nueva). El primer comprobante tomará el siguiente.
 /// </param>
-public sealed record DatosSerie(string? TipoDocumento, string? Codigo, int? UltimoNumero);
+public sealed record DatosSerie(string TipoDocumento, string Codigo, int? UltimoNumero);
 
 /// <summary>Una serie, como la ve la pantalla.</summary>
 /// <param name="TipoDocumento">Código del catálogo 01.</param>
@@ -25,7 +25,7 @@ public sealed record SerieDetalle(string TipoDocumento, string TipoDocumentoNomb
 public interface ISeriesService
 {
     /// <summary>Todas las series de la empresa, opcionalmente de un solo tipo de documento.</summary>
-    Task<IReadOnlyList<SerieDetalle>> ListarAsync(string? tipoDocumento, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SerieDetalle>> ListarAsync(string tipoDocumento, CancellationToken cancellationToken = default);
 
     /// <summary>Crea una serie. No puede repetirse el código dentro del mismo tipo de documento.</summary>
     /// <param name="empresaId">Empresa activa.</param>
@@ -46,7 +46,7 @@ public sealed class SeriesService(IRepositorioSeries series) : ISeriesService
     private const string NoEncontrada = "No encontramos la serie.";
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<SerieDetalle>> ListarAsync(string? tipoDocumento, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlyList<SerieDetalle>> ListarAsync(string tipoDocumento, CancellationToken cancellationToken = default) =>
         (await series.ListarAsync(Texto.Limpiar(tipoDocumento), cancellationToken)).Select(Mapear).ToList();
 
     /// <inheritdoc />

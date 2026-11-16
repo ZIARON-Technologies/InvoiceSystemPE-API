@@ -8,7 +8,7 @@ using InvoiceSystemPE.Domain.Entities;
 namespace InvoiceSystemPE.Sunat.Ubl;
 
 /// <summary>
-/// Genera el XML UBL 2.1 de una factura (01) o boleta (03) a partir de un comprobante ya calculado.
+/// Genera el XML UBL 2.1 de una factura, boleta, nota de crédito o nota de débito a partir de un comprobante ya calculado.
 /// El XML sale sin firma: la firma digital se agrega después dentro de <c>ext:UBLExtensions</c>.
 /// Estructura y reglas: <c>docs/ETAPA-1-CONTEXTO.md</c> y <c>docs/sunat/REGLAS-FACTURA.md</c>.
 /// </summary>
@@ -17,7 +17,9 @@ public static class FacturaBoletaXmlBuilder
     /// <summary>Identificador de la firma dentro del XML; la firma digital debe usar este mismo Id.</summary>
     public const string IdFirma = "SignatureSP";
 
-    private static readonly XNamespace Ns = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
+    private static readonly XNamespace FacturaNs = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
+    private static readonly XNamespace NotaCreditoNs = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2";
+    private static readonly XNamespace NotaDebitoNs = "urn:oasis:names:specification:ubl:schema:xsd:DebitNote-2";
     private static readonly XNamespace Cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
     private static readonly XNamespace Cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
     private static readonly XNamespace Ext = "urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2";
@@ -37,9 +39,9 @@ public static class FacturaBoletaXmlBuilder
         ArgumentNullException.ThrowIfNull(comprobante);
         ArgumentNullException.ThrowIfNull(empresa);
 
-        if (comprobante.TipoDocumento is not (TipoDocumento.Factura or TipoDocumento.Boleta))
+        if (comprobante.TipoDocumento is not (TipoDocumento.Factura or TipoDocumento.Boleta or TipoDocumento.NotaCredito or TipoDocumento.NotaDebito))
         {
-            throw new ArgumentException($"Este generador solo emite facturas y boletas, no el tipo '{comprobante.TipoDocumento}'.", nameof(comprobante));
+            throw new ArgumentException($"Este generador no admite el tipo '{comprobante.TipoDocumento}'.", nameof(comprobante));
         }
 
         var items = comprobante.Items.OrderBy(i => i.Orden).ToList();
@@ -49,8 +51,14 @@ public static class FacturaBoletaXmlBuilder
         }
 
         var moneda = comprobante.Moneda;
+        var (espacioNombre, nombreRaiz, nombreTipo, nombreLinea, nombreCantidad) = comprobante.TipoDocumento switch
+        {
+            TipoDocumento.NotaCredito => (NotaCreditoNs, "CreditNote", "CreditNoteTypeCode", "CreditNoteLine", "CreditedQuantity"),
+            TipoDocumento.NotaDebito => (NotaDebitoNs, "DebitNote", (string)null, "DebitNoteLine", "DebitedQuantity"),
+            _ => (FacturaNs, "Invoice", "InvoiceTypeCode", "InvoiceLine", "InvoicedQuantity")
+        };
 
-        var raiz = new XElement(Ns + "Invoice",
+        var raiz = new XElement(espacioNombre + nombreRaiz,
             new XAttribute(XNamespace.Xmlns + "cac", Cac),
             new XAttribute(XNamespace.Xmlns + "cbc", Cbc),
             new XAttribute(XNamespace.Xmlns + "ds", Ds),
@@ -65,22 +73,46 @@ public static class FacturaBoletaXmlBuilder
             comprobante.FechaVencimiento is { } vencimiento && comprobante.TipoDocumento == TipoDocumento.Factura
                 ? new XElement(Cbc + "DueDate", vencimiento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
                 : null,
-            new XElement(Cbc + "InvoiceTypeCode", new XAttribute("listID", comprobante.TipoOperacion), comprobante.TipoDocumento),
+            nombreTipo is null ? null : new XElement(Cbc + nombreTipo, new XAttribute("listID", comprobante.TipoOperacion), comprobante.TipoDocumento),
             Leyendas(comprobante),
             new XElement(Cbc + "DocumentCurrencyCode", moneda),
+            ReferenciaNota(comprobante),
             Firma(empresa),
             Emisor(empresa),
             Adquiriente(comprobante),
             FormaDePago(comprobante),
             DescuentoGlobal(comprobante, items),
             TotalTributos(comprobante, items),
-            new XElement(Cac + "LegalMonetaryTotal",
+            new XElement(Cac + (comprobante.TipoDocumento == TipoDocumento.NotaDebito ? "RequestedMonetaryTotal" : "LegalMonetaryTotal"),
                 Monto("LineExtensionAmount", TotalValorVenta(comprobante), moneda),
                 Monto("TaxInclusiveAmount", TotalValorVenta(comprobante) + comprobante.TotalImpuestos, moneda),
                 Monto("PayableAmount", comprobante.Total, moneda)),
-            items.Select(i => Linea(i, moneda)));
+            items.Select(i => Linea(i, moneda, nombreLinea, nombreCantidad)));
 
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), raiz);
+    }
+
+    private static IEnumerable<XElement> ReferenciaNota(Comprobante c)
+    {
+        if (!TipoDocumento.EsNota(c.TipoDocumento))
+        {
+            yield break;
+        }
+
+        if (c.DocModificadoTipo is null || c.DocModificadoSerie is null || c.DocModificadoNumero is null
+            || c.MotivoCodigo is null || c.MotivoDescripcion is null)
+        {
+            throw new ArgumentException("Una nota debe tener documento modificado, motivo y sustento.", nameof(c));
+        }
+
+        yield return new XElement(Cac + "DiscrepancyResponse",
+            new XElement(Cbc + "ReferenceID", $"{c.DocModificadoSerie}-{c.DocModificadoNumero.Value.ToString(CultureInfo.InvariantCulture)}"),
+            new XElement(Cbc + "ResponseCode", c.MotivoCodigo),
+            new XElement(Cbc + "Description", new XCData(c.MotivoDescripcion)));
+        yield return new XElement(Cac + "BillingReference",
+            new XElement(Cac + "InvoiceDocumentReference",
+                new XElement(Cbc + "ID", $"{c.DocModificadoSerie}-{c.DocModificadoNumero.Value.ToString(CultureInfo.InvariantCulture)}"),
+                new XElement(Cbc + "DocumentTypeCode", c.DocModificadoTipo)));
     }
 
     private static decimal TotalValorVenta(Comprobante c) =>
@@ -171,7 +203,7 @@ public static class FacturaBoletaXmlBuilder
             monto is null ? null : Monto("Amount", monto.Value, moneda),
             vencimiento is null ? null : new XElement(Cbc + "PaymentDueDate", vencimiento.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
 
-    private static XElement? DescuentoGlobal(Comprobante c, IReadOnlyList<ComprobanteItem> items)
+    private static XElement DescuentoGlobal(Comprobante c, IReadOnlyList<ComprobanteItem> items)
     {
         if (c.DescuentoGlobal <= 0)
         {
@@ -243,7 +275,7 @@ public static class FacturaBoletaXmlBuilder
             new XElement(Cbc + "Name", Tributo.Nombre(tributo)),
             new XElement(Cbc + "TaxTypeCode", Tributo.CodigoInternacional(tributo)));
 
-    private static XElement Linea(ComprobanteItem item, string moneda)
+    private static XElement Linea(ComprobanteItem item, string moneda, string nombreLinea, string nombreCantidad)
     {
         var esGratuita = TipoAfectacionIgv.EsGratuita(item.TipoAfectacionIgv);
         var tributo = TipoAfectacionIgv.TributoOneroso(item.TipoAfectacionIgv);
@@ -271,9 +303,9 @@ public static class FacturaBoletaXmlBuilder
                     Esquema(Tributo.Icbper))));
         }
 
-        return new XElement(Cac + "InvoiceLine",
+        return new XElement(Cac + nombreLinea,
             new XElement(Cbc + "ID", item.Orden.ToString(CultureInfo.InvariantCulture)),
-            new XElement(Cbc + "InvoicedQuantity", new XAttribute("unitCode", item.UnidadMedida), Cantidad(item.Cantidad)),
+            new XElement(Cbc + nombreCantidad, new XAttribute("unitCode", item.UnidadMedida), Cantidad(item.Cantidad)),
             Monto("LineExtensionAmount", item.ValorVenta, moneda),
             new XElement(Cac + "PricingReference",
                 new XElement(Cac + "AlternativeConditionPrice",

@@ -18,10 +18,10 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
     private const string Clave = "catalogos-sunat";
     private static readonly TimeSpan Duracion = TimeSpan.FromMinutes(30);
 
-    public async Task<CatalogoSunat?> ObtenerAsync(string numero, CancellationToken cancellationToken = default) =>
+    public async Task<CatalogoSunat> ObtenerAsync(string numero, CancellationToken cancellationToken = default) =>
         (await CargarAsync(cancellationToken)).Catalogos.GetValueOrDefault(numero);
 
-    public async Task<CatalogoSunatItem?> BuscarAsync(string numero, string? codigo, CancellationToken cancellationToken = default)
+    public async Task<CatalogoSunatItem> BuscarAsync(string numero, string codigo, CancellationToken cancellationToken = default)
     {
         if (codigo is null)
         {
@@ -32,14 +32,14 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
         return datos.Indices.TryGetValue(numero, out var indice) ? indice.GetValueOrDefault(codigo) : null;
     }
 
-    public async Task<bool> EsValidoAsync(string numero, string? codigo, DateOnly fecha, CancellationToken cancellationToken = default) =>
+    public async Task<bool> EsValidoAsync(string numero, string codigo, DateOnly fecha, CancellationToken cancellationToken = default) =>
         (await BuscarAsync(numero, codigo, cancellationToken))?.EstaVigente(fecha) ?? false;
 
     public void Refrescar() => cache.Remove(Clave);
 
     private async Task<Datos> CargarAsync(CancellationToken cancellationToken)
     {
-        if (cache.TryGetValue(Clave, out Datos? datos) && datos is not null)
+        if (cache.TryGetValue(Clave, out Datos datos) && datos is not null)
         {
             return datos;
         }
@@ -72,7 +72,7 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
         return datos;
     }
 
-    private static IReadOnlyDictionary<string, string> LeerExtras(string? json) =>
+    private static IReadOnlyDictionary<string, string> LeerExtras(string json) =>
         string.IsNullOrEmpty(json)
             ? new Dictionary<string, string>()
             : new Dictionary<string, string>(JsonSerializer.Deserialize<Dictionary<string, string>>(json)!, StringComparer.OrdinalIgnoreCase);

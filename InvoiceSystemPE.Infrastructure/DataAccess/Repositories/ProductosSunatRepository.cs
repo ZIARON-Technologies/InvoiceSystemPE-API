@@ -12,7 +12,7 @@ public class ProductosSunatRepository(AppDbContext contexto) : IProductosSunat
     /// <summary>Intercalación de SQL Server que no distingue mayúsculas ni tildes.</summary>
     private const string SinTildes = "Latin1_General_CI_AI";
 
-    public async Task<bool> EsValidoAsync(string? codigo, CancellationToken cancellationToken = default)
+    public async Task<bool> EsValidoAsync(string codigo, CancellationToken cancellationToken = default)
     {
         if (!CodigosProductoSunat.TieneFormatoValido(codigo))
         {
@@ -23,7 +23,7 @@ public class ProductosSunatRepository(AppDbContext contexto) : IProductosSunat
                || await contexto.ProductosSunat.AnyAsync(p => p.Codigo == codigo && p.Activo, cancellationToken);
     }
 
-    public async Task<string?> DescripcionAsync(string? codigo, CancellationToken cancellationToken = default) =>
+    public async Task<string> DescripcionAsync(string codigo, CancellationToken cancellationToken = default) =>
         codigo is null
             ? null
             : await contexto.ProductosSunat.AsNoTracking()
