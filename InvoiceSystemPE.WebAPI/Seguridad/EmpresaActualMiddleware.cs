@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.Seguridad;
+using InvoiceSystemPE.WebAPI.Respuestas;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
@@ -35,14 +36,11 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
                 && context.Request.Headers.TryGetValue(CabeceraEmpresa, out var enPantalla)
                 && !string.Equals(enPantalla.ToString(), empresaClaim ?? string.Empty, StringComparison.OrdinalIgnoreCase))
             {
-                var problema = new ProblemDetails
-                {
-                    Status = StatusCodes.Status409Conflict,
-                    Title = "Cambiaste de empresa en otra pestaña. Revisa los datos de la pantalla antes de continuar: no se guardó nada."
-                };
-                problema.Extensions["codigo"] = CodigoEmpresaCambiada;
                 context.Response.StatusCode = StatusCodes.Status409Conflict;
-                await context.Response.WriteAsJsonAsync(problema, options: null, contentType: "application/problem+json");
+                await context.Response.WriteAsJsonAsync(
+                    new ApiResponse<object>(false, null, "Cambiaste de empresa en otra pestaña. Revisa los datos de la pantalla antes de continuar: no se guardó nada.", CodigoEmpresaCambiada),
+                    options: null,
+                    contentType: "application/json");
                 return;
             }
 

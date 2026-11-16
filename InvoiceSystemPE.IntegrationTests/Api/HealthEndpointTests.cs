@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -32,8 +33,9 @@ public class HealthEndpointTests
         var response = await _client.GetAsync("/api/health");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        var body = await response.Content.ReadFromJsonAsync<HealthResponse>();
-        Assert.That(body?.Status, Is.EqualTo("OK"));
+        var envelope = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.That(envelope.GetProperty("status").GetBoolean(), Is.True);
+        Assert.That(envelope.GetProperty("value").GetProperty("status").GetString(), Is.EqualTo("OK"));
     }
 
     [Test]
@@ -50,5 +52,4 @@ public class HealthEndpointTests
         });
     }
 
-    private sealed record HealthResponse(string Status);
 }
