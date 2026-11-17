@@ -471,6 +471,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
+                        .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
@@ -1612,6 +1613,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
+                        .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 

@@ -1,5 +1,6 @@
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -59,7 +60,7 @@ public interface ISeguridadService
 }
 
 /// <inheritdoc />
-public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositorioUsuarios usuarios, IHasherClave hasher) : ISeguridadService
+public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositorioUsuarios usuarios, ISuscripcionesService suscripciones, IHasherClave hasher) : ISeguridadService
 {
     private const string EmpresaNoEncontrada = "No encontramos la empresa activa. Vuelve a elegirla.";
 
@@ -71,7 +72,6 @@ public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositor
         {
             return Resultado<IReadOnlyList<PerfilDetalle>>.NoEncontrado(EmpresaNoEncontrada);
         }
-
         var perfiles = await seguridad.PerfilesAsync(cuentaId, cancellationToken);
         var usos = await seguridad.UsosPorPerfilAsync(cuentaId, cancellationToken);
         return Resultado<IReadOnlyList<PerfilDetalle>>.Ok(perfiles.Select(p => Mapear(p, usos.GetValueOrDefault(p.Id))).ToList());
@@ -196,6 +196,11 @@ public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositor
         if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuentaId)
         {
             return Resultado<UsuarioAgregado>.NoEncontrado(EmpresaNoEncontrada);
+        }
+        var permitido = await suscripciones.PuedeAgregarUsuarioAsync(cuentaId, cancellationToken);
+        if (!permitido.Exito)
+        {
+            return Resultado<UsuarioAgregado>.Prohibido(permitido.Mensaje);
         }
 
         var correo = ReglasCuenta.NormalizarCorreo(datos.Correo);

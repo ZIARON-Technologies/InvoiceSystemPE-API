@@ -1,0 +1,29 @@
+using InvoiceSystemPE.Application.Integraciones;
+using InvoiceSystemPE.Common.Seguridad;
+using InvoiceSystemPE.WebAPI.Seguridad;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace InvoiceSystemPE.WebAPI.Controllers;
+
+/// <summary>API keys de integración de la empresa activa. La clave completa solo se entrega al crearla.</summary>
+[Authorize]
+[Route("api/configuracion/api-keys")]
+public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
+{
+    /// <summary>Lista las API keys sin exponer sus secretos.</summary>
+    [HttpGet]
+    [RequierePermiso(Permisos.EmpresaEditar)]
+    public async Task<IActionResult> Listar(CancellationToken cancellationToken) => Responder(await apiKeys.ListarAsync(EmpresaActual, cancellationToken), Ok);
+
+    /// <summary>Crea una API key para esta empresa; guarda el secreto porque no podrá volver a consultarse.</summary>
+    [HttpPost]
+    [RequierePermiso(Permisos.EmpresaEditar)]
+    public async Task<IActionResult> Crear(SolicitudApiKey solicitud, CancellationToken cancellationToken) => Responder(await apiKeys.CrearAsync(EmpresaActual, solicitud, cancellationToken), r => StatusCode(StatusCodes.Status201Created, r));
+
+    /// <summary>Revoca una API key de forma irreversible.</summary>
+    [HttpPost("{idPublico:guid}/revocar")]
+    [RequierePermiso(Permisos.EmpresaEditar)]
+    public async Task<IActionResult> Revocar(Guid idPublico, CancellationToken cancellationToken) => Responder(await apiKeys.RevocarAsync(EmpresaActual, idPublico, cancellationToken), Ok);
+}

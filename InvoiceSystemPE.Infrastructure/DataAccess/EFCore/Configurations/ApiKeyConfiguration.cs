@@ -16,5 +16,6 @@ public class ApiKeyConfiguration : IEntityTypeConfiguration<ApiKey>
         builder.HasOne(x => x.Cuenta).WithMany(x => x.ApiKeys).HasForeignKey(x => x.CuentaId);
         builder.HasOne(x => x.Empresa).WithMany().HasForeignKey(x => x.EmpresaId);
         builder.HasIndex(x => x.HashClave).IsUnique();
+        builder.HasIndex(x => x.IdPublico).IsUnique();
     }
 }

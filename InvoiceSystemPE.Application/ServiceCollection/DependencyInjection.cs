@@ -2,10 +2,13 @@ using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Clientes;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.Empresas;
+using InvoiceSystemPE.Application.Integraciones;
 using InvoiceSystemPE.Application.Lotes;
 using InvoiceSystemPE.Application.MiPerfil;
+using InvoiceSystemPE.Application.Productos;
 using InvoiceSystemPE.Application.Seguridad;
 using InvoiceSystemPE.Application.Series;
+using InvoiceSystemPE.Application.Suscripciones;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -23,8 +26,12 @@ public static class DependencyInjection
         services.AddScoped<IAutenticacionService, AutenticacionService>();
         services.AddScoped<IMiPerfilService, MiPerfilService>();
         services.AddScoped<IEmpresasService, EmpresasService>();
+        services.AddScoped<ICredencialesEmpresaService, CredencialesEmpresaService>();
         services.AddScoped<ISeguridadService, SeguridadService>();
         services.AddScoped<IClientesService, ClientesService>();
+        services.AddScoped<IProductosService, ProductosService>();
+        services.AddScoped<IApiKeysService, ApiKeysService>();
+        services.AddScoped<ISuscripcionesService, SuscripcionesService>();
         services.AddScoped<ISeriesService, SeriesService>();
         services.AddScoped<IComprobantesService, ComprobantesService>();
         services.AddScoped<IEnvioComprobantes, EnvioComprobantes>();

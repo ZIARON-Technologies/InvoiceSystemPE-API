@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Application.Seguridad;
+using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -46,7 +47,7 @@ public interface IEmpresasService
 }
 
 /// <inheritdoc />
-public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioUsuarios usuarios, IUbigeos ubigeos, TimeProvider reloj) : IEmpresasService
+public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioUsuarios usuarios, IUbigeos ubigeos, ISuscripcionesService suscripciones, TimeProvider reloj) : IEmpresasService
 {
     public async Task<Resultado<EmpresaDetalle>> RegistrarAsync(Guid usuarioIdPublico, DatosEmpresa datos, CancellationToken cancellationToken = default)
     {
@@ -84,6 +85,14 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         else if (await empresas.ExisteRucEnCuentaAsync(cuenta.Id, ruc, cancellationToken))
         {
             return Resultado<EmpresaDetalle>.Conflicto("Ya registraste una empresa con ese RUC. Búscala en el selector de empresas.");
+        }
+        else
+        {
+            var permitido = await suscripciones.PuedeCrearEmpresaAsync(cuenta.Id, cancellationToken);
+            if (!permitido.Exito)
+            {
+                return Resultado<EmpresaDetalle>.Prohibido(permitido.Mensaje);
+            }
         }
 
         PerfilesPredefinidos.Completar(cuenta);

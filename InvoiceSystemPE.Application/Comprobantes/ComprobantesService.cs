@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using InvoiceSystemPE.Application.Clientes;
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Calculo;
@@ -67,6 +68,7 @@ public sealed class ComprobantesService(
     IGeneradorPdfComprobante generadorPdf,
     IAlmacenamientoArchivos almacenamiento,
     IEnvioComprobantes envio,
+    ISuscripcionesService suscripciones,
     OpcionesEmision opciones,
     TimeProvider reloj,
     ILogger<ComprobantesService> logger) : IComprobantesService
@@ -83,6 +85,11 @@ public sealed class ComprobantesService(
     public async Task<Resultado<ComprobanteDetalle>> EmitirAsync(int empresaId, DatosEmision datos, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(datos);
+        var permitido = await suscripciones.PuedeEmitirAsync(empresaId, cancellationToken);
+        if (!permitido.Exito)
+        {
+            return Resultado<ComprobanteDetalle>.Prohibido(permitido.Mensaje);
+        }
 
         // Idempotencia: el mismo pedido repetido devuelve el comprobante que ya se creó.
         var clave = Texto.Limpiar(datos.ClaveIdempotencia);

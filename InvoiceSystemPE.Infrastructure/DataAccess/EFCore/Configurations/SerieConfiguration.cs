@@ -12,7 +12,7 @@ public class SerieConfiguration : IEntityTypeConfiguration<Serie>
         builder.ToTable("Serie");
         builder.Property(x => x.TipoDocumento).CodigoFijo(2);
         builder.Property(x => x.Codigo).CodigoFijo(4);
-        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.RowVersion).IsRowVersion().IsRequired();
         builder.HasOne(x => x.Empresa).WithMany(x => x.Series).HasForeignKey(x => x.EmpresaId);
         builder.HasIndex(x => new { x.EmpresaId, x.TipoDocumento, x.Codigo }).IsUnique();
     }

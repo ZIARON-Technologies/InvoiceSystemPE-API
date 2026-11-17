@@ -42,6 +42,10 @@ public static class DependencyInjection
         services.AddScoped<IRepositorioEmpresas, EmpresasRepository>();
         services.AddScoped<IRepositorioSeguridad, SeguridadRepository>();
         services.AddScoped<IRepositorioClientes, ClientesRepository>();
+        services.AddScoped<IRepositorioProductos, ProductosRepository>();
+        services.AddScoped<IRepositorioApiKeys, ApiKeysRepository>();
+        services.AddScoped<IRepositorioSuscripciones, SuscripcionesRepository>();
+        services.AddScoped<IRepositorioCredencialesEmpresa, CredencialesEmpresaRepository>();
         services.AddScoped<IUbigeos, UbigeosRepository>();
 
         // Emisión: series, comprobantes, archivos (XML y CDR) y credenciales SUNAT de cada empresa.
@@ -51,6 +55,8 @@ public static class DependencyInjection
         services.Configure<OpcionesAlmacenamiento>(configuration.GetSection(OpcionesAlmacenamiento.Seccion));
         services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();
         services.Configure<OpcionesCredencialesBeta>(configuration.GetSection(OpcionesCredencialesBeta.Seccion));
+        services.Configure<OpcionesKeyVault>(configuration.GetSection(OpcionesKeyVault.Seccion));
+        services.AddSingleton<IAlmacenSecretos, AlmacenSecretosKeyVault>();
         services.AddScoped<ICredencialesSunat, CredencialesSunatProvider>();
 
         // Consulta de RUC y DNI (ayuda al escribir el cliente). Sin token configurado, no consulta nada.

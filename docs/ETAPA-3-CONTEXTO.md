@@ -1,6 +1,6 @@
 # Etapa 3: notas, comunicación de baja, resumen diario y PDF
 
-> **Estado: por empezar** (planificada el 13 nov 2026). Rama `feature/etapa-3`, creada desde `develop` con la Etapa 2 integrada (PR #6).
+> **Estado: integrada en `develop`** (PR #7). Implementación cerrada en código; las validaciones manuales, visuales y en SUNAT beta se difirieron para la validación integral posterior.
 > Plan general: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`. Etapa anterior: `docs/ETAPA-2-CONTEXTO.md`.
 > Pendientes y dudas: `docs/PENDIENTES.md`. Avance de esta etapa: sección 9 de este archivo (mantenerla al día).
 
