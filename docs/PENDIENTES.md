@@ -2,7 +2,7 @@
 
 Lista única de lo que falta hacer y de lo que hay que **confirmar antes de darlo por cierto**.
 Cuando algo se resuelva: marcarlo, anotar la fecha y la fuente, y pasar la conclusión al documento que
-corresponda. Última actualización: 13 nov 2026 (cierre de la Etapa 2; dudas de la Etapa 3 en la sección G).
+corresponda. Última actualización: 17 nov 2026 (cierre documental de la Etapa 4; pruebas integrales diferidas).
 
 ## A. Para cerrar la Etapa 0
 
@@ -69,7 +69,7 @@ del usuario y cambio de empresa, registro y edición de empresas, perfiles con p
 | E1 | **Verificación del correo al registrarse**: enviar un correo (Gmail u otro) con un código o un enlace que active la cuenta al pulsarlo. Hoy la cuenta queda con `CorreoConfirmado = false` y entra igual. Decidir si sin verificar puede entrar con funciones limitadas o no puede entrar | Al tener el servicio de correo |
 | E2 | **Recuperar contraseña**: token de un solo uso (tabla nueva o columnas en `Usuario`, guardando solo el hash), correo con enlace a `/auth/recovery?token=…`, pantalla para la contraseña nueva y revocar todas las sesiones al cambiarla. Hoy `POST /api/auth/recuperar-clave` responde 202 sin enviar nada | Junto con E1 |
 | E3 | **Servicio de correo**: elegir proveedor (Azure Communication Services, SendGrid, SMTP de Google Workspace) y plantillas | Antes de E1 |
-| E4 | **Suscripción de prueba** al registrar la primera empresa, y límite de empresas y usuarios según el plan (`Plan.MaxEmpresas`, `MaxUsuarios`) | Al definir los planes |
+| E4 | ~~Suscripción de prueba y límites de plan~~ **Implementado en código** (Etapa 4): al registrar una cuenta se crea el plan `PRUEBA` de 30 días; se aplican límites de empresas, usuarios, comprobantes y API. Falta validación integral. | Validación diferida |
 | E5 | **Permisos**: hechos con perfiles editables. Falta aplicarlos a los endpoints que vengan (comprobantes, productos, reportes) con `[RequierePermiso]` | Con cada módulo |
 | E6 | **Producción**: `Jwt:Clave` en Key Vault; frontend y API en el mismo dominio (o un proxy) para que la cookie de sesión funcione; revisar la duración de las sesiones | Etapa 6 |
 | E7 | ¿Base de datos aparte para usuarios? Se dejó en la misma base: el usuario se relaciona con cuentas y empresas por clave foránea y todo va en una transacción. Separarla solo tendría sentido si varios productos (por ejemplo Restaurant OS) compartieran un único inicio de sesión de ZIARON | Cuando exista el segundo producto |
@@ -93,11 +93,11 @@ bloquean la Etapa 3.
 | F2 | **Algoritmo de la firma y ZIP**: se firma con RSA-SHA1 (ejemplos del manual y Greenter) y el ZIP va sin carpeta `dummy`. Si beta rechaza, cambiar `Sunat:AlgoritmoFirma` a `SHA256` o agregar la carpeta | Con F1 |
 | F3 | ~~Comprobante ya registrado (1033)~~ **Hecho en código** (13 nov 2026): ante 1033, en producción se consulta el CDR con `getStatusCdr` en vez de reenviar. Confirmar con SUNAT beta/producción cuando corresponda. | Etapa 3 (`docs/ETAPA-3-CONTEXTO.md`, 4.4) |
 | F4 | **Numeración en SQL Server**: `UPDATE … OUTPUT` dentro de la transacción. Las pruebas usan la base en memoria; confirmar con dos emisiones seguidas en SQL Server local que salen F001-1 y F001-2 | Wilmer, con F1 |
-| F5 | **Credenciales de producción**: pantalla para subir el certificado y el usuario SOL, y guardarlos en Key Vault (hoy se leen de la configuración con los nombres de `EmpresaCredencial`) | Etapa 4 |
+| F5 | ~~Credenciales de producción~~ **Implementado en código**: pantalla, validación del PFX y Azure Key Vault. Falta prueba funcional con un Key Vault real y certificado de prueba. | Validación diferida |
 | F6 | **Almacenamiento en Azure Blob Storage** en lugar de la carpeta local | Etapa 6 |
 | F7 | ~~Fecha de emisión anterior~~ **Hecho** (13 nov 2026): `DatosEmision.FechaEmision` acepta hasta `Emision:DiasAtrasoMaximo` días atrás (3) y nunca una futura; la hora es la actual. Pendiente solo lo de la boleta en B8 | — |
 | F12 | Una fecha de emisión anterior puede dejar un número mayor con una fecha menor que el anterior (por ejemplo, B001-5 del día 10 y B001-6 del día 8). SUNAT no lo rechaza en `sendBill`; revisar si afecta al resumen diario de boletas | Etapa 3 (`docs/ETAPA-3-CONTEXTO.md`, 4.3) |
-| F8 | **Productos**: hoy los ítems se escriben al emitir. Elegirlos del catálogo de productos de la empresa (tabla `Producto`, sin pantalla aún) | Etapa 4–5 |
+| F8 | ~~Productos~~ **Implementado**: mantenimiento y selección al emitir. Falta prueba manual integral. | Validación diferida |
 | F9 | **IP real detrás del proxy de Azure**: los límites de peticiones sin sesión se cuentan por IP. En App Service la IP del cliente llega en `X-Forwarded-For`; configurar `ForwardedHeaders` (solo con los proxies de confianza) al desplegar | Etapa 6 |
 | F10 | **Consulta de RUC y DNI** (`GET /api/clientes/consultar`): primero busca en los clientes de la empresa y luego en Decolecta (antes apis.net.pe). Falta crear la cuenta y poner el token en user-secrets (`ConsultaDocumentos:Token`); sin token solo busca en los clientes registrados. Confirmar con una consulta real los nombres de los campos de la respuesta (el lector acepta `razon_social`/`razonSocial`, `full_name` o nombres y apellidos por separado) y el límite gratuito. Alternativa sin costo para RUC: el padrón reducido de SUNAT (descarga diaria) | Wilmer, al crear la cuenta |
 | F11 | **Carga masiva de comprobantes** desde Excel o desde una foto (pedido de Wilmer) | Más adelante (después de la Etapa 5) |
@@ -120,3 +120,17 @@ confirmarlas):
 | G9 | ~~Motivo de notas en UI~~ **Hecho (13 nov 2026)**: la pantalla carga catálogo 09 para crédito y 10 para débito; exige seleccionar un motivo SUNAT antes de emitir. La validación funcional queda diferida. | — |
 | G10 | ~~Documentar endpoints Swagger~~ **Hecho en código (13 nov 2026)**: se completaron comentarios XML de acciones faltantes. La revisión visual de `/swagger` queda diferida junto con pruebas manuales. | — |
 | G11 | Capturas de las pantallas nuevas en modo claro, oscuro y 320 px; comprobar que no hay scroll horizontal. | Criterio de cierre, `docs/ETAPA-3-CONTEXTO.md`, sección 8 |
+
+## H. Etapa 4: productos, suscripciones, credenciales y API pública
+
+La implementación quedó cerrada en código el 17 nov 2026; la validación integral se ejecutará junto con el resto
+del producto al finalizar las etapas. No se deben considerar estas validaciones como aprobadas hasta documentar su
+resultado.
+
+| # | Pendiente | Dónde confirmar |
+|---|---|---|
+| H1 | Probar en SQL Server local la migración `Etapa4AjustesModelo`, alta de una cuenta y creación de su suscripción `PRUEBA`. | Validación integral / migraciones |
+| H2 | Configurar un Key Vault de prueba con identidad autorizada y comprobar el guardado y lectura del PFX y de credenciales SOL sin exponer secretos. | Azure Key Vault de beta |
+| H3 | Validar el flujo de API key: creación, visualización única, revocación, vencimiento, aislamiento por empresa y límites de plan. | Swagger público y cliente Postman |
+| H4 | Probar productos y su selección al emitir en modo claro, oscuro y de 320 px a 4K; obtener las capturas de cierre. | Validación visual integral |
+| H5 | Confirmar la política comercial definitiva de planes, pasarela de pago y renovación antes de producción. | Decisión de producto, etapa posterior |

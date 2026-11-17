@@ -45,7 +45,8 @@ public sealed class AutenticacionService(
             CorreoConfirmado = false,
             UltimoAcceso = Ahora()
         };
-        var cuenta = new Cuenta { Nombre = $"{nombres} {apellidos}", CorreoContacto = correo, Perfiles = PerfilesPredefinidos.Crear() };
+        var inicioPrueba = Ahora();
+        var cuenta = new Cuenta { Nombre = $"{nombres} {apellidos}", CorreoContacto = correo, Perfiles = PerfilesPredefinidos.Crear(), Suscripciones = [new Suscripcion { PlanId = 1, Estado = EstadoSuscripcion.Prueba, FechaInicio = inicioPrueba, FinPrueba = inicioPrueba.AddDays(30), LimitePruebaComprobantes = 50 }] };
 
         await usuarios.RegistrarAsync(usuario, cuenta, cancellationToken);
         logger.LogInformation("Usuario {UsuarioId} registrado", usuario.IdPublico);

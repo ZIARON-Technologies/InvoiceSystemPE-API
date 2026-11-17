@@ -1,0 +1,12 @@
+{
+  "info": { "name": "InvoiceSystemPE API pública v1", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [
+    { "key": "baseUrl", "value": "https://localhost:7176" },
+    { "key": "apiKey", "value": "PEGA_TU_API_KEY" },
+    { "key": "comprobanteId", "value": "" }
+  ],
+  "item": [
+    { "name": "Emitir comprobante", "request": { "method": "POST", "header": [ { "key": "X-Api-Key", "value": "{{apiKey}}" }, { "key": "Idempotency-Key", "value": "{{$guid}}" }, { "key": "Content-Type", "value": "application/json" } ], "url": "{{baseUrl}}/api/v1/comprobantes", "body": { "mode": "raw", "raw": "{\n  \"tipoDocumento\": \"03\",\n  \"serie\": \"B001\",\n  \"moneda\": \"PEN\",\n  \"cliente\": null,\n  \"items\": [{ \"codigo\": \"SERV-001\", \"descripcion\": \"Servicio de prueba\", \"unidadMedida\": \"NIU\", \"cantidad\": 1, \"precioUnitario\": 10, \"tipoAfectacionIgv\": \"10\", \"descuentoPorcentaje\": 0, \"afectoIcbper\": false }],\n  \"claveIdempotencia\": \"{{$guid}}\"\n}" } } },
+    { "name": "Consultar comprobante", "request": { "method": "GET", "header": [ { "key": "X-Api-Key", "value": "{{apiKey}}" } ], "url": "{{baseUrl}}/api/v1/comprobantes/{{comprobanteId}}" } }
+  ]
+}

@@ -118,7 +118,11 @@ public class EmisionTests
         // Catálogos reales (el validador consulta los catálogos 07 y 51) y ubigeos.
         using (var scope = _factory.Services.CreateScope())
         {
-            await scope.ServiceProvider.GetRequiredService<CatalogosInitializer>().CargarAsync();
+            var servicios = scope.ServiceProvider;
+            var db = servicios.GetRequiredService<AppDbContext>();
+            db.Planes.Add(new Plan { Id = 1, Codigo = "PRUEBA", Nombre = "Prueba", MaxEmpresas = 1, MaxUsuarios = 2, MaxComprobantesMes = 50, PermiteApi = true });
+            await db.SaveChangesAsync();
+            await servicios.GetRequiredService<CatalogosInitializer>().CargarAsync();
         }
 
         _cliente = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });

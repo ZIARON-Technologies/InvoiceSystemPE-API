@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
-
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.ServiceCollection;
@@ -12,9 +11,10 @@ using InvoiceSystemPE.Infrastructure.ServiceCollection;
 using InvoiceSystemPE.Sunat.ServiceCollection;
 using InvoiceSystemPE.WebAPI.Configuracion;
 using InvoiceSystemPE.WebAPI.Middleware;
+using InvoiceSystemPE.WebAPI.Publico.Seguridad;
 using InvoiceSystemPE.WebAPI.Respuestas;
 using InvoiceSystemPE.WebAPI.Seguridad;
-
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -67,7 +67,9 @@ namespace InvoiceSystemPE.WebAPI
             // ----------------------------
             // 🔐 Autenticación: token de acceso JWT (Authorization: Bearer). La clave viene de OpcionesJwt.
             // ----------------------------
-            builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.MapInboundClaims = false);
+            builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(o => o.MapInboundClaims = false)
+                .AddScheme<AuthenticationSchemeOptions, AutenticacionApiKeyHandler>(AutenticacionApiKeyHandler.Esquema, _ => { });
             builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
                 .Configure<OpcionesJwt>((o, jwt) => o.TokenValidationParameters = jwt.ParametrosValidacion());
             // Todo endpoint exige un token válido salvo que se marque explícitamente con [AllowAnonymous].
@@ -112,6 +114,16 @@ namespace InvoiceSystemPE.WebAPI
                     Version = "v1",
                     Description = "API de facturación electrónica SUNAT (Perú): facturas, boletas, notas de crédito y débito."
                 });
+                c.SwaggerDoc("publico-v1", new OpenApiInfo
+                {
+                    Title = "InvoiceSystemPE API pública",
+                    Version = "v1",
+                    Description = "API versionada para integradores. Usa la cabecera X-Api-Key; sus contratos se mantienen compatibles dentro de v1."
+                });
+                // La API interna conserva /api/... y la de integradores nace aislada bajo /api/v1/....
+                c.DocInclusionPredicate((documento, descripcion) => documento == "publico-v1"
+                    ? descripcion.RelativePath?.StartsWith("api/v1/", StringComparison.OrdinalIgnoreCase) == true
+                    : descripcion.RelativePath?.StartsWith("api/v1/", StringComparison.OrdinalIgnoreCase) != true);
                 // Descripciones de los comentarios /// (controladores y modelos de Application).
                 foreach (var xml in Directory.GetFiles(AppContext.BaseDirectory, "InvoiceSystemPE.*.xml"))
                 {
@@ -124,6 +136,13 @@ namespace InvoiceSystemPE.WebAPI
                     Scheme = "bearer",
                     BearerFormat = "JWT",
                     Description = "Token de acceso (accessToken) que devuelve POST /api/auth/iniciar-sesion."
+                });
+                c.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.ApiKey,
+                    Name = "X-Api-Key",
+                    In = ParameterLocation.Header,
+                    Description = "API key de sandbox o producción. Nunca la envíes desde código JavaScript público."
                 });
                 c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
                 {
@@ -148,7 +167,11 @@ namespace InvoiceSystemPE.WebAPI
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
-                app.UseSwaggerUI();
+                app.UseSwaggerUI(c =>
+                {
+                    c.SwaggerEndpoint("/swagger/v1/swagger.json", "API interna");
+                    c.SwaggerEndpoint("/swagger/publico-v1/swagger.json", "API pública v1");
+                });
             }
 
             app.UseMiddleware<ExceptionMiddleware>();   // Manejo centralizado de errores

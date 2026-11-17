@@ -6,6 +6,8 @@ namespace InvoiceSystemPE.Domain.Entities;
 public class ApiKey : EntidadAuditable
 {
     public int Id { get; set; }
+    /// <summary>Identificador seguro para la API; nunca se expone la clave interna.</summary>
+    public Guid IdPublico { get; set; } = Guid.NewGuid();
     public int CuentaId { get; set; }
     /// <summary>null = sirve para todas las empresas de la cuenta.</summary>
     public int? EmpresaId { get; set; }

@@ -26,9 +26,16 @@ firma, validado en pruebas contra los XSD oficiales).
 endpoints para emitir, listar, reenviar y descargar (`docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real contra SUNAT beta
 (se hace en la PC de Wilmer: el entorno en la nube no llega a SUNAT).
 
-**Etapa 3 siguiente** (rama `feature/etapa-3`): notas de crédito y débito, comunicación de baja, resumen diario,
-tickets en el Worker y PDF con QR. **Leer `docs/ETAPA-3-CONTEXTO.md` antes de empezar**: dice qué ya existe y no se
-vuelve a hacer, el alcance, el orden de trabajo y la sección de avance que hay que mantener al día.
+**Etapa 3 cerrada en código e integrada en `develop`** (PR #7): notas, comunicación de baja, resumen diario,
+tickets en el Worker y PDF con QR. Las pruebas manuales, visuales y beta se difirieron para la validación integral.
+
+**Etapa 4 cerrada en código** (rama `feature/etapa-4`): productos, suscripciones y límites, credenciales de
+producción en Key Vault y API pública v1 mediante API keys. Las pruebas integrales, la validación con un Key Vault
+real y el despliegue quedan diferidos y trazados en `docs/PENDIENTES.md`.
+
+**Etapa 5 siguiente:** panel con datos reales y multiempresa, configuración guiada, reportes/exportación y alertas.
+Partir siempre de `develop` después de integrar esta etapa y consultar el plan y `docs/PENDIENTES.md` antes de crear
+la rama.
 
 **Usuarios, empresas y seguridad** (integrado en `develop`): sesión (`AuthController`,
 `Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con
