@@ -200,6 +200,9 @@ public class EmisionTests
         {
             builder.UseSetting("Database:CargarCatalogosAlIniciar", "false");
             builder.UseSetting("Almacenamiento:RutaLocal", _carpeta);
+            // Credenciales ficticias exclusivas de la prueba: CI no depende de user-secrets ni de datos reales.
+            builder.UseSetting("Sunat:Beta:UsuarioSol", "MODDATOS");
+            builder.UseSetting("Sunat:Beta:ClaveSol", "MODDATOS");
             // Estas pruebas hacen muchas peticiones seguidas con el mismo usuario: se suben los límites.
             builder.UseSetting("RateLimit:SolicitudesGeneralesPorVentana", "10000");
             builder.UseSetting("RateLimit:OperacionesEmisionPorVentana", "10000");
