@@ -16,9 +16,21 @@ namespace InvoiceSystemPE.IntegrationTests.Persistence;
 [TestFixture]
 public class CatalogosTablasTests
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a _contexto.
+    /// </summary>
     private AppDbContext _contexto = null!;
+
+    /// <summary>
+    /// Almacena el estado asociado a _cache.
+    /// </summary>
     private MemoryCache _cache = null!;
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [SetUp]
     public async Task Preparar()
     {
@@ -31,6 +43,9 @@ public class CatalogosTablasTests
         await new CatalogosInitializer(_contexto, NullLogger<CatalogosInitializer>.Instance).CargarAsync();
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [TearDown]
     public void Limpiar()
     {
@@ -38,6 +53,10 @@ public class CatalogosTablasTests
         _cache.Dispose();
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task La_carga_inicial_llena_las_cuatro_tablas()
     {
@@ -51,6 +70,10 @@ public class CatalogosTablasTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Repetir_la_carga_no_duplica_ni_pisa_cambios_hechos_en_la_tabla()
     {
@@ -67,6 +90,10 @@ public class CatalogosTablasTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task La_carga_agrega_solo_lo_que_falta()
     {
@@ -79,6 +106,10 @@ public class CatalogosTablasTests
         Assert.That(resultado, Is.EqualTo(new CatalogosInitializer.Resultado(0, 1, 0, 0)));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Lee_los_catalogos_de_la_tabla_con_sus_columnas_adicionales()
     {
@@ -98,6 +129,10 @@ public class CatalogosTablasTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Respeta_las_vigencias_guardadas_en_la_tabla()
     {
@@ -114,6 +149,10 @@ public class CatalogosTablasTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Un_cambio_en_la_tabla_se_ve_al_refrescar_sin_tocar_el_codigo()
     {
@@ -130,6 +169,12 @@ public class CatalogosTablasTests
         Assert.That(await catalogos.EsValidoAsync("10", "02", fecha), Is.False);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="esperado">Valor de entrada 'esperado'.</param>
+    /// <returns>El resultado de la operación.</returns>
     [TestCase("10101502", true)]
     [TestCase("10101500", true)]
     [TestCase("00000000", true)]
@@ -145,6 +190,10 @@ public class CatalogosTablasTests
         Assert.That(await productos.EsValidoAsync(codigo), Is.EqualTo(esperado));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Busca_productos_por_inicio_de_codigo()
     {

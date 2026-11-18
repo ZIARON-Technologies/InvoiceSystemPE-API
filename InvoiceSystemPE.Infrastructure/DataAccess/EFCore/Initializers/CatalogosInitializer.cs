@@ -17,24 +17,33 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 /// </summary>
 public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitializer> logger)
 {
+
+    /// <summary>
+    /// Define el valor constante TamanoLote.
+    /// </summary>
     private const int TamanoLote = 5000;
 
     public sealed record Resultado(int Catalogos, int Items, int Productos, int Ubigeos);
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado> CargarAsync(CancellationToken cancellationToken = default)
     {
         var (catalogos, items) = await CargarCatalogosAsync(cancellationToken);
         var productos = await CargarProductosAsync(cancellationToken);
         var ubigeos = await CargarUbigeosAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Catálogos SUNAT: se agregaron {Catalogos} catálogos, {Items} códigos, {Productos} códigos de producto y {Ubigeos} ubigeos.",
-            catalogos, items, productos, ubigeos);
+        logger.LogInformation("Catálogos SUNAT: se agregaron {Catalogos} catálogos, {Items} códigos, {Productos} códigos de producto y {Ubigeos} ubigeos.", catalogos, items, productos, ubigeos);
 
         return new Resultado(catalogos, items, productos, ubigeos);
     }
 
     /// <summary>Ubigeos del INEI (tabla <c>Ubigeo</c>): solo agrega los códigos que faltan.</summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<int> CargarUbigeosAsync(CancellationToken cancellationToken)
     {
         var existentes = (await contexto.Ubigeos.Select(u => u.Codigo).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
@@ -51,6 +60,11 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
         return faltantes.Count;
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<(int Catalogos, int Items)> CargarCatalogosAsync(CancellationToken cancellationToken)
     {
         var existentes = await contexto.Catalogos.Include(c => c.Items).ToDictionaryAsync(c => c.Numero, cancellationToken);
@@ -84,9 +98,15 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
         }
 
         await contexto.SaveChangesAsync(cancellationToken);
+
         return (nuevosCatalogos, nuevosItems);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<int> CargarProductosAsync(CancellationToken cancellationToken)
     {
         var existentes = (await contexto.ProductosSunat.Select(p => p.Codigo).ToListAsync(cancellationToken))

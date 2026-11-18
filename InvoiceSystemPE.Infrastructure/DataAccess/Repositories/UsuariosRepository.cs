@@ -15,31 +15,95 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 /// </summary>
 public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
 {
-    /// <summary>Intercalación sin distinción de mayúsculas ni tildes, para buscar "polleria" y hallar "Pollería".</summary>
+    /// <summary>
+    /// Intercalación sin distinción de mayúsculas ni tildes, para buscar "polleria" y hallar "Pollería".
+    /// </summary>
     private const string SinTildes = "Latin1_General_CI_AI";
 
-    public Task<bool> ExisteCorreoAsync(string correo, CancellationToken cancellationToken = default) =>
-        db.Usuarios.AnyAsync(u => u.Correo == correo, cancellationToken);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="correo">Valor de entrada 'correo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<bool> ExisteCorreoAsync(string correo, CancellationToken cancellationToken = default)
+    {
+        return db.Usuarios.AnyAsync(u => u.Correo == correo, cancellationToken);
+    }
 
-    public Task<Usuario> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default) =>
-        db.Usuarios.FirstOrDefaultAsync(u => u.Correo == correo, cancellationToken);
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="correo">Valor de entrada 'correo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<Usuario> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default)
+    {
+        return db.Usuarios.FirstOrDefaultAsync(u => u.Correo == correo, cancellationToken);
+    }
 
-    public Task<Usuario> ObtenerPorIdPublicoAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
-        db.Usuarios.FirstOrDefaultAsync(u => u.IdPublico == idPublico, cancellationToken);
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<Usuario> ObtenerPorIdPublicoAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    {
+        return db.Usuarios.FirstOrDefaultAsync(u => u.IdPublico == idPublico, cancellationToken);
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="usuario">Valor de entrada 'usuario'.</param>
+    /// <param name="cuenta">Valor de entrada 'cuenta'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task RegistrarAsync(Usuario usuario, Cuenta cuenta, CancellationToken cancellationToken = default)
     {
         db.CuentasUsuarios.Add(new CuentaUsuario { Cuenta = cuenta, Usuario = usuario, EsPropietario = true });
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public void Agregar(Usuario usuario) => db.Usuarios.Add(usuario);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="usuario">Valor de entrada 'usuario'.</param>
+    public void Agregar(Usuario usuario)
+    {
+        db.Usuarios.Add(usuario);
+    }
 
-    public Task<TokenRefresco> ObtenerTokenAsync(string hashToken, CancellationToken cancellationToken = default) =>
-        db.TokensRefresco.Include(t => t.Usuario).FirstOrDefaultAsync(t => t.HashToken == hashToken, cancellationToken);
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="hashToken">Valor de entrada 'hashToken'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<TokenRefresco> ObtenerTokenAsync(string hashToken, CancellationToken cancellationToken = default)
+    {
+        return db.TokensRefresco.Include(t => t.Usuario).FirstOrDefaultAsync(t => t.HashToken == hashToken, cancellationToken);
+    }
 
-    public void AgregarToken(TokenRefresco token) => db.TokensRefresco.Add(token);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="token">Valor de entrada 'token'.</param>
+    public void AgregarToken(TokenRefresco token)
+    {
+        db.TokensRefresco.Add(token);
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="ahora">Valor de entrada 'ahora'.</param>
+    /// <param name="motivo">Valor de entrada 'motivo'.</param>
+    /// <param name="excepto">Valor de entrada 'excepto'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task RevocarTokensAsync(int usuarioId, DateTime ahora, MotivoRevocacion motivo, long? excepto = null, CancellationToken cancellationToken = default)
     {
         var vigentes = await db.TokensRefresco
@@ -51,18 +115,61 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
         }
     }
 
-    public Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default) =>
-        db.TokensRefresco.AnyAsync(t => t.Sesion == sesion && t.RevocadoEl == null && t.Expira > ahora, cancellationToken);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="sesion">Valor de entrada 'sesion'.</param>
+    /// <param name="ahora">Valor de entrada 'ahora'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default)
+    {
+        return db.TokensRefresco.AnyAsync(t => t.Sesion == sesion && t.RevocadoEl == null && t.Expira > ahora, cancellationToken);
+    }
 
-    public async Task<AccesoEmpresa> ObtenerAccesoAsync(int usuarioId, Guid empresaIdPublico, CancellationToken cancellationToken = default) =>
-        AComoAcceso(await Proyectar(Accesos(usuarioId).Where(a => a.Empresa.IdPublico == empresaIdPublico)).FirstOrDefaultAsync(cancellationToken));
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="empresaIdPublico">Valor de entrada 'empresaIdPublico'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task<AccesoEmpresa> ObtenerAccesoAsync(int usuarioId, Guid empresaIdPublico, CancellationToken cancellationToken = default)
+    {
+        return AComoAcceso(await Proyectar(Accesos(usuarioId).Where(a => a.Empresa.IdPublico == empresaIdPublico)).FirstOrDefaultAsync(cancellationToken));
+    }
 
-    public async Task<AccesoEmpresa> ObtenerAccesoAsync(int usuarioId, int empresaId, CancellationToken cancellationToken = default) =>
-        AComoAcceso(await Proyectar(Accesos(usuarioId).Where(a => a.EmpresaId == empresaId)).FirstOrDefaultAsync(cancellationToken));
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task<AccesoEmpresa> ObtenerAccesoAsync(int usuarioId, int empresaId, CancellationToken cancellationToken = default)
+    {
+        return AComoAcceso(await Proyectar(Accesos(usuarioId).Where(a => a.EmpresaId == empresaId)).FirstOrDefaultAsync(cancellationToken));
+    }
 
-    public async Task<AccesoEmpresa> ObtenerAccesoRecienteAsync(int usuarioId, CancellationToken cancellationToken = default) =>
-        AComoAcceso(await Proyectar(PorUso(Accesos(usuarioId))).FirstOrDefaultAsync(cancellationToken));
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task<AccesoEmpresa> ObtenerAccesoRecienteAsync(int usuarioId, CancellationToken cancellationToken = default)
+    {
+        return AComoAcceso(await Proyectar(PorUso(Accesos(usuarioId))).FirstOrDefaultAsync(cancellationToken));
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="ahora">Valor de entrada 'ahora'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task MarcarUsoAsync(int usuarioId, int empresaId, DateTime ahora, CancellationToken cancellationToken = default)
     {
         var acceso = await db.EmpresasUsuarios.IgnoreQueryFilters()
@@ -73,6 +180,15 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
         }
     }
 
+    /// <summary>
+    /// Busca la información que cumple los criterios indicados.
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <param name="top">Valor de entrada 'top'.</param>
+    /// <param name="saltar">Valor de entrada 'saltar'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string texto, int top, int saltar = 0, CancellationToken cancellationToken = default)
     {
         var consulta = Accesos(usuarioId);
@@ -90,32 +206,72 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
 
         var total = await consulta.CountAsync(cancellationToken);
         var filas = await Proyectar(PorUso(consulta).Skip(saltar).Take(top)).ToListAsync(cancellationToken);
+
         return new PaginaEmpresas(filas.Select(f => AComoAcceso(f)!).ToList(), total);
     }
 
-    public Task GuardarCambiosAsync(CancellationToken cancellationToken = default) => db.SaveChangesAsync(cancellationToken);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task GuardarCambiosAsync(CancellationToken cancellationToken = default)
+    {
+        return db.SaveChangesAsync(cancellationToken);
+    }
 
-    /// <summary>Accesos activos del usuario a empresas activas.</summary>
-    private IQueryable<EmpresaUsuario> Accesos(int usuarioId) =>
-        db.EmpresasUsuarios.IgnoreQueryFilters()
+    /// <summary>
+    /// Accesos activos del usuario a empresas activas.
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private IQueryable<EmpresaUsuario> Accesos(int usuarioId)
+    {
+        return db.EmpresasUsuarios.IgnoreQueryFilters()
             .Where(a => a.UsuarioId == usuarioId && a.Activo && a.Empresa.Activo);
+    }
 
-    /// <summary>Las usadas más recientemente primero; las nunca usadas, por razón social.</summary>
-    private static IOrderedQueryable<EmpresaUsuario> PorUso(IQueryable<EmpresaUsuario> consulta) =>
-        consulta.OrderBy(a => a.UltimoUso == null).ThenByDescending(a => a.UltimoUso).ThenBy(a => a.Empresa.RazonSocial);
+    /// <summary>
+    /// Las usadas más recientemente primero; las nunca usadas, por razón social.
+    /// </summary>
+    /// <param name="consulta">Valor de entrada 'consulta'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static IOrderedQueryable<EmpresaUsuario> PorUso(IQueryable<EmpresaUsuario> consulta)
+    {
+        return consulta.OrderBy(a => a.UltimoUso == null).ThenByDescending(a => a.UltimoUso).ThenBy(a => a.Empresa.RazonSocial);
+    }
 
     private sealed record FilaAcceso(int EmpresaId, Guid IdPublico, string Ruc, string RazonSocial, string Perfil, bool EsAdministrador, List<string> Permisos);
 
-    private static IQueryable<FilaAcceso> Proyectar(IQueryable<EmpresaUsuario> consulta) =>
-        consulta.Select(a => new FilaAcceso(a.EmpresaId, a.Empresa.IdPublico, a.Empresa.Ruc, a.Empresa.RazonSocial,
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="consulta">Valor de entrada 'consulta'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static IQueryable<FilaAcceso> Proyectar(IQueryable<EmpresaUsuario> consulta)
+    {
+        return consulta.Select(a => new FilaAcceso(a.EmpresaId, a.Empresa.IdPublico, a.Empresa.Ruc, a.Empresa.RazonSocial,
             a.Perfil.Nombre, a.Perfil.EsAdministrador, a.Perfil.Permisos.Select(p => p.Permiso).ToList()));
+    }
 
-    /// <summary>El perfil administrador tiene todos los permisos, también los que se agreguen después.</summary>
-    private static AccesoEmpresa AComoAcceso(FilaAcceso f) =>
-        f is null ? null : new AccesoEmpresa(f.EmpresaId, f.IdPublico, f.Ruc, f.RazonSocial, f.Perfil,
+    /// <summary>
+    /// El perfil administrador tiene todos los permisos, también los que se agreguen después.
+    /// </summary>
+    /// <param name="f">Valor de entrada 'f'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static AccesoEmpresa AComoAcceso(FilaAcceso f)
+    {
+        return f is null ? null : new AccesoEmpresa(f.EmpresaId, f.IdPublico, f.Ruc, f.RazonSocial, f.Perfil,
             f.EsAdministrador ? Permisos.Todos : Permisos.Todos.Where(f.Permisos.Contains).ToList());
+    }
 
-    /// <summary>Evita que %, _ o [ escritos por el usuario actúen como comodines.</summary>
-    private static string EscaparLike(string texto) =>
-        texto.Replace("[", "[[]", StringComparison.Ordinal).Replace("%", "[%]", StringComparison.Ordinal).Replace("_", "[_]", StringComparison.Ordinal);
+    /// <summary>
+    /// Evita que %, _ o [ escritos por el usuario actúen como comodines.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static string EscaparLike(string texto)
+    {
+        return texto.Replace("[", "[[]", StringComparison.Ordinal).Replace("%", "[%]", StringComparison.Ordinal).Replace("_", "[_]", StringComparison.Ordinal);
+    }
 }

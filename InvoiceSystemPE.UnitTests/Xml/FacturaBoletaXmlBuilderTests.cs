@@ -11,25 +11,59 @@ namespace InvoiceSystemPE.UnitTests.Xml;
 [TestFixture]
 public class FacturaBoletaXmlBuilderTests
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Cac.
+    /// </summary>
     private static readonly XNamespace Cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
+
+    /// <summary>
+    /// Almacena el estado asociado a Cbc.
+    /// </summary>
     private static readonly XNamespace Cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
+
+    /// <summary>
+    /// Almacena el estado asociado a Igv18.
+    /// </summary>
     private static readonly ParametrosCalculo Igv18 = new(PorcentajeIgv: 18m, IcbperPorBolsa: 0.50m);
+
+    /// <summary>
+    /// Almacena el estado asociado a MediosDePagoAlCredito.
+    /// </summary>
     private static readonly string[] MediosDePagoAlCredito = ["Credito", "Cuota001", "Cuota002", "Cuota003"];
+
+    /// <summary>
+    /// Almacena el estado asociado a SoloDolares.
+    /// </summary>
     private static readonly string[] SoloDolares = ["USD"];
 
-    private static Empresa EmpresaDePrueba() => new()
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
+    private static Empresa EmpresaDePrueba()
     {
-        Ruc = "20123456789",
-        RazonSocial = "EMPRESA DE PRUEBA S.A.C.",
-        NombreComercial = "Tienda & Prueba",
-        Direccion = "AV. LOS OLIVOS 123",
-        Urbanizacion = "LOS OLIVOS",
-        Departamento = "LIMA",
-        Provincia = "LIMA",
-        Distrito = "MIRAFLORES",
-        Ubigeo = "150122"
-    };
+        return new()
+        {
+            Ruc = "20123456789",
+            RazonSocial = "EMPRESA DE PRUEBA S.A.C.",
+            NombreComercial = "Tienda & Prueba",
+            Direccion = "AV. LOS OLIVOS 123",
+            Urbanizacion = "LOS OLIVOS",
+            Departamento = "LIMA",
+            Provincia = "LIMA",
+            Distrito = "MIRAFLORES",
+            Ubigeo = "150122"
+        }
+        ;
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="parametros">Valor de entrada 'parametros'.</param>
+    /// <param name="lineas">Valor de entrada 'lineas'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static Comprobante Factura(ParametrosCalculo parametros = null, params LineaVenta[] lineas)
     {
         var comprobante = new Comprobante
@@ -44,16 +78,40 @@ public class FacturaBoletaXmlBuilderTests
             ClienteDireccion = "JR. LA UNIÓN 456"
         };
         ComprobanteCalculado.Aplicar(comprobante, lineas, parametros ?? Igv18);
+
         return comprobante;
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cantidad">Valor de entrada 'cantidad'.</param>
+    /// <param name="precio">Valor de entrada 'precio'.</param>
+    /// <param name="afectacion">Valor de entrada 'afectacion'.</param>
+    /// <param name="descuento">Valor de entrada 'descuento'.</param>
+    /// <param name="bolsa">Valor de entrada 'bolsa'.</param>
+    /// <param name="codigoSunat">Valor de entrada 'codigoSunat'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static LineaVenta Linea(decimal cantidad, decimal precio, string afectacion = TipoAfectacionIgv.Gravado,
-        decimal descuento = 0m, bool bolsa = false, string codigoSunat = null) =>
-        new(new ItemVenta(cantidad, precio, afectacion, descuento, bolsa), "Producto de prueba", Codigo: "P001", CodigoProductoSunat: codigoSunat);
+        decimal descuento = 0m, bool bolsa = false, string codigoSunat = null)
+    {
+        return new(new ItemVenta(cantidad, precio, afectacion, descuento, bolsa), "Producto de prueba", Codigo: "P001", CodigoProductoSunat: codigoSunat);
+    }
 
-    private static string Valor(XContainer xml, params XName[] ruta) =>
-        ruta.Aggregate<XName, XElement>(xml as XElement ?? ((XDocument)xml).Root, (e, nombre) => e?.Element(nombre))?.Value;
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="xml">Valor de entrada 'xml'.</param>
+    /// <param name="ruta">Valor de entrada 'ruta'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static string Valor(XContainer xml, params XName[] ruta)
+    {
+        return ruta.Aggregate<XName, XElement>(xml as XElement ?? ((XDocument)xml).Root, (e, nombre) => e?.Element(nombre))?.Value;
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_factura_cumple_el_esquema_oficial_de_SUNAT()
     {
@@ -64,6 +122,9 @@ public class FacturaBoletaXmlBuilderTests
         Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Empty);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_validacion_contra_el_esquema_detecta_un_XML_mal_formado()
     {
@@ -73,6 +134,9 @@ public class FacturaBoletaXmlBuilderTests
         Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Not.Empty);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Lleva_la_cabecera_y_los_totales_del_comprobante()
     {
@@ -101,6 +165,9 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Identifica_al_emisor_y_al_cliente_sin_alterar_caracteres_especiales()
     {
@@ -121,6 +188,9 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Cada_linea_lleva_cantidad_precios_tributo_y_codigo_de_producto()
     {
@@ -150,6 +220,9 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Sin_codigo_de_producto_SUNAT_no_se_envia_la_etiqueta()
     {
@@ -158,6 +231,9 @@ public class FacturaBoletaXmlBuilderTests
         Assert.That(xml.Descendants(Cac + "CommodityClassification"), Is.Empty);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Factura_al_contado_declara_la_forma_de_pago()
     {
@@ -172,6 +248,9 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Factura_al_credito_declara_el_monto_pendiente_y_las_cuotas()
     {
@@ -199,6 +278,9 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_boleta_no_lleva_forma_de_pago_y_admite_cliente_sin_documento()
     {
@@ -223,6 +305,9 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Comprobante_mixto_informa_un_subtotal_por_cada_tributo()
     {
@@ -252,6 +337,9 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_linea_gratuita_va_con_valor_unitario_cero_y_valor_referencial()
     {
@@ -272,10 +360,16 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Los_descuentos_se_informan_por_item_y_a_nivel_global()
     {
-        var comprobante = Factura(Igv18 with { DescuentoGlobalPorcentaje = 10m }, Linea(2, 118.00m, descuento: 10m));
+        var comprobante = Factura(Igv18 with
+        {
+            DescuentoGlobalPorcentaje = 10m
+        }, Linea(2, 118.00m, descuento: 10m));
 
         var xml = FacturaBoletaXmlBuilder.Generar(comprobante, EmpresaDePrueba());
 
@@ -297,6 +391,9 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Todos_los_importes_llevan_la_moneda_del_comprobante()
     {
@@ -323,6 +420,9 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Las_notas_generan_su_estructura_y_esquema_oficial()
     {
@@ -339,6 +439,12 @@ public class FacturaBoletaXmlBuilderTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="tipo">Valor de entrada 'tipo'.</param>
+    /// <param name="motivo">Valor de entrada 'motivo'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static Comprobante Nota(string tipo, string motivo)
     {
         var nota = Factura(null, Linea(1, 118m));
@@ -348,6 +454,7 @@ public class FacturaBoletaXmlBuilderTests
         nota.DocModificadoNumero = 100;
         nota.MotivoCodigo = motivo;
         nota.MotivoDescripcion = "Corrección solicitada por el cliente";
+
         return nota;
     }
 }

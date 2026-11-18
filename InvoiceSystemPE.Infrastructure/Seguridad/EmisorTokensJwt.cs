@@ -9,11 +9,24 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace InvoiceSystemPE.Infrastructure.Seguridad;
 
-/// <summary>Emite tokens de acceso JWT firmados con HMAC-SHA256.</summary>
+/// <summary>
+/// Emite tokens de acceso JWT firmados con HMAC-SHA256.
+/// </summary>
 public sealed class EmisorTokensJwt(OpcionesJwt opciones, TimeProvider reloj) : IEmisorTokens
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Handler.
+    /// </summary>
     private static readonly JsonWebTokenHandler Handler = new();
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="usuario">Valor de entrada 'usuario'.</param>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="sesion">Valor de entrada 'sesion'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion)
     {
         var ahora = reloj.GetUtcNow().UtcDateTime;
@@ -31,13 +44,15 @@ public sealed class EmisorTokensJwt(OpcionesJwt opciones, TimeProvider reloj) : 
         {
             claims.Add(new Claim(ClaimsSesion.DebeCambiarClave, "true"));
         }
-        else if (empresa is not null)
+        else
         {
-            claims.Add(new Claim(ClaimsSesion.Empresa, empresa.IdPublico.ToString()));
-            claims.Add(new Claim(ClaimsSesion.Perfil, empresa.Perfil));
-            claims.AddRange(empresa.Permisos.Select(p => new Claim(ClaimsSesion.Permiso, p)));
+            if (empresa is not null)
+            {
+                claims.Add(new Claim(ClaimsSesion.Empresa, empresa.IdPublico.ToString()));
+                claims.Add(new Claim(ClaimsSesion.Perfil, empresa.Perfil));
+                claims.AddRange(empresa.Permisos.Select(p => new Claim(ClaimsSesion.Permiso, p)));
+            }
         }
-
         var token = Handler.CreateToken(new SecurityTokenDescriptor
         {
             Issuer = opciones.Emisor,

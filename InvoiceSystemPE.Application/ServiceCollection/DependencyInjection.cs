@@ -5,6 +5,7 @@ using InvoiceSystemPE.Application.Empresas;
 using InvoiceSystemPE.Application.Integraciones;
 using InvoiceSystemPE.Application.Lotes;
 using InvoiceSystemPE.Application.MiPerfil;
+using InvoiceSystemPE.Application.Panel;
 using InvoiceSystemPE.Application.Productos;
 using InvoiceSystemPE.Application.Seguridad;
 using InvoiceSystemPE.Application.Series;
@@ -17,7 +18,11 @@ namespace InvoiceSystemPE.Application.ServiceCollection;
 
 public static class DependencyInjection
 {
-    /// <summary>Registra los servicios de la capa Application (casos de uso).</summary>
+    /// <summary>
+    /// Registra los servicios de la capa Application (casos de uso).
+    /// </summary>
+    /// <param name="services">Valor de entrada 'services'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -34,9 +39,11 @@ public static class DependencyInjection
         services.AddScoped<ISuscripcionesService, SuscripcionesService>();
         services.AddScoped<ISeriesService, SeriesService>();
         services.AddScoped<IComprobantesService, ComprobantesService>();
+        services.AddScoped<IPanelService, PanelService>();
         services.AddScoped<IEnvioComprobantes, EnvioComprobantes>();
         services.AddScoped<ILotesSunatService, LotesSunatService>();
         services.AddScoped<IProcesadorLotesSunat, ProcesadorLotesSunat>();
+
         return services;
     }
 }

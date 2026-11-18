@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.ServiceCollection;
@@ -14,6 +15,7 @@ using InvoiceSystemPE.WebAPI.Middleware;
 using InvoiceSystemPE.WebAPI.Publico.Seguridad;
 using InvoiceSystemPE.WebAPI.Respuestas;
 using InvoiceSystemPE.WebAPI.Seguridad;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -25,14 +27,27 @@ namespace InvoiceSystemPE.WebAPI
 {
     public class Program
     {
+
+        /// <summary>
+        /// Define el valor constante CorsPolicyName.
+        /// </summary>
         private const string CorsPolicyName = "DefaultCors";
 
-        /// <summary>Límite de peticiones para registro, inicio de sesión y recuperar contraseña (contra fuerza bruta).</summary>
+        /// <summary>
+        /// Límite de peticiones para registro, inicio de sesión y recuperar contraseña (contra fuerza bruta).
+        /// </summary>
         public const string LimiteAutenticacion = "autenticacion";
 
-        /// <summary>Límite de operaciones que pueden iniciar o reenviar una emisión hacia SUNAT.</summary>
+        /// <summary>
+        /// Límite de operaciones que pueden iniciar o reenviar una emisión hacia SUNAT.
+        /// </summary>
         public const string LimiteEmision = "emision";
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="args">Valor de entrada 'args'.</param>
+        /// <returns>El resultado de la operación.</returns>
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
@@ -192,6 +207,8 @@ namespace InvoiceSystemPE.WebAPI
         /// Avisa en el log si la base de datos no tiene todas las migraciones aplicadas: sin ellas la API arranca, pero
         /// falla en cuanto usa una tabla o columna nueva (por ejemplo, el inicio de sesión responde 500).
         /// </summary>
+        /// <param name="app">Valor de entrada 'app'.</param>
+        /// <returns>El resultado de la operación.</returns>
         private static async Task AvisarMigracionesPendientesAsync(WebApplication app)
         {
             if (string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Default")))
@@ -227,6 +244,8 @@ namespace InvoiceSystemPE.WebAPI
         /// Se activa con <c>Database:CargarCatalogosAlIniciar</c> y requiere la cadena de conexión.
         /// Si falla, la API arranca igual y el error queda en el log.
         /// </summary>
+        /// <param name="app">Valor de entrada 'app'.</param>
+        /// <returns>El resultado de la operación.</returns>
         private static async Task CargarCatalogosAsync(WebApplication app)
         {
             if (!app.Configuration.GetValue<bool>("Database:CargarCatalogosAlIniciar") || string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Default")))
@@ -245,20 +264,36 @@ namespace InvoiceSystemPE.WebAPI
             }
         }
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="context">Valor de entrada 'context'.</param>
+        /// <returns>El resultado de la operación.</returns>
         private static string IdentificadorCliente(HttpContext context)
         {
             var usuario = context.User.FindFirst(ClaimsSesion.Usuario)?.Value;
+
             return string.IsNullOrWhiteSpace(usuario)
                 ? $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip"}"
                 : $"usuario:{usuario}";
         }
 
-        private static FixedWindowRateLimiterOptions CrearLimitador(int limite, int ventanaSegundos) => new()
+        /// <summary>
+        /// Crea el recurso solicitado.
+        /// </summary>
+        /// <param name="limite">Valor de entrada 'limite'.</param>
+        /// <param name="ventanaSegundos">Valor de entrada 'ventanaSegundos'.</param>
+        /// <returns>El resultado de la operación.</returns>
+        private static FixedWindowRateLimiterOptions CrearLimitador(int limite, int ventanaSegundos)
         {
-            PermitLimit = limite,
-            Window = TimeSpan.FromSeconds(ventanaSegundos),
-            QueueLimit = 0,
-            AutoReplenishment = true
-        };
+            return new()
+            {
+                PermitLimit = limite,
+                Window = TimeSpan.FromSeconds(ventanaSegundos),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }
+            ;
+        }
     }
 }

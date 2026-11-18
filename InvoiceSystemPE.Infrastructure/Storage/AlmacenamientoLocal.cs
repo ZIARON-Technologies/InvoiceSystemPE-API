@@ -11,9 +11,17 @@ namespace InvoiceSystemPE.Infrastructure.Storage;
 /// </summary>
 public sealed class AlmacenamientoLocal(IOptions<OpcionesAlmacenamiento> opciones) : IAlmacenamientoArchivos
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a _raiz.
+    /// </summary>
     private readonly string _raiz = Path.GetFullPath(opciones.Value.RutaEfectiva);
 
     /// <inheritdoc />
+    /// <param name="ruta">Valor de entrada 'ruta'.</param>
+    /// <param name="contenido">Valor de entrada 'contenido'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task GuardarAsync(string ruta, byte[] contenido, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(contenido);
@@ -26,13 +34,21 @@ public sealed class AlmacenamientoLocal(IOptions<OpcionesAlmacenamiento> opcione
     }
 
     /// <inheritdoc />
+    /// <param name="ruta">Valor de entrada 'ruta'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<byte[]> LeerAsync(string ruta, CancellationToken cancellationToken = default)
     {
         var origen = RutaCompleta(ruta);
+
         return File.Exists(origen) ? await File.ReadAllBytesAsync(origen, cancellationToken) : null;
     }
 
-    /// <summary>Convierte la ruta relativa en absoluta, sin permitir salir de la carpeta raíz.</summary>
+    /// <summary>
+    /// Convierte la ruta relativa en absoluta, sin permitir salir de la carpeta raíz.
+    /// </summary>
+    /// <param name="ruta">Valor de entrada 'ruta'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private string RutaCompleta(string ruta)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ruta);

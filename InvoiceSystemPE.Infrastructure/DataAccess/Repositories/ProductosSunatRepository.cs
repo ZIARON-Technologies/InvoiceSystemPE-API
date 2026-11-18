@@ -9,9 +9,17 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 /// <summary>Consulta el catálogo N.° 25 directamente en la tabla maestra <c>ProductoSunat</c>.</summary>
 public class ProductosSunatRepository(AppDbContext contexto) : IProductosSunat
 {
-    /// <summary>Intercalación de SQL Server que no distingue mayúsculas ni tildes.</summary>
+    /// <summary>
+    /// Intercalación de SQL Server que no distingue mayúsculas ni tildes.
+    /// </summary>
     private const string SinTildes = "Latin1_General_CI_AI";
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<bool> EsValidoAsync(string codigo, CancellationToken cancellationToken = default)
     {
         if (!CodigosProductoSunat.TieneFormatoValido(codigo))
@@ -23,16 +31,30 @@ public class ProductosSunatRepository(AppDbContext contexto) : IProductosSunat
                || await contexto.ProductosSunat.AnyAsync(p => p.Codigo == codigo && p.Activo, cancellationToken);
     }
 
-    public async Task<string> DescripcionAsync(string codigo, CancellationToken cancellationToken = default) =>
-        codigo is null
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task<string> DescripcionAsync(string codigo, CancellationToken cancellationToken = default)
+    {
+        return codigo is null
             ? null
             : await contexto.ProductosSunat.AsNoTracking()
                 .Where(p => p.Codigo == codigo && p.Activo)
                 .Select(p => p.Descripcion)
                 .FirstOrDefaultAsync(cancellationToken);
+    }
 
-    public async Task<IReadOnlyList<KeyValuePair<string, string>>> BuscarAsync(
-        string texto, int maximo = 20, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Busca la información que cumple los criterios indicados.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <param name="maximo">Valor de entrada 'maximo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task<IReadOnlyList<KeyValuePair<string, string>>> BuscarAsync(string texto, int maximo = 20, CancellationToken cancellationToken = default)
     {
         var palabras = (texto ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (palabras.Length == 0)
@@ -65,6 +87,13 @@ public class ProductosSunatRepository(AppDbContext contexto) : IProductosSunat
         return filas.Select(p => new KeyValuePair<string, string>(p.Codigo, p.Descripcion)).ToList();
     }
 
-    private static string EscaparLike(string texto) =>
-        texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace("[", "\\[");
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static string EscaparLike(string texto)
+    {
+        return texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace("[", "\\[");
+    }
 }

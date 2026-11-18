@@ -18,6 +18,10 @@ namespace InvoiceSystemPE.Sunat.Errores;
 /// </summary>
 public static class CodigosRetornoSunat
 {
+
+    /// <summary>
+    /// Define el valor constante Recurso.
+    /// </summary>
     private const string Recurso = "InvoiceSystemPE.Sunat.Errores.Data.codigos-retorno.tsv";
 
     /// <summary>
@@ -28,7 +32,9 @@ public static class CodigosRetornoSunat
     private static readonly FrozenSet<int> Temporales =
         new[] { 100, 109, 110, 125, 130, 131, 132, 133, 134, 135, 136, 137, 138, 140, 200, 201, 202, 250, 251, 252, 253, 254 }.ToFrozenSet();
 
-    /// <summary>Mensajes propios para los códigos en los que el texto de SUNAT no le dice al usuario qué hacer.</summary>
+    /// <summary>
+    /// Mensajes propios para los códigos en los que el texto de SUNAT no le dice al usuario qué hacer.
+    /// </summary>
     private static readonly FrozenDictionary<string, string> MensajesClaros = new Dictionary<string, string>
     {
         ["0100"] = "SUNAT no está respondiendo en este momento. Lo volveremos a enviar automáticamente.",
@@ -50,16 +56,29 @@ public static class CodigosRetornoSunat
         ["2800"] = "El tipo de documento del cliente no está permitido para este comprobante. En una factura, el cliente debe tener RUC.",
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Almacena el estado asociado a Descripciones.
+    /// </summary>
     private static readonly Lazy<FrozenDictionary<string, string>> Descripciones = new(Cargar);
 
-    /// <summary>Cantidad de códigos cargados (para las pruebas).</summary>
-    public static int Cantidad => Descripciones.Value.Count;
+    /// <summary>
+    /// Cantidad de códigos cargados (para las pruebas).
+    /// </summary>
+    public static int Cantidad
+    {
+        get
+        {
+            return Descripciones.Value.Count;
+        }
+    }
 
     /// <summary>Descripción oficial de SUNAT para el código, o <c>null</c> si no está en la lista.</summary>
     /// <param name="codigo">Código con o sin ceros a la izquierda ("100" o "0100").</param>
+    /// <returns>El resultado de la operación.</returns>
     public static string Descripcion(string codigo)
     {
         var normalizado = Normalizar(codigo);
+
         return normalizado is not null && Descripciones.Value.TryGetValue(normalizado, out var texto) ? texto : null;
     }
 
@@ -69,6 +88,7 @@ public static class CodigosRetornoSunat
     /// </summary>
     /// <param name="codigo">Código de SUNAT.</param>
     /// <param name="textoRespuesta">Texto que vino en la respuesta (se usa si el código no es conocido).</param>
+    /// <returns>El resultado de la operación.</returns>
     public static string MensajeParaUsuario(string codigo, string textoRespuesta)
     {
         var normalizado = Normalizar(codigo);
@@ -84,10 +104,15 @@ public static class CodigosRetornoSunat
         }
 
         descripcion = char.ToUpper(descripcion[0], CultureInfo.GetCultureInfo("es-PE")) + descripcion[1..];
+
         return normalizado is null ? descripcion : $"SUNAT: {descripcion} (código {normalizado}).";
     }
 
-    /// <summary>Qué significa el código de un error (no de un CDR aceptado) para el envío.</summary>
+    /// <summary>
+    /// Qué significa el código de un error (no de un CDR aceptado) para el envío.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static ResultadoEnvio Clasificar(string codigo)
     {
         var normalizado = Normalizar(codigo);
@@ -97,6 +122,7 @@ public static class CodigosRetornoSunat
         }
 
         var numero = int.Parse(normalizado, CultureInfo.InvariantCulture);
+
         return numero switch
         {
             _ when Temporales.Contains(numero) => ResultadoEnvio.ErrorTemporal,
@@ -108,12 +134,19 @@ public static class CodigosRetornoSunat
     }
 
     /// <summary>"100" → "0100". <c>null</c> si no es un número de 1 a 4 dígitos.</summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static string Normalizar(string codigo)
     {
         var limpio = codigo?.Trim();
+
         return !string.IsNullOrEmpty(limpio) && limpio.Length <= 4 && limpio.All(char.IsAsciiDigit) ? limpio.PadLeft(4, '0') : null;
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     private static FrozenDictionary<string, string> Cargar()
     {
         using var flujo = typeof(CodigosRetornoSunat).Assembly.GetManifestResourceStream(Recurso)

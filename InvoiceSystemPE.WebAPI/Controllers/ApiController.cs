@@ -10,12 +10,34 @@ namespace InvoiceSystemPE.WebAPI.Controllers
     [ApiController]
     public abstract class ApiController : ControllerBase
     {
-        /// <summary>IdPublico del usuario de la sesión (los endpoints que lo usan exigen [Authorize]).</summary>
-        protected Guid UsuarioActual => User.UsuarioIdPublico() ?? Guid.Empty;
+        /// <summary>
+        /// IdPublico del usuario de la sesión (los endpoints que lo usan exigen [Authorize]).
+        /// </summary>
+        protected Guid UsuarioActual
+        {
+            get
+            {
+                return User.UsuarioIdPublico() ?? Guid.Empty;
+            }
+        }
 
-        /// <summary>Empresa activa de la sesión (los endpoints que la usan llevan [RequierePermiso]).</summary>
-        protected int EmpresaActual => HttpContext.RequestServices.GetRequiredService<IEmpresaActual>().EmpresaId ?? 0;
+        /// <summary>
+        /// Empresa activa de la sesión (los endpoints que la usan llevan [RequierePermiso]).
+        /// </summary>
+        protected int EmpresaActual
+        {
+            get
+            {
+                return HttpContext.RequestServices.GetRequiredService<IEmpresaActual>().EmpresaId ?? 0;
+            }
+        }
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="resultado">Valor de entrada 'resultado'.</param>
+        /// <param name="exito">Valor de entrada 'exito'.</param>
+        /// <returns>El resultado de la operación.</returns>
         protected IActionResult Responder<T>(Resultado<T> resultado, Func<T, IActionResult> exito)
         {
             if (resultado.Exito)
@@ -37,6 +59,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
                 TipoError.Conflicto => StatusCodes.Status409Conflict,
                 _ => StatusCodes.Status403Forbidden
             };
+
             return StatusCode(estado, new ProblemDetails { Status = estado, Title = resultado.Mensaje });
         }
     }

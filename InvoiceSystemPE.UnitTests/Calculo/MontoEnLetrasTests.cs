@@ -5,6 +5,12 @@ namespace InvoiceSystemPE.UnitTests.Calculo;
 [TestFixture]
 public class MontoEnLetrasTests
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="importe">Valor de entrada 'importe'.</param>
+    /// <param name="esperado">Valor de entrada 'esperado'.</param>
     [TestCase("0.00", "CERO CON 00/100 SOLES")]
     [TestCase("0.50", "CERO CON 50/100 SOLES")]
     [TestCase("1.00", "UNO CON 00/100 SOLES")]
@@ -32,6 +38,9 @@ public class MontoEnLetrasTests
         Assert.That(MontoEnLetras.Convertir(decimal.Parse(importe, System.Globalization.CultureInfo.InvariantCulture), "PEN"), Is.EqualTo(esperado));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Usa_el_nombre_de_la_moneda()
     {
@@ -43,6 +52,9 @@ public class MontoEnLetrasTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Redondea_a_dos_decimales_sin_perder_centimos()
     {
@@ -54,6 +66,9 @@ public class MontoEnLetrasTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Rechaza_importes_fuera_de_rango_y_monedas_desconocidas()
     {

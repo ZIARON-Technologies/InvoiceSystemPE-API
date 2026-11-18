@@ -7,15 +7,29 @@ using Microsoft.Extensions.Logging;
 
 namespace InvoiceSystemPE.Application.Lotes;
 
-/// <summary>Envía RA/RC pendientes y consulta sus tickets. Lo invoca exclusivamente el Worker.</summary>
+/// <summary>
+/// Envía RA/RC pendientes y consulta sus tickets. Lo invoca exclusivamente el Worker.
+/// </summary>
 public interface IProcesadorLotesSunat
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task ProcesarPendientesAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed class ProcesadorLotesSunat(IRepositorioLotesSunat lotes, ICredencialesSunat credenciales,
     IGeneradorLotesXml generador, IServicioSunat sunat, TimeProvider reloj, ILogger<ProcesadorLotesSunat> logger) : IProcesadorLotesSunat
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task ProcesarPendientesAsync(CancellationToken cancellationToken = default)
     {
         var ahora = reloj.GetUtcNow().UtcDateTime;
@@ -30,22 +44,49 @@ public sealed class ProcesadorLotesSunat(IRepositorioLotesSunat lotes, ICredenci
         }
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="lote">Valor de entrada 'lote'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task ProcesarResumenAsync(ResumenDiario lote, CancellationToken cancellationToken)
     {
         var respuesta = await EjecutarAsync(lote.Empresa, lote.Estado, lote.Ticket, acceso => generador.GenerarFirmado(lote, lote.Empresa, acceso.Certificado), cancellationToken);
-        if (respuesta is null) return;
+        if (respuesta is null)
+        {
+            return;
+        }
         Actualizar(lote, respuesta.Value.Respuesta, respuesta.Value.EsConsulta);
         await lotes.GuardarCambiosAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="lote">Valor de entrada 'lote'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task ProcesarBajaAsync(ComunicacionBaja lote, CancellationToken cancellationToken)
     {
         var respuesta = await EjecutarAsync(lote.Empresa, lote.Estado, lote.Ticket, acceso => generador.GenerarFirmado(lote, lote.Empresa, acceso.Certificado), cancellationToken);
-        if (respuesta is null) return;
+        if (respuesta is null)
+        {
+            return;
+        }
         Actualizar(lote, respuesta.Value.Respuesta, respuesta.Value.EsConsulta);
         await lotes.GuardarCambiosAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="estado">Valor de entrada 'estado'.</param>
+    /// <param name="ticket">Valor de entrada 'ticket'.</param>
+    /// <param name="crear">Valor de entrada 'crear'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<(RespuestaLoteSunat Respuesta, bool EsConsulta)?> EjecutarAsync(Empresa empresa, EstadoEnvioLote estado, string ticket, Func<CredencialesSunat, DocumentoFirmado> crear, CancellationToken cancellationToken)
     {
         var acceso = await credenciales.ObtenerAsync(empresa, cancellationToken);
@@ -60,20 +101,58 @@ public sealed class ProcesadorLotesSunat(IRepositorioLotesSunat lotes, ICredenci
             : (await sunat.EnviarLoteAsync(empresa, crear(acceso), acceso, cancellationToken), false);
     }
 
+    /// <summary>
+    /// Actualiza la información solicitada.
+    /// </summary>
+    /// <param name="lote">Valor de entrada 'lote'.</param>
+    /// <param name="respuesta">Valor de entrada 'respuesta'.</param>
+    /// <param name="consulta">Valor de entrada 'consulta'.</param>
     private void Actualizar(ResumenDiario lote, RespuestaLoteSunat respuesta, bool consulta)
     {
         ActualizarComun(lote, respuesta, consulta, lote.Detalles.Select(x => x.Comprobante),
             (estado, ticket, codigo, mensaje, fechaEnvio, fechaRespuesta, intentos, proximo) =>
-            { lote.Estado = estado; lote.Ticket = ticket; lote.SunatCodigo = codigo; lote.SunatMensaje = mensaje; lote.FechaEnvio = fechaEnvio; lote.FechaRespuesta = fechaRespuesta; lote.IntentosConsulta = intentos; lote.ProximoIntento = proximo; });
+            {
+                lote.Estado = estado;
+                lote.Ticket = ticket;
+                lote.SunatCodigo = codigo;
+                lote.SunatMensaje = mensaje;
+                lote.FechaEnvio = fechaEnvio;
+                lote.FechaRespuesta = fechaRespuesta;
+                lote.IntentosConsulta = intentos;
+                lote.ProximoIntento = proximo;
+            });
     }
 
+    /// <summary>
+    /// Actualiza la información solicitada.
+    /// </summary>
+    /// <param name="lote">Valor de entrada 'lote'.</param>
+    /// <param name="respuesta">Valor de entrada 'respuesta'.</param>
+    /// <param name="consulta">Valor de entrada 'consulta'.</param>
     private void Actualizar(ComunicacionBaja lote, RespuestaLoteSunat respuesta, bool consulta)
     {
         ActualizarComun(lote, respuesta, consulta, lote.Detalles.Select(x => x.Comprobante),
             (estado, ticket, codigo, mensaje, fechaEnvio, fechaRespuesta, intentos, proximo) =>
-            { lote.Estado = estado; lote.Ticket = ticket; lote.SunatCodigo = codigo; lote.SunatMensaje = mensaje; lote.FechaEnvio = fechaEnvio; lote.FechaRespuesta = fechaRespuesta; lote.IntentosConsulta = intentos; lote.ProximoIntento = proximo; });
+            {
+                lote.Estado = estado;
+                lote.Ticket = ticket;
+                lote.SunatCodigo = codigo;
+                lote.SunatMensaje = mensaje;
+                lote.FechaEnvio = fechaEnvio;
+                lote.FechaRespuesta = fechaRespuesta;
+                lote.IntentosConsulta = intentos;
+                lote.ProximoIntento = proximo;
+            });
     }
 
+    /// <summary>
+    /// Actualiza la información solicitada.
+    /// </summary>
+    /// <param name="lote">Valor de entrada 'lote'.</param>
+    /// <param name="respuesta">Valor de entrada 'respuesta'.</param>
+    /// <param name="consulta">Valor de entrada 'consulta'.</param>
+    /// <param name="comprobantes">Valor de entrada 'comprobantes'.</param>
+    /// <param name="aplicar">Valor de entrada 'aplicar'.</param>
     private void ActualizarComun(object lote, RespuestaLoteSunat respuesta, bool consulta, IEnumerable<Comprobante> comprobantes,
         Action<EstadoEnvioLote, string, string, string, DateTime?, DateTime?, int, DateTime?> aplicar)
     {
@@ -92,9 +171,20 @@ public sealed class ProcesadorLotesSunat(IRepositorioLotesSunat lotes, ICredenci
             aplicar(EstadoEnvioLote.Enviado, ticket, respuesta.Codigo, mensaje, ahora, fechaRespuestaPrevia, intentos, ahora.AddMinutes(1));
             return;
         }
-        var estado = respuesta.Resultado switch { ResultadoEnvio.Aceptado or ResultadoEnvio.AceptadoConObservaciones => EstadoEnvioLote.Aceptado, ResultadoEnvio.Rechazado or ResultadoEnvio.NoRecibido => EstadoEnvioLote.Rechazado, _ => EstadoEnvioLote.ErrorEnvio };
+        var estado = respuesta.Resultado switch
+        {
+            ResultadoEnvio.Aceptado or ResultadoEnvio.AceptadoConObservaciones => EstadoEnvioLote.Aceptado,
+            ResultadoEnvio.Rechazado or ResultadoEnvio.NoRecibido => EstadoEnvioLote.Rechazado,
+            _ => EstadoEnvioLote.ErrorEnvio
+        };
         DateTime? proximo = estado == EstadoEnvioLote.ErrorEnvio ? ahora.AddMinutes(Math.Min(30, Math.Max(1, intentos))) : null;
         aplicar(estado, ticket, respuesta.Codigo, mensaje, fechaEnvioPrevia, ahora, intentos, proximo);
-        if (estado == EstadoEnvioLote.Aceptado) foreach (var comprobante in comprobantes) comprobante.Estado = EstadoComprobante.Anulado;
+        if (estado == EstadoEnvioLote.Aceptado)
+        {
+            foreach (var comprobante in comprobantes)
+            {
+                comprobante.Estado = EstadoComprobante.Anulado;
+            }
+        }
     }
 }

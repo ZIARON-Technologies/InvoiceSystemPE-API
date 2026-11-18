@@ -5,6 +5,12 @@ namespace InvoiceSystemPE.UnitTests.Autenticacion;
 [TestFixture]
 public class ReglasCuentaTests
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="valida">Valor de entrada 'valida'.</param>
     [TestCase("Factura2027", true)]
     [TestCase("abcdefg1", true)]
     [TestCase("corta1", false)]
@@ -16,6 +22,11 @@ public class ReglasCuentaTests
         Assert.That(ReglasCuenta.ValidarClave(clave) is null, Is.EqualTo(valida));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="correo">Valor de entrada 'correo'.</param>
+    /// <param name="valido">Valor de entrada 'valido'.</param>
     [TestCase("nombre@empresa.pe", true)]
     [TestCase("a.b+factura@sub.empresa.com", true)]
     [TestCase("nombre@empresa", false)]
@@ -27,6 +38,9 @@ public class ReglasCuentaTests
         Assert.That(ReglasCuenta.EsCorreoValido(correo), Is.EqualTo(valido));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Normaliza_el_correo_a_minusculas_y_sin_espacios()
     {

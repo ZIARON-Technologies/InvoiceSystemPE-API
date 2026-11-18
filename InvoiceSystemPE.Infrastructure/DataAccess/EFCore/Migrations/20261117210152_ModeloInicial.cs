@@ -1,6 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using System;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
+
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 {
@@ -23,7 +26,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     Accion = table.Column<string>(type: "varchar(80)", unicode: false, maxLength: 80, nullable: false),
                     Entidad = table.Column<string>(type: "varchar(80)", unicode: false, maxLength: 80, nullable: true),
                     EntidadId = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: true),
-                    Detalle = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Detalle = table.Column<string>(type: "varchar(max)", unicode: false, nullable: true),
                     Ip = table.Column<string>(type: "varchar(45)", unicode: false, maxLength: 45, nullable: true),
                     Fecha = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
@@ -33,14 +36,33 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Catalogo",
+                columns: table => new
+                {
+                    Id = table.Column<short>(type: "smallint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Numero = table.Column<string>(type: "varchar(5)", unicode: false, maxLength: 5, nullable: false),
+                    Nombre = table.Column<string>(type: "varchar(150)", unicode: false, maxLength: 150, nullable: false),
+                    Activo = table.Column<bool>(type: "bit", nullable: false),
+                    CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreadoPor = table.Column<int>(type: "int", nullable: true),
+                    ModificadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModificadoPor = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Catalogo", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Cuenta",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Nombre = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
-                    CorreoContacto = table.Column<string>(type: "nvarchar(254)", maxLength: 254, nullable: false),
+                    Nombre = table.Column<string>(type: "varchar(150)", unicode: false, maxLength: 150, nullable: false),
+                    CorreoContacto = table.Column<string>(type: "varchar(254)", unicode: false, maxLength: 254, nullable: false),
                     Telefono = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: true),
                     EsDemo = table.Column<bool>(type: "bit", nullable: false),
                     Activo = table.Column<bool>(type: "bit", nullable: false),
@@ -61,7 +83,12 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     Id = table.Column<short>(type: "smallint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Codigo = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: false),
-                    Nombre = table.Column<string>(type: "nvarchar(60)", maxLength: 60, nullable: false),
+                    Nombre = table.Column<string>(type: "varchar(60)", unicode: false, maxLength: 60, nullable: false),
+                    PrecioMensual = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    PrecioAnual = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    Descripcion = table.Column<string>(type: "varchar(180)", unicode: false, maxLength: 180, nullable: false),
+                    Orden = table.Column<short>(type: "smallint", nullable: false),
+                    Recomendado = table.Column<bool>(type: "bit", nullable: false),
                     MaxEmpresas = table.Column<int>(type: "int", nullable: true),
                     MaxUsuarios = table.Column<int>(type: "int", nullable: true),
                     MaxComprobantesMes = table.Column<int>(type: "int", nullable: true),
@@ -78,17 +105,52 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ProductoSunat",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Codigo = table.Column<string>(type: "char(8)", unicode: false, fixedLength: true, maxLength: 8, nullable: false),
+                    Descripcion = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: false),
+                    Activo = table.Column<bool>(type: "bit", nullable: false),
+                    CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreadoPor = table.Column<int>(type: "int", nullable: true),
+                    ModificadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModificadoPor = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductoSunat", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Ubigeo",
+                columns: table => new
+                {
+                    Codigo = table.Column<string>(type: "char(6)", unicode: false, fixedLength: true, maxLength: 6, nullable: false),
+                    Departamento = table.Column<string>(type: "varchar(60)", unicode: false, maxLength: 60, nullable: false),
+                    Provincia = table.Column<string>(type: "varchar(60)", unicode: false, maxLength: 60, nullable: false),
+                    Distrito = table.Column<string>(type: "varchar(60)", unicode: false, maxLength: 60, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Ubigeo", x => x.Codigo);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Usuario",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Correo = table.Column<string>(type: "nvarchar(254)", maxLength: 254, nullable: false),
-                    Nombres = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: false),
-                    Apellidos = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: false),
+                    Correo = table.Column<string>(type: "varchar(254)", unicode: false, maxLength: 254, nullable: false),
+                    Nombres = table.Column<string>(type: "varchar(80)", unicode: false, maxLength: 80, nullable: false),
+                    Apellidos = table.Column<string>(type: "varchar(80)", unicode: false, maxLength: 80, nullable: false),
+                    Telefono = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: true),
                     PasswordHash = table.Column<string>(type: "varchar(200)", unicode: false, maxLength: 200, nullable: false),
                     CorreoConfirmado = table.Column<bool>(type: "bit", nullable: false),
+                    DebeCambiarClave = table.Column<bool>(type: "bit", nullable: false),
                     IntentosFallidos = table.Column<int>(type: "int", nullable: false),
                     BloqueadoHasta = table.Column<DateTime>(type: "datetime2", nullable: true),
                     UltimoAcceso = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -104,6 +166,36 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "CatalogoItem",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CatalogoId = table.Column<short>(type: "smallint", nullable: false),
+                    Codigo = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: false),
+                    Descripcion = table.Column<string>(type: "varchar(500)", unicode: false, maxLength: 500, nullable: false),
+                    Extras = table.Column<string>(type: "varchar(1000)", unicode: false, maxLength: 1000, nullable: true),
+                    VigenteDesde = table.Column<DateOnly>(type: "date", nullable: true),
+                    VigenteHasta = table.Column<DateOnly>(type: "date", nullable: true),
+                    Orden = table.Column<int>(type: "int", nullable: false),
+                    Activo = table.Column<bool>(type: "bit", nullable: false),
+                    CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreadoPor = table.Column<int>(type: "int", nullable: true),
+                    ModificadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModificadoPor = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_CatalogoItem", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_CatalogoItem_Catalogo_CatalogoId",
+                        column: x => x.CatalogoId,
+                        principalTable: "Catalogo",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Empresa",
                 columns: table => new
                 {
@@ -112,19 +204,19 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CuentaId = table.Column<int>(type: "int", nullable: false),
                     Ruc = table.Column<string>(type: "char(11)", unicode: false, fixedLength: true, maxLength: 11, nullable: false),
-                    RazonSocial = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    NombreComercial = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    Direccion = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: false),
-                    Urbanizacion = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Departamento = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    Provincia = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    Distrito = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    RazonSocial = table.Column<string>(type: "varchar(200)", unicode: false, maxLength: 200, nullable: false),
+                    NombreComercial = table.Column<string>(type: "varchar(200)", unicode: false, maxLength: 200, nullable: true),
+                    Direccion = table.Column<string>(type: "varchar(250)", unicode: false, maxLength: 250, nullable: false),
+                    Urbanizacion = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: true),
+                    Departamento = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: false),
+                    Provincia = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: false),
+                    Distrito = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: false),
                     Ubigeo = table.Column<string>(type: "char(6)", unicode: false, fixedLength: true, maxLength: 6, nullable: false),
                     CodigoEstablecimiento = table.Column<string>(type: "char(4)", unicode: false, fixedLength: true, maxLength: 4, nullable: false),
-                    Correo = table.Column<string>(type: "nvarchar(254)", maxLength: 254, nullable: true),
+                    Correo = table.Column<string>(type: "varchar(254)", unicode: false, maxLength: 254, nullable: true),
                     Telefono = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: true),
-                    SitioWeb = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    LogoRuta = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    SitioWeb = table.Column<string>(type: "varchar(200)", unicode: false, maxLength: 200, nullable: true),
+                    LogoRuta = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: true),
                     Ambiente = table.Column<byte>(type: "tinyint", nullable: false),
                     ModoEnvio = table.Column<byte>(type: "tinyint", nullable: false),
                     FormatoImpresion = table.Column<byte>(type: "tinyint", nullable: false),
@@ -142,6 +234,55 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         name: "FK_Empresa_Cuenta_CuentaId",
                         column: x => x.CuentaId,
                         principalTable: "Cuenta",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Perfil",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CuentaId = table.Column<int>(type: "int", nullable: false),
+                    Nombre = table.Column<string>(type: "varchar(60)", unicode: false, maxLength: 60, nullable: false),
+                    Descripcion = table.Column<string>(type: "varchar(200)", unicode: false, maxLength: 200, nullable: true),
+                    EsAdministrador = table.Column<bool>(type: "bit", nullable: false),
+                    EsPredefinido = table.Column<bool>(type: "bit", nullable: false),
+                    CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreadoPor = table.Column<int>(type: "int", nullable: true),
+                    ModificadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModificadoPor = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Perfil", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Perfil_Cuenta_CuentaId",
+                        column: x => x.CuentaId,
+                        principalTable: "Cuenta",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PlanBeneficio",
+                columns: table => new
+                {
+                    Id = table.Column<short>(type: "smallint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    PlanId = table.Column<short>(type: "smallint", nullable: false),
+                    Texto = table.Column<string>(type: "varchar(160)", unicode: false, maxLength: 160, nullable: false),
+                    Orden = table.Column<short>(type: "smallint", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PlanBeneficio", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PlanBeneficio_Plan_PlanId",
+                        column: x => x.PlanId,
+                        principalTable: "Plan",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -218,9 +359,10 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
+                    IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CuentaId = table.Column<int>(type: "int", nullable: false),
                     EmpresaId = table.Column<int>(type: "int", nullable: true),
-                    Nombre = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: false),
+                    Nombre = table.Column<string>(type: "varchar(80)", unicode: false, maxLength: 80, nullable: false),
                     Prefijo = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: false),
                     HashClave = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: false),
                     Ambiente = table.Column<byte>(type: "tinyint", nullable: false),
@@ -258,9 +400,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
                     TipoDocumentoIdentidad = table.Column<string>(type: "char(1)", unicode: false, fixedLength: true, maxLength: 1, nullable: false),
                     NumeroDocumento = table.Column<string>(type: "varchar(15)", unicode: false, maxLength: 15, nullable: false),
-                    Nombre = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Direccion = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
-                    Correo = table.Column<string>(type: "nvarchar(254)", maxLength: 254, nullable: true),
+                    Nombre = table.Column<string>(type: "varchar(200)", unicode: false, maxLength: 200, nullable: false),
+                    Direccion = table.Column<string>(type: "varchar(250)", unicode: false, maxLength: 250, nullable: true),
+                    Correo = table.Column<string>(type: "varchar(254)", unicode: false, maxLength: 254, nullable: true),
                     Telefono = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: true),
                     Activo = table.Column<bool>(type: "bit", nullable: false),
                     CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -293,9 +435,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     Ticket = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: true),
                     Estado = table.Column<byte>(type: "tinyint", nullable: false),
                     SunatCodigo = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: true),
-                    SunatMensaje = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
-                    RutaXml = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
-                    RutaCdr = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    SunatMensaje = table.Column<string>(type: "varchar(1000)", unicode: false, maxLength: 1000, nullable: true),
+                    RutaXml = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: true),
+                    RutaCdr = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: true),
                     FechaEnvio = table.Column<DateTime>(type: "datetime2", nullable: true),
                     FechaRespuesta = table.Column<DateTime>(type: "datetime2", nullable: true),
                     IntentosConsulta = table.Column<int>(type: "int", nullable: false),
@@ -327,8 +469,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     SecretoClaveSol = table.Column<string>(type: "varchar(150)", unicode: false, maxLength: 150, nullable: true),
                     SecretoCertificado = table.Column<string>(type: "varchar(150)", unicode: false, maxLength: 150, nullable: true),
                     CertificadoVence = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CertificadoTitular = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    OseUrl = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    CertificadoTitular = table.Column<string>(type: "varchar(200)", unicode: false, maxLength: 200, nullable: true),
+                    OseUrl = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: true),
                     CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreadoPor = table.Column<int>(type: "int", nullable: true),
                     ModificadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -346,38 +488,6 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "EmpresaUsuario",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    EmpresaId = table.Column<int>(type: "int", nullable: false),
-                    UsuarioId = table.Column<int>(type: "int", nullable: false),
-                    Rol = table.Column<byte>(type: "tinyint", nullable: false),
-                    Activo = table.Column<bool>(type: "bit", nullable: false),
-                    CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreadoPor = table.Column<int>(type: "int", nullable: true),
-                    ModificadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ModificadoPor = table.Column<int>(type: "int", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_EmpresaUsuario", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_EmpresaUsuario_Empresa_EmpresaId",
-                        column: x => x.EmpresaId,
-                        principalTable: "Empresa",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_EmpresaUsuario_Usuario_UsuarioId",
-                        column: x => x.UsuarioId,
-                        principalTable: "Usuario",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "Producto",
                 columns: table => new
                 {
@@ -386,7 +496,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
                     Codigo = table.Column<string>(type: "varchar(30)", unicode: false, maxLength: 30, nullable: false),
-                    Descripcion = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    Descripcion = table.Column<string>(type: "varchar(500)", unicode: false, maxLength: 500, nullable: false),
                     UnidadMedida = table.Column<string>(type: "varchar(3)", unicode: false, maxLength: 3, nullable: false),
                     PrecioUnitario = table.Column<decimal>(type: "decimal(18,10)", precision: 18, scale: 10, nullable: false),
                     Moneda = table.Column<string>(type: "char(3)", unicode: false, fixedLength: true, maxLength: 3, nullable: false),
@@ -424,9 +534,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     Ticket = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: true),
                     Estado = table.Column<byte>(type: "tinyint", nullable: false),
                     SunatCodigo = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: true),
-                    SunatMensaje = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
-                    RutaXml = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
-                    RutaCdr = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    SunatMensaje = table.Column<string>(type: "varchar(1000)", unicode: false, maxLength: 1000, nullable: true),
+                    RutaXml = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: true),
+                    RutaCdr = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: true),
                     FechaEnvio = table.Column<DateTime>(type: "datetime2", nullable: true),
                     FechaRespuesta = table.Column<DateTime>(type: "datetime2", nullable: true),
                     IntentosConsulta = table.Column<int>(type: "int", nullable: false),
@@ -476,6 +586,101 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "TokenRefresco",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UsuarioId = table.Column<int>(type: "int", nullable: false),
+                    Sesion = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    HashToken = table.Column<string>(type: "char(64)", unicode: false, fixedLength: true, maxLength: 64, nullable: false),
+                    Expira = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    RevocadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    MotivoRevocacion = table.Column<byte>(type: "tinyint", nullable: true),
+                    EmpresaId = table.Column<int>(type: "int", nullable: true),
+                    Ip = table.Column<string>(type: "varchar(45)", unicode: false, maxLength: 45, nullable: true),
+                    Navegador = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: true),
+                    CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreadoPor = table.Column<int>(type: "int", nullable: true),
+                    ModificadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModificadoPor = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TokenRefresco", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_TokenRefresco_Empresa_EmpresaId",
+                        column: x => x.EmpresaId,
+                        principalTable: "Empresa",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_TokenRefresco_Usuario_UsuarioId",
+                        column: x => x.UsuarioId,
+                        principalTable: "Usuario",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "EmpresaUsuario",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    EmpresaId = table.Column<int>(type: "int", nullable: false),
+                    UsuarioId = table.Column<int>(type: "int", nullable: false),
+                    PerfilId = table.Column<int>(type: "int", nullable: false),
+                    Activo = table.Column<bool>(type: "bit", nullable: false),
+                    UltimoUso = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreadoPor = table.Column<int>(type: "int", nullable: true),
+                    ModificadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModificadoPor = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_EmpresaUsuario", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_EmpresaUsuario_Empresa_EmpresaId",
+                        column: x => x.EmpresaId,
+                        principalTable: "Empresa",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_EmpresaUsuario_Perfil_PerfilId",
+                        column: x => x.PerfilId,
+                        principalTable: "Perfil",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_EmpresaUsuario_Usuario_UsuarioId",
+                        column: x => x.UsuarioId,
+                        principalTable: "Usuario",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PerfilPermiso",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    PerfilId = table.Column<int>(type: "int", nullable: false),
+                    Permiso = table.Column<string>(type: "varchar(50)", unicode: false, maxLength: 50, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PerfilPermiso", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PerfilPermiso_Perfil_PerfilId",
+                        column: x => x.PerfilId,
+                        principalTable: "Perfil",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Comprobante",
                 columns: table => new
                 {
@@ -494,9 +699,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     ClienteId = table.Column<int>(type: "int", nullable: true),
                     ClienteTipoDocumento = table.Column<string>(type: "char(1)", unicode: false, fixedLength: true, maxLength: 1, nullable: false),
                     ClienteNumeroDocumento = table.Column<string>(type: "varchar(15)", unicode: false, maxLength: 15, nullable: false),
-                    ClienteNombre = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    ClienteDireccion = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
-                    ClienteCorreo = table.Column<string>(type: "nvarchar(254)", maxLength: 254, nullable: true),
+                    ClienteNombre = table.Column<string>(type: "varchar(200)", unicode: false, maxLength: 200, nullable: false),
+                    ClienteDireccion = table.Column<string>(type: "varchar(250)", unicode: false, maxLength: 250, nullable: true),
+                    ClienteCorreo = table.Column<string>(type: "varchar(254)", unicode: false, maxLength: 254, nullable: true),
                     TotalGravado = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     TotalExonerado = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     TotalInafecto = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
@@ -509,23 +714,23 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     TotalImpuestos = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     PorcentajeIgv = table.Column<decimal>(type: "decimal(5,2)", precision: 5, scale: 2, nullable: false),
                     Total = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    MontoEnLetras = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
+                    MontoEnLetras = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: false),
                     FormaPago = table.Column<byte>(type: "tinyint", nullable: false),
-                    Observaciones = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    Observaciones = table.Column<string>(type: "varchar(500)", unicode: false, maxLength: 500, nullable: true),
                     DocumentoModificadoId = table.Column<long>(type: "bigint", nullable: true),
                     DocModificadoTipo = table.Column<string>(type: "char(2)", unicode: false, fixedLength: true, maxLength: 2, nullable: true),
                     DocModificadoSerie = table.Column<string>(type: "char(4)", unicode: false, fixedLength: true, maxLength: 4, nullable: true),
                     DocModificadoNumero = table.Column<int>(type: "int", nullable: true),
                     MotivoCodigo = table.Column<string>(type: "char(2)", unicode: false, fixedLength: true, maxLength: 2, nullable: true),
-                    MotivoDescripcion = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
+                    MotivoDescripcion = table.Column<string>(type: "varchar(500)", unicode: false, maxLength: 500, nullable: true),
                     Estado = table.Column<byte>(type: "tinyint", nullable: false),
                     CodigoHash = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: true),
-                    RutaXml = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
-                    RutaCdr = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
-                    RutaPdf = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    RutaXml = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: true),
+                    RutaCdr = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: true),
+                    RutaPdf = table.Column<string>(type: "varchar(300)", unicode: false, maxLength: 300, nullable: true),
                     SunatCodigo = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: true),
-                    SunatMensaje = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
-                    SunatObservaciones = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    SunatMensaje = table.Column<string>(type: "varchar(1000)", unicode: false, maxLength: 1000, nullable: true),
+                    SunatObservaciones = table.Column<string>(type: "varchar(max)", unicode: false, nullable: true),
                     FechaEnvio = table.Column<DateTime>(type: "datetime2", nullable: true),
                     FechaRespuesta = table.Column<DateTime>(type: "datetime2", nullable: true),
                     IntentosEnvio = table.Column<int>(type: "int", nullable: false),
@@ -599,7 +804,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     Orden = table.Column<int>(type: "int", nullable: false),
                     ProductoId = table.Column<int>(type: "int", nullable: true),
                     Codigo = table.Column<string>(type: "varchar(30)", unicode: false, maxLength: 30, nullable: true),
-                    Descripcion = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    Descripcion = table.Column<string>(type: "varchar(500)", unicode: false, maxLength: 500, nullable: false),
                     UnidadMedida = table.Column<string>(type: "varchar(3)", unicode: false, maxLength: 3, nullable: false),
                     CodigoProductoSunat = table.Column<string>(type: "varchar(8)", unicode: false, maxLength: 8, nullable: true),
                     Cantidad = table.Column<decimal>(type: "decimal(18,10)", precision: 18, scale: 10, nullable: false),
@@ -638,7 +843,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
                     ComunicacionBajaId = table.Column<long>(type: "bigint", nullable: false),
                     ComprobanteId = table.Column<long>(type: "bigint", nullable: false),
-                    Motivo = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false)
+                    Motivo = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -671,7 +876,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     Fecha = table.Column<DateTime>(type: "datetime2", nullable: false),
                     Exitoso = table.Column<bool>(type: "bit", nullable: false),
                     Codigo = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: true),
-                    Mensaje = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
+                    Mensaje = table.Column<string>(type: "varchar(1000)", unicode: false, maxLength: 1000, nullable: true),
                     DuracionMs = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
@@ -722,6 +927,36 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         onDelete: ReferentialAction.Restrict);
                 });
 
+            migrationBuilder.InsertData(
+                table: "Plan",
+                columns: new[] { "Id", "Activo", "Codigo", "CreadoEl", "CreadoPor", "Descripcion", "MaxComprobantesMes", "MaxEmpresas", "MaxUsuarios", "ModificadoEl", "ModificadoPor", "Nombre", "Orden", "PermiteApi", "PrecioAnual", "PrecioMensual", "Recomendado" },
+                values: new object[,]
+                {
+                    { (short)1, true, "PRUEBA", new DateTime(2026, 11, 16, 0, 0, 0, 0, DateTimeKind.Utc), null, "Prueba el panel con hasta tres empresas antes de decidir.", 100, 3, 2, null, null, "Demo", (short)1, false, 0m, 0m, false },
+                    { (short)2, true, "BASICO", new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc), null, "Para un negocio que emite desde el panel.", 1000, 1, 2, null, null, "Básico", (short)2, false, 390m, 39m, false },
+                    { (short)3, true, "PRO", new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc), null, "Para integrar la facturación a tu propio sistema.", 1500, 1, 5, null, null, "Pro API", (short)3, true, 590m, 59m, true },
+                    { (short)4, true, "MULTI", new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc), null, "Para estudios contables y equipos con varias empresas.", 5000, 5, 15, null, null, "Multiempresa", (short)4, true, 1490m, 149m, false }
+                });
+
+            migrationBuilder.InsertData(
+                table: "PlanBeneficio",
+                columns: new[] { "Id", "Orden", "PlanId", "Texto" },
+                values: new object[,]
+                {
+                    { (short)1, (short)1, (short)1, "30 días para conocer el sistema" },
+                    { (short)2, (short)2, (short)1, "Hasta 3 empresas, 2 usuarios y 100 comprobantes" },
+                    { (short)3, (short)3, (short)1, "Todas las pantallas del panel" },
+                    { (short)4, (short)1, (short)2, "1 empresa y 1,000 comprobantes por mes" },
+                    { (short)5, (short)2, (short)2, "Facturas, boletas y notas electrónicas" },
+                    { (short)6, (short)3, (short)2, "PDF, XML, CDR, clientes y reportes" },
+                    { (short)7, (short)1, (short)3, "1 empresa y 1,500 comprobantes por mes" },
+                    { (short)8, (short)2, (short)3, "API pública para integrar tu sistema" },
+                    { (short)9, (short)3, (short)3, "Hasta 5 usuarios" },
+                    { (short)10, (short)1, (short)4, "Hasta 5 empresas y 5,000 comprobantes" },
+                    { (short)11, (short)2, (short)4, "Panel central para estudios contables" },
+                    { (short)12, (short)3, (short)4, "API pública y hasta 15 usuarios" }
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_ApiKey_CuentaId",
                 table: "ApiKey",
@@ -739,6 +974,12 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_ApiKey_IdPublico",
+                table: "ApiKey",
+                column: "IdPublico",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Auditoria_CuentaId_Fecha",
                 table: "Auditoria",
                 columns: new[] { "CuentaId", "Fecha" });
@@ -747,6 +988,18 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 name: "IX_Auditoria_EmpresaId_Fecha",
                 table: "Auditoria",
                 columns: new[] { "EmpresaId", "Fecha" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Catalogo_Numero",
+                table: "Catalogo",
+                column: "Numero",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_CatalogoItem_CatalogoId_Codigo",
+                table: "CatalogoItem",
+                columns: new[] { "CatalogoId", "Codigo" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Cliente_EmpresaId_TipoDocumentoIdentidad_NumeroDocumento",
@@ -890,6 +1143,11 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_EmpresaUsuario_PerfilId",
+                table: "EmpresaUsuario",
+                column: "PerfilId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_EmpresaUsuario_UsuarioId",
                 table: "EmpresaUsuario",
                 column: "UsuarioId");
@@ -915,10 +1173,33 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 column: "ResumenDiarioId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Perfil_CuentaId_Nombre",
+                table: "Perfil",
+                columns: new[] { "CuentaId", "Nombre" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Perfil_IdPublico",
+                table: "Perfil",
+                column: "IdPublico",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PerfilPermiso_PerfilId_Permiso",
+                table: "PerfilPermiso",
+                columns: new[] { "PerfilId", "Permiso" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Plan_Codigo",
                 table: "Plan",
                 column: "Codigo",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PlanBeneficio_PlanId",
+                table: "PlanBeneficio",
+                column: "PlanId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Producto_EmpresaId_Codigo",
@@ -930,6 +1211,12 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 name: "IX_Producto_IdPublico",
                 table: "Producto",
                 column: "IdPublico",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductoSunat_Codigo",
+                table: "ProductoSunat",
+                column: "Codigo",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -971,6 +1258,27 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 column: "PlanId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_TokenRefresco_EmpresaId",
+                table: "TokenRefresco",
+                column: "EmpresaId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TokenRefresco_HashToken",
+                table: "TokenRefresco",
+                column: "HashToken",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TokenRefresco_Sesion_RevocadoEl",
+                table: "TokenRefresco",
+                columns: new[] { "Sesion", "RevocadoEl" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TokenRefresco_UsuarioId_RevocadoEl",
+                table: "TokenRefresco",
+                columns: new[] { "UsuarioId", "RevocadoEl" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Usuario_Correo",
                 table: "Usuario",
                 column: "Correo",
@@ -988,6 +1296,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
         {
             migrationBuilder.DropTable(
                 name: "Auditoria");
+
+            migrationBuilder.DropTable(
+                name: "CatalogoItem");
 
             migrationBuilder.DropTable(
                 name: "ComprobanteCuota");
@@ -1011,6 +1322,15 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 name: "EnvioSunat");
 
             migrationBuilder.DropTable(
+                name: "PerfilPermiso");
+
+            migrationBuilder.DropTable(
+                name: "PlanBeneficio");
+
+            migrationBuilder.DropTable(
+                name: "ProductoSunat");
+
+            migrationBuilder.DropTable(
                 name: "ResumenDiarioDetalle");
 
             migrationBuilder.DropTable(
@@ -1020,13 +1340,22 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 name: "Suscripcion");
 
             migrationBuilder.DropTable(
+                name: "TokenRefresco");
+
+            migrationBuilder.DropTable(
+                name: "Ubigeo");
+
+            migrationBuilder.DropTable(
+                name: "Catalogo");
+
+            migrationBuilder.DropTable(
                 name: "Producto");
 
             migrationBuilder.DropTable(
-                name: "Usuario");
+                name: "ComunicacionBaja");
 
             migrationBuilder.DropTable(
-                name: "ComunicacionBaja");
+                name: "Perfil");
 
             migrationBuilder.DropTable(
                 name: "Comprobante");
@@ -1036,6 +1365,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.DropTable(
                 name: "Plan");
+
+            migrationBuilder.DropTable(
+                name: "Usuario");
 
             migrationBuilder.DropTable(
                 name: "ApiKey");

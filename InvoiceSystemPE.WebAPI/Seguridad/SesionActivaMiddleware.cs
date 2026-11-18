@@ -18,8 +18,21 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
     /// </summary>
     public class SesionActivaMiddleware(RequestDelegate next)
     {
+
+        /// <summary>
+        /// Almacena el estado asociado a Duracion.
+        /// </summary>
         private static readonly TimeSpan Duracion = TimeSpan.FromSeconds(10);
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="context">Valor de entrada 'context'.</param>
+        /// <param name="opciones">Valor de entrada 'opciones'.</param>
+        /// <param name="usuarios">Valor de entrada 'usuarios'.</param>
+        /// <param name="cache">Valor de entrada 'cache'.</param>
+        /// <param name="reloj">Valor de entrada 'reloj'.</param>
+        /// <returns>El resultado de la operación.</returns>
         public async Task Invoke(HttpContext context, OpcionesSesion opciones, IRepositorioUsuarios usuarios, IMemoryCache cache, TimeProvider reloj)
         {
             if (!opciones.SesionUnica

@@ -1,9 +1,13 @@
 namespace InvoiceSystemPE.Common.Seguridad;
 
-/// <summary>Un permiso: código (el que viaja en el token) y texto para la pantalla de perfiles.</summary>
+/// <summary>
+/// Un permiso: código (el que viaja en el token) y texto para la pantalla de perfiles.
+/// </summary>
 public sealed record Permiso(string Codigo, string Nombre, string Descripcion);
 
-/// <summary>Permisos agrupados por módulo del menú, en el orden en que se muestran.</summary>
+/// <summary>
+/// Permisos agrupados por módulo del menú, en el orden en que se muestran.
+/// </summary>
 public sealed record ModuloPermisos(string Nombre, IReadOnlyList<Permiso> Permisos);
 
 /// <summary>
@@ -13,17 +17,60 @@ public sealed record ModuloPermisos(string Nombre, IReadOnlyList<Permiso> Permis
 /// </summary>
 public static class Permisos
 {
+
+    /// <summary>
+    /// Define el valor constante ComprobantesVer.
+    /// </summary>
     public const string ComprobantesVer = "comprobantes.ver";
+
+    /// <summary>
+    /// Define el valor constante ComprobantesEmitir.
+    /// </summary>
     public const string ComprobantesEmitir = "comprobantes.emitir";
+
+    /// <summary>
+    /// Define el valor constante ComprobantesAnular.
+    /// </summary>
     public const string ComprobantesAnular = "comprobantes.anular";
+
+    /// <summary>
+    /// Define el valor constante ClientesVer.
+    /// </summary>
     public const string ClientesVer = "clientes.ver";
+
+    /// <summary>
+    /// Define el valor constante ClientesEditar.
+    /// </summary>
     public const string ClientesEditar = "clientes.editar";
+
+    /// <summary>
+    /// Define el valor constante ProductosVer.
+    /// </summary>
     public const string ProductosVer = "productos.ver";
+
+    /// <summary>
+    /// Define el valor constante ProductosEditar.
+    /// </summary>
     public const string ProductosEditar = "productos.editar";
+
+    /// <summary>
+    /// Define el valor constante ReportesVer.
+    /// </summary>
     public const string ReportesVer = "reportes.ver";
+
+    /// <summary>
+    /// Define el valor constante EmpresaEditar.
+    /// </summary>
     public const string EmpresaEditar = "empresa.editar";
+
+    /// <summary>
+    /// Define el valor constante SeguridadAdministrar.
+    /// </summary>
     public const string SeguridadAdministrar = "seguridad.administrar";
 
+    /// <summary>
+    /// Almacena el estado asociado a Modulos.
+    /// </summary>
     public static readonly IReadOnlyList<ModuloPermisos> Modulos =
     [
         new("Ventas",
@@ -53,12 +100,14 @@ public static class Permisos
         ])
     ];
 
-    /// <summary>Todos los códigos, en orden.</summary>
+    /// <summary>
+    /// Todos los códigos, en orden.
+    /// </summary>
     public static readonly IReadOnlyList<string> Todos = [.. Modulos.SelectMany(m => m.Permisos).Select(p => p.Codigo)];
 
-    public static bool Existe(string codigo) => Todos.Contains(codigo, StringComparer.Ordinal);
-
-    /// <summary>Perfiles con los que nace cada cuenta. El administrador tiene todos los permisos.</summary>
+    /// <summary>
+    /// Perfiles con los que nace cada cuenta. El administrador tiene todos los permisos.
+    /// </summary>
     public static readonly IReadOnlyList<PerfilPredefinido> Predefinidos =
     [
         new("Administrador", "Acceso total, incluida la seguridad y los datos de la empresa.", true, []),
@@ -68,8 +117,23 @@ public static class Permisos
             [ComprobantesVer, ClientesVer, ProductosVer, ReportesVer])
     ];
 
+    /// <summary>
+    /// Define el valor constante PerfilAdministrador.
+    /// </summary>
     public const string PerfilAdministrador = "Administrador";
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static bool Existe(string codigo)
+    {
+        return Todos.Contains(codigo, StringComparer.Ordinal);
+    }
 }
 
-/// <summary>Perfil con el que nace cada cuenta.</summary>
+/// <summary>
+/// Perfil con el que nace cada cuenta.
+/// </summary>
 public sealed record PerfilPredefinido(string Nombre, string Descripcion, bool EsAdministrador, IReadOnlyList<string> Permisos);

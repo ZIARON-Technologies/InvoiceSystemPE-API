@@ -2,7 +2,13 @@
 
 Lista única de lo que falta hacer y de lo que hay que **confirmar antes de darlo por cierto**.
 Cuando algo se resuelva: marcarlo, anotar la fecha y la fuente, y pasar la conclusión al documento que
-corresponda. Última actualización: 17 nov 2026 (cierre documental de la Etapa 4; pruebas integrales diferidas).
+corresponda. Última actualización: 18 nov 2026 (configuración guiada, límites del plan inicial y modelo comercial documentados; pruebas integrales diferidas).
+
+## Pruebas integrales al cierre del producto
+
+Por decisión de Wilmer, las pruebas manuales, visuales, beta SUNAT, SQL Server, Key Vault y los flujos integrales
+de las etapas 3, 4 y 5 se ejecutarán juntas al finalizar todas las etapas. Cada etapa mantiene la compilación y sus
+pruebas automatizadas disponibles, pero la validación completa no bloquea su avance individual.
 
 ## A. Para cerrar la Etapa 0
 
@@ -10,7 +16,7 @@ Rama `feature/data-model`. A1–A3 verificados por Wilmer el 11 nov 2026; queda 
 
 | # | Pendiente | Quién | Estado |
 |---|---|---|---|
-| A1 | Aplicar las migraciones (`ModeloInicial` y `CatalogosSunat`) en SQL Server local y confirmar que se crean las **24 tablas** | Wilmer | **Hecho (11 nov 2026)**: 24 tablas creadas en SQL Server local |
+| A1 | Eliminar la base de pruebas y aplicar la única migración base `ModeloInicial`; confirmar tablas y datos semilla | Wilmer | Pendiente: se reinició el historial de migraciones el 17 nov 2026 con el modelo actual, planes y beneficios incluidos |
 | A2 | Arrancar la API una vez para que cargue los catálogos y confirmar los conteos: 35 catálogos, 683 códigos y 52 840 códigos de producto | Wilmer | **Hecho (11 nov 2026)**: 35 catálogos, 683 códigos y 52 840 códigos de producto |
 | A3 | Probar la **búsqueda de productos por texto** contra SQL Server (usa una función propia de SQL Server que no se puede probar sin él) | Wilmer / Claude | **Hecho (11 nov 2026)**: probada en Swagger (texto con y sin tilde, inicio de código, validación) |
 | A4 | Pull request `feature/data-model` → `develop`; al cerrar la etapa, `develop` → `main` | Claude, cuando A1–A3 estén bien | **PR #2 integrado en `develop`** (11 nov 2026). A `main` no se pasa todavía: se espera a que el frontend esté activo y estable para probar lo implementado (el PR #3 se cerró sin integrar) |
@@ -29,7 +35,7 @@ Salieron al revisar los documentos oficiales. Ninguna bloquea la Etapa 0; varias
 | B4 | **Código de producto SUNAT desde el 01/01/2027**: confirmar que en factura, boleta y notas sigue siendo opcional y que solo se rechaza si se envía y es inválido | Así lo dice el Excel (la validación empieza con "si el tag existe"), pero varias páginas de proveedores lo presentan como obligatorio. Define si el panel lo exige siempre | Comunicados de SUNAT (cpe.sunat.gob.pe/comunicados) cerca de enero de 2027 | 1 |
 | B5 | **Catálogo 01, código 25** (documento de atribución): ¿vigente desde el 01/08/2026 o desde el 01/01/2027? | La fila del control de cambios muestra las dos fechas y no figura en la lista de postergados. No afecta al MVP (no emitimos ese documento) | Hoja "Control de Cambios" de la siguiente versión del Excel | — |
 | B6 | **Envío de boletas**: ¿individual (`sendBill`), por resumen diario, o ambos? ¿Cuál conviene? | Define el flujo del Worker y los estados. El modelo ya soporta las dos vías. **Etapa 2: se envían una por una con `sendBill`** (el manual de 2015 solo menciona el resumen, pero es la práctica habitual) | Envío a SUNAT beta (`docs/ETAPA-2-CONTEXTO.md`, sección 9) y reglas del resumen diario | 2 |
-| B7 | **Ambiente beta de SUNAT**: si acepta un certificado autofirmado | Usuario y clave **confirmados**: `RUC + MODDATOS` / `MODDATOS`, sin certificado registrado ("Pautas servicio BETA", orientacion.sunat.gob.pe, 12 nov 2026). Falta ver que acepte el autofirmado que genera la API; si no, se configura uno en `Sunat:Beta:Certificado` | Envío a SUNAT beta | 2 |
+| B7 | **Ambiente beta de SUNAT**: si acepta un certificado autofirmado | Configurar usuario y clave beta exclusivamente mediante `Sunat:Beta` en user-secrets o Key Vault. Falta ver que SUNAT acepte el certificado autofirmado que genera la API; si no, se configura uno en `Sunat:Beta:Certificado` | Envío a SUNAT beta | 2 |
 | B8 | **Plazos de envío** vigentes por tipo de comprobante y plazo para la comunicación de baja. **Factura y nota de crédito: confirmado**, hasta el tercer día calendario siguiente a la emisión (R. S. 000003-2023/SUNAT, vigente desde el 06/01/2023; `Emision:DiasAtrasoMaximo` = 3). Falta confirmar la boleta (hoy se le aplica el mismo plazo) y la comunicación de baja para 2027 | Para las alertas del panel y los reintentos (ERR-2108) | Parámetro 004 del Excel y norma vigente | 2–3 |
 | B10 | **Tasa (`cbc:Percent`) en ítems exonerados e inafectos**: hoy se envía `0.00`. La regla ERR-3102 parece admitir cero, pero la redacción es ambigua | Si SUNAT lo rechaza, habría que enviar la tasa vigente (18.00) también en esos ítems | Envío a SUNAT beta | 2 |
 | B11 | **Cliente sin identificar en boleta**: se envía tipo `0` y número `-` | Es la práctica habitual, pero no está confirmada contra las reglas | Envío a SUNAT beta | 2 |
@@ -55,7 +61,7 @@ Salieron al revisar los documentos oficiales. Ninguna bloquea la Etapa 0; varias
 | D1 | Descargar las guías de nota de crédito, nota de débito y resumen diario, y el PDF de servicios web disponibles. El Manual del programador ya se consultó (12 nov 2026, `docs/ETAPA-2-CONTEXTO.md`, sección 2) | Antes de la Etapa 3 |
 | D2 | Crear la suscripción de **Azure** con alerta de presupuesto | Antes de la Etapa 6 |
 | D3 | ¿Agregar al CI una prueba de las migraciones con un SQL Server temporal? Requiere aceptar la licencia de Microsoft del contenedor | Cuando Wilmer lo decida |
-| D4 | Pantalla o endpoint de administración para editar catálogos y refrescar la caché (hoy se edita la tabla y la caché vence sola a los 30 minutos) | Etapa 5 |
+| D4 | Panel interno de plataforma para editar catálogos y refrescar la caché. No se expondrá a administradores de empresas: antes debe existir la identidad interna, MFA, auditoría y autorización separada. | Etapa de operaciones internas |
 | D5 | Las contraseñas y la clave JWT que están en el `appsettings.json` de `LiquidacionPeajesNewBackend`: cambiarlas y sacarlas del repo (proyecto aparte, pero es un riesgo) | Cuanto antes |
 
 ## E. Usuarios y sesión (rama `feature/auth`)
@@ -66,19 +72,20 @@ del usuario y cambio de empresa, registro y edición de empresas, perfiles con p
 
 | # | Pendiente | Cuándo |
 |---|---|---|
-| E1 | **Verificación del correo al registrarse**: enviar un correo (Gmail u otro) con un código o un enlace que active la cuenta al pulsarlo. Hoy la cuenta queda con `CorreoConfirmado = false` y entra igual. Decidir si sin verificar puede entrar con funciones limitadas o no puede entrar | Al tener el servicio de correo |
+| E1 | **Verificación del correo al registrarse**: enviar un enlace de un solo uso que active la cuenta al pulsarlo. Hoy la cuenta queda con `CorreoConfirmado = false` y entra igual. La opción no secreta `Correo:RequiereConfirmacion` queda en `false` en `appsettings.json`; solo se pondrá en `true` junto con el proveedor de correo, el token con hash y los endpoints/pantalla de confirmación, para no bloquear cuentas sin entrega real. El emisor será una identidad corporativa (`no-reply@dominio`); sus credenciales o API key van únicamente en User Secrets/Key Vault. | Al elegir y configurar el servicio de correo |
 | E2 | **Recuperar contraseña**: token de un solo uso (tabla nueva o columnas en `Usuario`, guardando solo el hash), correo con enlace a `/auth/recovery?token=…`, pantalla para la contraseña nueva y revocar todas las sesiones al cambiarla. Hoy `POST /api/auth/recuperar-clave` responde 202 sin enviar nada | Junto con E1 |
 | E3 | **Servicio de correo**: elegir proveedor (Azure Communication Services, SendGrid, SMTP de Google Workspace) y plantillas | Antes de E1 |
 | E4 | ~~Suscripción de prueba y límites de plan~~ **Implementado en código** (Etapa 4): al registrar una cuenta se crea el plan `PRUEBA` de 30 días; se aplican límites de empresas, usuarios, comprobantes y API. Falta validación integral. | Validación diferida |
 | E5 | **Permisos**: hechos con perfiles editables. Falta aplicarlos a los endpoints que vengan (comprobantes, productos, reportes) con `[RequierePermiso]` | Con cada módulo |
 | E6 | **Producción**: `Jwt:Clave` en Key Vault; frontend y API en el mismo dominio (o un proxy) para que la cookie de sesión funcione; revisar la duración de las sesiones | Etapa 6 |
 | E7 | ¿Base de datos aparte para usuarios? Se dejó en la misma base: el usuario se relaciona con cuentas y empresas por clave foránea y todo va en una transacción. Separarla solo tendría sentido si varios productos (por ejemplo Restaurant OS) compartieran un único inicio de sesión de ZIARON | Cuando exista el segundo producto |
-| E8 | **Consulta de RUC y DNI** para autocompletar empresa y cliente (padrón reducido de SUNAT o un servicio de terceros) | Etapa 5 |
+| E8 | ~~Consulta de RUC y DNI~~ **Implementada y confirmada en el alta de empresa**: primero se valida localmente y luego se consulta Decolecta con Basic para RUC y DNI. Basic entrega razón social/nombre, estado, condición y dirección/ubigeo necesarios para el formulario. `ConsultaDocumentos:UrlBase` y rutas son configuración; el token queda solo en User Secrets/Key Vault. El endpoint Full se reserva para una ficha tributaria avanzada, si se define. | — |
 | E9 | **Restablecer una contraseña temporal perdida**: hoy la contraseña temporal se muestra una sola vez al dar el acceso. Si se pierde antes de que la persona entre, no hay forma de generar otra (la cuenta ya existe). Resolver con el correo (E2) o con un botón "Generar nueva contraseña temporal" solo para usuarios que nunca entraron | Junto con E1–E2 |
 | E10 | Al **editar un perfil**, los permisos nuevos llegan cuando se renueva cada sesión (máximo 15 minutos). Si hiciera falta inmediato, versionar el perfil en el token | Si se pide |
 | E12 | **Sesión única** (hecho, pedido de Wilmer): al iniciar sesión se cierran las sesiones de otros navegadores (`Sesion:SesionUnica`, activa por defecto). Quien se queda sin sesión recibe 401 `sesion-reemplazada` en su siguiente acción; la API guarda 10 s si una sesión sigue abierta, así que puede tardar hasta 10 s. Si algún cliente necesita varias sesiones (por ejemplo, la misma persona en la PC y el celular a la vez), decidir si se permite por plan o por usuario | Si se pide |
 | E13 | **Varias pestañas** (hecho): todas comparten la sesión y la empresa. Cada llamada lleva la empresa de la pantalla (`X-Empresa`) y la API responde 409 `empresa-cambiada` si no es la de la sesión. Trabajar con dos empresas a la vez, cada una en su pestaña, no se permite a propósito (es la causa de ventas registradas en otra empresa); si se pidiera, haría falta una sesión por pestaña | Si se pide |
 | E11 | **Ubigeos**: datos de un repositorio público con datos del INEI (`tools/ubigeo/README.md`). Contrastar con la lista oficial de SUNAT/INEI antes de producción | Antes de la Etapa 6 |
+| E14 | **Desvinculación de empresa**: permitir que un usuario deje de acceder a una empresa mediante baja lógica de `EmpresaUsuario`, conservando comprobantes, configuración y auditoría. Debe desaparecer de su selector, panel multiempresa, KPI y reportes; no se podrá retirar al último administrador sin transferir antes la administración. Distinguir esta acción personal de la desactivación global de una empresa. | Próxima etapa de administración de empresas y usuarios |
 
 ## F. Emisión y envío a SUNAT (Etapa 2, cerrada el 13 nov 2026)
 
@@ -131,6 +138,19 @@ resultado.
 |---|---|---|
 | H1 | Probar en SQL Server local la migración `Etapa4AjustesModelo`, alta de una cuenta y creación de su suscripción `PRUEBA`. | Validación integral / migraciones |
 | H2 | Configurar un Key Vault de prueba con identidad autorizada y comprobar el guardado y lectura del PFX y de credenciales SOL sin exponer secretos. | Azure Key Vault de beta |
-| H3 | Validar el flujo de API key: creación, visualización única, revocación, vencimiento, aislamiento por empresa y límites de plan. | Swagger público y cliente Postman |
+| H3 | Validar el flujo de API key: creación, visualización única, revocación, vencimiento, aislamiento por empresa y límites de plan. El menú, la ruta y el listado ya rechazan planes sin API pública; falta la validación integral. | Swagger público y cliente Postman |
 | H4 | Probar productos y su selección al emitir en modo claro, oscuro y de 320 px a 4K; obtener las capturas de cierre. | Validación visual integral |
 | H5 | Confirmar la política comercial definitiva de planes, pasarela de pago y renovación antes de producción. | Decisión de producto, etapa posterior |
+
+## I. Comercial, cobros y operaciones internas
+
+El diseño aprobado está en `docs/MODELO-COMERCIAL.md`. La suscripción pertenece a la cuenta cliente; el
+El plan inicial permite hasta tres empresas y no API pública. Empresas, usuarios, capacidad de emisión y API se podrán vender
+como complementos sin modificar el código de un plan.
+
+| # | Pendiente | Cuándo |
+|---|---|---|
+| I1 | Modelar complementos, contratos personalizados, promociones, cupones, créditos y cotizaciones con historial inmutable. | Etapa de pagos/CRM |
+| I2 | Implementar el panel interno de ZIARON para soporte/comercial/finanzas, separado de las cuentas cliente y con MFA/auditoría. | Antes de habilitar descuentos o cotizaciones |
+| I3 | Elegir pasarela para tarjeta, billeteras y código de pago; validar webhooks firmados e idempotencia. | Etapa de pagos |
+| I4 | Definir política comercial final: precio, impuestos, renovación, prorrateo, reembolsos, combinabilidad de promociones y referidos. | Antes de producción |

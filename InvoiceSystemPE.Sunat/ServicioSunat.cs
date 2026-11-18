@@ -27,6 +27,11 @@ namespace InvoiceSystemPE.Sunat;
 public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSunat> opciones, ILogger<ServicioSunat> logger) : IServicioSunat
 {
     /// <inheritdoc />
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="documento">Valor de entrada 'documento'.</param>
+    /// <param name="credenciales">Valor de entrada 'credenciales'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<RespuestaSunat> EnviarComprobanteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(empresa);
@@ -61,6 +66,11 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
     }
 
     /// <inheritdoc />
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="documento">Valor de entrada 'documento'.</param>
+    /// <param name="credenciales">Valor de entrada 'credenciales'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<RespuestaLoteSunat> EnviarLoteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
     {
         var url = DireccionServicio(empresa);
@@ -86,12 +96,18 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         }
 
         var ticket = respuesta.Valor("ticket");
+
         return string.IsNullOrWhiteSpace(ticket)
             ? Lote(ResultadoEnvio.ErrorTemporal, null, null, "SUNAT respondió sin ticket. Reintentaremos el lote.", null, duracion)
             : Lote(ResultadoEnvio.Aceptado, ticket, null, "SUNAT recibió el lote; estamos consultando su resultado.", null, duracion);
     }
 
     /// <inheritdoc />
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="ticket">Valor de entrada 'ticket'.</param>
+    /// <param name="credenciales">Valor de entrada 'credenciales'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<RespuestaLoteSunat> ConsultarTicketAsync(Empresa empresa, string ticket, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
     {
         var url = DireccionServicio(empresa);
@@ -120,10 +136,16 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         }
 
         var cdr = LeerConstancia(respuesta.Valor("content"), ticket, duracion);
+
         return Lote(cdr.Resultado, ticket, cdr.Codigo, cdr.Mensaje, cdr.Cdr, duracion);
     }
 
     /// <inheritdoc />
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="documento">Valor de entrada 'documento'.</param>
+    /// <param name="credenciales">Valor de entrada 'credenciales'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<RespuestaSunat> ConsultarCdrAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
     {
         if (empresa.Ambiente != AmbienteSunat.Produccion)
@@ -161,14 +183,27 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         return LeerConstancia(respuesta.Valor("content"), documento.NombreArchivo, duracion);
     }
 
-    /// <summary>Servicio al que se envía: el de la OSE, o el de SUNAT según el ambiente de la empresa.</summary>
-    private string DireccionServicio(Empresa empresa) => empresa.ModoEnvio switch
+    /// <summary>
+    /// Servicio al que se envía: el de la OSE, o el de SUNAT según el ambiente de la empresa.
+    /// </summary>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private string DireccionServicio(Empresa empresa)
     {
-        ModoEnvio.Ose => string.IsNullOrWhiteSpace(empresa.Credencial?.OseUrl) ? null : empresa.Credencial.OseUrl,
-        _ => empresa.Ambiente == AmbienteSunat.Produccion ? opciones.Value.UrlProduccion : opciones.Value.UrlBeta
-    };
+        return empresa.ModoEnvio switch
+        {
+            ModoEnvio.Ose => string.IsNullOrWhiteSpace(empresa.Credencial?.OseUrl) ? null : empresa.Credencial.OseUrl,
+            _ => empresa.Ambiente == AmbienteSunat.Produccion ? opciones.Value.UrlProduccion : opciones.Value.UrlBeta
+        };
+    }
 
-    /// <summary>Lee el CDR (ZIP en Base64) y decide si fue aceptado, observado o rechazado.</summary>
+    /// <summary>
+    /// Lee el CDR (ZIP en Base64) y decide si fue aceptado, observado o rechazado.
+    /// </summary>
+    /// <param name="base64">Valor de entrada 'base64'.</param>
+    /// <param name="nombreArchivo">Valor de entrada 'nombreArchivo'.</param>
+    /// <param name="duracion">Valor de entrada 'duracion'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private RespuestaSunat LeerConstancia(string base64, string nombreArchivo, int duracion)
     {
         if (string.IsNullOrWhiteSpace(base64))
@@ -204,13 +239,37 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         }
 
         var clasificado = CodigosRetornoSunat.Clasificar(codigo);
+
         return new RespuestaSunat(clasificado == ResultadoEnvio.AceptadoConObservaciones ? ResultadoEnvio.Rechazado : clasificado,
             codigo, CodigosRetornoSunat.MensajeParaUsuario(codigo, cdr.Descripcion), cdr.Descripcion, cdr.Observaciones, zip, duracion);
     }
 
-    private static RespuestaSunat Respuesta(ResultadoEnvio resultado, string codigo, string mensaje, string mensajeSunat, int duracion) =>
-        new(resultado, codigo, mensaje, mensajeSunat, [], null, duracion);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="resultado">Valor de entrada 'resultado'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="mensaje">Valor de entrada 'mensaje'.</param>
+    /// <param name="mensajeSunat">Valor de entrada 'mensajeSunat'.</param>
+    /// <param name="duracion">Valor de entrada 'duracion'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static RespuestaSunat Respuesta(ResultadoEnvio resultado, string codigo, string mensaje, string mensajeSunat, int duracion)
+    {
+        return new(resultado, codigo, mensaje, mensajeSunat, [], null, duracion);
+    }
 
-    private static RespuestaLoteSunat Lote(ResultadoEnvio resultado, string ticket, string codigo, string mensaje, byte[] cdr, int duracion) =>
-        new(resultado, ticket, codigo, mensaje, cdr, duracion);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="resultado">Valor de entrada 'resultado'.</param>
+    /// <param name="ticket">Valor de entrada 'ticket'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="mensaje">Valor de entrada 'mensaje'.</param>
+    /// <param name="cdr">Valor de entrada 'cdr'.</param>
+    /// <param name="duracion">Valor de entrada 'duracion'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static RespuestaLoteSunat Lote(ResultadoEnvio resultado, string ticket, string codigo, string mensaje, byte[] cdr, int duracion)
+    {
+        return new(resultado, ticket, codigo, mensaje, cdr, duracion);
+    }
 }

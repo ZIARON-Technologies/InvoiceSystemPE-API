@@ -20,11 +20,25 @@ namespace InvoiceSystemPE.IntegrationTests.Api;
 [TestFixture]
 public class AuthEndpointsTests
 {
+
+    /// <summary>
+    /// Define el valor constante Clave.
+    /// </summary>
     private const string Clave = "Factura2027";
 
+    /// <summary>
+    /// Almacena el estado asociado a _factory.
+    /// </summary>
     private WebApplicationFactory<WebAPI.Program> _factory = null!;
+
+    /// <summary>
+    /// Almacena el estado asociado a _client.
+    /// </summary>
     private HttpClient _client = null!;
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [OneTimeSetUp]
     public void SetUp()
     {
@@ -43,6 +57,9 @@ public class AuthEndpointsTests
         _client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [OneTimeTearDown]
     public void TearDown()
     {
@@ -50,16 +67,41 @@ public class AuthEndpointsTests
         _factory.Dispose();
     }
 
-    private static object Registro(string correo) => new { nombres = "Wilmer", apellidos = "Gómez", correo, clave = Clave };
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="correo">Valor de entrada 'correo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static object Registro(string correo)
+    {
+        return new
+        {
+            nombres = "Wilmer",
+            apellidos = "Gómez",
+            correo,
+            clave = Clave
+        };
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
-    public async Task Registro_renovacion_y_cierre_de_sesion()
+    public async Task Registro_no_abre_sesion_y_el_inicio_explicito_permite_renovar_y_cerrar()
     {
         var registro = await _client.PostAsJsonAsync("/api/auth/registro", Registro("flujo@ejemplo.pe"));
         Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-        var cookie = registro.Headers.GetValues("Set-Cookie").Single();
+        Assert.That(registro.Headers.Contains("Set-Cookie"), Is.False, "Crear una cuenta no debe crear una sesión.");
+
+        var inicio = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
+            correo = "flujo@ejemplo.pe",
+            clave = Clave
+        });
+        var cookie = inicio.Headers.GetValues("Set-Cookie").Single();
         Assert.That(cookie, Does.StartWith("isp_sesion=").And.Contain("httponly").IgnoreCase.And.Contain("path=/api/auth").IgnoreCase);
-        var sesion = await Json(registro);
+        var sesion = await Json(inicio);
         Assert.That(sesion.TryGetProperty("tokenRefresco", out _), Is.False, "El token de refresco solo va en la cookie.");
         Assert.That(sesion.GetProperty("usuario").GetProperty("correo").GetString(), Is.EqualTo("flujo@ejemplo.pe"));
 
@@ -79,15 +121,33 @@ public class AuthEndpointsTests
         Assert.That(sinSesion.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Iniciar_sesion_y_errores_en_lenguaje_claro()
     {
         await _client.PostAsJsonAsync("/api/auth/registro", Registro("login@ejemplo.pe"));
 
-        var correcto = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo = "LOGIN@ejemplo.pe", clave = Clave });
-        var incorrecto = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo = "login@ejemplo.pe", clave = "Otra2027" });
+        var correcto = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
+            correo = "LOGIN@ejemplo.pe",
+            clave = Clave
+        });
+        var incorrecto = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
+            correo = "login@ejemplo.pe",
+            clave = "Otra2027"
+        });
         var duplicado = await _client.PostAsJsonAsync("/api/auth/registro", Registro("login@ejemplo.pe"));
-        var invalido = await _client.PostAsJsonAsync("/api/auth/registro", new { nombres = "W", apellidos = "G", correo = "no-es-correo", clave = "123" });
+        var invalido = await _client.PostAsJsonAsync("/api/auth/registro", new
+        {
+            nombres = "W",
+            apellidos = "G",
+            correo = "no-es-correo",
+            clave = "123"
+        });
 
         Assert.Multiple(async () =>
         {
@@ -102,6 +162,10 @@ public class AuthEndpointsTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Las_empresas_exigen_sesion()
     {
@@ -110,6 +174,10 @@ public class AuthEndpointsTests
         Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Los_catalogos_exigen_sesion_por_la_politica_global()
     {
@@ -118,15 +186,28 @@ public class AuthEndpointsTests
         Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Iniciar_sesion_en_otro_navegador_cierra_la_sesion_del_primero()
     {
-        var registro = await _client.PostAsJsonAsync("/api/auth/registro", Registro("unica@ejemplo.pe"));
-        var tokenPrimero = (await Json(registro)).GetProperty("accessToken").GetString();
+        await _client.PostAsJsonAsync("/api/auth/registro", Registro("unica@ejemplo.pe"));
+        var primero = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
+            correo = "unica@ejemplo.pe",
+            clave = Clave
+        });
+        var tokenPrimero = (await Json(primero)).GetProperty("accessToken").GetString();
 
         // Otro navegador: otro cliente, con sus propias cookies.
         using var otroNavegador = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        var segundo = await otroNavegador.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo = "unica@ejemplo.pe", clave = Clave });
+        var segundo = await otroNavegador.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
+            correo = "unica@ejemplo.pe",
+            clave = Clave
+        });
         var tokenSegundo = (await Json(segundo)).GetProperty("accessToken").GetString();
 
         var conElPrimero = await GetConToken("/api/empresas", tokenPrimero);
@@ -143,12 +224,21 @@ public class AuthEndpointsTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Si_la_empresa_de_la_pantalla_no_es_la_de_la_sesion_no_ejecuta_nada()
     {
         using var navegador = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        var registro = await navegador.PostAsJsonAsync("/api/auth/registro", Registro("pestanas@ejemplo.pe"));
-        var token = (await Json(registro)).GetProperty("accessToken").GetString();
+        await navegador.PostAsJsonAsync("/api/auth/registro", Registro("pestanas@ejemplo.pe"));
+        var inicio = await navegador.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
+            correo = "pestanas@ejemplo.pe",
+            clave = Clave
+        });
+        var token = (await Json(inicio)).GetProperty("accessToken").GetString();
 
         var sinEmpresa = await GetConToken("/api/empresas", token, empresaEnPantalla: string.Empty);
         var otraEmpresa = await GetConToken("/api/empresas", token, empresaEnPantalla: Guid.NewGuid().ToString());
@@ -161,6 +251,13 @@ public class AuthEndpointsTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="ruta">Valor de entrada 'ruta'.</param>
+    /// <param name="token">Valor de entrada 'token'.</param>
+    /// <param name="empresaEnPantalla">Valor de entrada 'empresaEnPantalla'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<HttpResponseMessage> GetConToken(string ruta, string token, string empresaEnPantalla = null)
     {
         using var peticion = new HttpRequestMessage(HttpMethod.Get, ruta);
@@ -173,15 +270,29 @@ public class AuthEndpointsTests
         return await _client.SendAsync(peticion);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="respuesta">Valor de entrada 'respuesta'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static async Task<JsonElement> Json(HttpResponseMessage respuesta)
     {
         var contenido = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+
         return contenido.TryGetProperty("status", out var status) && status.ValueKind is JsonValueKind.True && contenido.TryGetProperty("value", out var valor)
             ? valor
             : contenido;
     }
 
-    private static JsonElement Errores(JsonElement respuesta) => respuesta.TryGetProperty("metadata", out var metadata)
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="respuesta">Valor de entrada 'respuesta'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static JsonElement Errores(JsonElement respuesta)
+    {
+        return respuesta.TryGetProperty("metadata", out var metadata)
         ? metadata
         : respuesta.GetProperty("errors");
+    }
 }

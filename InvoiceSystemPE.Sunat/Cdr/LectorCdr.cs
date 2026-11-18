@@ -6,7 +6,9 @@ using InvoiceSystemPE.Domain.Sunat;
 
 namespace InvoiceSystemPE.Sunat.Cdr;
 
-/// <summary>Lo que dice la constancia de recepción (CDR) de SUNAT.</summary>
+/// <summary>
+/// Lo que dice la constancia de recepción (CDR) de SUNAT.
+/// </summary>
 /// <param name="CodigoRespuesta"><c>cbc:ResponseCode</c>: 0 aceptado; 2000 a 3999 rechazado.</param>
 /// <param name="Descripcion"><c>cbc:Description</c>, por ejemplo "La Factura numero F001-1, ha sido aceptada".</param>
 /// <param name="Observaciones">Notas del CDR (<c>cbc:Note</c>) con el formato "código - descripción".</param>
@@ -20,11 +22,23 @@ public sealed record ContenidoCdr(int CodigoRespuesta, string Descripcion, IRead
 /// </summary>
 public static partial class LectorCdr
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Cac.
+    /// </summary>
     private static readonly XNamespace Cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
+
+    /// <summary>
+    /// Almacena el estado asociado a Cbc.
+    /// </summary>
     private static readonly XNamespace Cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
 
-    /// <summary>Interpreta el XML del CDR.</summary>
+    /// <summary>
+    /// Interpreta el XML del CDR.
+    /// </summary>
     /// <exception cref="FormatException">Si el XML no es un CDR (no trae <c>cbc:ResponseCode</c> numérico).</exception>
+    /// <param name="xmlCdr">Valor de entrada 'xmlCdr'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static ContenidoCdr Leer(byte[] xmlCdr)
     {
         ArgumentNullException.ThrowIfNull(xmlCdr);
@@ -57,7 +71,11 @@ public static partial class LectorCdr
         return new ContenidoCdr(codigo, descripcion, observaciones, referencia);
     }
 
-    /// <summary>Convierte "4287 - El precio unitario…" en código y mensaje. Sin código, usa "0000".</summary>
+    /// <summary>
+    /// Convierte "4287 - El precio unitario…" en código y mensaje. Sin código, usa "0000".
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static ObservacionSunat LeerObservacion(string texto)
     {
         var limpio = texto.Trim();
@@ -67,11 +85,16 @@ public static partial class LectorCdr
         }
 
         var coincidencia = CodigoYMensaje().Match(limpio);
+
         return coincidencia.Success
             ? new ObservacionSunat(coincidencia.Groups[1].Value.PadLeft(4, '0'), coincidencia.Groups[2].Value.Trim())
             : new ObservacionSunat("0000", limpio);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [GeneratedRegex(@"^(\d{1,4})\s*-\s*(.*)$", RegexOptions.Singleline)]
     private static partial Regex CodigoYMensaje();
 }

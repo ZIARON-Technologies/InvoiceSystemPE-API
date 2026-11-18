@@ -3,7 +3,9 @@ namespace InvoiceSystemPE.Infrastructure.Storage;
 /// <summary>Dónde se guardan los XML y CDR (sección <c>Almacenamiento</c>).</summary>
 public sealed class OpcionesAlmacenamiento
 {
-    /// <summary>Nombre de la sección en la configuración.</summary>
+    /// <summary>
+    /// Nombre de la sección en la configuración.
+    /// </summary>
     public const string Seccion = "Almacenamiento";
 
     /// <summary>
@@ -12,8 +14,16 @@ public sealed class OpcionesAlmacenamiento
     /// </summary>
     public string RutaLocal { get; set; }
 
-    /// <summary>Carpeta efectiva, con el valor por defecto aplicado.</summary>
-    public string RutaEfectiva => string.IsNullOrWhiteSpace(RutaLocal)
+    /// <summary>
+    /// Carpeta efectiva, con el valor por defecto aplicado.
+    /// </summary>
+    public string RutaEfectiva
+    {
+        get
+        {
+            return string.IsNullOrWhiteSpace(RutaLocal)
         ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InvoiceSystemPE", "archivos")
         : RutaLocal;
+        }
+    }
 }

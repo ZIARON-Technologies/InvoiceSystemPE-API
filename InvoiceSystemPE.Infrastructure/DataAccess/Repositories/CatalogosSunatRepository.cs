@@ -15,12 +15,35 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 /// </summary>
 public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache) : ICatalogosSunat
 {
+
+    /// <summary>
+    /// Define el valor constante Clave.
+    /// </summary>
     private const string Clave = "catalogos-sunat";
+
+    /// <summary>
+    /// Almacena el estado asociado a Duracion.
+    /// </summary>
     private static readonly TimeSpan Duracion = TimeSpan.FromMinutes(30);
 
-    public async Task<CatalogoSunat> ObtenerAsync(string numero, CancellationToken cancellationToken = default) =>
-        (await CargarAsync(cancellationToken)).Catalogos.GetValueOrDefault(numero);
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task<CatalogoSunat> ObtenerAsync(string numero, CancellationToken cancellationToken = default)
+    {
+        return (await CargarAsync(cancellationToken)).Catalogos.GetValueOrDefault(numero);
+    }
 
+    /// <summary>
+    /// Busca la información que cumple los criterios indicados.
+    /// </summary>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<CatalogoSunatItem> BuscarAsync(string numero, string codigo, CancellationToken cancellationToken = default)
     {
         if (codigo is null)
@@ -29,14 +52,36 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
         }
 
         var datos = await CargarAsync(cancellationToken);
+
         return datos.Indices.TryGetValue(numero, out var indice) ? indice.GetValueOrDefault(codigo) : null;
     }
 
-    public async Task<bool> EsValidoAsync(string numero, string codigo, DateOnly fecha, CancellationToken cancellationToken = default) =>
-        (await BuscarAsync(numero, codigo, cancellationToken))?.EstaVigente(fecha) ?? false;
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="fecha">Valor de entrada 'fecha'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task<bool> EsValidoAsync(string numero, string codigo, DateOnly fecha, CancellationToken cancellationToken = default)
+    {
+        return (await BuscarAsync(numero, codigo, cancellationToken))?.EstaVigente(fecha) ?? false;
+    }
 
-    public void Refrescar() => cache.Remove(Clave);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    public void Refrescar()
+    {
+        cache.Remove(Clave);
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<Datos> CargarAsync(CancellationToken cancellationToken)
     {
         if (cache.TryGetValue(Clave, out Datos datos) && datos is not null)
@@ -69,13 +114,21 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
             StringComparer.Ordinal));
 
         cache.Set(Clave, datos, Duracion);
+
         return datos;
     }
 
-    private static IReadOnlyDictionary<string, string> LeerExtras(string json) =>
-        string.IsNullOrEmpty(json)
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="json">Valor de entrada 'json'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static IReadOnlyDictionary<string, string> LeerExtras(string json)
+    {
+        return string.IsNullOrEmpty(json)
             ? new Dictionary<string, string>()
             : new Dictionary<string, string>(JsonSerializer.Deserialize<Dictionary<string, string>>(json)!, StringComparer.OrdinalIgnoreCase);
+    }
 
     private sealed record Datos(
         Dictionary<string, CatalogoSunat> Catalogos,

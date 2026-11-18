@@ -11,21 +11,63 @@ namespace InvoiceSystemPE.UnitTests.Xml;
 /// </summary>
 internal static class EsquemasSunat
 {
+
+    /// <summary>
+    /// Define el valor constante Zip.
+    /// </summary>
     private const string Zip = "Archivos XSD - 2.1 (28.02.2022).zip";
+
+    /// <summary>
+    /// Almacena el estado asociado a Factura.
+    /// </summary>
     private static readonly Lazy<XmlSchemaSet> Factura = new(() => Cargar("UBL-Invoice-2.1.xsd"));
+
+    /// <summary>
+    /// Almacena el estado asociado a NotaCredito.
+    /// </summary>
     private static readonly Lazy<XmlSchemaSet> NotaCredito = new(() => Cargar("UBL-CreditNote-2.1.xsd"));
+
+    /// <summary>
+    /// Almacena el estado asociado a NotaDebito.
+    /// </summary>
     private static readonly Lazy<XmlSchemaSet> NotaDebito = new(() => Cargar("UBL-DebitNote-2.1.xsd"));
 
-    /// <summary>Devuelve los errores de validación del XML de una factura o boleta (vacío si es válido).</summary>
+    /// <summary>
+    /// Devuelve los errores de validación del XML de una factura o boleta (vacío si es válido).
+    /// </summary>
+    /// <param name="xml">Valor de entrada 'xml'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static IReadOnlyList<string> ValidarFactura(XDocument xml)
-        => Validar(xml, Factura.Value);
+    {
+        return Validar(xml, Factura.Value);
+    }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="xml">Valor de entrada 'xml'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static IReadOnlyList<string> ValidarNotaCredito(XDocument xml)
-        => Validar(xml, NotaCredito.Value);
+    {
+        return Validar(xml, NotaCredito.Value);
+    }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="xml">Valor de entrada 'xml'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static IReadOnlyList<string> ValidarNotaDebito(XDocument xml)
-        => Validar(xml, NotaDebito.Value);
+    {
+        return Validar(xml, NotaDebito.Value);
+    }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="xml">Valor de entrada 'xml'.</param>
+    /// <param name="esquema">Valor de entrada 'esquema'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static IReadOnlyList<string> Validar(XDocument xml, XmlSchemaSet esquema)
     {
         // El XML aún no lleva firma; el esquema exige que ExtensionContent tenga contenido,
@@ -39,9 +81,15 @@ internal static class EsquemasSunat
 
         var errores = new List<string>();
         copia.Validate(esquema, (_, e) => errores.Add($"{e.Severity}: {e.Message}"));
+
         return errores;
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="esquemaPrincipal">Valor de entrada 'esquemaPrincipal'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static XmlSchemaSet Cargar(string esquemaPrincipal)
     {
         var carpeta = Path.Combine(Path.GetTempPath(), "InvoiceSystemPE-xsd-sunat");
@@ -57,9 +105,14 @@ internal static class EsquemasSunat
         using var lector = XmlReader.Create(ruta, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore });
         esquemas.Add(null, lector);
         esquemas.Compile();
+
         return esquemas;
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     private static string RaizDelRepositorio()
     {
         var carpeta = new DirectoryInfo(AppContext.BaseDirectory);

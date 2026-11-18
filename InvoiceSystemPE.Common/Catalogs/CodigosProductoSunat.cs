@@ -14,33 +14,86 @@ namespace InvoiceSystemPE.Common.Catalogs;
 /// </summary>
 public static class CodigosProductoSunat
 {
+
+    /// <summary>
+    /// Define el valor constante Recurso.
+    /// </summary>
     private const string Recurso = "InvoiceSystemPE.Common.Catalogs.Data.catalogo25.tsv.gz";
 
-    /// <summary>Valores genéricos que SUNAT acepta sin buscarlos en el catálogo.</summary>
+    /// <summary>
+    /// Valores genéricos que SUNAT acepta sin buscarlos en el catálogo.
+    /// </summary>
     public const string SinClasificar = "00000000";
+
+    /// <summary>
+    /// Define el valor constante Otros.
+    /// </summary>
     public const string Otros = "99999999";
 
-    private static readonly Lazy<FrozenDictionary<string, string>> _codigos = new(Cargar);
+    /// <summary>
+    /// Almacena el estado asociado a CodigosCargados.
+    /// </summary>
+    private static readonly Lazy<FrozenDictionary<string, string>> CodigosCargados = new(Cargar);
 
-    public static int Cantidad => _codigos.Value.Count;
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    public static int Cantidad
+    {
+        get
+        {
+            return CodigosCargados.Value.Count;
+        }
+    }
 
-    /// <summary>Todos los códigos con su descripción (para la carga inicial de la tabla maestra).</summary>
-    public static IReadOnlyDictionary<string, string> Todos => _codigos.Value;
+    /// <summary>
+    /// Todos los códigos con su descripción (para la carga inicial de la tabla maestra).
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Todos
+    {
+        get
+        {
+            return CodigosCargados.Value;
+        }
+    }
 
-    /// <summary>Comprueba el formato que exige SUNAT, sin consultar el catálogo: 8 dígitos y al menos a nivel de clase.</summary>
-    public static bool TieneFormatoValido(string codigo) =>
-        codigo is { Length: 8 } && codigo.All(char.IsAsciiDigit)
+    /// <summary>
+    /// Comprueba el formato que exige SUNAT, sin consultar el catálogo: 8 dígitos y al menos a nivel de clase.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static bool TieneFormatoValido(string codigo)
+    {
+        return codigo is { Length: 8 } && codigo.All(char.IsAsciiDigit)
         && (codigo is SinClasificar or Otros || !codigo.EndsWith("0000", StringComparison.Ordinal));
+    }
 
-    public static bool Existe(string codigo) => codigo is not null && _codigos.Value.ContainsKey(codigo);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static bool Existe(string codigo)
+    {
+        return codigo is not null && CodigosCargados.Value.ContainsKey(codigo);
+    }
 
-    public static string Descripcion(string codigo) =>
-        codigo is not null && _codigos.Value.TryGetValue(codigo, out var descripcion) ? descripcion : null;
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static string Descripcion(string codigo)
+    {
+        return codigo is not null && CodigosCargados.Value.TryGetValue(codigo, out var descripcion) ? descripcion : null;
+    }
 
     /// <summary>
     /// Valida el código como lo hace SUNAT: 8 dígitos, al menos a nivel de clase (no termina en "0000")
     /// y existente en el catálogo, salvo los valores genéricos.
     /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static bool EsValido(string codigo)
     {
         if (codigo is null || codigo.Length != 8 || !codigo.All(char.IsAsciiDigit))
@@ -56,7 +109,12 @@ public static class CodigosProductoSunat
         return !codigo.EndsWith("0000", StringComparison.Ordinal) && Existe(codigo);
     }
 
-    /// <summary>Busca productos por texto (sin distinguir mayúsculas ni tildes) o por inicio de código.</summary>
+    /// <summary>
+    /// Busca productos por texto (sin distinguir mayúsculas ni tildes) o por inicio de código.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <param name="maximo">Valor de entrada 'maximo'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static IReadOnlyList<KeyValuePair<string, string>> Buscar(string texto, int maximo = 20)
     {
         if (string.IsNullOrWhiteSpace(texto))
@@ -67,7 +125,7 @@ public static class CodigosProductoSunat
         var palabras = Normalizar(texto).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var esCodigo = palabras.Length == 1 && palabras[0].All(char.IsAsciiDigit);
 
-        return _codigos.Value
+        return CodigosCargados.Value
             .Where(x => esCodigo
                 ? x.Key.StartsWith(palabras[0], StringComparison.Ordinal)
                 : palabras.All(p => Normalizar(x.Value).Contains(p, StringComparison.Ordinal)))
@@ -76,6 +134,11 @@ public static class CodigosProductoSunat
             .ToList();
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static string Normalizar(string texto)
     {
         var sb = new StringBuilder(texto.Length);
@@ -90,6 +153,10 @@ public static class CodigosProductoSunat
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     private static FrozenDictionary<string, string> Cargar()
     {
         using var stream = typeof(CodigosProductoSunat).Assembly.GetManifestResourceStream(Recurso)

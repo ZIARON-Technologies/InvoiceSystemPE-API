@@ -1,20 +1,25 @@
 namespace InvoiceSystemPE.Infrastructure.Secrets;
 
 /// <summary>
-/// Credenciales del ambiente de pruebas de SUNAT (sección <c>Sunat:Beta</c>). Según las "Pautas servicio BETA" de
-/// SUNAT, el usuario es el RUC seguido de <c>MODDATOS</c>, la clave es <c>MODDATOS</c> y no se necesita un
-/// certificado registrado en SUNAT.
+/// Credenciales del ambiente de pruebas de SUNAT (sección <c>Sunat:Beta</c>). Se configuran mediante user-secrets
+/// en desarrollo o Key Vault en producción; nunca se incluyen en archivos versionados.
 /// </summary>
 public sealed class OpcionesCredencialesBeta
 {
-    /// <summary>Nombre de la sección en la configuración.</summary>
+    /// <summary>
+    /// Nombre de la sección en la configuración.
+    /// </summary>
     public const string Seccion = "Sunat:Beta";
 
-    /// <summary>Usuario SOL de prueba (sin el RUC).</summary>
-    public string UsuarioSol { get; set; } = "MODDATOS";
+    /// <summary>
+    /// Usuario SOL de prueba (sin el RUC), obtenido desde configuración segura.
+    /// </summary>
+    public string UsuarioSol { get; set; }
 
-    /// <summary>Clave SOL de prueba. Es pública (la publica SUNAT), por eso puede ir en appsettings.</summary>
-    public string ClaveSol { get; set; } = "MODDATOS";
+    /// <summary>
+    /// Clave SOL de prueba, obtenida desde configuración segura.
+    /// </summary>
+    public string ClaveSol { get; set; }
 
     /// <summary>
     /// Certificado de prueba (.pfx en Base64), opcional. Va en user-secrets, nunca en el repositorio. Si falta, se
@@ -22,6 +27,8 @@ public sealed class OpcionesCredencialesBeta
     /// </summary>
     public string Certificado { get; set; }
 
-    /// <summary>Contraseña del certificado de prueba (user-secrets).</summary>
+    /// <summary>
+    /// Contraseña del certificado de prueba (user-secrets).
+    /// </summary>
     public string ClaveCertificado { get; set; }
 }

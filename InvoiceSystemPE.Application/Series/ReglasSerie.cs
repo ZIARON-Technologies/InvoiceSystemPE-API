@@ -11,7 +11,9 @@ namespace InvoiceSystemPE.Application.Series;
 /// </summary>
 public static partial class ReglasSerie
 {
-    /// <summary>Número más alto que admite SUNAT (8 dígitos).</summary>
+    /// <summary>
+    /// Número más alto que admite SUNAT (8 dígitos).
+    /// </summary>
     public const int NumeroMaximo = 99_999_999;
 
     /// <summary>
@@ -27,9 +29,12 @@ public static partial class ReglasSerie
         [TipoDocumento.NotaDebito] = "Nota de débito electrónica"
     };
 
-    /// <summary>Código limpio (sin espacios, en mayúsculas) y el error si no cumple el formato del tipo.</summary>
+    /// <summary>
+    /// Código limpio (sin espacios, en mayúsculas) y el error si no cumple el formato del tipo.
+    /// </summary>
     /// <param name="tipoDocumento">Tipo de documento ya validado.</param>
     /// <param name="codigo">Código escrito por el usuario.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static (string Codigo, string Error) ValidarCodigo(string tipoDocumento, string codigo)
     {
         var limpio = (codigo ?? string.Empty).Trim().ToUpperInvariant();
@@ -45,9 +50,14 @@ public static partial class ReglasSerie
             TipoDocumento.NotaCredito or TipoDocumento.NotaDebito when limpio[0] is not ('F' or 'B') => "La serie de una nota empieza con F o B, según el documento que modifica. Ejemplo: F001.",
             _ => null
         };
+
         return (limpio, error);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [GeneratedRegex("^[FB][A-Z0-9]{3}$")]
     private static partial Regex Formato();
 }

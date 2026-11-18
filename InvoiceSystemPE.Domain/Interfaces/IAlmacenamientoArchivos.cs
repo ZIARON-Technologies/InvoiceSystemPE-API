@@ -6,9 +6,18 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 /// </summary>
 public interface IAlmacenamientoArchivos
 {
-    /// <summary>Guarda (o reemplaza) el archivo en la ruta indicada.</summary>
+    /// <summary>
+    /// Guarda (o reemplaza) el archivo en la ruta indicada.
+    /// </summary>
+    /// <param name="ruta">Valor de entrada 'ruta'.</param>
+    /// <param name="contenido">Valor de entrada 'contenido'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task GuardarAsync(string ruta, byte[] contenido, CancellationToken cancellationToken = default);
 
     /// <summary>Lee el archivo; <c>null</c> si no existe.</summary>
+    /// <param name="ruta">Valor de entrada 'ruta'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<byte[]> LeerAsync(string ruta, CancellationToken cancellationToken = default);
 }

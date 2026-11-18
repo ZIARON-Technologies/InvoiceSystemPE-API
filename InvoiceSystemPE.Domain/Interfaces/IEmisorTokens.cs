@@ -3,7 +3,9 @@ using InvoiceSystemPE.Domain.Seguridad;
 
 namespace InvoiceSystemPE.Domain.Interfaces;
 
-/// <summary>Emite los tokens de acceso (JWT) de corta duración.</summary>
+/// <summary>
+/// Emite los tokens de acceso (JWT) de corta duración.
+/// </summary>
 public interface IEmisorTokens
 {
     /// <summary>
@@ -13,5 +15,6 @@ public interface IEmisorTokens
     /// <param name="usuario">Usuario de la sesión.</param>
     /// <param name="empresa">Empresa activa, o null si aún no eligió (o no tiene) una.</param>
     /// <param name="sesion">Identificador de la sesión (<see cref="TokenRefresco.Sesion"/>), para cerrarla al instante.</param>
+    /// <returns>El resultado de la operación.</returns>
     TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion);
 }

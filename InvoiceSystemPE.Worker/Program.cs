@@ -9,6 +9,12 @@ namespace InvoiceSystemPE.Worker
 {
     public static class Program
     {
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="args">Valor de entrada 'args'.</param>
+        /// <returns>El resultado de la operación.</returns>
         public static async Task Main(string[] args)
         {
             var builder = Host.CreateApplicationBuilder(args);

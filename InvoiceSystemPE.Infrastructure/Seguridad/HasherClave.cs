@@ -10,11 +10,33 @@ namespace InvoiceSystemPE.Infrastructure.Seguridad;
 /// </summary>
 public sealed class HasherClave : IHasherClave
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Hasher.
+    /// </summary>
     private static readonly PasswordHasher<object> Hasher = new();
+
+    /// <summary>
+    /// Almacena el estado asociado a Usuario.
+    /// </summary>
     private static readonly object Usuario = new();
 
-    public string Generar(string clave) => Hasher.HashPassword(Usuario, clave);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public string Generar(string clave)
+    {
+        return Hasher.HashPassword(Usuario, clave);
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="hash">Valor de entrada 'hash'.</param>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public bool Verificar(string hash, string clave)
     {
         try

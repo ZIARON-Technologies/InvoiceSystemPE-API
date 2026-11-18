@@ -10,6 +10,12 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
     /// </summary>
     public class CambioClaveMiddleware(RequestDelegate next)
     {
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="context">Valor de entrada 'context'.</param>
+        /// <returns>El resultado de la operación.</returns>
         public async Task Invoke(HttpContext context)
         {
             var permitida = context.Request.Path.StartsWithSegments("/api/auth") || context.Request.Path.StartsWithSegments("/api/perfil");

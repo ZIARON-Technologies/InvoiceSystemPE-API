@@ -8,15 +8,32 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 /// </summary>
 public class EmpresaActual : IEmpresaActual
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     public int? EmpresaId { get; private set; }
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     public bool SinFiltro { get; private set; }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
     public void Establecer(int empresaId)
     {
         EmpresaId = empresaId;
         SinFiltro = false;
     }
 
-    /// <summary>Solo para procesos internos que recorren todas las empresas (Worker).</summary>
-    public void QuitarFiltro() => SinFiltro = true;
+    /// <summary>
+    /// Solo para procesos internos que recorren todas las empresas (Worker).
+    /// </summary>
+    public void QuitarFiltro()
+    {
+        SinFiltro = true;
+    }
 }

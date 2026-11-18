@@ -28,23 +28,71 @@ namespace InvoiceSystemPE.IntegrationTests.Api;
 [TestFixture]
 public class EmisionTests
 {
+
+    /// <summary>
+    /// Define el valor constante Clave.
+    /// </summary>
     private const string Clave = "Factura2027";
+
+    /// <summary>
+    /// Define el valor constante RucCliente.
+    /// </summary>
     private const string RucCliente = "20131312955";
 
+    /// <summary>
+    /// Almacena el estado asociado a _factory.
+    /// </summary>
     private WebApplicationFactory<WebAPI.Program> _factory = null!;
+
+    /// <summary>
+    /// Almacena el estado asociado a _carpeta.
+    /// </summary>
     private string _carpeta = null!;
+
+    /// <summary>
+    /// Almacena el estado asociado a _sunat.
+    /// </summary>
     private SunatFalso _sunat = null!;
+
+    /// <summary>
+    /// Almacena el estado asociado a _cliente.
+    /// </summary>
     private HttpClient _cliente = null!;
 
-    /// <summary>SUNAT simulado: responde lo que indique la prueba (por defecto, aceptado con su CDR).</summary>
+    /// <summary>
+    /// SUNAT simulado: responde lo que indique la prueba (por defecto, aceptado con su CDR).
+    /// </summary>
     private sealed class SunatFalso : IServicioSunat
     {
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
         public Func<DocumentoFirmado, RespuestaSunat> Responder { get; set; } = Aceptado;
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
         public List<string> Enviados { get; } = [];
 
-        public static RespuestaSunat Aceptado(DocumentoFirmado documento) =>
-            new(ResultadoEnvio.Aceptado, "0", "SUNAT aceptó el comprobante. Ya es válido y puedes entregarlo a tu cliente.", $"La Factura numero {documento.NombreArchivo}, ha sido aceptada", [], CdrDePrueba(documento.NombreArchivo), 120);
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="documento">Valor de entrada 'documento'.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public static RespuestaSunat Aceptado(DocumentoFirmado documento)
+        {
+            return new(ResultadoEnvio.Aceptado, "0", "SUNAT aceptó el comprobante. Ya es válido y puedes entregarlo a tu cliente.", $"La Factura numero {documento.NombreArchivo}, ha sido aceptada", [], CdrDePrueba(documento.NombreArchivo), 120);
+        }
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="empresa">Valor de entrada 'empresa'.</param>
+        /// <param name="documento">Valor de entrada 'documento'.</param>
+        /// <param name="credenciales">Valor de entrada 'credenciales'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         public Task<RespuestaSunat> EnviarComprobanteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
         {
             Assert.Multiple(() =>
@@ -53,18 +101,54 @@ public class EmisionTests
                 Assert.That(FirmadorXml.EsFirmaValida(documento.Xml), Is.True, "Se envía el XML firmado.");
             });
             Enviados.Add(documento.NombreArchivo);
+
             return Task.FromResult(Responder(documento));
         }
 
-        public Task<RespuestaLoteSunat> EnviarLoteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new RespuestaLoteSunat(ResultadoEnvio.Aceptado, "TICKET-PRUEBA", "0", "SUNAT recibió el lote.", null, 1));
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="empresa">Valor de entrada 'empresa'.</param>
+        /// <param name="documento">Valor de entrada 'documento'.</param>
+        /// <param name="credenciales">Valor de entrada 'credenciales'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task<RespuestaLoteSunat> EnviarLoteAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new RespuestaLoteSunat(ResultadoEnvio.Aceptado, "TICKET-PRUEBA", "0", "SUNAT recibió el lote.", null, 1));
+        }
 
-        public Task<RespuestaLoteSunat> ConsultarTicketAsync(Empresa empresa, string ticket, CredencialesSunat credenciales, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new RespuestaLoteSunat(ResultadoEnvio.Aceptado, ticket, "0", "SUNAT aceptó el lote.", null, 1));
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="empresa">Valor de entrada 'empresa'.</param>
+        /// <param name="ticket">Valor de entrada 'ticket'.</param>
+        /// <param name="credenciales">Valor de entrada 'credenciales'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task<RespuestaLoteSunat> ConsultarTicketAsync(Empresa empresa, string ticket, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new RespuestaLoteSunat(ResultadoEnvio.Aceptado, ticket, "0", "SUNAT aceptó el lote.", null, 1));
+        }
 
-        public Task<RespuestaSunat> ConsultarCdrAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Aceptado(documento));
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="empresa">Valor de entrada 'empresa'.</param>
+        /// <param name="documento">Valor de entrada 'documento'.</param>
+        /// <param name="credenciales">Valor de entrada 'credenciales'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task<RespuestaSunat> ConsultarCdrAsync(Empresa empresa, DocumentoFirmado documento, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(Aceptado(documento));
+        }
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="nombre">Valor de entrada 'nombre'.</param>
+        /// <returns>El resultado de la operación.</returns>
         private static byte[] CdrDePrueba(string nombre)
         {
             using var memoria = new MemoryStream();
@@ -78,18 +162,34 @@ public class EmisionTests
         }
     }
 
-    /// <summary>Padrón simulado: solo conoce un RUC (dado de baja, para ver el aviso) y un DNI.</summary>
+    /// <summary>
+    /// Padrón simulado: solo conoce un RUC (dado de baja, para ver el aviso) y un DNI.
+    /// </summary>
     private sealed class PadronFalso : IConsultaDocumentos
     {
-        public Task<DatosDocumento> ConsultarAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default) =>
-            Task.FromResult((tipoDocumento, numero) switch
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="tipoDocumento">Valor de entrada 'tipoDocumento'.</param>
+        /// <param name="numero">Valor de entrada 'numero'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task<DatosDocumento> ConsultarAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult((tipoDocumento, numero) switch
             {
                 ("6", "20600012348") => new DatosDocumento("DISTRIBUIDORA ANDINA S.A.C.", "AV. AREQUIPA 100 LIMA", "BAJA DE OFICIO", "HABIDO"),
                 ("1", "45678912") => new DatosDocumento("ANA QUISPE ROJAS", null, null, null),
                 _ => (DatosDocumento)null
             });
+        }
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [OneTimeSetUp]
     public async Task SetUp()
     {
@@ -126,12 +226,35 @@ public class EmisionTests
         }
 
         _cliente = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        var sesion = await Json(await _cliente.PostAsJsonAsync("/api/auth/registro", new { nombres = "Rosa", apellidos = "Torres", correo = "rosa@emision.pe", clave = Clave }));
+        await _cliente.PostAsJsonAsync("/api/auth/registro", new
+        {
+            nombres = "Rosa",
+            apellidos = "Torres",
+            correo = "rosa@emision.pe",
+            clave = Clave
+        });
+        var sesion = await Json(await _cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
+            correo = "rosa@emision.pe",
+            clave = Clave
+        }));
         ConToken(sesion);
-        var empresa = await Json(await _cliente.PostAsJsonAsync("/api/empresas", new { ruc = "20131312955", razonSocial = "Pollería El Buen Sabor S.A.C.", direccion = "Av. Larco 123", ubigeo = "150122" }));
-        ConToken(await Json(await _cliente.PostAsJsonAsync("/api/auth/empresa", new { idPublico = empresa.GetProperty("idPublico").GetGuid() })));
+        var empresa = await Json(await _cliente.PostAsJsonAsync("/api/empresas", new
+        {
+            ruc = "20131312955",
+            razonSocial = "Pollería El Buen Sabor S.A.C.",
+            direccion = "Av. Larco 123",
+            ubigeo = "150122"
+        }));
+        ConToken(await Json(await _cliente.PostAsJsonAsync("/api/auth/empresa", new
+        {
+            idPublico = empresa.GetProperty("idPublico").GetGuid()
+        })));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [OneTimeTearDown]
     public void TearDown()
     {
@@ -143,69 +266,152 @@ public class EmisionTests
         }
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [SetUp]
-    public void ReiniciarSunat() => _sunat.Responder = SunatFalso.Aceptado;
+    public void ReiniciarSunat()
+    {
+        _sunat.Responder = SunatFalso.Aceptado;
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="respuesta">Valor de entrada 'respuesta'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static async Task<JsonElement> Json(HttpResponseMessage respuesta)
     {
         var contenido = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+
         return contenido.TryGetProperty("status", out var status) && status.ValueKind is JsonValueKind.True && contenido.TryGetProperty("value", out var valor)
             ? valor
             : contenido;
     }
 
-    private static JsonElement Errores(JsonElement respuesta) => respuesta.TryGetProperty("metadata", out var metadata)
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="respuesta">Valor de entrada 'respuesta'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static JsonElement Errores(JsonElement respuesta)
+    {
+        return respuesta.TryGetProperty("metadata", out var metadata)
         ? metadata
         : respuesta.GetProperty("errors");
+    }
 
-    private void ConToken(JsonElement sesion) =>
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="sesion">Valor de entrada 'sesion'.</param>
+    private void ConToken(JsonElement sesion)
+    {
         _cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion.GetProperty("accessToken").GetString());
+    }
 
+    /// <summary>
+    /// Crea el recurso solicitado.
+    /// </summary>
+    /// <param name="tipo">Valor de entrada 'tipo'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task CrearSerieSiFaltaAsync(string tipo, string codigo)
     {
         var series = await Json(await _cliente.GetAsync($"/api/series?tipoDocumento={tipo}"));
         if (series.EnumerateArray().All(s => s.GetProperty("codigo").GetString() != codigo))
         {
-            Assert.That((await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = tipo, codigo })).StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That((await _cliente.PostAsJsonAsync("/api/series", new
+            {
+                tipoDocumento = tipo,
+                codigo
+            })).StatusCode, Is.EqualTo(HttpStatusCode.Created));
         }
     }
 
-    private static object Factura(string clave = null, bool enviarAhora = true) => new
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="enviarAhora">Valor de entrada 'enviarAhora'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static object Factura(string clave = null, bool enviarAhora = true)
     {
-        tipoDocumento = "01",
-        serie = "F001",
-        cliente = new { tipoDocumento = "6", numeroDocumento = RucCliente, nombre = "Cliente Uno S.A.C." },
-        items = new[] { new { descripcion = "Pollo a la brasa", cantidad = 2, precioUnitario = 59.00 } },
-        claveIdempotencia = clave,
-        enviarAhora
-    };
+        return new
+        {
+            tipoDocumento = "01",
+            serie = "F001",
+            cliente = new
+            {
+                tipoDocumento = "6",
+                numeroDocumento = RucCliente,
+                nombre = "Cliente Uno S.A.C."
+            },
+            items = new[] { new { descripcion = "Pollo a la brasa", cantidad = 2, precioUnitario = 59.00 } },
+            claveIdempotencia = clave,
+            enviarAhora
+        }
+        ;
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="esperado">Valor de entrada 'esperado'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<JsonElement> EmitirAsync(object datos, HttpStatusCode esperado = HttpStatusCode.Created)
     {
         var respuesta = await _cliente.PostAsJsonAsync("/api/comprobantes", datos);
         var cuerpo = await Json(respuesta);
         Assert.That(respuesta.StatusCode, Is.EqualTo(esperado), cuerpo.ToString());
+
         return cuerpo;
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(1)]
     public async Task Las_series_se_crean_y_validan()
     {
         var sinSerie = await EmitirAsync(Factura(), HttpStatusCode.BadRequest);
         Assert.That(Errores(sinSerie).GetProperty("serie")[0].GetString(), Does.Contain("Créala en Configuración > Series"));
 
-        var mala = await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "01", codigo = "B001" });
+        var mala = await _cliente.PostAsJsonAsync("/api/series", new
+        {
+            tipoDocumento = "01",
+            codigo = "B001"
+        });
         Assert.That(Errores(await Json(mala)).GetProperty("codigo")[0].GetString(), Does.Contain("empieza con F"));
 
-        Assert.That((await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "01", codigo = "f001" })).StatusCode, Is.EqualTo(HttpStatusCode.Created));
-        Assert.That((await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "01", codigo = "F001" })).StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-        var boleta = await Json(await _cliente.PostAsJsonAsync("/api/series", new { tipoDocumento = "03", codigo = "B001", ultimoNumero = 120 }));
+        Assert.That((await _cliente.PostAsJsonAsync("/api/series", new
+        {
+            tipoDocumento = "01",
+            codigo = "f001"
+        })).StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        Assert.That((await _cliente.PostAsJsonAsync("/api/series", new
+        {
+            tipoDocumento = "01",
+            codigo = "F001"
+        })).StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        var boleta = await Json(await _cliente.PostAsJsonAsync("/api/series", new
+        {
+            tipoDocumento = "03",
+            codigo = "B001",
+            ultimoNumero = 120
+        }));
         Assert.That(boleta.GetProperty("siguienteNumero").GetInt32(), Is.EqualTo(121), "Continúa la numeración de otro sistema.");
 
         var series = await Json(await _cliente.GetAsync("/api/series"));
         Assert.That(series.EnumerateArray().Select(s => s.GetProperty("codigo").GetString()), Is.EqualTo(new[] { "F001", "B001" }));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(2)]
     public async Task La_factura_se_numera_firma_envia_y_descarga()
     {
@@ -243,13 +449,27 @@ public class EmisionTests
         Assert.That(detalle.GetProperty("items")[0].GetProperty("descripcion").GetString(), Is.EqualTo("Pollo a la brasa"));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(3)]
     public async Task La_boleta_puede_ir_sin_cliente_hasta_el_monto_de_la_norma()
     {
         await CrearSerieSiFaltaAsync("03", "B001");
 
-        var boleta = await EmitirAsync(new { tipoDocumento = "03", serie = "B001", items = new[] { new { descripcion = "Gaseosa", cantidad = 2, precioUnitario = 5.50 } } });
-        var grande = await EmitirAsync(new { tipoDocumento = "03", serie = "B001", items = new[] { new { descripcion = "Banquete", cantidad = 1, precioUnitario = 800 } } }, HttpStatusCode.BadRequest);
+        var boleta = await EmitirAsync(new
+        {
+            tipoDocumento = "03",
+            serie = "B001",
+            items = new[] { new { descripcion = "Gaseosa", cantidad = 2, precioUnitario = 5.50 } }
+        });
+        var grande = await EmitirAsync(new
+        {
+            tipoDocumento = "03",
+            serie = "B001",
+            items = new[] { new { descripcion = "Banquete", cantidad = 1, precioUnitario = 800 } }
+        }, HttpStatusCode.BadRequest);
 
         Assert.Multiple(() =>
         {
@@ -260,6 +480,10 @@ public class EmisionTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(4)]
     public async Task Los_errores_de_datos_no_gastan_numero()
     {
@@ -270,7 +494,12 @@ public class EmisionTests
         {
             tipoDocumento = "01",
             serie = "F001",
-            cliente = new { tipoDocumento = "1", numeroDocumento = "45678901", nombre = "Ana Quispe" },
+            cliente = new
+            {
+                tipoDocumento = "1",
+                numeroDocumento = "45678901",
+                nombre = "Ana Quispe"
+            },
             items = new[] { new { descripcion = "", cantidad = 0, precioUnitario = 10 } }
         }, HttpStatusCode.BadRequest);
 
@@ -283,6 +512,10 @@ public class EmisionTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(5)]
     public async Task La_misma_clave_de_idempotencia_devuelve_el_mismo_comprobante()
     {
@@ -299,6 +532,10 @@ public class EmisionTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(6)]
     public async Task Si_SUNAT_no_responde_queda_para_reintentar_y_se_puede_reenviar()
     {
@@ -327,6 +564,10 @@ public class EmisionTests
         Assert.That(otraVez.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "Un comprobante aceptado no se reenvía.");
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(7)]
     public async Task Un_rechazo_de_SUNAT_queda_registrado_con_su_mensaje()
     {
@@ -344,6 +585,10 @@ public class EmisionTests
         Assert.That((await Json(reenvio)).GetProperty("message").GetString(), Does.Contain("Emite uno nuevo"));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(8)]
     public async Task El_Worker_envia_los_pendientes_de_todas_las_empresas()
     {
@@ -372,6 +617,10 @@ public class EmisionTests
         Assert.That(detalle.GetProperty("estado").GetString(), Is.EqualTo("Aceptado"));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(9)]
     public async Task La_lista_filtra_y_busca_por_serie_y_numero()
     {
@@ -392,12 +641,23 @@ public class EmisionTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="tipo">Valor de entrada 'tipo'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<int> SiguienteNumeroAsync(string tipo, string codigo)
     {
         var series = await Json(await _cliente.GetAsync($"/api/series?tipoDocumento={tipo}"));
+
         return series.EnumerateArray().Single(s => s.GetProperty("codigo").GetString() == codigo).GetProperty("siguienteNumero").GetInt32();
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(10)]
     public async Task El_cliente_escrito_al_emitir_queda_registrado_y_se_completa_la_proxima_vez()
     {
@@ -409,7 +669,13 @@ public class EmisionTests
         {
             tipoDocumento = "01",
             serie = "F001",
-            cliente = new { tipoDocumento = "6", numeroDocumento = "20100066603", nombre = "Comercial Nueva S.A.C.", direccion = "Jr. Lampa 456" },
+            cliente = new
+            {
+                tipoDocumento = "6",
+                numeroDocumento = "20100066603",
+                nombre = "Comercial Nueva S.A.C.",
+                direccion = "Jr. Lampa 456"
+            },
             items = new[] { new { descripcion = "Servicio", cantidad = 1, precioUnitario = 100 } }
         });
 
@@ -427,13 +693,22 @@ public class EmisionTests
         {
             tipoDocumento = "01",
             serie = "F001",
-            cliente = new { tipoDocumento = "6", numeroDocumento = "20100066603", nombre = "Comercial Nueva S.A.C." },
+            cliente = new
+            {
+                tipoDocumento = "6",
+                numeroDocumento = "20100066603",
+                nombre = "Comercial Nueva S.A.C."
+            },
             items = new[] { new { descripcion = "Servicio", cantidad = 1, precioUnitario = 50 } }
         });
         var clientes = await Json(await _cliente.GetAsync("/api/clientes?buscar=20100066603"));
         Assert.That(clientes.GetProperty("total").GetInt32(), Is.EqualTo(1));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test, Order(11)]
     public async Task Si_no_es_cliente_busca_en_SUNAT_o_RENIEC_y_avisa_si_el_RUC_tiene_problemas()
     {
@@ -454,19 +729,31 @@ public class EmisionTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task La_fecha_de_emision_puede_ser_de_hasta_tres_dias_atras_pero_no_futura()
     {
         await CrearSerieSiFaltaAsync("03", "B001");
         var hoy = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-5));
-        object Boleta(DateOnly fecha) => new
+        /// <summary>
+        /// Crea el cuerpo de una boleta de prueba con la fecha indicada.
+        /// </summary>
+        /// <param name="fecha">Fecha de emisión que se enviará en la boleta.</param>
+        /// <returns>El cuerpo anónimo para la solicitud de emisión.</returns>
+        static object Boleta(DateOnly fecha)
         {
-            tipoDocumento = "03",
-            serie = "B001",
-            fechaEmision = fecha.ToString("yyyy-MM-dd"),
-            items = new[] { new { descripcion = "Gaseosa", cantidad = 1, precioUnitario = 5 } }
-        };
-
+            return new
+            {
+                tipoDocumento = "03",
+                serie = "B001",
+                fechaEmision = fecha.ToString("yyyy-MM-dd"),
+                items = new[] { new { descripcion = "Gaseosa", cantidad = 1, precioUnitario = 5 } }
+            }
+            ;
+        }
         var anterior = await EmitirAsync(Boleta(hoy.AddDays(-2)));
         var muyAntigua = await EmitirAsync(Boleta(hoy.AddDays(-4)), HttpStatusCode.BadRequest);
         var futura = await EmitirAsync(Boleta(hoy.AddDays(1)), HttpStatusCode.BadRequest);
@@ -479,21 +766,38 @@ public class EmisionTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task La_factura_al_credito_lleva_sus_cuotas()
     {
         await CrearSerieSiFaltaAsync("01", "F001");
         var hoy = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-5));
-        object Credito(params (decimal Monto, DateOnly Vence)[] cuotas) => new
+        /// <summary>
+        /// Crea el cuerpo de una factura al crédito con las cuotas especificadas.
+        /// </summary>
+        /// <param name="cuotas">Cuotas de pago que se incluirán en la factura.</param>
+        /// <returns>El cuerpo anónimo para la solicitud de emisión.</returns>
+        static object Credito(params (decimal Monto, DateOnly Vence)[] cuotas)
         {
-            tipoDocumento = "01",
-            serie = "F001",
-            cliente = new { tipoDocumento = "6", numeroDocumento = RucCliente, nombre = "Cliente Uno S.A.C." },
-            items = new[] { new { descripcion = "Pollo a la brasa", cantidad = 2, precioUnitario = 59.00 } },
-            formaPago = "Credito",
-            cuotas = cuotas.Select(c => new { monto = c.Monto, fechaVencimiento = c.Vence.ToString("yyyy-MM-dd") }).ToArray()
-        };
-
+            return new
+            {
+                tipoDocumento = "01",
+                serie = "F001",
+                cliente = new
+                {
+                    tipoDocumento = "6",
+                    numeroDocumento = RucCliente,
+                    nombre = "Cliente Uno S.A.C."
+                },
+                items = new[] { new { descripcion = "Pollo a la brasa", cantidad = 2, precioUnitario = 59.00 } },
+                formaPago = "Credito",
+                cuotas = cuotas.Select(c => new { monto = c.Monto, fechaVencimiento = c.Vence.ToString("yyyy-MM-dd") }).ToArray()
+            }
+            ;
+        }
         var factura = await EmitirAsync(Credito((60m, hoy.AddDays(30)), (58m, hoy.AddDays(60))));
         var sinCuotas = await EmitirAsync(Credito(), HttpStatusCode.BadRequest);
         var vencida = await EmitirAsync(Credito((118m, hoy)), HttpStatusCode.BadRequest);

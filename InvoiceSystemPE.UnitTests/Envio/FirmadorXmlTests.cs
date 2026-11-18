@@ -12,9 +12,20 @@ namespace InvoiceSystemPE.UnitTests.Envio;
 [TestFixture]
 public class FirmadorXmlTests
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Ds.
+    /// </summary>
     private static readonly XNamespace Ds = "http://www.w3.org/2000/09/xmldsig#";
+
+    /// <summary>
+    /// Almacena el estado asociado a Ext.
+    /// </summary>
     private static readonly XNamespace Ext = "urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2";
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_firma_es_valida_y_va_donde_la_pide_SUNAT()
     {
@@ -39,6 +50,9 @@ public class FirmadorXmlTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void El_XML_firmado_sigue_cumpliendo_el_esquema_oficial()
     {
@@ -48,6 +62,9 @@ public class FirmadorXmlTests
         Assert.That(EsquemasSunat.ValidarFactura(XDocument.Load(new MemoryStream(xml))), Is.Empty);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void El_resultado_es_el_mismo_al_firmar_de_nuevo_y_el_hash_no_depende_del_certificado()
     {
@@ -67,6 +84,9 @@ public class FirmadorXmlTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Si_se_altera_el_XML_la_firma_deja_de_ser_valida()
     {
@@ -78,6 +98,9 @@ public class FirmadorXmlTests
         Assert.That(FirmadorXml.EsFirmaValida(alterado), Is.False);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Puede_firmar_con_SHA256()
     {
@@ -92,6 +115,9 @@ public class FirmadorXmlTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Rechaza_un_certificado_sin_clave_privada_y_un_algoritmo_desconocido()
     {
@@ -106,6 +132,9 @@ public class FirmadorXmlTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void El_generador_devuelve_el_nombre_de_archivo_de_SUNAT()
     {

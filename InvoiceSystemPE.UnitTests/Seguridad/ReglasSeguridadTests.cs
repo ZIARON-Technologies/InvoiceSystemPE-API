@@ -9,6 +9,10 @@ namespace InvoiceSystemPE.UnitTests.Seguridad;
 [TestFixture]
 public class ReglasSeguridadTests
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Los_permisos_no_se_repiten_y_los_predefinidos_existen()
     {
@@ -21,6 +25,9 @@ public class ReglasSeguridadTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Cada_cuenta_nace_con_los_tres_perfiles_predefinidos()
     {
@@ -30,6 +37,9 @@ public class ReglasSeguridadTests
         Assert.That(perfiles.Single(p => p.Nombre == "Solo lectura").Permisos.Select(p => p.Permiso), Has.None.EndsWith(".editar"));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_clave_temporal_cumple_las_reglas_y_no_se_repite()
     {
@@ -40,6 +50,13 @@ public class ReglasSeguridadTests
         Assert.That(claves.SelectMany(c => c), Has.None.AnyOf('0', 'O', '1', 'l', 'I'));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="tipo">Valor de entrada 'tipo'.</param>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="limpio">Valor de entrada 'limpio'.</param>
+    /// <param name="error">Valor de entrada 'error'.</param>
     [TestCase(TipoDocumentoIdentidad.Dni, " 4567 8901 ", "45678901", null)]
     [TestCase(TipoDocumentoIdentidad.Dni, "1234567", "1234567", "El DNI debe tener 8 dígitos.")]
     [TestCase(TipoDocumentoIdentidad.Ruc, "20131312955", "20131312955", null)]

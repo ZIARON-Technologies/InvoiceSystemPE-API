@@ -6,16 +6,29 @@ namespace InvoiceSystemPE.Application.Comprobantes;
 /// </summary>
 public sealed class OpcionesEmision
 {
-    /// <summary>Nombre de la sección en la configuración.</summary>
+    /// <summary>
+    /// Nombre de la sección en la configuración.
+    /// </summary>
     public const string Seccion = "Emision";
 
-    /// <summary>Tasa del IGV en porcentaje (18 = 16% IGV + 2% IPM).</summary>
+    /// <summary>
+    /// Esperas por defecto entre reintentos, en minutos.
+    /// </summary>
+    public static readonly IReadOnlyList<int> EsperasPorDefecto = [1, 2, 5, 10, 30, 60];
+
+    /// <summary>
+    /// Tasa del IGV en porcentaje (18 = 16% IGV + 2% IPM).
+    /// </summary>
     public decimal PorcentajeIgv { get; set; } = 18m;
 
-    /// <summary>Impuesto a las bolsas plásticas por bolsa: S/ 0.50 desde 2023 (Ley 30884).</summary>
+    /// <summary>
+    /// Impuesto a las bolsas plásticas por bolsa: S/ 0.50 desde 2023 (Ley 30884).
+    /// </summary>
     public decimal IcbperPorBolsa { get; set; } = 0.50m;
 
-    /// <summary>Monto desde el que la boleta debe identificar al cliente (Reglamento de Comprobantes de Pago).</summary>
+    /// <summary>
+    /// Monto desde el que la boleta debe identificar al cliente (Reglamento de Comprobantes de Pago).
+    /// </summary>
     public decimal MontoBoletaRequiereCliente { get; set; } = 700m;
 
     /// <summary>
@@ -26,14 +39,15 @@ public sealed class OpcionesEmision
     /// </summary>
     public int DiasAtrasoMaximo { get; set; } = 3;
 
-    /// <summary>Máximo de ítems por comprobante.</summary>
+    /// <summary>
+    /// Máximo de ítems por comprobante.
+    /// </summary>
     public int MaximoItems { get; set; } = 500;
 
-    /// <summary>Reintentos automáticos de un envío con error temporal antes de dejarlo para reenvío manual.</summary>
+    /// <summary>
+    /// Reintentos automáticos de un envío con error temporal antes de dejarlo para reenvío manual.
+    /// </summary>
     public int IntentosMaximos { get; set; } = 10;
-
-    /// <summary>Esperas por defecto entre reintentos, en minutos.</summary>
-    public static readonly IReadOnlyList<int> EsperasPorDefecto = [1, 2, 5, 10, 30, 60];
 
     /// <summary>
     /// Minutos de espera antes de cada reintento (el último valor se repite). Crecen para no insistir mientras SUNAT
@@ -42,14 +56,19 @@ public sealed class OpcionesEmision
     /// </summary>
     public int[] MinutosEntreIntentos { get; set; }
 
-    /// <summary>Comprobantes que el Worker envía en cada vuelta.</summary>
+    /// <summary>
+    /// Comprobantes que el Worker envía en cada vuelta.
+    /// </summary>
     public int LoteWorker { get; set; } = 20;
 
     /// <summary>Espera antes del reintento número <paramref name="intento"/> (1 = primer reintento).</summary>
+    /// <param name="intento">Valor de entrada 'intento'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public TimeSpan EsperaAntesDe(int intento)
     {
         IReadOnlyList<int> lista = MinutosEntreIntentos is { Length: > 0 } configurados ? configurados : EsperasPorDefecto;
         var minutos = lista[Math.Clamp(intento - 1, 0, lista.Count - 1)];
+
         return TimeSpan.FromMinutes(Math.Max(1, minutos));
     }
 }

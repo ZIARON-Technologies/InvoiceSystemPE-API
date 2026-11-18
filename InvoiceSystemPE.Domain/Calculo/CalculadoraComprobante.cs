@@ -15,8 +15,18 @@ namespace InvoiceSystemPE.Domain.Calculo;
 /// </remarks>
 public static class CalculadoraComprobante
 {
+
+    /// <summary>
+    /// Define el valor constante DecimalesUnitarios.
+    /// </summary>
     private const int DecimalesUnitarios = 10;
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="items">Valor de entrada 'items'.</param>
+    /// <param name="parametros">Valor de entrada 'parametros'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static ResultadoCalculo Calcular(IReadOnlyList<ItemVenta> items, ParametrosCalculo parametros)
     {
         ArgumentNullException.ThrowIfNull(items);
@@ -41,6 +51,14 @@ public static class CalculadoraComprobante
         return new ResultadoCalculo(calculados, CalcularTotales(items, calculados, tasa, parametros.DescuentoGlobalPorcentaje));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="item">Valor de entrada 'item'.</param>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="tasa">Valor de entrada 'tasa'.</param>
+    /// <param name="icbperPorBolsa">Valor de entrada 'icbperPorBolsa'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static ItemCalculado CalcularItem(ItemVenta item, int numero, decimal tasa, decimal icbperPorBolsa)
     {
         if (item.Cantidad <= 0)
@@ -94,14 +112,36 @@ public static class CalculadoraComprobante
         return new ItemCalculado(valorUnitario, precioUnitario, 0m, baseDescuento, descuento, valorVenta, igv, icbper, cobrado + icbper);
     }
 
-    private static TotalesCalculados CalcularTotales(
-        IReadOnlyList<ItemVenta> items, IReadOnlyList<ItemCalculado> calculados, decimal tasa, decimal descuentoGlobalPorcentaje)
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="items">Valor de entrada 'items'.</param>
+    /// <param name="calculados">Valor de entrada 'calculados'.</param>
+    /// <param name="tasa">Valor de entrada 'tasa'.</param>
+    /// <param name="descuentoGlobalPorcentaje">Valor de entrada 'descuentoGlobalPorcentaje'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static TotalesCalculados CalcularTotales(IReadOnlyList<ItemVenta> items, IReadOnlyList<ItemCalculado> calculados, decimal tasa, decimal descuentoGlobalPorcentaje)
     {
-        decimal Sumar(Func<string, bool> filtro, Func<ItemCalculado, decimal> valor) =>
-            items.Zip(calculados).Where(par => filtro(par.First.TipoAfectacionIgv)).Sum(par => valor(par.Second));
-
-        static bool Cobrada(string afectacion, string esperada) => afectacion == esperada;
-
+        /// <summary>
+        /// Suma el valor indicado para los ítems cuya afectación cumple el filtro.
+        /// </summary>
+        /// <param name="filtro">Regla que determina los ítems a incluir.</param>
+        /// <param name="valor">Selector del importe que se sumará.</param>
+        /// <returns>La suma de los importes seleccionados.</returns>
+        decimal Sumar(Func<string, bool> filtro, Func<ItemCalculado, decimal> valor)
+        {
+            return items.Zip(calculados).Where(par => filtro(par.First.TipoAfectacionIgv)).Sum(par => valor(par.Second));
+        }
+        /// <summary>
+        /// Comprueba que una afectación coincide con el código esperado.
+        /// </summary>
+        /// <param name="afectacion">Código de afectación del ítem.</param>
+        /// <param name="esperada">Código de afectación que se espera encontrar.</param>
+        /// <returns><see langword="true"/> cuando ambos códigos coinciden.</returns>
+        static bool Cobrada(string afectacion, string esperada)
+        {
+            return afectacion == esperada;
+        }
         var gravadoBruto = Sumar(a => Cobrada(a, TipoAfectacionIgv.Gravado), i => i.ValorVenta);
         var exoneradoBruto = Sumar(a => Cobrada(a, TipoAfectacionIgv.Exonerado), i => i.ValorVenta);
         var inafectoBruto = Sumar(a => Cobrada(a, TipoAfectacionIgv.Inafecto), i => i.ValorVenta);
@@ -143,6 +183,11 @@ public static class CalculadoraComprobante
             Total: valorVenta + impuestos);
     }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="porcentaje">Valor de entrada 'porcentaje'.</param>
+    /// <param name="nombre">Valor de entrada 'nombre'.</param>
     private static void ValidarPorcentaje(decimal porcentaje, string nombre)
     {
         if (porcentaje is < 0m or >= 100m)
@@ -151,6 +196,13 @@ public static class CalculadoraComprobante
         }
     }
 
-    /// <summary>Redondeo comercial a 2 decimales (la mitad hacia arriba).</summary>
-    private static decimal Redondear(decimal importe) => Math.Round(importe, 2, MidpointRounding.AwayFromZero);
+    /// <summary>
+    /// Redondeo comercial a 2 decimales (la mitad hacia arriba).
+    /// </summary>
+    /// <param name="importe">Valor de entrada 'importe'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static decimal Redondear(decimal importe)
+    {
+        return Math.Round(importe, 2, MidpointRounding.AwayFromZero);
+    }
 }

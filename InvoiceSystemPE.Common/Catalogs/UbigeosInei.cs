@@ -1,6 +1,8 @@
 namespace InvoiceSystemPE.Common.Catalogs;
 
-/// <summary>Distrito del Perú con su código de ubigeo del INEI.</summary>
+/// <summary>
+/// Distrito del Perú con su código de ubigeo del INEI.
+/// </summary>
 public sealed record UbigeoInei(string Codigo, string Departamento, string Provincia, string Distrito);
 
 /// <summary>
@@ -9,12 +11,32 @@ public sealed record UbigeoInei(string Codigo, string Departamento, string Provi
 /// </summary>
 public static class UbigeosInei
 {
+
+    /// <summary>
+    /// Define el valor constante Recurso.
+    /// </summary>
     private const string Recurso = "InvoiceSystemPE.Common.Catalogs.Data.ubigeo.tsv";
 
-    private static readonly Lazy<IReadOnlyList<UbigeoInei>> _todos = new(Cargar);
+    /// <summary>
+    /// Almacena el estado asociado a UbigeosCargados.
+    /// </summary>
+    private static readonly Lazy<IReadOnlyList<UbigeoInei>> UbigeosCargados = new(Cargar);
 
-    public static IReadOnlyList<UbigeoInei> Todos => _todos.Value;
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    public static IReadOnlyList<UbigeoInei> Todos
+    {
+        get
+        {
+            return UbigeosCargados.Value;
+        }
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     private static IReadOnlyList<UbigeoInei> Cargar()
     {
         using var flujo = typeof(UbigeosInei).Assembly.GetManifestResourceStream(Recurso)

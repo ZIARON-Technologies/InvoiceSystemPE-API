@@ -17,9 +17,15 @@ namespace InvoiceSystemPE.Worker.Jobs
     /// </summary>
     public class SunatDispatchJob(IServiceScopeFactory scopes, OpcionesEmision opciones, TimeProvider reloj, ILogger<SunatDispatchJob> logger) : BackgroundService
     {
+
+        /// <summary>
+        /// Almacena el estado asociado a Intervalo.
+        /// </summary>
         private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(30);
 
         /// <inheritdoc />
+        /// <param name="stoppingToken">Valor de entrada 'stoppingToken'.</param>
+        /// <returns>El resultado de la operación.</returns>
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             logger.LogInformation("SunatDispatchJob iniciado (cada {Intervalo}).", Intervalo);
@@ -40,7 +46,11 @@ namespace InvoiceSystemPE.Worker.Jobs
             while (await timer.WaitForNextTickAsync(stoppingToken));
         }
 
-        /// <summary>Una vuelta: busca los comprobantes por enviar y los envía uno por uno.</summary>
+        /// <summary>
+        /// Una vuelta: busca los comprobantes por enviar y los envía uno por uno.
+        /// </summary>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         private async Task ProcesarAsync(CancellationToken cancellationToken)
         {
             List<Guid> pendientes;
@@ -72,11 +82,15 @@ namespace InvoiceSystemPE.Worker.Jobs
             await alcanceLotes.ServiceProvider.GetRequiredService<IProcesadorLotesSunat>().ProcesarPendientesAsync(cancellationToken);
         }
 
-        /// <summary>Alcance nuevo sin filtro de empresa: el Worker trabaja con todas.</summary>
+        /// <summary>
+        /// Alcance nuevo sin filtro de empresa: el Worker trabaja con todas.
+        /// </summary>
+        /// <returns>El resultado de la operación.</returns>
         private IServiceScope CrearAlcance()
         {
             var scope = scopes.CreateScope();
             scope.ServiceProvider.GetRequiredService<EmpresaActual>().QuitarFiltro();
+
             return scope;
         }
     }

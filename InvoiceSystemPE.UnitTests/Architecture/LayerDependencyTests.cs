@@ -9,13 +9,27 @@ namespace InvoiceSystemPE.UnitTests.Architecture;
 [TestFixture]
 public class LayerDependencyTests
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a SoloCommon.
+    /// </summary>
     private static readonly string[] SoloCommon = ["InvoiceSystemPE.Common"];
 
-    private static IEnumerable<string> ReferencedProjects(Assembly assembly) =>
-        assembly.GetReferencedAssemblies()
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="assembly">Valor de entrada 'assembly'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static IEnumerable<string> ReferencedProjects(Assembly assembly)
+    {
+        return assembly.GetReferencedAssemblies()
             .Select(a => a.Name ?? string.Empty)
             .Where(n => n.StartsWith("InvoiceSystemPE.", StringComparison.Ordinal));
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Domain_solo_depende_de_Common()
     {
@@ -23,6 +37,9 @@ public class LayerDependencyTests
         Assert.That(refs, Is.SubsetOf(SoloCommon));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Common_no_depende_de_ningun_otro_proyecto()
     {
@@ -30,6 +47,10 @@ public class LayerDependencyTests
         Assert.That(refs, Is.Empty);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="forbidden">Valor de entrada 'forbidden'.</param>
     [TestCase("InvoiceSystemPE.Infrastructure")]
     [TestCase("InvoiceSystemPE.Sunat")]
     [TestCase("InvoiceSystemPE.Documents")]
@@ -41,6 +62,10 @@ public class LayerDependencyTests
         Assert.That(refs, Does.Not.Contain(forbidden));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="forbidden">Valor de entrada 'forbidden'.</param>
     [TestCase("InvoiceSystemPE.Infrastructure")]
     [TestCase("InvoiceSystemPE.Documents")]
     [TestCase("InvoiceSystemPE.Application")]

@@ -13,13 +13,50 @@ namespace InvoiceSystemPE.Domain.Validacion;
 /// </summary>
 public static partial class ValidadorComprobante
 {
-    /// <summary>Tolerancia que aplica SUNAT al comparar importes calculados (± 1).</summary>
+    /// <summary>
+    /// Tolerancia que aplica SUNAT al comparar importes calculados (± 1).
+    /// </summary>
     private const decimal ToleranciaSunat = 1m;
 
+    /// <summary>
+    /// Define el valor constante NumeroMaximo.
+    /// </summary>
     private const int NumeroMaximo = 99_999_999;
+
+    /// <summary>
+    /// Define el valor constante Coutas.
+    /// </summary>
     private const string Coutas = "cuotas";
 
-    /// <summary>Validaciones que no necesitan la base de datos: formatos, coherencia de importes y reglas del comprobante.</summary>
+    /// <summary>
+    /// Almacena el estado asociado a MotivosNotaCredito.
+    /// </summary>
+    private static readonly IReadOnlySet<string> MotivosNotaCredito = new HashSet<string>
+    {
+        MotivoNotaCredito.AnulacionOperacion, MotivoNotaCredito.AnulacionErrorRuc,
+        MotivoNotaCredito.CorreccionDescripcion, MotivoNotaCredito.DescuentoGlobal,
+        MotivoNotaCredito.DescuentoPorItem, MotivoNotaCredito.DevolucionTotal,
+        MotivoNotaCredito.DevolucionPorItem, MotivoNotaCredito.Bonificacion,
+        MotivoNotaCredito.DisminucionValor, MotivoNotaCredito.OtrosConceptos,
+        MotivoNotaCredito.AjusteMontosFechasPago
+    };
+
+    /// <summary>
+    /// Almacena el estado asociado a MotivosNotaDebito.
+    /// </summary>
+    private static readonly IReadOnlySet<string> MotivosNotaDebito = new HashSet<string>
+    {
+        MotivoNotaDebito.InteresesMora, MotivoNotaDebito.AumentoValor,
+        MotivoNotaDebito.PenalidadesOtrosConceptos, MotivoNotaDebito.Penalidades
+    };
+
+    /// <summary>
+    /// Validaciones que no necesitan la base de datos: formatos, coherencia de importes y reglas del comprobante.
+    /// </summary>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="reglas">Valor de entrada 'reglas'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static IReadOnlyList<ErrorValidacion> Validar(Comprobante comprobante, Empresa empresa, ReglasValidacion reglas = null)
     {
         ArgumentNullException.ThrowIfNull(comprobante);
@@ -27,8 +64,15 @@ public static partial class ValidadorComprobante
         reglas ??= new ReglasValidacion();
 
         var errores = new List<ErrorValidacion>();
-        void Error(string campo, string mensaje) => errores.Add(new ErrorValidacion(campo, mensaje));
-
+        /// <summary>
+        /// Agrega un error de validación asociado a un campo del comprobante.
+        /// </summary>
+        /// <param name="campo">Nombre o ruta del campo con error.</param>
+        /// <param name="mensaje">Descripción del error detectado.</param>
+        void Error(string campo, string mensaje)
+        {
+            errores.Add(new ErrorValidacion(campo, mensaje));
+        }
         if (comprobante.TipoDocumento is not (TipoDocumento.Factura or TipoDocumento.Boleta or TipoDocumento.NotaCredito or TipoDocumento.NotaDebito))
         {
             Error("tipoDocumento", $"No se admite el tipo de comprobante '{comprobante.TipoDocumento}'.");
@@ -50,8 +94,12 @@ public static partial class ValidadorComprobante
     /// Validaciones contra las tablas maestras de catálogos: tipo de operación, afectación del IGV vigente
     /// en la fecha de emisión y código de producto SUNAT (rechazo ERR-3496 desde el 01/01/2027).
     /// </summary>
-    public static async Task<IReadOnlyList<ErrorValidacion>> ValidarCatalogosAsync(
-        Comprobante comprobante, ICatalogosSunat catalogos, IProductosSunat productos, CancellationToken cancellationToken = default)
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="catalogos">Valor de entrada 'catalogos'.</param>
+    /// <param name="productos">Valor de entrada 'productos'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static async Task<IReadOnlyList<ErrorValidacion>> ValidarCatalogosAsync(Comprobante comprobante, ICatalogosSunat catalogos, IProductosSunat productos, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(comprobante);
         ArgumentNullException.ThrowIfNull(catalogos);
@@ -83,6 +131,11 @@ public static partial class ValidadorComprobante
         return errores;
     }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="error">Valor de entrada 'error'.</param>
     private static void ValidarEmisor(Empresa empresa, Action<string, string> error)
     {
         if (!Ruc.EsValido(empresa.Ruc))
@@ -111,6 +164,11 @@ public static partial class ValidadorComprobante
         }
     }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <param name="error">Valor de entrada 'error'.</param>
     private static void ValidarCabecera(Comprobante c, Action<string, string> error)
     {
         var esFactura = c.TipoDocumento == TipoDocumento.Factura;
@@ -146,6 +204,12 @@ public static partial class ValidadorComprobante
         }
     }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <param name="reglas">Valor de entrada 'reglas'.</param>
+    /// <param name="error">Valor de entrada 'error'.</param>
     private static void ValidarCliente(Comprobante c, ReglasValidacion reglas, Action<string, string> error)
     {
         var tipo = c.ClienteTipoDocumento;
@@ -167,12 +231,14 @@ public static partial class ValidadorComprobante
                 return;
             }
         }
-        else if (sinIdentificar && c.Total > reglas.MontoBoletaRequiereCliente)
+        else
         {
-            error("cliente.tipoDocumento", $"Una boleta por más de {reglas.MontoBoletaRequiereCliente:0.00} debe identificar al cliente con su documento y su nombre.");
-            return;
+            if (sinIdentificar && c.Total > reglas.MontoBoletaRequiereCliente)
+            {
+                error("cliente.tipoDocumento", $"Una boleta por más de {reglas.MontoBoletaRequiereCliente:0.00} debe identificar al cliente con su documento y su nombre.");
+                return;
+            }
         }
-
         switch (tipo)
         {
             case TipoDocumentoIdentidad.Ruc when !Ruc.EsValido(numero):
@@ -195,6 +261,11 @@ public static partial class ValidadorComprobante
         }
     }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <param name="error">Valor de entrada 'error'.</param>
     private static void ValidarItems(Comprobante c, Action<string, string> error)
     {
         if (c.Items.Count == 0)
@@ -271,6 +342,12 @@ public static partial class ValidadorComprobante
         }
     }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <param name="reglas">Valor de entrada 'reglas'.</param>
+    /// <param name="error">Valor de entrada 'error'.</param>
     private static void ValidarTotales(Comprobante c, ReglasValidacion reglas, Action<string, string> error)
     {
         var valorVenta = c.TotalGravado + c.TotalExonerado + c.TotalInafecto + c.TotalExportacion;
@@ -311,6 +388,11 @@ public static partial class ValidadorComprobante
         }
     }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <param name="error">Valor de entrada 'error'.</param>
     private static void ValidarFormaDePago(Comprobante c, Action<string, string> error)
     {
         // La forma de pago solo aplica a la factura (ERR-3244); la boleta no la lleva.
@@ -362,6 +444,11 @@ public static partial class ValidadorComprobante
         }
     }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <param name="error">Valor de entrada 'error'.</param>
     private static void ValidarNota(Comprobante c, Action<string, string> error)
     {
         if (!TipoDocumento.EsNota(c.TipoDocumento))
@@ -410,31 +497,31 @@ public static partial class ValidadorComprobante
         }
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [GeneratedRegex("^F[A-Z0-9]{3}$")]
     private static partial Regex SerieFactura();
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [GeneratedRegex("^B[A-Z0-9]{3}$")]
     private static partial Regex SerieBoleta();
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [GeneratedRegex("^[FB][A-Z0-9]{3}$")]
     private static partial Regex SerieNota();
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [GeneratedRegex("^[A-Z0-9]{2,3}$")]
     private static partial Regex UnidadDeMedida();
-
-    private static readonly IReadOnlySet<string> MotivosNotaCredito = new HashSet<string>
-    {
-        MotivoNotaCredito.AnulacionOperacion, MotivoNotaCredito.AnulacionErrorRuc,
-        MotivoNotaCredito.CorreccionDescripcion, MotivoNotaCredito.DescuentoGlobal,
-        MotivoNotaCredito.DescuentoPorItem, MotivoNotaCredito.DevolucionTotal,
-        MotivoNotaCredito.DevolucionPorItem, MotivoNotaCredito.Bonificacion,
-        MotivoNotaCredito.DisminucionValor, MotivoNotaCredito.OtrosConceptos,
-        MotivoNotaCredito.AjusteMontosFechasPago
-    };
-
-    private static readonly IReadOnlySet<string> MotivosNotaDebito = new HashSet<string>
-    {
-        MotivoNotaDebito.InteresesMora, MotivoNotaDebito.AumentoValor,
-        MotivoNotaDebito.PenalidadesOtrosConceptos, MotivoNotaDebito.Penalidades
-    };
 }

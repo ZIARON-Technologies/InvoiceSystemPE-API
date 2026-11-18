@@ -18,7 +18,8 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | 2 | Series, firma, envío a SUNAT, CDR, reintentos y endpoints de emisión; fecha anterior y factura al crédito | **Cerrada** (13 nov 2026, `docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real en SUNAT beta (`docs/PENDIENTES.md`, F1) |
 | 3 | Notas de crédito y débito, comunicación de baja, resumen diario, tickets en el Worker, PDF A4 y ticket con QR | **Cerrada en código** (integrada en `develop`); validación integral diferida |
 | 4 | Productos, suscripciones y límites, credenciales de producción mediante Key Vault y API pública v1 con API keys | **Cerrada en código** (rama `feature/etapa-4`); faltan pruebas integrales, Key Vault real y despliegue |
-| 5–7 | Panel completo, Azure y cierre | Pendiente (alcance actualizado en el plan) |
+| 5 | Panel con datos reales, multiempresa, alertas, reporte/exportación, catálogo de planes y configuración guiada | **Cerrada en código**; pruebas integrales diferidas. Operaciones comerciales/pagos: `docs/MODELO-COMERCIAL.md` |
+| 6–7 | Azure, operaciones internas y cierre | Pendiente (alcance actualizado en el plan) |
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
@@ -73,6 +74,8 @@ clave propia de al menos 32 caracteres, solo en tu máquina:
 
 ```bash
 dotnet user-secrets set "Jwt:Clave" "<texto aleatorio de 64 caracteres>" --project InvoiceSystemPE.WebAPI
+dotnet user-secrets set "Sunat:Beta:UsuarioSol" "TU_USUARIO_SOL_BETA" --project InvoiceSystemPE.WebAPI
+dotnet user-secrets set "Sunat:Beta:ClaveSol" "TU_CLAVE_SOL_BETA" --project InvoiceSystemPE.WebAPI
 ```
 
 Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en variables de entorno).

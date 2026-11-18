@@ -6,5 +6,12 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 /// </summary>
 public interface IPerteneceAEmpresa
 {
-    int EmpresaId { get; set; }
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    int EmpresaId
+    {
+        get; set;
+    }
 }

@@ -7,22 +7,34 @@ namespace InvoiceSystemPE.WebAPI.Configuracion
     /// </summary>
     public sealed class OpcionesRateLimit
     {
-        /// <summary>Nombre de la sección en la configuración.</summary>
+        /// <summary>
+        /// Nombre de la sección en la configuración.
+        /// </summary>
         public const string Seccion = "RateLimit";
 
-        /// <summary>Duración de la ventana de conteo, en segundos (1 a 3600).</summary>
+        /// <summary>
+        /// Duración de la ventana de conteo, en segundos (1 a 3600).
+        /// </summary>
         public int VentanaSegundos { get; init; }
 
-        /// <summary>Peticiones permitidas por ventana a cualquier endpoint (límite global).</summary>
+        /// <summary>
+        /// Peticiones permitidas por ventana a cualquier endpoint (límite global).
+        /// </summary>
         public int SolicitudesGeneralesPorVentana { get; init; }
 
-        /// <summary>Intentos por ventana en registro, inicio de sesión y recuperar contraseña (por IP, contra fuerza bruta).</summary>
+        /// <summary>
+        /// Intentos por ventana en registro, inicio de sesión y recuperar contraseña (por IP, contra fuerza bruta).
+        /// </summary>
         public int IntentosAutenticacionPorVentana { get; init; }
 
-        /// <summary>Emisiones y reenvíos a SUNAT por ventana (por usuario).</summary>
+        /// <summary>
+        /// Emisiones y reenvíos a SUNAT por ventana (por usuario).
+        /// </summary>
         public int OperacionesEmisionPorVentana { get; init; }
 
-        /// <summary>Comprueba que la ventana esté entre 1 y 3600 segundos y que todos los límites sean mayores que cero.</summary>
+        /// <summary>
+        /// Comprueba que la ventana esté entre 1 y 3600 segundos y que todos los límites sean mayores que cero.
+        /// </summary>
         /// <exception cref="InvalidOperationException">Si algún valor no es válido.</exception>
         public void Validar()
         {

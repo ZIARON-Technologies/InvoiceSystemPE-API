@@ -6,13 +6,26 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace InvoiceSystemPE.IntegrationTests.Api;
 
-/// <summary>Levanta la API en memoria y verifica que responde.</summary>
+/// <summary>
+/// Levanta la API en memoria y verifica que responde.
+/// </summary>
 [TestFixture]
 public class HealthEndpointTests
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a _factory.
+    /// </summary>
     private WebApplicationFactory<WebAPI.Program> _factory = null!;
+
+    /// <summary>
+    /// Almacena el estado asociado a _client.
+    /// </summary>
     private HttpClient _client = null!;
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [OneTimeSetUp]
     public void SetUp()
     {
@@ -20,6 +33,9 @@ public class HealthEndpointTests
         _client = _factory.CreateClient();
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [OneTimeTearDown]
     public void TearDown()
     {
@@ -27,6 +43,10 @@ public class HealthEndpointTests
         _factory.Dispose();
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Health_responde_200_con_estado_OK()
     {
@@ -38,6 +58,10 @@ public class HealthEndpointTests
         Assert.That(envelope.GetProperty("value").GetProperty("status").GetString(), Is.EqualTo("OK"));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Swagger_documenta_los_endpoints_con_sus_comentarios()
     {
@@ -51,5 +75,4 @@ public class HealthEndpointTests
             Assert.That(documento, Does.Contain("Serie activa del tipo de documento"), "Incluye los comentarios /// de los modelos.");
         });
     }
-
 }

@@ -3,7 +3,9 @@ using InvoiceSystemPE.Domain.Entities;
 
 namespace InvoiceSystemPE.Domain.Interfaces;
 
-/// <summary>Filtros de la lista de comprobantes. Todos son opcionales.</summary>
+/// <summary>
+/// Filtros de la lista de comprobantes. Todos son opcionales.
+/// </summary>
 /// <param name="TipoDocumento">Catálogo 01: 01 factura, 03 boleta…</param>
 /// <param name="Estado">Estado en SUNAT.</param>
 /// <param name="Desde">Fecha de emisión desde (inclusive).</param>
@@ -22,47 +24,91 @@ public sealed record FiltroComprobantes(
 /// </summary>
 public interface IRepositorioComprobantes
 {
-    /// <summary>Página de comprobantes, del más reciente al más antiguo (sin ítems).</summary>
+    /// <summary>
+    /// Página de comprobantes, del más reciente al más antiguo (sin ítems).
+    /// </summary>
+    /// <param name="filtro">Valor de entrada 'filtro'.</param>
+    /// <param name="pagina">Valor de entrada 'pagina'.</param>
+    /// <param name="tamano">Valor de entrada 'tamano'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<(List<Comprobante> Items, int Total)> BuscarAsync(FiltroComprobantes filtro, int pagina, int tamano, CancellationToken cancellationToken = default);
 
     /// <summary>El comprobante con sus ítems y cuotas (con seguimiento de cambios), o <c>null</c>.</summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Comprobante> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
-    /// <summary>Notas emitidas para un comprobante, de la más reciente a la más antigua.</summary>
+    /// <summary>
+    /// Notas emitidas para un comprobante, de la más reciente a la más antigua.
+    /// </summary>
+    /// <param name="documentoModificadoId">Valor de entrada 'documentoModificadoId'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<List<Comprobante>> ListarNotasAsync(long documentoModificadoId, CancellationToken cancellationToken = default);
 
     /// <summary>El comprobante creado antes con la misma clave de idempotencia, o <c>null</c>.</summary>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Comprobante> ObtenerPorClaveIdempotenciaAsync(string clave, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Comprobantes (su <c>IdPublico</c>) que el Worker debe enviar: pendientes, con error temporal cuyo próximo intento
     /// ya llegó, o cuyo envío quedó interrumpido. Del más antiguo al más reciente.
     /// </summary>
+    /// <param name="ahoraUtc">Valor de entrada 'ahoraUtc'.</param>
+    /// <param name="maximo">Valor de entrada 'maximo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<List<Guid>> ListarPorEnviarAsync(DateTime ahoraUtc, int maximo, CancellationToken cancellationToken = default);
 
     /// <summary>El comprobante con sus ítems, cuotas, empresa y credencial (con seguimiento de cambios), o <c>null</c>.</summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Comprobante> ObtenerParaEnviarAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Inicia una transacción en la base de datos. Todo lo que se guarde hasta <see cref="ITransaccion.ConfirmarAsync"/>
     /// se confirma junto; si no se confirma, se deshace al liberar la transacción.
     /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<ITransaccion> IniciarTransaccionAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
     void Agregar(Comprobante comprobante);
 
-    /// <summary>Agrega una línea a la bitácora de envíos a SUNAT.</summary>
+    /// <summary>
+    /// Agrega una línea a la bitácora de envíos a SUNAT.
+    /// </summary>
+    /// <param name="envio">Valor de entrada 'envio'.</param>
     void RegistrarEnvio(EnvioSunat envio);
 
     /// <summary>
     /// Guarda los cambios. Devuelve <c>false</c> si otro proceso modificó el comprobante al mismo tiempo (por ejemplo,
     /// la API y el Worker intentando enviarlo a la vez); en ese caso no se guardó nada.
     /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<bool> GuardarCambiosAsync(CancellationToken cancellationToken = default);
 }
 
-/// <summary>Transacción de base de datos. Si se libera sin confirmar, se deshace.</summary>
+/// <summary>
+/// Transacción de base de datos. Si se libera sin confirmar, se deshace.
+/// </summary>
 public interface ITransaccion : IAsyncDisposable
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task ConfirmarAsync(CancellationToken cancellationToken = default);
 }

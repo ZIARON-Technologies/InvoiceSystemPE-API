@@ -11,7 +11,9 @@ namespace InvoiceSystemPE.Domain.Sunat;
 /// <param name="Certificado">Certificado X.509 con clave privada RSA.</param>
 public sealed record CredencialesSunat(string UsuarioSol, string ClaveSol, X509Certificate2 Certificado);
 
-/// <summary>XML ya firmado, listo para comprimir y enviar.</summary>
+/// <summary>
+/// XML ya firmado, listo para comprimir y enviar.
+/// </summary>
 /// <param name="NombreArchivo">Nombre sin extensión: <c>RUC-TT-SERIE-NUMERO</c> (por ejemplo <c>20123456789-01-F001-1</c>).</param>
 /// <param name="Xml">Contenido del XML en UTF-8, sin BOM.</param>
 /// <param name="Hash">
@@ -20,13 +22,19 @@ public sealed record CredencialesSunat(string UsuarioSol, string ClaveSol, X509C
 /// </param>
 public sealed record DocumentoFirmado(string NombreArchivo, byte[] Xml, string Hash);
 
-/// <summary>Cómo terminó el envío de un comprobante a SUNAT.</summary>
+/// <summary>
+/// Cómo terminó el envío de un comprobante a SUNAT.
+/// </summary>
 public enum ResultadoEnvio
 {
-    /// <summary>SUNAT lo aceptó sin observaciones (el CDR trae código 0).</summary>
+    /// <summary>
+    /// SUNAT lo aceptó sin observaciones (el CDR trae código 0).
+    /// </summary>
     Aceptado = 1,
 
-    /// <summary>SUNAT lo aceptó, pero con observaciones (códigos 4000 en adelante). Es válido.</summary>
+    /// <summary>
+    /// SUNAT lo aceptó, pero con observaciones (códigos 4000 en adelante). Es válido.
+    /// </summary>
     AceptadoConObservaciones,
 
     /// <summary>
@@ -46,12 +54,16 @@ public enum ResultadoEnvio
     ErrorTemporal
 }
 
-/// <summary>Una observación del CDR: el comprobante es válido, pero SUNAT advierte algo.</summary>
+/// <summary>
+/// Una observación del CDR: el comprobante es válido, pero SUNAT advierte algo.
+/// </summary>
 /// <param name="Codigo">Código de SUNAT (4000 en adelante).</param>
 /// <param name="Mensaje">Descripción de SUNAT.</param>
 public sealed record ObservacionSunat(string Codigo, string Mensaje);
 
-/// <summary>Respuesta de SUNAT a un envío, ya interpretada.</summary>
+/// <summary>
+/// Respuesta de SUNAT a un envío, ya interpretada.
+/// </summary>
 /// <param name="Resultado">Cómo terminó el envío.</param>
 /// <param name="Codigo">Código de SUNAT (0 si fue aceptado); <c>null</c> si no hubo respuesta.</param>
 /// <param name="Mensaje">Mensaje en lenguaje claro para el usuario final.</param>
@@ -68,7 +80,9 @@ public sealed record RespuestaSunat(
     byte[] Cdr,
     int DuracionMs);
 
-/// <summary>Respuesta de envío o consulta de un lote RA/RC.</summary>
+/// <summary>
+/// Respuesta de envío o consulta de un lote RA/RC.
+/// </summary>
 public sealed record RespuestaLoteSunat(
     ResultadoEnvio Resultado,
     string Ticket,

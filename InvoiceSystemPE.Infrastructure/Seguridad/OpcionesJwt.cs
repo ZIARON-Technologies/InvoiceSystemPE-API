@@ -12,21 +12,49 @@ namespace InvoiceSystemPE.Infrastructure.Seguridad;
 /// </summary>
 public sealed class OpcionesJwt
 {
+
+    /// <summary>
+    /// Define el valor constante Seccion.
+    /// </summary>
     public const string Seccion = "Jwt";
+
+    /// <summary>
+    /// Define el valor constante LargoMinimoClave.
+    /// </summary>
     private const int LargoMinimoClave = 32;
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     public string Emisor { get; init; } = "InvoiceSystemPE";
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     public string Audiencia { get; init; } = "InvoiceSystemPE";
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     public int MinutosAcceso { get; init; } = 15;
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     public SymmetricSecurityKey ClaveFirma { get; init; } = null!;
 
-    /// <summary>true si la clave se generó al arrancar (solo en desarrollo): las sesiones no sobreviven a un reinicio.</summary>
+    /// <summary>
+    /// true si la clave se generó al arrancar (solo en desarrollo): las sesiones no sobreviven a un reinicio.
+    /// </summary>
     public bool ClaveTemporal { get; init; }
 
     /// <summary>
     /// Lee la sección <c>Jwt</c>. Sin <c>Jwt:Clave</c>: en desarrollo se genera una clave temporal; en cualquier
     /// otro ambiente la API no arranca.
     /// </summary>
+    /// <param name="configuration">Valor de entrada 'configuration'.</param>
+    /// <param name="esDesarrollo">Valor de entrada 'esDesarrollo'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static OpcionesJwt Crear(IConfiguration configuration, bool esDesarrollo)
     {
         var seccion = configuration.GetSection(Seccion);
@@ -59,18 +87,25 @@ public sealed class OpcionesJwt
         };
     }
 
-    /// <summary>Parámetros con los que la API valida los tokens que recibe.</summary>
-    public TokenValidationParameters ParametrosValidacion() => new()
+    /// <summary>
+    /// Parámetros con los que la API valida los tokens que recibe.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
+    public TokenValidationParameters ParametrosValidacion()
     {
-        ValidateIssuer = true,
-        ValidIssuer = Emisor,
-        ValidateAudience = true,
-        ValidAudience = Audiencia,
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = ClaveFirma,
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.FromSeconds(30),
-        NameClaimType = ClaimsSesion.Usuario,
-        RoleClaimType = ClaimsSesion.Perfil
-    };
+        return new()
+        {
+            ValidateIssuer = true,
+            ValidIssuer = Emisor,
+            ValidateAudience = true,
+            ValidAudience = Audiencia,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = ClaveFirma,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = ClaimsSesion.Usuario,
+            RoleClaimType = ClaimsSesion.Perfil
+        }
+        ;
+    }
 }

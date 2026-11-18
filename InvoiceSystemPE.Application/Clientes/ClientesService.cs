@@ -23,20 +23,30 @@ public sealed record ClienteDetalle(
     string Telefono,
     bool Activo);
 
-/// <summary>De dónde salieron los datos de una consulta de documento.</summary>
+/// <summary>
+/// De dónde salieron los datos de una consulta de documento.
+/// </summary>
 public enum OrigenConsulta
 {
-    /// <summary>Cliente ya registrado en la empresa (por ejemplo, de una venta anterior).</summary>
+    /// <summary>
+    /// Cliente ya registrado en la empresa (por ejemplo, de una venta anterior).
+    /// </summary>
     Cliente = 1,
 
-    /// <summary>Padrón de SUNAT (RUC).</summary>
+    /// <summary>
+    /// Padrón de SUNAT (RUC).
+    /// </summary>
     Sunat,
 
-    /// <summary>RENIEC (DNI).</summary>
+    /// <summary>
+    /// RENIEC (DNI).
+    /// </summary>
     Reniec
 }
 
-/// <summary>Resultado de buscar un cliente por su documento al emitir.</summary>
+/// <summary>
+/// Resultado de buscar un cliente por su documento al emitir.
+/// </summary>
 /// <param name="Origen">Si es un cliente registrado o un dato del padrón público.</param>
 /// <param name="IdPublico">Cliente registrado; <c>null</c> si los datos vienen de SUNAT o RENIEC.</param>
 /// <param name="TipoDocumento">Catálogo 06.</param>
@@ -55,29 +65,87 @@ public sealed record ConsultaDocumento(
     string Correo,
     string Aviso);
 
-/// <summary>Clientes de la empresa activa.</summary>
+/// <summary>
+/// Clientes de la empresa activa.
+/// </summary>
 public interface IClientesService
 {
     /// <summary>
     /// Busca un documento para completar el cliente al emitir: primero entre los clientes de la empresa y, si no
     /// está, en SUNAT (RUC) o RENIEC (DNI). 404 si no se encontró en ninguna parte (el usuario escribe los datos).
     /// </summary>
+    /// <param name="tipoDocumento">Valor de entrada 'tipoDocumento'.</param>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ConsultaDocumento>> ConsultarDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Busca la información que cumple los criterios indicados.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <param name="incluirInactivos">Valor de entrada 'incluirInactivos'.</param>
+    /// <param name="pagina">Valor de entrada 'pagina'.</param>
+    /// <param name="tamano">Valor de entrada 'tamano'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Pagina<ClienteDetalle>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ClienteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Crea el recurso solicitado.
+    /// </summary>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ClienteDetalle>> CrearAsync(int empresaId, DatosCliente datos, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza la información solicitada.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ClienteDetalle>> ActualizarAsync(Guid idPublico, DatosCliente datos, CancellationToken cancellationToken = default);
-    /// <summary>Activa o desactiva. Un cliente desactivado no aparece al emitir, pero se conserva su historial.</summary>
+
+    /// <summary>
+    /// Activa o desactiva. Un cliente desactivado no aparece al emitir, pero se conserva su historial.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="activo">Valor de entrada 'activo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ClienteDetalle>> CambiarEstadoAsync(Guid idPublico, bool activo, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
 public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocumentos consulta) : IClientesService
 {
+
+    /// <summary>
+    /// Define el valor constante TamanoMaximo.
+    /// </summary>
     private const int TamanoMaximo = 100;
 
+    /// <summary>
+    /// Define el valor constante NoEncontrado.
+    /// </summary>
+    private const string NoEncontrado = "No encontramos el cliente.";
+
     /// <inheritdoc />
+    /// <param name="tipoDocumento">Valor de entrada 'tipoDocumento'.</param>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<ConsultaDocumento>> ConsultarDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default)
     {
         var tipo = (tipoDocumento ?? string.Empty).Trim();
@@ -109,7 +177,11 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
             Recortar(externo.Nombre, 200)!, Recortar(externo.Direccion, 250), null, Aviso(externo)));
     }
 
-    /// <summary>Un RUC que no está activo o habido puede dar problemas al emitir factura: se avisa, sin bloquear.</summary>
+    /// <summary>
+    /// Un RUC que no está activo o habido puede dar problemas al emitir factura: se avisa, sin bloquear.
+    /// </summary>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static string Aviso(DatosDocumento datos)
     {
         var problemas = new List<string>();
@@ -126,23 +198,55 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         return problemas.Count == 0 ? null : $"Según SUNAT, este RUC está con {string.Join(" y ", problemas)}.";
     }
 
-    private static string Recortar(string texto, int largo) => texto is null || texto.Length <= largo ? texto : texto[..largo];
-    private const string NoEncontrado = "No encontramos el cliente.";
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <param name="largo">Valor de entrada 'largo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static string Recortar(string texto, int largo)
+    {
+        return texto is null || texto.Length <= largo ? texto : texto[..largo];
+    }
 
+    /// <summary>
+    /// Busca la información que cumple los criterios indicados.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <param name="incluirInactivos">Valor de entrada 'incluirInactivos'.</param>
+    /// <param name="pagina">Valor de entrada 'pagina'.</param>
+    /// <param name="tamano">Valor de entrada 'tamano'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Pagina<ClienteDetalle>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)
     {
         pagina = Math.Max(1, pagina);
         tamano = Math.Clamp(tamano, 1, TamanoMaximo);
         var (items, total) = await clientes.BuscarAsync(Texto.Limpiar(texto), incluirInactivos, pagina, tamano, cancellationToken);
+
         return new Pagina<ClienteDetalle>(items.Select(Mapear).ToList(), total, pagina, tamano);
     }
 
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<ClienteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         var cliente = await clientes.ObtenerAsync(idPublico, cancellationToken);
+
         return cliente is null ? Resultado<ClienteDetalle>.NoEncontrado(NoEncontrado) : Resultado<ClienteDetalle>.Ok(Mapear(cliente));
     }
 
+    /// <summary>
+    /// Crea el recurso solicitado.
+    /// </summary>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<ClienteDetalle>> CrearAsync(int empresaId, DatosCliente datos, CancellationToken cancellationToken = default)
     {
         var (validos, errores) = Validar(datos);
@@ -160,9 +264,17 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         Aplicar(cliente, validos);
         clientes.Agregar(cliente);
         await clientes.GuardarCambiosAsync(cancellationToken);
+
         return Resultado<ClienteDetalle>.Ok(Mapear(cliente));
     }
 
+    /// <summary>
+    /// Actualiza la información solicitada.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<ClienteDetalle>> ActualizarAsync(Guid idPublico, DatosCliente datos, CancellationToken cancellationToken = default)
     {
         var (validos, errores) = Validar(datos);
@@ -184,9 +296,17 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
 
         Aplicar(cliente, validos);
         await clientes.GuardarCambiosAsync(cancellationToken);
+
         return Resultado<ClienteDetalle>.Ok(Mapear(cliente));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="activo">Valor de entrada 'activo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<ClienteDetalle>> CambiarEstadoAsync(Guid idPublico, bool activo, CancellationToken cancellationToken = default)
     {
         var cliente = await clientes.ObtenerAsync(idPublico, cancellationToken);
@@ -197,9 +317,15 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
 
         cliente.Activo = activo;
         await clientes.GuardarCambiosAsync(cancellationToken);
+
         return Resultado<ClienteDetalle>.Ok(Mapear(cliente));
     }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static (DatosValidos Datos, Dictionary<string, string> Errores) Validar(DatosCliente datos)
     {
         var errores = new Dictionary<string, string>();
@@ -223,11 +349,13 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         {
             errores["nombre"] = tipo == Common.Catalogs.TipoDocumentoIdentidad.Ruc ? "Escribe la razón social." : "Escribe el nombre completo.";
         }
-        else if (nombre.Length > 200)
+        else
         {
-            errores["nombre"] = "Máximo 200 caracteres.";
+            if (nombre.Length > 200)
+            {
+                errores["nombre"] = "Máximo 200 caracteres.";
+            }
         }
-
         var direccion = Texto.Limpiar(datos.Direccion);
         if (direccion is { Length: > 250 })
         {
@@ -251,6 +379,11 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
 
     private sealed record DatosValidos(string TipoDocumento, string NumeroDocumento, string Nombre, string Direccion, string Correo, string Telefono);
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cliente">Datos del cliente que realiza la solicitud.</param>
+    /// <param name="d">Valor de entrada 'd'.</param>
     private static void Aplicar(Cliente cliente, DatosValidos d)
     {
         cliente.TipoDocumentoIdentidad = d.TipoDocumento;
@@ -261,6 +394,13 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         cliente.Telefono = d.Telefono;
     }
 
-    private static ClienteDetalle Mapear(Cliente c) =>
-        new(c.IdPublico, c.TipoDocumentoIdentidad, c.NumeroDocumento, c.Nombre, c.Direccion, c.Correo, c.Telefono, c.Activo);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static ClienteDetalle Mapear(Cliente c)
+    {
+        return new(c.IdPublico, c.TipoDocumentoIdentidad, c.NumeroDocumento, c.Nombre, c.Direccion, c.Correo, c.Telefono, c.Activo);
+    }
 }
