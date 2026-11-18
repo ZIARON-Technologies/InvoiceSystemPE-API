@@ -1,7 +1,5 @@
 using System.Net;
 using System.Text;
-using System.Text.Json;
-
 using InvoiceSystemPE.Infrastructure.ConsultaDocumentos;
 
 using Microsoft.Extensions.Caching.Memory;
@@ -10,36 +8,64 @@ using Microsoft.Extensions.Options;
 
 namespace InvoiceSystemPE.IntegrationTests.Infraestructura;
 
-/// <summary>Lectura de las respuestas del servicio de consulta de RUC y DNI (sin conectarse a internet).</summary>
+/// <summary>
+/// Lectura de las respuestas del servicio de consulta de RUC y DNI (sin conectarse a internet).
+/// </summary>
 [TestFixture]
 public class ConsultaDocumentosTests
 {
     private sealed class ServidorFalso(HttpStatusCode estado, string cuerpo) : HttpMessageHandler
     {
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
         public int Llamadas { get; private set; }
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
         public HttpRequestMessage Ultima { get; private set; }
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="request">Valor de entrada 'request'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Llamadas++;
             Ultima = request;
+
             return Task.FromResult(new HttpResponseMessage(estado) { Content = new StringContent(cuerpo, Encoding.UTF8, "application/json") });
         }
     }
 
+    /// <summary>
+    /// Crea el recurso solicitado.
+    /// </summary>
+    /// <param name="token">Valor de entrada 'token'.</param>
+    /// <param name="estado">Valor de entrada 'estado'.</param>
+    /// <param name="cuerpo">Valor de entrada 'cuerpo'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static (ConsultaDocumentosDecolecta Consulta, ServidorFalso Servidor) Crear(string token, HttpStatusCode estado = HttpStatusCode.OK, string cuerpo = "{}")
     {
         var servidor = new ServidorFalso(estado, cuerpo);
-        var consulta = new ConsultaDocumentosDecolecta(new HttpClient(servidor), Options.Create(new OpcionesConsultaDocumentos { Token = token }),
+        var consulta = new ConsultaDocumentosDecolecta(new HttpClient(servidor), Options.Create(new OpcionesConsultaDocumentos { Token = token, UrlBase = "https://api.decolecta.com/", RutaRucBasico = "v1/sunat/ruc", RutaDni = "v1/reniec/dni", SegundosEspera = 10, HorasCache = 1 }),
             new MemoryCache(new MemoryCacheOptions()), NullLogger<ConsultaDocumentosDecolecta>.Instance);
+
         return (consulta, servidor);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Lee_el_RUC_en_formato_snake_case_y_camelCase()
     {
-        var nuevo = JsonDocument.Parse("""{"razon_social":"EMPRESA  DEMO S.A.C.","numero_documento":"20600012348","estado":"ACTIVO","condicion":"HABIDO","direccion":"AV. LIMA 123"}""").RootElement;
-        var anterior = JsonDocument.Parse("""{"razonSocial":"EMPRESA DEMO S.A.C.","direccion":"-"}""").RootElement;
+        const string nuevo = """{"razon_social":"EMPRESA  DEMO S.A.C.","numero_documento":"20600012348","estado":"ACTIVO","condicion":"HABIDO","direccion":"AV. LIMA 123"}""";
+        const string anterior = """{"razonSocial":"EMPRESA DEMO S.A.C.","direccion":"-"}""";
 
         var a = ConsultaDocumentosDecolecta.Leer(nuevo, "6");
         var b = ConsultaDocumentosDecolecta.Leer(anterior, "6");
@@ -52,20 +78,27 @@ public class ConsultaDocumentosTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Lee_el_DNI_completo_o_por_partes()
     {
-        var completo = JsonDocument.Parse("""{"full_name":"QUISPE ROJAS ANA","document_number":"45678912"}""").RootElement;
-        var partes = JsonDocument.Parse("""{"first_name":"ANA","first_last_name":"QUISPE","second_last_name":"ROJAS"}""").RootElement;
+        const string completo = """{"full_name":"QUISPE ROJAS ANA","document_number":"45678912"}""";
+        const string partes = """{"first_name":"ANA","first_last_name":"QUISPE","second_last_name":"ROJAS"}""";
 
         Assert.Multiple(() =>
         {
             Assert.That(ConsultaDocumentosDecolecta.Leer(completo, "1")!.Nombre, Is.EqualTo("QUISPE ROJAS ANA"));
             Assert.That(ConsultaDocumentosDecolecta.Leer(partes, "1")!.Nombre, Is.EqualTo("ANA QUISPE ROJAS"));
-            Assert.That(ConsultaDocumentosDecolecta.Leer(JsonDocument.Parse("{}").RootElement, "1"), Is.Null);
+            Assert.That(ConsultaDocumentosDecolecta.Leer("{}", "1"), Is.Null);
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Sin_token_no_consulta_y_con_token_recuerda_la_respuesta()
     {
@@ -88,6 +121,10 @@ public class ConsultaDocumentosTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Un_error_del_servicio_no_rompe_nada()
     {

@@ -9,7 +9,9 @@ using Microsoft.Extensions.Logging;
 
 namespace InvoiceSystemPE.Application.Comprobantes;
 
-/// <summary>Envía a SUNAT los comprobantes ya firmados y guarda su resultado. Lo usan la API y el Worker.</summary>
+/// <summary>
+/// Envía a SUNAT los comprobantes ya firmados y guarda su resultado. Lo usan la API y el Worker.
+/// </summary>
 public interface IEnvioComprobantes
 {
     /// <summary>
@@ -21,6 +23,7 @@ public interface IEnvioComprobantes
     /// Si lo pidió una persona ("Reenviar"): también envía los que quedaron con error sin reintento automático.
     /// </param>
     /// <param name="cancellationToken">Cancela la espera de SUNAT.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<RespuestaSunat> EnviarAsync(Guid idPublico, bool manual = false, CancellationToken cancellationToken = default);
 }
 
@@ -47,14 +50,27 @@ public sealed class EnvioComprobantes(
     TimeProvider reloj,
     ILogger<EnvioComprobantes> logger) : IEnvioComprobantes
 {
+
+    /// <summary>
+    /// Define el valor constante LargoMensaje.
+    /// </summary>
     private const int LargoMensaje = 1000;
 
+    /// <summary>
+    /// Almacena el estado asociado a Json.
+    /// </summary>
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Estados desde los que se puede enviar: pendiente, con error o con el envío interrumpido.</summary>
+    /// <summary>
+    /// Estados desde los que se puede enviar: pendiente, con error o con el envío interrumpido.
+    /// </summary>
     private static readonly EstadoComprobante[] PorEnviar = [EstadoComprobante.PendienteEnvio, EstadoComprobante.ErrorEnvio, EstadoComprobante.Enviado];
 
     /// <inheritdoc />
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="manual">Valor de entrada 'manual'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<RespuestaSunat> EnviarAsync(Guid idPublico, bool manual = false, CancellationToken cancellationToken = default)
     {
         var comprobante = await comprobantes.ObtenerParaEnviarAsync(idPublico, cancellationToken);
@@ -115,6 +131,7 @@ public sealed class EnvioComprobantes(
         await RegistrarAsync(comprobante, respuesta, cancellationToken);
         logger.LogInformation("Comprobante {Archivo}: {Resultado} {Codigo} en {Duracion} ms.",
             documento.NombreArchivo, respuesta.Resultado, respuesta.Codigo, respuesta.DuracionMs);
+
         return respuesta;
     }
 
@@ -122,6 +139,11 @@ public sealed class EnvioComprobantes(
     /// Lee el XML firmado del almacenamiento. Si no está (por ejemplo, falló el guardado después de emitir), lo vuelve
     /// a generar con los datos guardados: el contenido y el hash salen iguales.
     /// </summary>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="acceso">Valor de entrada 'acceso'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<DocumentoFirmado> ObtenerXmlAsync(Comprobante comprobante, Empresa empresa, CredencialesSunat acceso, CancellationToken cancellationToken)
     {
         var nombre = ArchivosComprobante.Nombre(comprobante, empresa.Ruc);
@@ -137,10 +159,17 @@ public sealed class EnvioComprobantes(
         await almacenamiento.GuardarAsync(ruta, documento.Xml, cancellationToken);
         comprobante.RutaXml = ruta;
         comprobante.CodigoHash ??= documento.Hash;
+
         return documento;
     }
 
-    /// <summary>Pasa la respuesta al comprobante, programa el reintento si corresponde y escribe la bitácora.</summary>
+    /// <summary>
+    /// Pasa la respuesta al comprobante, programa el reintento si corresponde y escribe la bitácora.
+    /// </summary>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="respuesta">Valor de entrada 'respuesta'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task RegistrarAsync(Comprobante comprobante, RespuestaSunat respuesta, CancellationToken cancellationToken)
     {
         var ahora = reloj.GetUtcNow().UtcDateTime;
@@ -201,6 +230,13 @@ public sealed class EnvioComprobantes(
         }
     }
 
-    private static string Recortar(string texto) =>
-        texto is null || texto.Length <= LargoMensaje ? texto : texto[..(LargoMensaje - 1)] + "…";
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static string Recortar(string texto)
+    {
+        return texto is null || texto.Length <= LargoMensaje ? texto : texto[..(LargoMensaje - 1)] + "…";
+    }
 }

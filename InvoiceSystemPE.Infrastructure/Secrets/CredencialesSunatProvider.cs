@@ -34,18 +34,32 @@ public sealed class CredencialesSunatProvider(
     IMemoryCache cache,
     ILogger<CredencialesSunatProvider> logger) : ICredencialesSunat
 {
-    /// <summary>Sufijo del secreto con la contraseña del certificado.</summary>
+    /// <summary>
+    /// Sufijo del secreto con la contraseña del certificado.
+    /// </summary>
     public const string SufijoClaveCertificado = "-clave";
 
+    /// <summary>
+    /// Almacena el estado asociado a DuracionCache.
+    /// </summary>
     private static readonly TimeSpan DuracionCache = TimeSpan.FromMinutes(30);
 
     /// <inheritdoc />
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<CredencialesSunat> ObtenerAsync(Empresa empresa, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(empresa);
 
         if (empresa.Ambiente == AmbienteSunat.Beta && empresa.ModoEnvio == ModoEnvio.Sunat)
         {
+            if (string.IsNullOrWhiteSpace(beta.Value.UsuarioSol) || string.IsNullOrWhiteSpace(beta.Value.ClaveSol))
+            {
+                logger.LogWarning("No se configuraron las credenciales SUNAT beta en el proveedor seguro de configuración.");
+                return null;
+            }
+
             return new CredencialesSunat(beta.Value.UsuarioSol, beta.Value.ClaveSol, CertificadoBeta(empresa));
         }
 
@@ -60,10 +74,15 @@ public sealed class CredencialesSunatProvider(
 
         var claveSol = configuration[credencial.SecretoClaveSol];
         var certificado = CertificadoDeSecreto(credencial.SecretoCertificado);
+
         return string.IsNullOrEmpty(claveSol) || certificado is null ? null : new CredencialesSunat(credencial.UsuarioSol, claveSol, certificado);
     }
 
-    /// <summary>El certificado de prueba configurado o, si no hay, uno autofirmado para la empresa.</summary>
+    /// <summary>
+    /// El certificado de prueba configurado o, si no hay, uno autofirmado para la empresa.
+    /// </summary>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private X509Certificate2 CertificadoBeta(Empresa empresa)
     {
         if (!string.IsNullOrWhiteSpace(beta.Value.Certificado))
@@ -84,14 +103,25 @@ public sealed class CredencialesSunatProvider(
     }
 
     /// <summary>Lee el .pfx (Base64) y su contraseña de la configuración; <c>null</c> si falta el secreto.</summary>
-    private X509Certificate2 CertificadoDeSecreto(string nombreSecreto) =>
-        cache.GetOrCreate($"sunat:certificado:{nombreSecreto}", entrada =>
+    /// <param name="nombreSecreto">Valor de entrada 'nombreSecreto'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private X509Certificate2 CertificadoDeSecreto(string nombreSecreto)
+    {
+        return cache.GetOrCreate($"sunat:certificado:{nombreSecreto}", entrada =>
         {
             entrada.AbsoluteExpirationRelativeToNow = DuracionCache;
             var base64 = configuration[nombreSecreto];
             return string.IsNullOrWhiteSpace(base64) ? null : Cargar(base64, configuration[nombreSecreto + SufijoClaveCertificado], nombreSecreto);
         });
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="base64">Valor de entrada 'base64'.</param>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="origen">Valor de entrada 'origen'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static X509Certificate2 Cargar(string base64, string clave, string origen)
     {
         try

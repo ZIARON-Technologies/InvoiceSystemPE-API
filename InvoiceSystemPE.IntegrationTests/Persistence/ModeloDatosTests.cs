@@ -12,22 +12,35 @@ namespace InvoiceSystemPE.IntegrationTests.Persistence;
 [TestFixture]
 public class ModeloDatosTests
 {
+
+    /// <summary>
+    /// Crea el recurso solicitado.
+    /// </summary>
+    /// <param name="empresaActual">Valor de entrada 'empresaActual'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static AppDbContext CrearContexto(EmpresaActual empresaActual)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlServer("Server=sin-conexion;Database=InvoiceSystemPE;Trusted_Connection=True")
             .Options;
+
         return new AppDbContext(options, empresaActual);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
-    public void El_modelo_se_construye_con_las_28_tablas()
+    public void El_modelo_se_construye_con_las_29_tablas()
     {
         using var contexto = CrearContexto(new EmpresaActual());
 
-        Assert.That(contexto.Model.GetEntityTypes().Count(), Is.EqualTo(28));
+        Assert.That(contexto.Model.GetEntityTypes().Count(), Is.EqualTo(29));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Las_migraciones_estan_al_dia_con_el_modelo()
     {
@@ -37,6 +50,9 @@ public class ModeloDatosTests
             "El modelo cambió y falta crear una migración (dotnet ef migrations add ...).");
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Toda_entidad_de_empresa_tiene_filtro_por_empresa()
     {
@@ -51,6 +67,9 @@ public class ModeloDatosTests
         Assert.That(sinFiltro, Is.Empty);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Las_consultas_filtran_por_la_empresa_activa()
     {
@@ -63,6 +82,9 @@ public class ModeloDatosTests
         Assert.That(sql, Does.Contain("[EmpresaId] = @"));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Ninguna_tabla_guarda_secretos()
     {

@@ -13,10 +13,13 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
     public sealed class RequierePermisoAttribute(params string[] permisos) : Attribute, IAuthorizationFilter
     {
-        /// <summary>Permisos aceptados (basta uno).</summary>
+        /// <summary>
+        /// Permisos aceptados (basta uno).
+        /// </summary>
         public IReadOnlyList<string> Permisos { get; } = permisos;
 
         /// <inheritdoc />
+        /// <param name="context">Valor de entrada 'context'.</param>
         public void OnAuthorization(AuthorizationFilterContext context)
         {
             var usuario = context.HttpContext.User;
@@ -39,7 +42,17 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
             }
         }
 
-        private static ObjectResult Prohibido(string titulo) =>
-            new(new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = titulo }) { StatusCode = StatusCodes.Status403Forbidden };
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="titulo">Valor de entrada 'titulo'.</param>
+        /// <returns>El resultado de la operación.</returns>
+        private static ObjectResult Prohibido(string titulo)
+        {
+            return new(new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = titulo })
+            {
+                StatusCode = StatusCodes.Status403Forbidden
+            };
+        }
     }
 }

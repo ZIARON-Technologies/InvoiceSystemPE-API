@@ -8,7 +8,15 @@ namespace InvoiceSystemPE.WebAPI.Middleware
     /// </summary>
     public class ExceptionMiddleware
     {
+
+        /// <summary>
+        /// Almacena el estado asociado a _next.
+        /// </summary>
         private readonly RequestDelegate _next;
+
+        /// <summary>
+        /// Almacena el estado asociado a _logger.
+        /// </summary>
         private readonly ILogger<ExceptionMiddleware> _logger;
 
         public ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
@@ -17,6 +25,11 @@ namespace InvoiceSystemPE.WebAPI.Middleware
             _logger = logger;
         }
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="context">Valor de entrada 'context'.</param>
+        /// <returns>El resultado de la operación.</returns>
         public async Task Invoke(HttpContext context)
         {
             try

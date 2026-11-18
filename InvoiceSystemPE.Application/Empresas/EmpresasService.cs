@@ -9,7 +9,9 @@ using InvoiceSystemPE.Domain.Validacion;
 
 namespace InvoiceSystemPE.Application.Empresas;
 
-/// <summary>Datos de la empresa que se pueden registrar o editar. El RUC no se edita.</summary>
+/// <summary>
+/// Datos de la empresa que se pueden registrar o editar. El RUC no se edita.
+/// </summary>
 public sealed record DatosEmpresa(
     string Ruc,
     string RazonSocial,
@@ -36,19 +38,65 @@ public sealed record EmpresaDetalle(
     string Ambiente,
     bool ConfiguracionCompleta);
 
+public sealed record ConsultaRucEmpresa(string Ruc, string RazonSocial, string Direccion, string Urbanizacion, string Ubigeo, string Distrito, string Provincia, string Departamento, string Estado, string Condicion);
+
 public interface IEmpresasService
 {
-    /// <summary>Registra una empresa en la cuenta del usuario, que queda como su administrador.</summary>
+    Task<Resultado<ConsultaRucEmpresa>> ConsultarRucAsync(string ruc, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Registra una empresa en la cuenta del usuario, que queda como su administrador.
+    /// </summary>
+    /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<EmpresaDetalle>> RegistrarAsync(Guid usuarioIdPublico, DatosEmpresa datos, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<EmpresaDetalle>> ObtenerAsync(int empresaId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Actualiza la información solicitada.
+    /// </summary>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<EmpresaDetalle>> ActualizarAsync(int empresaId, DatosEmpresa datos, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
-public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioUsuarios usuarios, IUbigeos ubigeos, ISuscripcionesService suscripciones, TimeProvider reloj) : IEmpresasService
+public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioUsuarios usuarios, IUbigeos ubigeos, ISuscripcionesService suscripciones, IConsultaDocumentos consultaDocumentos, TimeProvider reloj) : IEmpresasService
 {
+
+    public async Task<Resultado<ConsultaRucEmpresa>> ConsultarRucAsync(string ruc, CancellationToken cancellationToken = default)
+    {
+        var limpio = (ruc ?? string.Empty).Trim();
+        if (!Ruc.EsValido(limpio))
+        {
+            return Resultado<ConsultaRucEmpresa>.Invalido("ruc", "Escribe un RUC válido de 11 dígitos.");
+        }
+
+        var datos = await consultaDocumentos.ConsultarAsync("6", limpio, cancellationToken);
+        return datos is null
+            ? Resultado<ConsultaRucEmpresa>.NoEncontrado("No encontramos el RUC. Completa los datos manualmente.")
+            : Resultado<ConsultaRucEmpresa>.Ok(new ConsultaRucEmpresa(limpio, datos.Nombre, datos.Direccion,
+                datos.ZonaCodigo?.Equals("URB.", StringComparison.OrdinalIgnoreCase) == true ? datos.ZonaTipo : null,
+                datos.Ubigeo, datos.Distrito, datos.Provincia, datos.Departamento, datos.Estado, datos.Condicion));
+    }
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<EmpresaDetalle>> RegistrarAsync(Guid usuarioIdPublico, DatosEmpresa datos, CancellationToken cancellationToken = default)
     {
         var ruc = (datos.Ruc ?? string.Empty).Trim();
@@ -82,19 +130,21 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
             cuenta = new Cuenta { Nombre = $"{usuario.Nombres} {usuario.Apellidos}", CorreoContacto = usuario.Correo };
             empresas.AgregarCuenta(cuenta, new CuentaUsuario { Usuario = usuario, UsuarioId = usuario.Id, EsPropietario = true });
         }
-        else if (await empresas.ExisteRucEnCuentaAsync(cuenta.Id, ruc, cancellationToken))
-        {
-            return Resultado<EmpresaDetalle>.Conflicto("Ya registraste una empresa con ese RUC. Búscala en el selector de empresas.");
-        }
         else
         {
-            var permitido = await suscripciones.PuedeCrearEmpresaAsync(cuenta.Id, cancellationToken);
-            if (!permitido.Exito)
+            if (await empresas.ExisteRucEnCuentaAsync(cuenta.Id, ruc, cancellationToken))
             {
-                return Resultado<EmpresaDetalle>.Prohibido(permitido.Mensaje);
+                return Resultado<EmpresaDetalle>.Conflicto("Ya registraste una empresa con ese RUC. Búscala en el selector de empresas.");
+            }
+            else
+            {
+                var permitido = await suscripciones.PuedeCrearEmpresaAsync(cuenta.Id, cancellationToken);
+                if (!permitido.Exito)
+                {
+                    return Resultado<EmpresaDetalle>.Prohibido(permitido.Mensaje);
+                }
             }
         }
-
         PerfilesPredefinidos.Completar(cuenta);
         var administrador = cuenta.Perfiles.First(p => p.EsAdministrador && p.Nombre == Permisos.PerfilAdministrador);
 
@@ -108,15 +158,30 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
             UltimoUso = reloj.GetUtcNow().UtcDateTime
         });
         await empresas.GuardarCambiosAsync(cancellationToken);
+
         return Resultado<EmpresaDetalle>.Ok(Mapear(empresa));
     }
 
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<EmpresaDetalle>> ObtenerAsync(int empresaId, CancellationToken cancellationToken = default)
     {
         var empresa = await empresas.ObtenerAsync(empresaId, cancellationToken);
+
         return empresa is null ? Resultado<EmpresaDetalle>.NoEncontrado("No encontramos la empresa.") : Resultado<EmpresaDetalle>.Ok(Mapear(empresa));
     }
 
+    /// <summary>
+    /// Actualiza la información solicitada.
+    /// </summary>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<EmpresaDetalle>> ActualizarAsync(int empresaId, DatosEmpresa datos, CancellationToken cancellationToken = default)
     {
         var (ubigeo, errores) = await ValidarAsync(datos, cancellationToken);
@@ -133,9 +198,16 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
 
         Aplicar(empresa, datos, ubigeo!);
         await empresas.GuardarCambiosAsync(cancellationToken);
+
         return Resultado<EmpresaDetalle>.Ok(Mapear(empresa));
     }
 
+    /// <summary>
+    /// Valida la información recibida.
+    /// </summary>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<(Ubigeo Ubigeo, Dictionary<string, string> Errores)> ValidarAsync(DatosEmpresa datos, CancellationToken cancellationToken)
     {
         var errores = new Dictionary<string, string>();
@@ -166,6 +238,14 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         return (ubigeo, errores);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="errores">Valor de entrada 'errores'.</param>
+    /// <param name="campo">Valor de entrada 'campo'.</param>
+    /// <param name="valor">Valor de entrada 'valor'.</param>
+    /// <param name="maximo">Valor de entrada 'maximo'.</param>
+    /// <param name="mensaje">Valor de entrada 'mensaje'.</param>
     private static void Requerido(Dictionary<string, string> errores, string campo, string valor, int maximo, string mensaje)
     {
         var limpio = Texto.Limpiar(valor);
@@ -173,12 +253,22 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         {
             errores[campo] = mensaje;
         }
-        else if (limpio.Length > maximo)
+        else
         {
-            errores[campo] = $"Máximo {maximo} caracteres.";
+            if (limpio.Length > maximo)
+            {
+                errores[campo] = $"Máximo {maximo} caracteres.";
+            }
         }
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="errores">Valor de entrada 'errores'.</param>
+    /// <param name="campo">Valor de entrada 'campo'.</param>
+    /// <param name="valor">Valor de entrada 'valor'.</param>
+    /// <param name="maximo">Valor de entrada 'maximo'.</param>
     private static void Opcional(Dictionary<string, string> errores, string campo, string valor, int maximo)
     {
         if (Texto.Limpiar(valor) is { Length: var largo } && largo > maximo)
@@ -187,6 +277,12 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         }
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="ubigeo">Valor de entrada 'ubigeo'.</param>
     private static void Aplicar(Empresa empresa, DatosEmpresa datos, Ubigeo ubigeo)
     {
         empresa.RazonSocial = Texto.Limpiar(datos.RazonSocial)!;
@@ -201,7 +297,15 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         empresa.Telefono = Texto.Limpiar(datos.Telefono);
     }
 
-    private static EmpresaDetalle Mapear(Empresa e) => new(
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="e">Valor de entrada 'e'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static EmpresaDetalle Mapear(Empresa e)
+    {
+        return new(
         e.IdPublico, e.Ruc, e.RazonSocial, e.NombreComercial, e.Direccion, e.Urbanizacion, e.Ubigeo,
         e.Departamento, e.Provincia, e.Distrito, e.Correo, e.Telefono, e.Ambiente.ToString(), e.ConfiguracionCompleta);
+    }
 }

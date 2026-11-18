@@ -4,19 +4,31 @@ using InvoiceSystemPE.Common.Catalogs;
 
 namespace InvoiceSystemPE.Domain.Calculo;
 
-/// <summary>Leyenda 1000 del comprobante: el importe total en letras ("CIENTO DIECIOCHO CON 00/100 SOLES").</summary>
+/// <summary>
+/// Leyenda 1000 del comprobante: el importe total en letras ("CIENTO DIECIOCHO CON 00/100 SOLES").
+/// </summary>
 public static class MontoEnLetras
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Unidades.
+    /// </summary>
     private static readonly string[] Unidades =
-    [
-        "", "UNO", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE", "DIEZ",
+        [
+            "", "UNO", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE", "DIEZ",
         "ONCE", "DOCE", "TRECE", "CATORCE", "QUINCE", "DIECISÉIS", "DIECISIETE", "DIECIOCHO", "DIECINUEVE", "VEINTE",
         "VEINTIUNO", "VEINTIDÓS", "VEINTITRÉS", "VEINTICUATRO", "VEINTICINCO", "VEINTISÉIS", "VEINTISIETE", "VEINTIOCHO", "VEINTINUEVE"
-    ];
+        ];
 
+    /// <summary>
+    /// Almacena el estado asociado a Decenas.
+    /// </summary>
     private static readonly string[] Decenas =
         ["", "", "", "TREINTA", "CUARENTA", "CINCUENTA", "SESENTA", "SETENTA", "OCHENTA", "NOVENTA"];
 
+    /// <summary>
+    /// Almacena el estado asociado a Centenas.
+    /// </summary>
     private static readonly string[] Centenas =
     [
         "", "CIENTO", "DOSCIENTOS", "TRESCIENTOS", "CUATROCIENTOS", "QUINIENTOS",
@@ -25,6 +37,7 @@ public static class MontoEnLetras
 
     /// <param name="importe">Importe total, de 0 a 999 999 999 999.99.</param>
     /// <param name="moneda">Código ISO 4217: PEN, USD o EUR.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static string Convertir(decimal importe, string moneda)
     {
         if (importe is < 0m or >= 1_000_000_000_000m)
@@ -37,18 +50,31 @@ public static class MontoEnLetras
         var centimos = (int)((redondeado - entero) * 100m);
 
         var letras = entero == 0 ? "CERO" : Entero(entero);
+
         return $"{letras} CON {centimos.ToString("00", CultureInfo.InvariantCulture)}/100 {NombreMoneda(moneda)}";
     }
 
-    /// <summary>Siempre en plural, como es habitual en los comprobantes peruanos ("UNO CON 00/100 SOLES").</summary>
-    private static string NombreMoneda(string moneda) => moneda switch
+    /// <summary>
+    /// Siempre en plural, como es habitual en los comprobantes peruanos ("UNO CON 00/100 SOLES").
+    /// </summary>
+    /// <param name="moneda">Valor de entrada 'moneda'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static string NombreMoneda(string moneda)
     {
-        Moneda.Soles => "SOLES",
-        Moneda.Dolares => "DÓLARES AMERICANOS",
-        Moneda.Euros => "EUROS",
-        _ => throw new ArgumentException($"Moneda no soportada: '{moneda}'.", nameof(moneda))
-    };
+        return moneda switch
+        {
+            Moneda.Soles => "SOLES",
+            Moneda.Dolares => "DÓLARES AMERICANOS",
+            Moneda.Euros => "EUROS",
+            _ => throw new ArgumentException($"Moneda no soportada: '{moneda}'.", nameof(moneda))
+        };
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static string Entero(long numero)
     {
         var partes = new List<string>();
@@ -76,7 +102,11 @@ public static class MontoEnLetras
         return string.Join(' ', partes);
     }
 
-    /// <summary>Números de 1 a 999 999 delante de "MILLONES" (con apócope: "VEINTIÚN", "UN").</summary>
+    /// <summary>
+    /// Números de 1 a 999 999 delante de "MILLONES" (con apócope: "VEINTIÚN", "UN").
+    /// </summary>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static string Miles(long numero)
     {
         var miles = (int)(numero / 1_000);
@@ -96,7 +126,11 @@ public static class MontoEnLetras
         return string.Join(' ', partes);
     }
 
-    /// <summary>Números de 1 a 999.</summary>
+    /// <summary>
+    /// Números de 1 a 999.
+    /// </summary>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static string Centena(int numero)
     {
         if (numero == 100)
@@ -120,7 +154,11 @@ public static class MontoEnLetras
         return decena.Length == 0 ? centena : $"{centena} {decena}";
     }
 
-    /// <summary>"UNO" pasa a "UN" delante de MIL o MILLONES: "VEINTIÚN MIL", "TREINTA Y UN MIL".</summary>
+    /// <summary>
+    /// "UNO" pasa a "UN" delante de MIL o MILLONES: "VEINTIÚN MIL", "TREINTA Y UN MIL".
+    /// </summary>
+    /// <param name="letras">Valor de entrada 'letras'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static string Apocopar(string letras)
     {
         if (letras.EndsWith("VEINTIUNO", StringComparison.Ordinal))

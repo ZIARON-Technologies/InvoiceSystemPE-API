@@ -5,6 +5,10 @@ namespace InvoiceSystemPE.UnitTests.Catalogs;
 [TestFixture]
 public class CodigosProductoSunatTests
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Carga_el_catalogo_25()
     {
@@ -15,6 +19,11 @@ public class CodigosProductoSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="esperado">Valor de entrada 'esperado'.</param>
     [TestCase("10101502", true, TestName = "Producto existente")]
     [TestCase("10101500", true, TestName = "Nivel de clase")]
     [TestCase("00000000", true, TestName = "Genérico: sin clasificar")]
@@ -30,6 +39,9 @@ public class CodigosProductoSunatTests
         Assert.That(CodigosProductoSunat.EsValido(codigo), Is.EqualTo(esperado));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Busca_por_texto_sin_distinguir_tildes_ni_mayusculas()
     {
@@ -43,6 +55,9 @@ public class CodigosProductoSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Busca_por_inicio_de_codigo()
     {

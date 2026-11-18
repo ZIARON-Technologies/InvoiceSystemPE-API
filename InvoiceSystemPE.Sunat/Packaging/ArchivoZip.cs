@@ -9,12 +9,17 @@ namespace InvoiceSystemPE.Sunat.Packaging;
 /// </summary>
 public static class ArchivoZip
 {
-    /// <summary>Tamaño máximo que se acepta al descomprimir una respuesta (protege de archivos manipulados).</summary>
+    /// <summary>
+    /// Tamaño máximo que se acepta al descomprimir una respuesta (protege de archivos manipulados).
+    /// </summary>
     private const long TamanoMaximoDescomprimido = 10 * 1024 * 1024;
 
-    /// <summary>Crea el ZIP de envío con el XML adentro.</summary>
+    /// <summary>
+    /// Crea el ZIP de envío con el XML adentro.
+    /// </summary>
     /// <param name="nombreXml">Nombre del archivo dentro del ZIP, con extensión <c>.xml</c>.</param>
     /// <param name="contenido">Contenido del XML.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static byte[] Comprimir(string nombreXml, byte[] contenido)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nombreXml);
@@ -33,6 +38,8 @@ public static class ArchivoZip
 
     /// <summary>Devuelve el primer XML del ZIP (la constancia de SUNAT), o <c>null</c> si no trae ninguno.</summary>
     /// <exception cref="InvalidDataException">Si el ZIP está dañado o el XML es demasiado grande.</exception>
+    /// <param name="zipBytes">Valor de entrada 'zipBytes'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static (string Nombre, byte[] Contenido)? ExtraerXml(byte[] zipBytes)
     {
         ArgumentNullException.ThrowIfNull(zipBytes);
@@ -52,6 +59,7 @@ public static class ArchivoZip
         using var origen = entrada.Open();
         using var memoria = new MemoryStream();
         origen.CopyTo(memoria);
+
         return (Path.GetFileName(entrada.FullName), memoria.ToArray());
     }
 }

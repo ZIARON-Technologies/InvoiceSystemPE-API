@@ -11,9 +11,19 @@ using QuestPDF.Infrastructure;
 
 namespace InvoiceSystemPE.Documents.Comprobantes;
 
-/// <summary>Representación impresa A4 o ticket de un comprobante electrónico.</summary>
+/// <summary>
+/// Representación impresa A4 o ticket de un comprobante electrónico.
+/// </summary>
 public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="formato">Valor de entrada 'formato'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public byte[] Generar(Comprobante comprobante, Empresa empresa, FormatoPdfComprobante formato)
     {
         return Document.Create(documento => documento.Page(pagina =>
@@ -45,11 +55,15 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                     tabla.ColumnsDefinition(columnas => { columnas.RelativeColumn(5); columnas.RelativeColumn(1); columnas.RelativeColumn(2); });
                     tabla.Header(cabecera =>
                     {
-                        cabecera.Cell().Text("Descripción").Bold(); cabecera.Cell().AlignRight().Text("Cant.").Bold(); cabecera.Cell().AlignRight().Text("Total").Bold();
+                        cabecera.Cell().Text("Descripción").Bold();
+                        cabecera.Cell().AlignRight().Text("Cant.").Bold();
+                        cabecera.Cell().AlignRight().Text("Total").Bold();
                     });
                     foreach (var item in comprobante.Items.OrderBy(x => x.Orden))
                     {
-                        tabla.Cell().Text(item.Descripcion); tabla.Cell().AlignRight().Text(item.Cantidad.ToString("0.##", CultureInfo.InvariantCulture)); tabla.Cell().AlignRight().Text(item.Total.ToString("0.00", CultureInfo.InvariantCulture));
+                        tabla.Cell().Text(item.Descripcion);
+                        tabla.Cell().AlignRight().Text(item.Cantidad.ToString("0.##", CultureInfo.InvariantCulture));
+                        tabla.Cell().AlignRight().Text(item.Total.ToString("0.00", CultureInfo.InvariantCulture));
                     }
                 });
                 columna.Item().AlignRight().Text($"IGV: {comprobante.Moneda} {comprobante.TotalIgv:0.00}");
@@ -62,16 +76,29 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
         })).GeneratePdf();
     }
 
-    private static string Nombre(string tipo) => tipo switch
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="tipo">Valor de entrada 'tipo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static string Nombre(string tipo)
     {
-        "01" => "Factura electrónica",
-        "03" => "Boleta electrónica",
-        "07" => "Nota de crédito electrónica",
-        "08" => "Nota de débito electrónica",
-        _ => "Comprobante electrónico"
-    };
+        return tipo switch
+        {
+            "01" => "Factura electrónica",
+            "03" => "Boleta electrónica",
+            "07" => "Nota de crédito electrónica",
+            "08" => "Nota de débito electrónica",
+            _ => "Comprobante electrónico"
+        };
+    }
 
-    /// <summary>Formato QR de SUNAT: RUC|tipo|serie|número|IGV|total|fecha|tipoDocCliente|docCliente|hash|.</summary>
+    /// <summary>
+    /// Formato QR de SUNAT: RUC|tipo|serie|número|IGV|total|fecha|tipoDocCliente|docCliente|hash|.
+    /// </summary>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static byte[] Qr(Comprobante comprobante, Empresa empresa)
     {
         var contenido = string.Join('|', empresa.Ruc, comprobante.TipoDocumento, comprobante.Serie,
@@ -79,6 +106,7 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             comprobante.Total.ToString("0.00", CultureInfo.InvariantCulture), comprobante.FechaEmision.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             comprobante.ClienteTipoDocumento, comprobante.ClienteNumeroDocumento, comprobante.CodigoHash ?? string.Empty) + "|";
         using var datos = QRCodeGenerator.GenerateQrCode(contenido, QRCodeGenerator.ECCLevel.Q);
+
         return new PngByteQRCode(datos).GetGraphic(8);
     }
 }

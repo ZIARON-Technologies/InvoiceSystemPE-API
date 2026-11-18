@@ -15,6 +15,7 @@ public static class CertificadoPrueba
     /// </summary>
     /// <param name="ruc">RUC de la empresa.</param>
     /// <param name="razonSocial">Razón social (va en el nombre común).</param>
+    /// <returns>El resultado de la operación.</returns>
     public static X509Certificate2 Crear(string ruc, string razonSocial)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ruc);

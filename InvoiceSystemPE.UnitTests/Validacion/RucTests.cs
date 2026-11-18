@@ -5,6 +5,12 @@ namespace InvoiceSystemPE.UnitTests.Validacion;
 [TestFixture]
 public class RucTests
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="ruc">Valor de entrada 'ruc'.</param>
+    /// <param name="esperado">Valor de entrada 'esperado'.</param>
     [TestCase("20123456786", true, TestName = "Persona jurídica con dígito verificador correcto")]
     [TestCase("20131312955", true, TestName = "RUC real (SUNAT)")]
     [TestCase("10123456781", true, TestName = "Persona natural con dígito verificador correcto")]

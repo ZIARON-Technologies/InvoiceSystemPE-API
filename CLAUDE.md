@@ -10,8 +10,8 @@ que en peajes (no usar instrucciones de nivel superior).
 
 ## Estado
 
-**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 28 tablas; migraciones
-`ModeloInicial`, `CatalogosSunat`, `Autenticacion`, `SeguridadEmpresas` y `SesionUnica`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
+**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 28 tablas; una migración
+base `ModeloInicial`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
 carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
 catálogos y búsqueda de productos (`GET /api/catalogos/...`).
 
@@ -33,9 +33,11 @@ tickets en el Worker y PDF con QR. Las pruebas manuales, visuales y beta se difi
 producción en Key Vault y API pública v1 mediante API keys. Las pruebas integrales, la validación con un Key Vault
 real y el despliegue quedan diferidos y trazados en `docs/PENDIENTES.md`.
 
-**Etapa 5 siguiente:** panel con datos reales y multiempresa, configuración guiada, reportes/exportación y alertas.
-Partir siempre de `develop` después de integrar esta etapa y consultar el plan y `docs/PENDIENTES.md` antes de crear
-la rama.
+**Etapa 5 cerrada en código:** panel con datos reales y multiempresa, reportes/exportación, alertas, catálogo de
+planes y configuración guiada quedaron implementados. El panel interno para catálogos, promociones y cotizaciones
+se difiere de forma intencional hasta modelar identidades de plataforma, MFA y auditoría (`docs/MODELO-COMERCIAL.md`).
+Las pruebas integrales se ejecutarán al finalizar todas las etapas. Consultar el plan y `docs/PENDIENTES.md` antes de
+crear una rama nueva.
 
 **Usuarios, empresas y seguridad** (integrado en `develop`): sesión (`AuthController`,
 `Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con

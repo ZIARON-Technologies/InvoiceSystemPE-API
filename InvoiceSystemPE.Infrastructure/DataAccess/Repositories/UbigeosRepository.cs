@@ -16,10 +16,21 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 /// </summary>
 public sealed class UbigeosRepository(AppDbContext db, IMemoryCache cache) : IUbigeos
 {
+
+    /// <summary>
+    /// Define el valor constante ClaveCache.
+    /// </summary>
     private const string ClaveCache = "ubigeos";
 
     private sealed record Entrada(Ubigeo Ubigeo, string Distrito, string Completo);
 
+    /// <summary>
+    /// Busca la información que cumple los criterios indicados.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <param name="maximo">Valor de entrada 'maximo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<IReadOnlyList<Ubigeo>> BuscarAsync(string texto, int maximo, CancellationToken cancellationToken = default)
     {
         var buscado = Normalizar(texto);
@@ -43,18 +54,37 @@ public sealed class UbigeosRepository(AppDbContext db, IMemoryCache cache) : IUb
             .ToList();
     }
 
-    public async Task<Ubigeo> ObtenerAsync(string codigo, CancellationToken cancellationToken = default) =>
-        (await TodosAsync(cancellationToken)).FirstOrDefault(e => e.Ubigeo.Codigo == codigo)?.Ubigeo;
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task<Ubigeo> ObtenerAsync(string codigo, CancellationToken cancellationToken = default)
+    {
+        return (await TodosAsync(cancellationToken)).FirstOrDefault(e => e.Ubigeo.Codigo == codigo)?.Ubigeo;
+    }
 
-    private async Task<List<Entrada>> TodosAsync(CancellationToken cancellationToken) =>
-        (await cache.GetOrCreateAsync(ClaveCache, async entrada =>
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private async Task<List<Entrada>> TodosAsync(CancellationToken cancellationToken)
+    {
+        return (await cache.GetOrCreateAsync(ClaveCache, async entrada =>
         {
             entrada.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(6);
             var ubigeos = await db.Ubigeos.AsNoTracking().OrderBy(u => u.Codigo).ToListAsync(cancellationToken);
             return ubigeos.Select(u => new Entrada(u, Normalizar(u.Distrito), Normalizar($"{u.Distrito} {u.Provincia} {u.Departamento}"))).ToList();
         }))!;
+    }
 
-    /// <summary>Mayúsculas, sin tildes y sin espacios repetidos.</summary>
+    /// <summary>
+    /// Mayúsculas, sin tildes y sin espacios repetidos.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <returns>El resultado de la operación.</returns>
     internal static string Normalizar(string texto)
     {
         var descompuesto = (texto ?? string.Empty).Trim().ToUpperInvariant().Normalize(NormalizationForm.FormD);

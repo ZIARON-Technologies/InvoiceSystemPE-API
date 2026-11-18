@@ -119,7 +119,7 @@ El XML firmado cumple los XSD oficiales (prueba `El_XML_firmado_sigue_cumpliendo
 
 | Ambiente | Usuario SOL | Certificado |
 |---|---|---|
-| Beta (`Empresa.Ambiente = Beta`, por defecto) | `MODDATOS` / `MODDATOS` (públicos, en appsettings) | El de `Sunat:Beta:Certificado` (user-secrets) o, si no hay, uno **autofirmado por empresa** generado en memoria |
+| Beta (`Empresa.Ambiente = Beta`, por defecto) | `Sunat:Beta:UsuarioSol` y `Sunat:Beta:ClaveSol` en user-secrets o Key Vault | El de `Sunat:Beta:Certificado` (user-secrets) o, si no hay, uno **autofirmado por empresa** generado en memoria |
 | Producción u OSE | `EmpresaCredencial.UsuarioSol` | Secretos cuyos nombres guarda `EmpresaCredencial`: `SecretoClaveSol`, `SecretoCertificado` (.pfx en Base64) y `SecretoCertificado + "-clave"` |
 
 Los secretos se leen de la configuración: user-secrets en local y, en Azure, Key Vault con su proveedor de
@@ -167,7 +167,7 @@ ya tenía ese documento: la próxima vez se completa solo al escribir su número
 | Sección | Clave | Valor |
 |---|---|---|
 | `Sunat` | `UrlBeta`, `UrlProduccion`, `SegundosEspera`, `AlgoritmoFirma` | Ver sección 5 |
-| `Sunat:Beta` | `UsuarioSol`, `ClaveSol` | `MODDATOS` (públicos) |
+| `Sunat:Beta` | `UsuarioSol`, `ClaveSol` | Solo user-secrets o Key Vault; no se versionan valores de acceso |
 | `Sunat:Beta` | `Certificado`, `ClaveCertificado` | Opcionales, **solo en user-secrets** |
 | `Emision` | `PorcentajeIgv` (18), `IcbperPorBolsa` (0.50), `MontoBoletaRequiereCliente` (700), `IntentosMaximos` (10), `LoteWorker` (20), `MinutosEntreIntentos` (opcional) | Parámetros de la norma y de los reintentos |
 | `Almacenamiento` | `RutaLocal` | Vacío = carpeta por defecto |

@@ -66,7 +66,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)");
 
                     b.Property<string>("Prefijo")
                         .IsRequired()
@@ -116,7 +117,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Detalle")
-                        .HasColumnType("nvarchar(max)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(max)");
 
                     b.Property<int?>("EmpresaId")
                         .HasColumnType("int");
@@ -177,7 +179,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)");
 
                     b.Property<string>("Numero")
                         .IsRequired()
@@ -222,11 +225,13 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<string>("Extras")
                         .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)");
 
                     b.Property<DateTime?>("ModificadoEl")
                         .HasColumnType("datetime2");
@@ -264,7 +269,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("Correo")
                         .HasMaxLength(254)
-                        .HasColumnType("nvarchar(254)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(254)");
 
                     b.Property<DateTime>("CreadoEl")
                         .HasColumnType("datetime2");
@@ -274,7 +280,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("Direccion")
                         .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(250)");
 
                     b.Property<int>("EmpresaId")
                         .HasColumnType("int");
@@ -291,7 +298,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
 
                     b.Property<string>("NumeroDocumento")
                         .IsRequired()
@@ -340,11 +348,13 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("ClienteCorreo")
                         .HasMaxLength(254)
-                        .HasColumnType("nvarchar(254)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(254)");
 
                     b.Property<string>("ClienteDireccion")
                         .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(250)");
 
                     b.Property<int?>("ClienteId")
                         .HasColumnType("int");
@@ -352,7 +362,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("ClienteNombre")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
 
                     b.Property<string>("ClienteNumeroDocumento")
                         .IsRequired()
@@ -443,7 +454,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("MontoEnLetras")
                         .IsRequired()
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<string>("MotivoCodigo")
                         .HasMaxLength(2)
@@ -453,14 +465,16 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("MotivoDescripcion")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<int>("Numero")
                         .HasColumnType("int");
 
                     b.Property<string>("Observaciones")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<byte>("Origen")
                         .HasColumnType("tinyint");
@@ -480,15 +494,18 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("RutaCdr")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<string>("RutaPdf")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<string>("RutaXml")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<string>("Serie")
                         .IsRequired()
@@ -504,10 +521,12 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("SunatMensaje")
                         .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)");
 
                     b.Property<string>("SunatObservaciones")
-                        .HasColumnType("nvarchar(max)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(max)");
 
                     b.Property<decimal?>("TipoCambio")
                         .HasPrecision(9, 3)
@@ -654,7 +673,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<decimal>("Descuento")
                         .HasPrecision(18, 2)
@@ -775,11 +795,13 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("RutaCdr")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<string>("RutaXml")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<string>("SunatCodigo")
                         .HasMaxLength(10)
@@ -788,7 +810,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("SunatMensaje")
                         .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)");
 
                     b.Property<string>("Ticket")
                         .HasMaxLength(50)
@@ -825,7 +848,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Motivo")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
 
                     b.HasKey("Id");
 
@@ -851,7 +875,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("CorreoContacto")
                         .IsRequired()
                         .HasMaxLength(254)
-                        .HasColumnType("nvarchar(254)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(254)");
 
                     b.Property<DateTime>("CreadoEl")
                         .HasColumnType("datetime2");
@@ -874,7 +899,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)");
 
                     b.Property<string>("Telefono")
                         .HasMaxLength(20)
@@ -954,7 +980,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("Correo")
                         .HasMaxLength(254)
-                        .HasColumnType("nvarchar(254)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(254)");
 
                     b.Property<DateTime>("CreadoEl")
                         .HasColumnType("datetime2");
@@ -968,17 +995,20 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Departamento")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<string>("Direccion")
                         .IsRequired()
                         .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(250)");
 
                     b.Property<string>("Distrito")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<byte>("FormatoImpresion")
                         .HasColumnType("tinyint");
@@ -988,7 +1018,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("LogoRuta")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<DateTime?>("ModificadoEl")
                         .HasColumnType("datetime2");
@@ -1001,17 +1032,20 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("NombreComercial")
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
 
                     b.Property<string>("Provincia")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<string>("RazonSocial")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
 
                     b.Property<string>("Ruc")
                         .IsRequired()
@@ -1022,7 +1056,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("SitioWeb")
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
 
                     b.Property<string>("Telefono")
                         .HasMaxLength(20)
@@ -1038,7 +1073,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("Urbanizacion")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
 
                     b.HasKey("Id");
 
@@ -1061,7 +1097,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("CertificadoTitular")
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
 
                     b.Property<DateTime?>("CertificadoVence")
                         .HasColumnType("datetime2");
@@ -1083,7 +1120,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("OseUrl")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<string>("SecretoCertificado")
                         .HasMaxLength(150)
@@ -1188,7 +1226,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("Mensaje")
                         .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)");
 
                     b.Property<byte>("Operacion")
                         .HasColumnType("tinyint");
@@ -1228,7 +1267,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("Descripcion")
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
 
                     b.Property<bool>("EsAdministrador")
                         .HasColumnType("bit");
@@ -1248,7 +1288,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
 
                     b.HasKey("Id");
 
@@ -1309,6 +1350,12 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<int?>("CreadoPor")
                         .HasColumnType("int");
 
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(180)");
+
                     b.Property<int?>("MaxComprobantesMes")
                         .HasColumnType("int");
 
@@ -1327,9 +1374,24 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<short>("Orden")
+                        .HasColumnType("smallint");
 
                     b.Property<bool>("PermiteApi")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("PrecioAnual")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PrecioMensual")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("Recomendado")
                         .HasColumnType("bit");
 
                     b.HasKey("Id");
@@ -1346,11 +1408,180 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                             Activo = true,
                             Codigo = "PRUEBA",
                             CreadoEl = new DateTime(2026, 11, 16, 0, 0, 0, 0, DateTimeKind.Utc),
-                            MaxComprobantesMes = 50,
+                            Descripcion = "Prueba el panel con hasta tres empresas antes de decidir.",
+                            MaxComprobantesMes = 100,
+                            MaxEmpresas = 3,
+                            MaxUsuarios = 2,
+                            Nombre = "Demo",
+                            Orden = (short)1,
+                            PermiteApi = false,
+                            PrecioAnual = 0m,
+                            PrecioMensual = 0m,
+                            Recomendado = false
+                        },
+                        new
+                        {
+                            Id = (short)2,
+                            Activo = true,
+                            Codigo = "BASICO",
+                            CreadoEl = new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Descripcion = "Para un negocio que emite desde el panel.",
+                            MaxComprobantesMes = 1000,
                             MaxEmpresas = 1,
                             MaxUsuarios = 2,
-                            Nombre = "Prueba",
-                            PermiteApi = true
+                            Nombre = "Básico",
+                            Orden = (short)2,
+                            PermiteApi = false,
+                            PrecioAnual = 390m,
+                            PrecioMensual = 39m,
+                            Recomendado = false
+                        },
+                        new
+                        {
+                            Id = (short)3,
+                            Activo = true,
+                            Codigo = "PRO",
+                            CreadoEl = new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Descripcion = "Para integrar la facturación a tu propio sistema.",
+                            MaxComprobantesMes = 1500,
+                            MaxEmpresas = 1,
+                            MaxUsuarios = 5,
+                            Nombre = "Pro API",
+                            Orden = (short)3,
+                            PermiteApi = true,
+                            PrecioAnual = 590m,
+                            PrecioMensual = 59m,
+                            Recomendado = true
+                        },
+                        new
+                        {
+                            Id = (short)4,
+                            Activo = true,
+                            Codigo = "MULTI",
+                            CreadoEl = new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Descripcion = "Para estudios contables y equipos con varias empresas.",
+                            MaxComprobantesMes = 5000,
+                            MaxEmpresas = 5,
+                            MaxUsuarios = 15,
+                            Nombre = "Multiempresa",
+                            Orden = (short)4,
+                            PermiteApi = true,
+                            PrecioAnual = 1490m,
+                            PrecioMensual = 149m,
+                            Recomendado = false
+                        });
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanBeneficio", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
+
+                    b.Property<short>("Orden")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("PlanId")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(160)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId");
+
+                    b.ToTable("PlanBeneficio", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = (short)1,
+                            Orden = (short)1,
+                            PlanId = (short)1,
+                            Texto = "30 días para conocer el sistema"
+                        },
+                        new
+                        {
+                            Id = (short)2,
+                            Orden = (short)2,
+                            PlanId = (short)1,
+                            Texto = "Hasta 3 empresas, 2 usuarios y 100 comprobantes"
+                        },
+                        new
+                        {
+                            Id = (short)3,
+                            Orden = (short)3,
+                            PlanId = (short)1,
+                            Texto = "Todas las pantallas del panel"
+                        },
+                        new
+                        {
+                            Id = (short)4,
+                            Orden = (short)1,
+                            PlanId = (short)2,
+                            Texto = "1 empresa y 1,000 comprobantes por mes"
+                        },
+                        new
+                        {
+                            Id = (short)5,
+                            Orden = (short)2,
+                            PlanId = (short)2,
+                            Texto = "Facturas, boletas y notas electrónicas"
+                        },
+                        new
+                        {
+                            Id = (short)6,
+                            Orden = (short)3,
+                            PlanId = (short)2,
+                            Texto = "PDF, XML, CDR, clientes y reportes"
+                        },
+                        new
+                        {
+                            Id = (short)7,
+                            Orden = (short)1,
+                            PlanId = (short)3,
+                            Texto = "1 empresa y 1,500 comprobantes por mes"
+                        },
+                        new
+                        {
+                            Id = (short)8,
+                            Orden = (short)2,
+                            PlanId = (short)3,
+                            Texto = "API pública para integrar tu sistema"
+                        },
+                        new
+                        {
+                            Id = (short)9,
+                            Orden = (short)3,
+                            PlanId = (short)3,
+                            Texto = "Hasta 5 usuarios"
+                        },
+                        new
+                        {
+                            Id = (short)10,
+                            Orden = (short)1,
+                            PlanId = (short)4,
+                            Texto = "Hasta 5 empresas y 5,000 comprobantes"
+                        },
+                        new
+                        {
+                            Id = (short)11,
+                            Orden = (short)2,
+                            PlanId = (short)4,
+                            Texto = "Panel central para estudios contables"
+                        },
+                        new
+                        {
+                            Id = (short)12,
+                            Orden = (short)3,
+                            PlanId = (short)4,
+                            Texto = "API pública y hasta 15 usuarios"
                         });
                 });
 
@@ -1388,7 +1619,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<int>("EmpresaId")
                         .HasColumnType("int");
@@ -1464,7 +1696,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<DateTime?>("ModificadoEl")
                         .HasColumnType("datetime2");
@@ -1535,11 +1768,13 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("RutaCdr")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<string>("RutaXml")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<string>("SunatCodigo")
                         .HasMaxLength(10)
@@ -1548,7 +1783,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("SunatMensaje")
                         .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)");
 
                     b.Property<string>("Ticket")
                         .HasMaxLength(50)
@@ -1745,7 +1981,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<string>("Navegador")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)");
 
                     b.Property<DateTime?>("RevocadoEl")
                         .HasColumnType("datetime2");
@@ -1781,17 +2018,20 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Departamento")
                         .IsRequired()
                         .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
 
                     b.Property<string>("Distrito")
                         .IsRequired()
                         .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
 
                     b.Property<string>("Provincia")
                         .IsRequired()
                         .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
 
                     b.HasKey("Codigo");
 
@@ -1812,7 +2052,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Apellidos")
                         .IsRequired()
                         .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)");
 
                     b.Property<DateTime?>("BloqueadoHasta")
                         .HasColumnType("datetime2");
@@ -1820,7 +2061,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Correo")
                         .IsRequired()
                         .HasMaxLength(254)
-                        .HasColumnType("nvarchar(254)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(254)");
 
                     b.Property<bool>("CorreoConfirmado")
                         .HasColumnType("bit");
@@ -1849,7 +2091,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<string>("Nombres")
                         .IsRequired()
                         .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -2113,6 +2356,17 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Perfil");
                 });
 
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanBeneficio", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Plan", "Plan")
+                        .WithMany("Beneficios")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+                });
+
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Producto", b =>
                 {
                     b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
@@ -2243,6 +2497,11 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Perfil", b =>
                 {
                     b.Navigation("Permisos");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Plan", b =>
+                {
+                    b.Navigation("Beneficios");
                 });
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiario", b =>

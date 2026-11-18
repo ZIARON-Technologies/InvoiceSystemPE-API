@@ -12,6 +12,9 @@ public static class DependencyInjection
     /// Registra los servicios de la capa Sunat: XML y firma (<see cref="IGeneradorXml"/>) y envío a SUNAT
     /// (<see cref="IServicioSunat"/>). La configuración se lee de la sección <c>Sunat</c> (<see cref="OpcionesSunat"/>).
     /// </summary>
+    /// <param name="services">Valor de entrada 'services'.</param>
+    /// <param name="configuration">Valor de entrada 'configuration'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static IServiceCollection AddSunatServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<OpcionesSunat>(configuration.GetSection(OpcionesSunat.Seccion));
@@ -22,6 +25,7 @@ public static class DependencyInjection
         // HttpClient tipado: el tiempo de espera lo controla ClienteSoapSunat con OpcionesSunat.SegundosEspera.
         services.AddHttpClient<ClienteSoapSunat>(c => c.Timeout = Timeout.InfiniteTimeSpan);
         services.AddTransient<IServicioSunat, ServicioSunat>();
+
         return services;
     }
 }

@@ -9,10 +9,16 @@ using InvoiceSystemPE.Sunat.Packaging;
 
 namespace InvoiceSystemPE.UnitTests.Envio;
 
-/// <summary>ZIP, sobre SOAP, CDR y códigos de retorno: cómo se arma lo que se envía y cómo se lee lo que vuelve.</summary>
+/// <summary>
+/// ZIP, sobre SOAP, CDR y códigos de retorno: cómo se arma lo que se envía y cómo se lee lo que vuelve.
+/// </summary>
 [TestFixture]
 public class RespuestasSunatTests
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void El_ZIP_lleva_un_solo_XML_con_el_nombre_indicado()
     {
@@ -29,6 +35,9 @@ public class RespuestasSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void El_sobre_SOAP_lleva_el_usuario_SOL_y_los_parametros_sin_espacio_de_nombres()
     {
@@ -47,6 +56,12 @@ public class RespuestasSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="faultcode">Valor de entrada 'faultcode'.</param>
+    /// <param name="faultstring">Valor de entrada 'faultstring'.</param>
+    /// <param name="esperado">Valor de entrada 'esperado'.</param>
     [TestCase("soap-env:Client.0102", "Usuario o contrasena incorrectos", "0102")]
     [TestCase("soap-env:Client.2800", "El dato ingresado en el tipo de documento...", "2800")]
     [TestCase("soap-env:Server", "0100 - El sistema no puede responder su solicitud", "0100")]
@@ -63,6 +78,9 @@ public class RespuestasSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Lee_la_respuesta_correcta_de_sendBill()
     {
@@ -76,6 +94,9 @@ public class RespuestasSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Una_respuesta_que_no_es_XML_es_un_error_de_comunicacion()
     {
@@ -84,6 +105,9 @@ public class RespuestasSunatTests
         Assert.That(respuesta.ErrorComunicacion, Does.Contain("no es XML"));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Lee_el_CDR_aceptado_con_observaciones()
     {
@@ -101,12 +125,18 @@ public class RespuestasSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Un_XML_que_no_es_CDR_no_se_toma_como_aceptado()
     {
         Assert.That(() => LectorCdr.Leer(Encoding.UTF8.GetBytes("<Otro/>")), Throws.TypeOf<FormatException>());
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Tiene_la_lista_completa_de_codigos_de_retorno()
     {
@@ -119,6 +149,11 @@ public class RespuestasSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="esperado">Valor de entrada 'esperado'.</param>
     [TestCase("0100", ResultadoEnvio.ErrorTemporal)]
     [TestCase("0109", ResultadoEnvio.ErrorTemporal)]
     [TestCase("0140", ResultadoEnvio.ErrorTemporal)]
@@ -135,6 +170,9 @@ public class RespuestasSunatTests
         Assert.That(CodigosRetornoSunat.Clasificar(codigo), Is.EqualTo(esperado));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Los_mensajes_dicen_que_hacer()
     {

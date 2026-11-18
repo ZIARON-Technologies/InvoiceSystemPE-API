@@ -1,6 +1,8 @@
 namespace InvoiceSystemPE.Common.Enums;
 
-/// <summary>Ambiente al que da acceso una API key.</summary>
+/// <summary>
+/// Ambiente al que da acceso una API key.
+/// </summary>
 public enum AmbienteApiKey : byte
 {
     Prueba = 1,

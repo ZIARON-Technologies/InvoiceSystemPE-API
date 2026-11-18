@@ -12,38 +12,89 @@ using Microsoft.Extensions.Options;
 
 namespace InvoiceSystemPE.UnitTests.Envio;
 
-/// <summary>El envío completo con un servidor SOAP simulado (no se conecta a SUNAT).</summary>
+/// <summary>
+/// El envío completo con un servidor SOAP simulado (no se conecta a SUNAT).
+/// </summary>
 [TestFixture]
 public class ServicioSunatTests
 {
+    private const string UrlBeta = "https://sunat-pruebas.local/billService";
+    private const string UrlProduccion = "https://sunat-produccion.local/billService";
+
+    /// <summary>
+    /// Almacena el estado asociado a Documento.
+    /// </summary>
     private static readonly DocumentoFirmado Documento = new("20123456789-01-F001-1", Encoding.UTF8.GetBytes("<Invoice/>"), "hash");
+
+    /// <summary>
+    /// Almacena el estado asociado a Credenciales.
+    /// </summary>
     private static readonly CredencialesSunat Credenciales = new("MODDATOS", "MODDATOS", null!);
 
-    /// <summary>Servidor simulado: guarda la última petición y responde lo que la prueba indique.</summary>
+    /// <summary>
+    /// Servidor simulado: guarda la última petición y responde lo que la prueba indique.
+    /// </summary>
     private sealed class ServidorFalso(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
         public HttpRequestMessage Peticion { get; private set; }
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
         public string Cuerpo { get; private set; }
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="request">Datos enviados en la solicitud.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Peticion = request;
             Cuerpo = await request.Content!.ReadAsStringAsync(cancellationToken);
+
             return responder(request);
         }
     }
 
+    /// <summary>
+    /// Crea el recurso solicitado.
+    /// </summary>
+    /// <param name="responder">Valor de entrada 'responder'.</param>
+    /// <param name="segundos">Valor de entrada 'segundos'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static (ServicioSunat Servicio, ServidorFalso Servidor) Crear(Func<HttpRequestMessage, HttpResponseMessage> responder, int segundos = 60)
     {
         var servidor = new ServidorFalso(responder);
-        var opciones = Options.Create(new OpcionesSunat { SegundosEspera = segundos });
+        var opciones = Options.Create(new OpcionesSunat { SegundosEspera = segundos, UrlBeta = UrlBeta, UrlProduccion = UrlProduccion });
         var cliente = new ClienteSoapSunat(new HttpClient(servidor), opciones, NullLogger<ClienteSoapSunat>.Instance);
+
         return (new ServicioSunat(cliente, opciones, NullLogger<ServicioSunat>.Instance), servidor);
     }
 
-    private static HttpResponseMessage Xml(string cuerpo, HttpStatusCode estado = HttpStatusCode.OK) =>
-        new(estado) { Content = new StringContent(cuerpo, Encoding.UTF8, "text/xml") };
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cuerpo">Valor de entrada 'cuerpo'.</param>
+    /// <param name="estado">Valor de entrada 'estado'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static HttpResponseMessage Xml(string cuerpo, HttpStatusCode estado = HttpStatusCode.OK)
+    {
+        return new(estado)
+        {
+            Content = new StringContent(cuerpo, Encoding.UTF8, "text/xml")
+        };
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Aceptado_guarda_el_CDR_y_envia_a_beta_con_el_usuario_RUC_mas_SOL()
     {
@@ -57,7 +108,7 @@ public class ServicioSunatTests
             Assert.That(respuesta.Resultado, Is.EqualTo(ResultadoEnvio.Aceptado));
             Assert.That(respuesta.Codigo, Is.EqualTo("0"));
             Assert.That(respuesta.Cdr, Is.Not.Null);
-            Assert.That(servidor.Peticion!.RequestUri!.ToString(), Is.EqualTo(new OpcionesSunat().UrlBeta));
+            Assert.That(servidor.Peticion!.RequestUri!.ToString(), Is.EqualTo(UrlBeta));
             Assert.That(servidor.Peticion.Headers.GetValues("SOAPAction").Single(), Is.EqualTo("\"urn:sendBill\""));
             Assert.That(servidor.Cuerpo, Does.Contain("<wsse:Username>20123456789MODDATOS</wsse:Username>"));
             Assert.That(servidor.Cuerpo, Does.Contain("<fileName>20123456789-01-F001-1.zip</fileName>"));
@@ -68,6 +119,10 @@ public class ServicioSunatTests
         Assert.That(ArchivoZip.ExtraerXml(Convert.FromBase64String(base64))!.Value.Nombre, Is.EqualTo("20123456789-01-F001-1.xml"));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Con_observaciones_queda_aceptado_con_observaciones()
     {
@@ -83,6 +138,10 @@ public class ServicioSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Un_CDR_de_rechazo_queda_rechazado()
     {
@@ -100,6 +159,10 @@ public class ServicioSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Una_falla_de_credenciales_no_se_reintenta_y_una_de_rechazo_queda_rechazada()
     {
@@ -117,6 +180,10 @@ public class ServicioSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Sin_conexion_o_sin_respuesta_es_un_error_temporal()
     {
@@ -135,6 +202,10 @@ public class ServicioSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task En_produccion_usa_el_servicio_de_produccion_y_por_OSE_exige_su_direccion()
     {
@@ -150,7 +221,7 @@ public class ServicioSunatTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(servidor.Peticion!.RequestUri!.ToString(), Is.EqualTo(new OpcionesSunat().UrlProduccion));
+            Assert.That(servidor.Peticion!.RequestUri!.ToString(), Is.EqualTo(UrlProduccion));
             Assert.That(sinOse.Resultado, Is.EqualTo(ResultadoEnvio.NoRecibido));
         });
     }

@@ -1,6 +1,8 @@
 namespace InvoiceSystemPE.Common.Enums;
 
-/// <summary>Forma de pago del comprobante.</summary>
+/// <summary>
+/// Forma de pago del comprobante.
+/// </summary>
 public enum FormaPago : byte
 {
     Contado = 1,

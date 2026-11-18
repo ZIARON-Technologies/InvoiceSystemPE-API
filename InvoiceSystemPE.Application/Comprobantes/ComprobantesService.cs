@@ -16,7 +16,9 @@ using Microsoft.Extensions.Logging;
 
 namespace InvoiceSystemPE.Application.Comprobantes;
 
-/// <summary>Emisión y consulta de comprobantes electrónicos de la empresa activa.</summary>
+/// <summary>
+/// Emisión y consulta de comprobantes electrónicos de la empresa activa.
+/// </summary>
 public interface IComprobantesService
 {
     /// <summary>
@@ -30,28 +32,64 @@ public interface IComprobantesService
     /// <returns>El comprobante con su estado en SUNAT, o los errores de validación por campo.</returns>
     Task<Resultado<ComprobanteDetalle>> EmitirAsync(int empresaId, DatosEmision datos, CancellationToken cancellationToken = default);
 
-    /// <summary>Lista paginada, del más reciente al más antiguo.</summary>
+    /// <summary>
+    /// Lista paginada, del más reciente al más antiguo.
+    /// </summary>
+    /// <param name="filtro">Valor de entrada 'filtro'.</param>
+    /// <param name="pagina">Valor de entrada 'pagina'.</param>
+    /// <param name="tamano">Valor de entrada 'tamano'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Pagina<ComprobanteResumen>> BuscarAsync(FiltroLista filtro, int pagina, int tamano, CancellationToken cancellationToken = default);
 
-    /// <summary>Detalle con ítems, cuotas y estado en SUNAT.</summary>
+    /// <summary>
+    /// Detalle con ítems, cuotas y estado en SUNAT.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ComprobanteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
-    /// <summary>Notas de crédito y débito emitidas para el comprobante indicado.</summary>
+    /// <summary>
+    /// Notas de crédito y débito emitidas para el comprobante indicado.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<IReadOnlyList<NotaResumen>>> ListarNotasAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Vuelve a enviar a SUNAT un comprobante que quedó con error de envío (por ejemplo, tras corregir el usuario SOL).
     /// Un comprobante aceptado o rechazado no se reenvía: SUNAT ya lo registró.
     /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ComprobanteDetalle>> ReenviarAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
-    /// <summary>XML firmado tal como se envió a SUNAT.</summary>
+    /// <summary>
+    /// XML firmado tal como se envió a SUNAT.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ArchivoDescarga>> DescargarXmlAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
-    /// <summary>Constancia de recepción (CDR) de SUNAT, en el ZIP que devolvió.</summary>
+    /// <summary>
+    /// Constancia de recepción (CDR) de SUNAT, en el ZIP que devolvió.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ArchivoDescarga>> DescargarCdrAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
-    /// <summary>Representación impresa A4 o ticket de 80 mm.</summary>
+    /// <summary>
+    /// Representación impresa A4 o ticket de 80 mm.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="formato">Valor de entrada 'formato'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ArchivoDescarga>> GenerarPdfAsync(Guid idPublico, FormatoPdfComprobante formato, CancellationToken cancellationToken = default);
 }
 
@@ -73,15 +111,32 @@ public sealed class ComprobantesService(
     TimeProvider reloj,
     ILogger<ComprobantesService> logger) : IComprobantesService
 {
+
+    /// <summary>
+    /// Define el valor constante TamanoMaximo.
+    /// </summary>
     private const int TamanoMaximo = 100;
+
+    /// <summary>
+    /// Define el valor constante NoEncontrado.
+    /// </summary>
     private const string NoEncontrado = "No encontramos el comprobante.";
 
-    /// <summary>Nombre que usa la boleta cuando el cliente no se identifica (montos bajos).</summary>
+    /// <summary>
+    /// Nombre que usa la boleta cuando el cliente no se identifica (montos bajos).
+    /// </summary>
     public const string ClienteVarios = "CLIENTES VARIOS";
 
+    /// <summary>
+    /// Almacena el estado asociado a Json.
+    /// </summary>
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <inheritdoc />
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<ComprobanteDetalle>> EmitirAsync(int empresaId, DatosEmision datos, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(datos);
@@ -192,6 +247,11 @@ public sealed class ComprobantesService(
     }
 
     /// <inheritdoc />
+    /// <param name="filtro">Valor de entrada 'filtro'.</param>
+    /// <param name="pagina">Valor de entrada 'pagina'.</param>
+    /// <param name="tamano">Valor de entrada 'tamano'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Pagina<ComprobanteResumen>> BuscarAsync(FiltroLista filtro, int pagina, int tamano, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filtro);
@@ -200,19 +260,27 @@ public sealed class ComprobantesService(
         var (items, total) = await comprobantes.BuscarAsync(
             new FiltroComprobantes(Texto.Limpiar(filtro.TipoDocumento), filtro.Estado, filtro.Desde, filtro.Hasta, Texto.Limpiar(filtro.Buscar)),
             pagina, tamano, cancellationToken);
+
         return new Pagina<ComprobanteResumen>(items.Select(Resumen).ToList(), total, pagina, tamano);
     }
 
     /// <inheritdoc />
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<ComprobanteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
+
         return comprobante is null
             ? Resultado<ComprobanteDetalle>.NoEncontrado(NoEncontrado)
             : Resultado<ComprobanteDetalle>.Ok(Detalle(comprobante));
     }
 
     /// <inheritdoc />
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<IReadOnlyList<NotaResumen>>> ListarNotasAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
@@ -222,12 +290,16 @@ public sealed class ComprobantesService(
         }
 
         var notas = await comprobantes.ListarNotasAsync(comprobante.Id, cancellationToken);
+
         return Resultado<IReadOnlyList<NotaResumen>>.Ok(notas.Select(n => new NotaResumen(
             n.IdPublico, n.TipoDocumento, ArchivosComprobante.SerieNumero(n.Serie, n.Numero), n.FechaEmision,
             n.MotivoCodigo ?? string.Empty, n.MotivoDescripcion ?? string.Empty, n.Total, n.Estado)).ToList());
     }
 
     /// <inheritdoc />
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<ComprobanteDetalle>> ReenviarAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
@@ -247,18 +319,33 @@ public sealed class ComprobantesService(
         }
 
         await envio.EnviarAsync(idPublico, manual: true, cancellationToken);
+
         return Resultado<ComprobanteDetalle>.Ok(Detalle(comprobante));
     }
 
     /// <inheritdoc />
-    public Task<Resultado<ArchivoDescarga>> DescargarXmlAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
-        DescargarAsync(idPublico, c => c.RutaXml, "application/xml", "Este comprobante todavía no tiene XML.", cancellationToken);
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<Resultado<ArchivoDescarga>> DescargarXmlAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    {
+        return DescargarAsync(idPublico, c => c.RutaXml, "application/xml", "Este comprobante todavía no tiene XML.", cancellationToken);
+    }
 
     /// <inheritdoc />
-    public Task<Resultado<ArchivoDescarga>> DescargarCdrAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
-        DescargarAsync(idPublico, c => c.RutaCdr, "application/zip", "SUNAT todavía no ha entregado la constancia de este comprobante.", cancellationToken);
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<Resultado<ArchivoDescarga>> DescargarCdrAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    {
+        return DescargarAsync(idPublico, c => c.RutaCdr, "application/zip", "SUNAT todavía no ha entregado la constancia de este comprobante.", cancellationToken);
+    }
 
     /// <inheritdoc />
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="formato">Valor de entrada 'formato'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<ArchivoDescarga>> GenerarPdfAsync(Guid idPublico, FormatoPdfComprobante formato, CancellationToken cancellationToken = default)
     {
         var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
@@ -275,14 +362,20 @@ public sealed class ComprobantesService(
 
         var contenido = generadorPdf.Generar(comprobante, empresa, formato);
         var nombre = $"{empresa.Ruc}-{comprobante.TipoDocumento}-{comprobante.Serie}-{comprobante.Numero:00000000}-{formato.ToString().ToLowerInvariant()}.pdf";
+
         return Resultado<ArchivoDescarga>.Ok(new ArchivoDescarga(nombre, "application/pdf", contenido));
     }
 
     /// <summary>
     /// Valida los datos de entrada y arma el comprobante sin calcular. Deja los errores por campo en <paramref name="errores"/>.
     /// </summary>
-    private async Task<(Serie Serie, Comprobante Comprobante, List<LineaVenta> Lineas)> PrepararAsync(
-        Empresa empresa, DatosEmision datos, string clave, Dictionary<string, string> errores, CancellationToken cancellationToken)
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="errores">Valor de entrada 'errores'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private async Task<(Serie Serie, Comprobante Comprobante, List<LineaVenta> Lineas)> PrepararAsync(Empresa empresa, DatosEmision datos, string clave, Dictionary<string, string> errores, CancellationToken cancellationToken)
     {
         var tipo = (datos.TipoDocumento ?? string.Empty).Trim();
         if (tipo is not (TipoDocumento.Factura or TipoDocumento.Boleta or TipoDocumento.NotaCredito or TipoDocumento.NotaDebito))
@@ -305,9 +398,12 @@ public sealed class ComprobantesService(
                 {
                     errores["nota.documentoModificadoIdPublico"] = "El comprobante que modifica debe ser una factura electrónica o boleta electrónica de esta empresa.";
                 }
-                else if (documentoModificado.Estado is not (EstadoComprobante.Aceptado or EstadoComprobante.AceptadoConObservaciones))
+                else
                 {
-                    errores["nota.documentoModificadoIdPublico"] = "Solo puedes modificar un comprobante aceptado por SUNAT.";
+                    if (documentoModificado.Estado is not (EstadoComprobante.Aceptado or EstadoComprobante.AceptadoConObservaciones))
+                    {
+                        errores["nota.documentoModificadoIdPublico"] = "Solo puedes modificar un comprobante aceptado por SUNAT.";
+                    }
                 }
             }
 
@@ -330,17 +426,19 @@ public sealed class ComprobantesService(
         {
             errores["serie"] = "Elige la serie.";
         }
-        else if (!errores.ContainsKey("tipoDocumento"))
+        else
         {
-            serie = await series.ObtenerAsync(tipo, codigoSerie, cancellationToken);
-            if (serie is null || !serie.Activo)
+            if (!errores.ContainsKey("tipoDocumento"))
             {
-                errores["serie"] = serie is null
-                    ? $"No tienes la serie {codigoSerie} para este tipo de comprobante. Créala en Configuración > Series."
-                    : $"La serie {codigoSerie} está desactivada.";
+                serie = await series.ObtenerAsync(tipo, codigoSerie, cancellationToken);
+                if (serie is null || !serie.Activo)
+                {
+                    errores["serie"] = serie is null
+                        ? $"No tienes la serie {codigoSerie} para este tipo de comprobante. Créala en Configuración > Series."
+                        : $"La serie {codigoSerie} está desactivada.";
+                }
             }
         }
-
         var moneda = documentoModificado?.Moneda ?? (string.IsNullOrWhiteSpace(datos.Moneda) ? Moneda.Soles : datos.Moneda.Trim().ToUpperInvariant());
         if (!Moneda.Soportadas.ContainsKey(moneda))
         {
@@ -411,10 +509,16 @@ public sealed class ComprobantesService(
             comprobante.MotivoCodigo = Texto.Limpiar(datos.Nota!.MotivoCodigo);
             comprobante.MotivoDescripcion = Texto.Limpiar(datos.Nota.Sustento);
         }
+
         return (serie, comprobante, lineas);
     }
 
-    /// <summary>Convierte los ítems de entrada en líneas de venta, con los errores de forma de cada uno.</summary>
+    /// <summary>
+    /// Convierte los ítems de entrada en líneas de venta, con los errores de forma de cada uno.
+    /// </summary>
+    /// <param name="items">Valor de entrada 'items'.</param>
+    /// <param name="errores">Valor de entrada 'errores'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private List<LineaVenta> ValidarItems(IReadOnlyList<DatosItemComprobante> items, Dictionary<string, string> errores)
     {
         var lineas = new List<LineaVenta>();
@@ -468,7 +572,9 @@ public sealed class ComprobantesService(
         return lineas;
     }
 
-    /// <summary>Datos del cliente que se copian al comprobante.</summary>
+    /// <summary>
+    /// Datos del cliente que se copian al comprobante.
+    /// </summary>
     /// <param name="ClienteId">Cliente registrado que ya existía.</param>
     /// <param name="Nuevo">Cliente nuevo que se guarda junto con el comprobante (escrito por primera vez).</param>
     /// <param name="TipoDocumento">Catálogo 06.</param>
@@ -483,6 +589,12 @@ public sealed class ComprobantesService(
     /// Un cliente escrito a mano queda registrado en la empresa (o se enlaza al que ya tenía ese documento), para que la
     /// próxima vez se complete solo al escribir su número.
     /// </summary>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="tipoComprobante">Valor de entrada 'tipoComprobante'.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="errores">Valor de entrada 'errores'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<ClienteResuelto> ResolverClienteAsync(int empresaId, string tipoComprobante, DatosClienteComprobante datos, Dictionary<string, string> errores, CancellationToken cancellationToken)
     {
         if (datos?.IdPublico is { } idCliente)
@@ -562,6 +674,7 @@ public sealed class ComprobantesService(
             Correo = correo
         };
         clientes.Agregar(nuevo);
+
         return new ClienteResuelto(null, nuevo, tipo, numero, nombre, direccion, correo);
     }
 
@@ -569,6 +682,9 @@ public sealed class ComprobantesService(
     /// Fecha y hora de emisión: ahora (hora de Perú) o, si se indicó una fecha anterior, esa fecha con la hora actual.
     /// No puede ser futura ni más antigua que el plazo de envío de SUNAT (<see cref="OpcionesEmision.DiasAtrasoMaximo"/>).
     /// </summary>
+    /// <param name="pedida">Valor de entrada 'pedida'.</param>
+    /// <param name="errores">Valor de entrada 'errores'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private DateTime FechaEmision(DateOnly? pedida, Dictionary<string, string> errores)
     {
         var ahora = HoraPeru.Ahora(reloj);
@@ -583,15 +699,22 @@ public sealed class ComprobantesService(
         {
             errores["fechaEmision"] = "La fecha de emisión no puede ser posterior a hoy.";
         }
-        else if (fecha < minima)
+        else
         {
-            errores["fechaEmision"] = $"SUNAT solo acepta comprobantes con hasta {opciones.DiasAtrasoMaximo} días de atraso: elige una fecha desde el {minima.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.";
+            if (fecha < minima)
+            {
+                errores["fechaEmision"] = $"SUNAT solo acepta comprobantes con hasta {opciones.DiasAtrasoMaximo} días de atraso: elige una fecha desde el {minima.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.";
+            }
         }
 
         return fecha.ToDateTime(TimeOnly.FromDateTime(ahora));
     }
 
-    /// <summary>Cuotas de la factura al crédito, numeradas desde 1. El validador revisa montos y fechas.</summary>
+    /// <summary>
+    /// Cuotas de la factura al crédito, numeradas desde 1. El validador revisa montos y fechas.
+    /// </summary>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
     private static void AgregarCuotas(Comprobante comprobante, DatosEmision datos)
     {
         if (comprobante.TipoDocumento != TipoDocumento.Factura || comprobante.FormaPago != FormaPago.Credito || datos.Cuotas is null)
@@ -612,7 +735,12 @@ public sealed class ComprobantesService(
         }
     }
 
-    /// <summary>Evita que una nota de crédito exceda el documento que modifica, sin depender de tolerancias de SUNAT.</summary>
+    /// <summary>
+    /// Evita que una nota de crédito exceda el documento que modifica, sin depender de tolerancias de SUNAT.
+    /// </summary>
+    /// <param name="nota">Valor de entrada 'nota'.</param>
+    /// <param name="origen">Valor de entrada 'origen'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static string ValidarImportesNota(Comprobante nota, Comprobante origen)
     {
         if (nota.TipoDocumento != TipoDocumento.NotaCredito)
@@ -632,11 +760,21 @@ public sealed class ComprobantesService(
             ("ICBPER", nota.TotalIcbper, origen.TotalIcbper)
         };
         var excedido = importes.FirstOrDefault(x => x.Nota > x.Origen);
+
         return excedido == default
             ? null
             : $"La nota de crédito no puede superar el {excedido.Nombre} ({excedido.Origen:0.00}) del comprobante que modifica.";
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="ruta">Valor de entrada 'ruta'.</param>
+    /// <param name="tipoContenido">Valor de entrada 'tipoContenido'.</param>
+    /// <param name="sinArchivo">Valor de entrada 'sinArchivo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<Resultado<ArchivoDescarga>> DescargarAsync(Guid idPublico, Func<Comprobante, string> ruta, string tipoContenido, string sinArchivo, CancellationToken cancellationToken)
     {
         var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
@@ -647,16 +785,32 @@ public sealed class ComprobantesService(
 
         var archivo = ruta(comprobante);
         var contenido = archivo is null ? null : await almacenamiento.LeerAsync(archivo, cancellationToken);
+
         return contenido is null
             ? Resultado<ArchivoDescarga>.NoEncontrado(sinArchivo)
             : Resultado<ArchivoDescarga>.Ok(new ArchivoDescarga(Path.GetFileName(archivo!), tipoContenido, contenido));
     }
 
-    private static ComprobanteResumen Resumen(Comprobante c) => new(
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static ComprobanteResumen Resumen(Comprobante c)
+    {
+        return new(
         c.IdPublico, c.TipoDocumento, c.Serie, c.Numero, ArchivosComprobante.SerieNumero(c.Serie, c.Numero), c.FechaEmision,
         c.ClienteTipoDocumento, c.ClienteNumeroDocumento, c.ClienteNombre, c.Moneda, c.Total, c.Estado, c.SunatMensaje, c.ProximoIntento);
+    }
 
-    private static ComprobanteDetalle Detalle(Comprobante c) => new(
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static ComprobanteDetalle Detalle(Comprobante c)
+    {
+        return new(
         c.IdPublico, c.TipoDocumento, c.Serie, c.Numero, ArchivosComprobante.SerieNumero(c.Serie, c.Numero), c.FechaEmision, c.FechaVencimiento,
         c.Moneda, c.TipoOperacion, c.ClienteTipoDocumento, c.ClienteNumeroDocumento, c.ClienteNombre, c.ClienteDireccion,
         c.ClienteCorreo, c.FormaPago, c.TotalGravado, c.TotalExonerado, c.TotalInafecto, c.TotalGratuito, c.DescuentoGlobal,
@@ -667,8 +821,11 @@ public sealed class ComprobantesService(
             i.Orden, i.Codigo, i.Descripcion, i.UnidadMedida, i.Cantidad, i.ValorUnitario, i.PrecioUnitario, i.TipoAfectacionIgv,
             i.Descuento, i.ValorVenta, i.Igv, i.Icbper, i.Total, i.CodigoProductoSunat)).ToList(),
         c.Cuotas.OrderBy(q => q.Numero).Select(q => new CuotaDetalle(q.Numero, q.Monto, q.FechaVencimiento)).ToList());
+    }
 
     /// <summary>Las observaciones del CDR se guardan en JSON en <see cref="Comprobante.SunatObservaciones"/>.</summary>
+    /// <param name="json">Valor de entrada 'json'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static IReadOnlyList<ObservacionDetalle> LeerObservaciones(string json)
     {
         if (string.IsNullOrWhiteSpace(json))

@@ -9,6 +9,14 @@ namespace InvoiceSystemPE.UnitTests.Comprobantes;
 [TestFixture]
 public class ReglasEmisionTests
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="tipo">Valor de entrada 'tipo'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="limpio">Valor de entrada 'limpio'.</param>
+    /// <param name="error">Valor de entrada 'error'.</param>
     [TestCase("01", "f001", "F001", null)]
     [TestCase("03", " b002 ", "B002", null)]
     [TestCase("07", "B001", "B001", null)]
@@ -23,6 +31,9 @@ public class ReglasEmisionTests
         Assert.That(ReglasSerie.ValidarCodigo(tipo, codigo), Is.EqualTo((limpio, error)));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Los_reintentos_esperan_cada_vez_mas()
     {
@@ -33,6 +44,9 @@ public class ReglasEmisionTests
         Assert.That(esperas, Is.EqualTo(new double[] { 1, 2, 5, 10, 30, 60, 60, 60 }));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Las_esperas_se_pueden_configurar()
     {
@@ -41,6 +55,9 @@ public class ReglasEmisionTests
         Assert.That(new[] { opciones.EsperaAntesDe(1), opciones.EsperaAntesDe(5) }, Is.EqualTo(new[] { TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(7) }));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_hora_de_Peru_es_UTC_menos_5()
     {
@@ -53,6 +70,9 @@ public class ReglasEmisionTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Los_archivos_se_ordenan_por_RUC_anio_y_mes()
     {
@@ -65,6 +85,12 @@ public class ReglasEmisionTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="serie">Valor de entrada 'serie'.</param>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="esperado">Valor de entrada 'esperado'.</param>
     [TestCase("F001", 1, "F001-00000001")]
     [TestCase("B001", 99_999_999, "B001-99999999")]
     public void La_serie_y_numero_se_muestran_con_8_digitos(string serie, int numero, string esperado)

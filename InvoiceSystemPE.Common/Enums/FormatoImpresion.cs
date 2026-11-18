@@ -1,6 +1,8 @@
 namespace InvoiceSystemPE.Common.Enums;
 
-/// <summary>Formato de la representación impresa.</summary>
+/// <summary>
+/// Formato de la representación impresa.
+/// </summary>
 public enum FormatoImpresion : byte
 {
     A4 = 1,

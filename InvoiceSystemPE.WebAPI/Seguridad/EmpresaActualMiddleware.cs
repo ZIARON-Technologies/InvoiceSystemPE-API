@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.Seguridad;
@@ -18,14 +20,29 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
     /// </summary>
     public class EmpresaActualMiddleware(RequestDelegate next)
     {
-        /// <summary>Cabecera con el IdPublico de la empresa que ve el usuario en pantalla.</summary>
+        /// <summary>
+        /// Cabecera con el IdPublico de la empresa que ve el usuario en pantalla.
+        /// </summary>
         public const string CabeceraEmpresa = "X-Empresa";
 
-        /// <summary>Código del 409 cuando la empresa de la pantalla no es la de la sesión.</summary>
+        /// <summary>
+        /// Código del 409 cuando la empresa de la pantalla no es la de la sesión.
+        /// </summary>
         public const string CodigoEmpresaCambiada = "empresa-cambiada";
 
+        /// <summary>
+        /// Almacena el estado asociado a Duracion.
+        /// </summary>
         private static readonly TimeSpan Duracion = TimeSpan.FromMinutes(1);
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="context">Valor de entrada 'context'.</param>
+        /// <param name="empresaActual">Valor de entrada 'empresaActual'.</param>
+        /// <param name="usuarios">Valor de entrada 'usuarios'.</param>
+        /// <param name="cache">Valor de entrada 'cache'.</param>
+        /// <returns>El resultado de la operación.</returns>
         public async Task Invoke(HttpContext context, EmpresaActual empresaActual, IRepositorioUsuarios usuarios, IMemoryCache cache)
         {
             var usuarioClaim = context.User.FindFirst(ClaimsSesion.Usuario)?.Value;
@@ -38,7 +55,7 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
                 context.Response.StatusCode = StatusCodes.Status409Conflict;
                 await context.Response.WriteAsJsonAsync(
                     new ApiResponse<object>(false, null, "Cambiaste de empresa en otra pestaña. Revisa los datos de la pantalla antes de continuar: no se guardó nada.", CodigoEmpresaCambiada),
-                    options: null,
+                    options: new JsonSerializerOptions(JsonSerializerDefaults.Web),
                     contentType: "application/json");
                 return;
             }

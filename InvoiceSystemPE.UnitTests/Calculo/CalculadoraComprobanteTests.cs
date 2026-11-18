@@ -6,12 +6,32 @@ namespace InvoiceSystemPE.UnitTests.Calculo;
 [TestFixture]
 public class CalculadoraComprobanteTests
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Igv18.
+    /// </summary>
     private static readonly ParametrosCalculo Igv18 = new(PorcentajeIgv: 18m, IcbperPorBolsa: 0.50m);
+
+    /// <summary>
+    /// Almacena el estado asociado a TotalesEsperadosPorItem.
+    /// </summary>
     private static readonly decimal[] TotalesEsperadosPorItem = [9.90m, 10.50m, 0.10m, 13.93m];
 
-    private static ItemVenta Gravado(decimal cantidad, decimal precio, decimal descuento = 0m) =>
-        new(cantidad, precio, TipoAfectacionIgv.Gravado, descuento);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cantidad">Valor de entrada 'cantidad'.</param>
+    /// <param name="precio">Valor de entrada 'precio'.</param>
+    /// <param name="descuento">Valor de entrada 'descuento'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static ItemVenta Gravado(decimal cantidad, decimal precio, decimal descuento = 0m)
+    {
+        return new(cantidad, precio, TipoAfectacionIgv.Gravado, descuento);
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Un_item_gravado_de_118_separa_valor_e_igv()
     {
@@ -31,6 +51,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void El_total_siempre_coincide_con_lo_que_paga_el_cliente()
     {
@@ -48,6 +71,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Cumple_las_tolerancias_de_SUNAT_por_item_y_en_totales()
     {
@@ -69,6 +95,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Exonerado_e_inafecto_no_llevan_igv()
     {
@@ -90,6 +119,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Comprobante_mixto_separa_cada_tipo_de_operacion()
     {
@@ -113,6 +145,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Descuento_por_item_reduce_la_base_y_el_igv()
     {
@@ -132,12 +167,18 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Descuento_global_reduce_todas_las_bases_y_recalcula_el_igv()
     {
         var resultado = CalculadoraComprobante.Calcular(
             [Gravado(1, 118.00m), new ItemVenta(1, 100.00m, TipoAfectacionIgv.Exonerado)],
-            Igv18 with { DescuentoGlobalPorcentaje = 10m });
+            Igv18 with
+            {
+                DescuentoGlobalPorcentaje = 10m
+            });
 
         var totales = resultado.Totales;
         Assert.Multiple(() =>
@@ -151,6 +192,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Una_bonificacion_gratuita_se_informa_pero_no_se_cobra()
     {
@@ -174,6 +218,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Una_transferencia_gratuita_inafecta_no_informa_igv()
     {
@@ -188,6 +235,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Las_bolsas_plasticas_suman_icbper()
     {
@@ -206,6 +256,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Calcula_con_la_tasa_de_igv_que_recibe()
     {
@@ -219,6 +272,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Acepta_cantidades_con_decimales()
     {
@@ -231,6 +287,9 @@ public class CalculadoraComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Rechaza_datos_invalidos_con_un_mensaje_claro()
     {

@@ -16,7 +16,12 @@ namespace InvoiceSystemPE.Infrastructure.ServiceCollection;
 
 public static class DependencyInjection
 {
-    /// <summary>Registra los servicios de la capa Infrastructure (datos, almacenamiento, secretos y correo).</summary>
+    /// <summary>
+    /// Registra los servicios de la capa Infrastructure (datos, almacenamiento, secretos y correo).
+    /// </summary>
+    /// <param name="services">Valor de entrada 'services'.</param>
+    /// <param name="configuration">Valor de entrada 'configuration'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
         // La cadena de conexión viene de user-secrets (local) o de Key Vault / variables de entorno (Azure).
@@ -51,6 +56,7 @@ public static class DependencyInjection
         // Emisión: series, comprobantes, archivos (XML y CDR) y credenciales SUNAT de cada empresa.
         services.AddScoped<IRepositorioSeries, SeriesRepository>();
         services.AddScoped<IRepositorioComprobantes, ComprobantesRepository>();
+        services.AddScoped<IRepositorioPanel, PanelRepository>();
         services.AddScoped<IRepositorioLotesSunat, LotesSunatRepository>();
         services.Configure<OpcionesAlmacenamiento>(configuration.GetSection(OpcionesAlmacenamiento.Seccion));
         services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();

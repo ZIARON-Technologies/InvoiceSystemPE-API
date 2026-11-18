@@ -3,7 +3,9 @@ using InvoiceSystemPE.Domain.Entities;
 
 namespace InvoiceSystemPE.Domain.Calculo;
 
-/// <summary>Una línea de la venta: lo que se cobra y cómo se describe en el comprobante.</summary>
+/// <summary>
+/// Una línea de la venta: lo que se cobra y cómo se describe en el comprobante.
+/// </summary>
 public sealed record LineaVenta(
     ItemVenta Venta,
     string Descripcion,
@@ -23,6 +25,10 @@ public static class ComprobanteCalculado
     /// En una operación gratuita, <see cref="ComprobanteItem.PrecioUnitario"/> guarda el valor referencial
     /// unitario y <see cref="ComprobanteItem.ValorUnitario"/> queda en 0.
     /// </remarks>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="lineas">Valor de entrada 'lineas'.</param>
+    /// <param name="parametros">Valor de entrada 'parametros'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static ResultadoCalculo Aplicar(Comprobante comprobante, IReadOnlyList<LineaVenta> lineas, ParametrosCalculo parametros)
     {
         ArgumentNullException.ThrowIfNull(comprobante);

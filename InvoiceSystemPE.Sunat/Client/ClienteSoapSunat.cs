@@ -9,19 +9,35 @@ using Microsoft.Extensions.Options;
 
 namespace InvoiceSystemPE.Sunat.Client;
 
-/// <summary>Respuesta cruda del servicio web: el resultado, una falla SOAP o un error de comunicación.</summary>
+/// <summary>
+/// Respuesta cruda del servicio web: el resultado, una falla SOAP o un error de comunicación.
+/// </summary>
 /// <param name="Resultado">Elemento de respuesta de la operación (por ejemplo <c>sendBillResponse</c>), si la hubo.</param>
 /// <param name="CodigoFalla">Código de SUNAT extraído de la falla SOAP (por ejemplo "0102"), si lo hubo.</param>
 /// <param name="MensajeFalla">Texto de la falla SOAP (<c>faultstring</c> y detalle).</param>
 /// <param name="ErrorComunicacion">Descripción del error de red o del tiempo agotado; <c>null</c> si SUNAT respondió.</param>
 public sealed record RespuestaSoap(XElement Resultado, string CodigoFalla, string MensajeFalla, string ErrorComunicacion)
 {
-    /// <summary>Si SUNAT respondió con una falla SOAP.</summary>
-    public bool EsFalla => ErrorComunicacion is null && (CodigoFalla is not null || MensajeFalla is not null);
+    /// <summary>
+    /// Si SUNAT respondió con una falla SOAP.
+    /// </summary>
+    public bool EsFalla
+    {
+        get
+        {
+            return ErrorComunicacion is null && (CodigoFalla is not null || MensajeFalla is not null);
+        }
+    }
 
-    /// <summary>Texto del primer elemento con ese nombre dentro del resultado (sin importar el espacio de nombres).</summary>
-    public string Valor(string elemento) =>
-        Resultado?.DescendantsAndSelf().FirstOrDefault(e => e.Name.LocalName == elemento)?.Value;
+    /// <summary>
+    /// Texto del primer elemento con ese nombre dentro del resultado (sin importar el espacio de nombres).
+    /// </summary>
+    /// <param name="elemento">Valor de entrada 'elemento'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public string Valor(string elemento)
+    {
+        return Resultado?.DescendantsAndSelf().FirstOrDefault(e => e.Name.LocalName == elemento)?.Value;
+    }
 }
 
 /// <summary>
@@ -38,11 +54,30 @@ public sealed record RespuestaSoap(XElement Resultado, string CodigoFalla, strin
 /// </summary>
 public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesSunat> opciones, ILogger<ClienteSoapSunat> logger)
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Soap.
+    /// </summary>
     private static readonly XNamespace Soap = "http://schemas.xmlsoap.org/soap/envelope/";
+
+    /// <summary>
+    /// Almacena el estado asociado a Servicio.
+    /// </summary>
     private static readonly XNamespace Servicio = "http://service.sunat.gob.pe";
+
+    /// <summary>
+    /// Almacena el estado asociado a Wsse.
+    /// </summary>
     private static readonly XNamespace Wsse = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd";
+
+    /// <summary>
+    /// Define el valor constante TipoClaveTexto.
+    /// </summary>
     private const string TipoClaveTexto = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText";
 
+    /// <summary>
+    /// Almacena el estado asociado a Utf8SinBom.
+    /// </summary>
     private static readonly UTF8Encoding Utf8SinBom = new(encoderShouldEmitUTF8Identifier: false);
 
     /// <summary>Envía un comprobante (ZIP en Base64). El resultado trae <c>applicationResponse</c> con el CDR.</summary>
@@ -52,26 +87,67 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
     /// <param name="nombreZip">Nombre del ZIP, con extensión.</param>
     /// <param name="zip">Contenido del ZIP.</param>
     /// <param name="cancellationToken">Cancela la espera.</param>
-    public Task<RespuestaSoap> SendBillAsync(string url, string usuario, string clave, string nombreZip, byte[] zip, CancellationToken cancellationToken = default) =>
-        LlamarAsync(url, usuario, clave, "sendBill",
+    /// <returns>El resultado de la operación.</returns>
+    public Task<RespuestaSoap> SendBillAsync(string url, string usuario, string clave, string nombreZip, byte[] zip, CancellationToken cancellationToken = default)
+    {
+        return LlamarAsync(url, usuario, clave, "sendBill",
             [new XElement("fileName", nombreZip), new XElement("contentFile", Convert.ToBase64String(zip))], cancellationToken);
+    }
 
     /// <summary>Envía un resumen o una comunicación de baja. El resultado trae <c>ticket</c>.</summary>
-    public Task<RespuestaSoap> SendSummaryAsync(string url, string usuario, string clave, string nombreZip, byte[] zip, CancellationToken cancellationToken = default) =>
-        LlamarAsync(url, usuario, clave, "sendSummary",
+    /// <param name="url">Valor de entrada 'url'.</param>
+    /// <param name="usuario">Valor de entrada 'usuario'.</param>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="nombreZip">Valor de entrada 'nombreZip'.</param>
+    /// <param name="zip">Valor de entrada 'zip'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<RespuestaSoap> SendSummaryAsync(string url, string usuario, string clave, string nombreZip, byte[] zip, CancellationToken cancellationToken = default)
+    {
+        return LlamarAsync(url, usuario, clave, "sendSummary",
             [new XElement("fileName", nombreZip), new XElement("contentFile", Convert.ToBase64String(zip))], cancellationToken);
+    }
 
     /// <summary>Consulta un ticket. El resultado trae <c>statusCode</c> (0 listo, 98 en proceso, 99 con errores) y <c>content</c>.</summary>
-    public Task<RespuestaSoap> GetStatusAsync(string url, string usuario, string clave, string ticket, CancellationToken cancellationToken = default) =>
-        LlamarAsync(url, usuario, clave, "getStatus", [new XElement("ticket", ticket)], cancellationToken);
+    /// <param name="url">Valor de entrada 'url'.</param>
+    /// <param name="usuario">Valor de entrada 'usuario'.</param>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="ticket">Valor de entrada 'ticket'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<RespuestaSoap> GetStatusAsync(string url, string usuario, string clave, string ticket, CancellationToken cancellationToken = default)
+    {
+        return LlamarAsync(url, usuario, clave, "getStatus", [new XElement("ticket", ticket)], cancellationToken);
+    }
 
-    /// <summary>Consulta el CDR de un comprobante ya registrado (servicio disponible en producción).</summary>
-    public Task<RespuestaSoap> GetStatusCdrAsync(string url, string usuario, string clave, string ruc, string tipo, string serie, string numero, CancellationToken cancellationToken = default) =>
-        LlamarAsync(url, usuario, clave, "getStatusCdr", [new XElement("rucComprobante", ruc), new XElement("tipoComprobante", tipo), new XElement("serieComprobante", serie), new XElement("numeroComprobante", numero)], cancellationToken);
+    /// <summary>
+    /// Consulta el CDR de un comprobante ya registrado (servicio disponible en producción).
+    /// </summary>
+    /// <param name="url">Valor de entrada 'url'.</param>
+    /// <param name="usuario">Valor de entrada 'usuario'.</param>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="ruc">Valor de entrada 'ruc'.</param>
+    /// <param name="tipo">Valor de entrada 'tipo'.</param>
+    /// <param name="serie">Valor de entrada 'serie'.</param>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<RespuestaSoap> GetStatusCdrAsync(string url, string usuario, string clave, string ruc, string tipo, string serie, string numero, CancellationToken cancellationToken = default)
+    {
+        return LlamarAsync(url, usuario, clave, "getStatusCdr", [new XElement("rucComprobante", ruc), new XElement("tipoComprobante", tipo), new XElement("serieComprobante", serie), new XElement("numeroComprobante", numero)], cancellationToken);
+    }
 
-    /// <summary>Arma el sobre SOAP con WS-Security (sirve también para las pruebas).</summary>
-    public static XDocument ArmarSobre(string usuario, string clave, string operacion, IEnumerable<XElement> parametros) =>
-        new(new XElement(Soap + "Envelope",
+    /// <summary>
+    /// Arma el sobre SOAP con WS-Security (sirve también para las pruebas).
+    /// </summary>
+    /// <param name="usuario">Valor de entrada 'usuario'.</param>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="operacion">Valor de entrada 'operacion'.</param>
+    /// <param name="parametros">Valor de entrada 'parametros'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static XDocument ArmarSobre(string usuario, string clave, string operacion, IEnumerable<XElement> parametros)
+    {
+        return new(new XElement(Soap + "Envelope",
             new XAttribute(XNamespace.Xmlns + "soapenv", Soap),
             new XAttribute(XNamespace.Xmlns + "ser", Servicio),
             new XAttribute(XNamespace.Xmlns + "wsse", Wsse),
@@ -83,8 +159,14 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
             new XElement(Soap + "Body",
                 // Los parámetros (fileName, contentFile, ticket) van sin espacio de nombres, como en el WSDL de SUNAT.
                 new XElement(Servicio + operacion, parametros))));
+    }
 
-    /// <summary>Interpreta el cuerpo de la respuesta HTTP (también para las pruebas).</summary>
+    /// <summary>
+    /// Interpreta el cuerpo de la respuesta HTTP (también para las pruebas).
+    /// </summary>
+    /// <param name="cuerpo">Valor de entrada 'cuerpo'.</param>
+    /// <param name="operacion">Valor de entrada 'operacion'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static RespuestaSoap LeerRespuesta(string cuerpo, string operacion)
     {
         XDocument documento;
@@ -109,6 +191,7 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
         }
 
         var resultado = documento.Descendants().FirstOrDefault(e => e.Name.LocalName == operacion + "Response");
+
         return resultado is null
             ? new RespuestaSoap(null, null, null, $"La respuesta de SUNAT no trae {operacion}Response.")
             : new RespuestaSoap(resultado, null, null, null);
@@ -117,6 +200,9 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
     /// <summary>
     /// SUNAT pone el código en <c>faultcode</c> ("soap-env:Client.0102") o al inicio de <c>faultstring</c> ("0102 - …").
     /// </summary>
+    /// <param name="faultcode">Valor de entrada 'faultcode'.</param>
+    /// <param name="faultstring">Valor de entrada 'faultstring'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static string ExtraerCodigo(string faultcode, string faultstring)
     {
         var enCodigo = CodigoAlFinal().Match(faultcode);
@@ -126,9 +212,20 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
         }
 
         var enTexto = CodigoAlInicio().Match(faultstring);
+
         return enTexto.Success ? enTexto.Groups[1].Value.PadLeft(4, '0') : null;
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="url">Valor de entrada 'url'.</param>
+    /// <param name="usuario">Valor de entrada 'usuario'.</param>
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="operacion">Valor de entrada 'operacion'.</param>
+    /// <param name="parametros">Valor de entrada 'parametros'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     private async Task<RespuestaSoap> LlamarAsync(string url, string usuario, string clave, string operacion, XElement[] parametros, CancellationToken cancellationToken)
     {
         var sobre = ArmarSobre(usuario, clave, operacion, parametros);
@@ -172,11 +269,27 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
         }
     }
 
-    private static string Recortar(string texto) => texto.Length <= 300 ? texto : texto[..300] + "…";
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static string Recortar(string texto)
+    {
+        return texto.Length <= 300 ? texto : texto[..300] + "…";
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [GeneratedRegex(@"(\d{3,4})\s*$")]
     private static partial Regex CodigoAlFinal();
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [GeneratedRegex(@"^\s*(\d{3,4})\b")]
     private static partial Regex CodigoAlInicio();
 }

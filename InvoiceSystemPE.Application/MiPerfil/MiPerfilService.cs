@@ -26,25 +26,64 @@ public sealed record PerfilUsuario(
 /// </summary>
 public interface IMiPerfilService
 {
+
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<PerfilUsuario>> ObtenerAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Actualiza la información solicitada.
+    /// </summary>
+    /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<PerfilUsuario>> ActualizarAsync(Guid usuarioIdPublico, DatosPerfil datos, CancellationToken cancellationToken = default);
 
-    /// <summary>Cambia la contraseña y cierra las demás sesiones (se mantiene la de este navegador).</summary>
+    /// <summary>
+    /// Cambia la contraseña y cierra las demás sesiones (se mantiene la de este navegador).
+    /// </summary>
+    /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
+    /// <param name="cambio">Valor de entrada 'cambio'.</param>
+    /// <param name="tokenRefresco">Valor de entrada 'tokenRefresco'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Resultado<bool>> CambiarClaveAsync(Guid usuarioIdPublico, CambioClave cambio, string tokenRefresco, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
 public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave hasher, TimeProvider reloj) : IMiPerfilService
 {
+
+    /// <summary>
+    /// Define el valor constante NoEncontrado.
+    /// </summary>
     private const string NoEncontrado = "No encontramos tu usuario. Vuelve a iniciar sesión.";
 
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<PerfilUsuario>> ObtenerAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
+
         return usuario is null ? Resultado<PerfilUsuario>.NoEncontrado(NoEncontrado) : Resultado<PerfilUsuario>.Ok(Mapear(usuario));
     }
 
+    /// <summary>
+    /// Actualiza la información solicitada.
+    /// </summary>
+    /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
+    /// <param name="datos">Datos que se procesarán en la operación.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<PerfilUsuario>> ActualizarAsync(Guid usuarioIdPublico, DatosPerfil datos, CancellationToken cancellationToken = default)
     {
         var nombres = Texto.Limpiar(datos.Nombres);
@@ -56,20 +95,24 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
         {
             errores["nombres"] = "Escribe tus nombres.";
         }
-        else if (nombres.Length > ReglasCuenta.NombreMaximo)
+        else
         {
-            errores["nombres"] = $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
+            if (nombres.Length > ReglasCuenta.NombreMaximo)
+            {
+                errores["nombres"] = $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
+            }
         }
-
         if (apellidos is null)
         {
             errores["apellidos"] = "Escribe tus apellidos.";
         }
-        else if (apellidos.Length > ReglasCuenta.NombreMaximo)
+        else
         {
-            errores["apellidos"] = $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
+            if (apellidos.Length > ReglasCuenta.NombreMaximo)
+            {
+                errores["apellidos"] = $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
+            }
         }
-
         if (telefono is not null && !Texto.EsTelefonoValido(telefono))
         {
             errores["telefono"] = "Escribe solo números (puede empezar con +). Ejemplo: 987 654 321";
@@ -90,9 +133,18 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
         usuario.Apellidos = apellidos!;
         usuario.Telefono = telefono;
         await usuarios.GuardarCambiosAsync(cancellationToken);
+
         return Resultado<PerfilUsuario>.Ok(Mapear(usuario));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
+    /// <param name="cambio">Valor de entrada 'cambio'.</param>
+    /// <param name="tokenRefresco">Valor de entrada 'tokenRefresco'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<bool>> CambiarClaveAsync(Guid usuarioIdPublico, CambioClave cambio, string tokenRefresco, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
@@ -125,9 +177,17 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
         var actual = string.IsNullOrWhiteSpace(tokenRefresco) ? null : await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken);
         await usuarios.RevocarTokensAsync(usuario.Id, reloj.GetUtcNow().UtcDateTime, MotivoRevocacion.CambioClave, actual?.UsuarioId == usuario.Id ? actual.Id : null, cancellationToken);
         await usuarios.GuardarCambiosAsync(cancellationToken);
+
         return Resultado<bool>.Ok(true);
     }
 
-    private static PerfilUsuario Mapear(Usuario u) =>
-        new(u.IdPublico, u.Nombres, u.Apellidos, u.Correo, u.Telefono, u.CorreoConfirmado, u.CreadoEl, u.UltimoAcceso);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="u">Valor de entrada 'u'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static PerfilUsuario Mapear(Usuario u)
+    {
+        return new(u.IdPublico, u.Nombres, u.Apellidos, u.Correo, u.Telefono, u.CorreoConfirmado, u.CreadoEl, u.UltimoAcceso);
+    }
 }

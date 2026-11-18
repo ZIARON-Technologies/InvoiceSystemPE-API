@@ -1,0 +1,61 @@
+using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
+
+/// <summary>
+/// Lecturas agregadas para el panel. Aunque se desactiva el filtro global para la vista multiempresa,
+/// la consulta siempre se restringe a una relación activa <c>EmpresaUsuario</c> del usuario autenticado.
+/// </summary>
+public sealed class PanelRepository(AppDbContext db) : IRepositorioPanel
+{
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<FilaReporteComprobante>> ListarComprobantesAsync(int empresaId, DateTime desde, DateTime hastaExclusiva, CancellationToken cancellationToken = default)
+    {
+        return await db.Comprobantes.AsNoTracking()
+            .Where(c => c.EmpresaId == empresaId && c.FechaEmision >= desde && c.FechaEmision < hastaExclusiva)
+            .OrderByDescending(c => c.FechaEmision).ThenByDescending(c => c.Id)
+            .Select(c => new FilaReporteComprobante(c.IdPublico, c.TipoDocumento, c.Serie, c.Numero,
+                c.FechaEmision, c.ClienteNombre, c.ClienteNumeroDocumento, c.Moneda, c.Total, c.Estado, c.SunatMensaje))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<FilaResumenMultiempresa>> ListarResumenMultiempresaAsync(Guid usuarioIdPublico, DateTime desde, DateTime hastaExclusiva, CancellationToken cancellationToken = default)
+    {
+        var empresas = await db.Empresas.AsNoTracking()
+            .Where(e => e.Activo && e.Usuarios.Any(a => a.Activo && a.Usuario.IdPublico == usuarioIdPublico))
+            .Select(e => new
+            {
+                e.Id,
+                e.IdPublico,
+                e.Ruc,
+                e.RazonSocial,
+                CertificadoVence = e.Credencial.CertificadoVence
+            })
+            .ToListAsync(cancellationToken);
+
+        var ids = empresas.Select(e => e.Id).ToList();
+        var comprobantes = await db.Comprobantes.IgnoreQueryFilters().AsNoTracking()
+            .Where(c => ids.Contains(c.EmpresaId) && c.FechaEmision >= desde && c.FechaEmision < hastaExclusiva)
+            .GroupBy(c => c.EmpresaId)
+            .Select(g => new
+            {
+                EmpresaId = g.Key,
+                TotalVentas = g.Where(c => c.Estado == Common.Enums.EstadoComprobante.Aceptado || c.Estado == Common.Enums.EstadoComprobante.AceptadoConObservaciones).Sum(c => (decimal?)c.Total) ?? 0m,
+                Emitidos = g.Count(),
+                Pendientes = g.Count(c => c.Estado == Common.Enums.EstadoComprobante.PendienteEnvio || c.Estado == Common.Enums.EstadoComprobante.Enviado || c.Estado == Common.Enums.EstadoComprobante.ErrorEnvio),
+                Rechazados = g.Count(c => c.Estado == Common.Enums.EstadoComprobante.Rechazado)
+            })
+            .ToDictionaryAsync(x => x.EmpresaId, cancellationToken);
+
+        return empresas.Select(e =>
+        {
+            var datos = comprobantes.GetValueOrDefault(e.Id);
+            return new FilaResumenMultiempresa(e.IdPublico, e.Ruc, e.RazonSocial, datos?.TotalVentas ?? 0m,
+                datos?.Emitidos ?? 0, datos?.Pendientes ?? 0, datos?.Rechazados ?? 0, e.CertificadoVence);
+        }).OrderByDescending(e => e.TotalVentas).ThenBy(e => e.RazonSocial).ToList();
+    }
+}

@@ -7,6 +7,10 @@ namespace InvoiceSystemPE.UnitTests.Catalogs;
 [TestFixture]
 public class CatalogosSunatTests
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Carga_los_catalogos_del_anexo_8()
     {
@@ -18,6 +22,12 @@ public class CatalogosSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="catalogo">Valor de entrada 'catalogo'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="esperado">Valor de entrada 'esperado'.</param>
     [TestCase("01", "01", "Factura")]
     [TestCase("01", "03", "Boleta de venta")]
     [TestCase("06", "1", "Documento Nacional de Identidad")]
@@ -28,6 +38,9 @@ public class CatalogosSunatTests
         Assert.That(CatalogosSunat.Descripcion(catalogo, codigo), Is.EqualTo(esperado));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Un_codigo_inexistente_no_es_valido()
     {
@@ -40,6 +53,9 @@ public class CatalogosSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void No_hay_codigos_repetidos_dentro_de_un_catalogo()
     {
@@ -50,6 +66,9 @@ public class CatalogosSunatTests
         Assert.That(repetidos, Is.Empty);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Respeta_las_fechas_de_vigencia()
     {
@@ -70,6 +89,9 @@ public class CatalogosSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Toda_constante_de_codigo_existe_en_su_catalogo_oficial()
     {
@@ -90,6 +112,9 @@ public class CatalogosSunatTests
         Assert.That(faltantes, Is.Empty);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_afectacion_del_igv_indica_su_tributo()
     {
@@ -107,6 +132,9 @@ public class CatalogosSunatTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void El_nombre_y_el_codigo_internacional_de_cada_tributo_coinciden_con_el_catalogo_05()
     {

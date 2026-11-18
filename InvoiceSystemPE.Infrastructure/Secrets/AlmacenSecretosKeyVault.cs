@@ -9,18 +9,48 @@ namespace InvoiceSystemPE.Infrastructure.Secrets;
 
 public sealed class OpcionesKeyVault
 {
+
+    /// <summary>
+    /// Define el valor constante Seccion.
+    /// </summary>
     public const string Seccion = "KeyVault";
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     public string Uri { get; set; }
 }
 
-/// <summary>Escribe secretos en Azure Key Vault con identidad administrada o credenciales de desarrollo de Azure.</summary>
+/// <summary>
+/// Escribe secretos en Azure Key Vault con identidad administrada o credenciales de desarrollo de Azure.
+/// </summary>
 public sealed class AlmacenSecretosKeyVault(IOptions<OpcionesKeyVault> opciones) : IAlmacenSecretos
 {
-    public async Task GuardarAsync(string nombre, string valor, CancellationToken cancellationToken = default) =>
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="nombre">Valor de entrada 'nombre'.</param>
+    /// <param name="valor">Valor de entrada 'valor'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task GuardarAsync(string nombre, string valor, CancellationToken cancellationToken = default)
+    {
         await CrearCliente(opciones.Value).SetSecretAsync(nombre, valor, cancellationToken);
+    }
+
+    /// <summary>
+    /// Crea el recurso solicitado.
+    /// </summary>
+    /// <param name="opciones">Valor de entrada 'opciones'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static SecretClient CrearCliente(OpcionesKeyVault opciones)
     {
-        if (string.IsNullOrWhiteSpace(opciones.Uri)) throw new InvalidOperationException("Configura KeyVault:Uri para registrar credenciales de producción.");
+        if (string.IsNullOrWhiteSpace(opciones.Uri))
+        {
+            throw new InvalidOperationException("Configura KeyVault:Uri para registrar credenciales de producción.");
+        }
+
         return new SecretClient(new Uri(opciones.Uri), new DefaultAzureCredential());
     }
 }

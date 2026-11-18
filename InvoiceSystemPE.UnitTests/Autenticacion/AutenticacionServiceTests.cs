@@ -8,31 +8,74 @@ namespace InvoiceSystemPE.UnitTests.Autenticacion;
 [TestFixture]
 public class AutenticacionServiceTests
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Navegador.
+    /// </summary>
     private static readonly ClienteSesion Navegador = new("127.0.0.1", "Pruebas");
+
+    /// <summary>
+    /// Define el valor constante Clave.
+    /// </summary>
     private const string Clave = "Factura2027";
 
+    /// <summary>
+    /// Almacena el estado asociado a _reloj.
+    /// </summary>
     private RelojFijo _reloj = null!;
+
+    /// <summary>
+    /// Almacena el estado asociado a _repo.
+    /// </summary>
     private RepositorioEnMemoria _repo = null!;
+
+    /// <summary>
+    /// Almacena el estado asociado a _emisor.
+    /// </summary>
     private EmisorFalso _emisor = null!;
+
+    /// <summary>
+    /// Almacena el estado asociado a _servicio.
+    /// </summary>
     private AutenticacionService _servicio = null!;
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [SetUp]
     public void SetUp()
     {
         _reloj = new RelojFijo(new DateTime(2027, 1, 15, 14, 0, 0, DateTimeKind.Utc));
         _repo = new RepositorioEnMemoria();
         _emisor = new EmisorFalso(_reloj);
-        _servicio = new AutenticacionService(_repo, new HasherFalso(), _emisor, new OpcionesSesion { DiasRefresco = 7 }, _reloj,
+        _servicio = new AutenticacionService(_repo, new HasherFalso(), _emisor, new OpcionesSesion { DiasRefresco = 7, SesionUnica = true }, _reloj,
             NullLogger<AutenticacionService>.Instance);
     }
 
-    private Task<ResultadoAutenticacion<Sesion>> RegistrarAsync(string correo = "  Wilmer@Ejemplo.PE ") =>
-        _servicio.RegistrarAsync(new SolicitudRegistro(" Wilmer ", " Gómez Prado ", correo, Clave), Navegador);
-
-    [Test]
-    public async Task Registrar_crea_usuario_y_cuenta_y_abre_la_sesion()
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="correo">Valor de entrada 'correo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private async Task<ResultadoAutenticacion<Sesion>> RegistrarAsync(string correo = "  Wilmer@Ejemplo.PE ")
     {
-        var resultado = await RegistrarAsync();
+        var registro = await _servicio.RegistrarAsync(new SolicitudRegistro(" Wilmer ", " Gómez Prado ", correo, Clave));
+        if (!registro.Exito)
+        {
+            return ResultadoAutenticacion<Sesion>.Falla(registro.Error!.Value);
+        }
+
+        return await _servicio.IniciarSesionAsync(new SolicitudInicioSesion(correo, Clave), Navegador);
+    }
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
+    [Test]
+    public async Task Registrar_crea_usuario_y_cuenta_sin_abrir_una_sesion()
+    {
+        var resultado = await _servicio.RegistrarAsync(new SolicitudRegistro(" Wilmer ", " Gómez Prado ", "  Wilmer@Ejemplo.PE ", Clave));
 
         Assert.That(resultado.Exito, Is.True);
         var usuario = _repo.Usuarios.Single();
@@ -44,17 +87,19 @@ public class AutenticacionServiceTests
             Assert.That(usuario.CorreoConfirmado, Is.False);
             Assert.That(_repo.Cuentas.Single().Nombre, Is.EqualTo("Wilmer Gómez Prado"));
             Assert.That(_repo.Cuentas.Single().Perfiles.Select(p => p.Nombre), Is.EquivalentTo(new[] { "Administrador", "Emisor", "Solo lectura" }));
-            Assert.That(resultado.Valor!.Empresa, Is.Null);
-            Assert.That(resultado.Valor.TokenRefrescoExpira, Is.EqualTo(_reloj.Ahora.AddDays(7)));
-            // En la base solo queda el hash del token de refresco.
-            Assert.That(_repo.Tokens.Single().HashToken, Is.Not.EqualTo(resultado.Valor.TokenRefresco).And.Length.EqualTo(64));
+            Assert.That(resultado.Valor, Is.True);
+            Assert.That(_repo.Tokens, Is.Empty);
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Registrar_rechaza_datos_invalidos_con_errores_por_campo()
     {
-        var resultado = await _servicio.RegistrarAsync(new SolicitudRegistro("", "Gómez", "no-es-correo", "corta"), Navegador);
+        var resultado = await _servicio.RegistrarAsync(new SolicitudRegistro("", "Gómez", "no-es-correo", "corta"));
 
         Assert.Multiple(() =>
         {
@@ -64,6 +109,10 @@ public class AutenticacionServiceTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Registrar_rechaza_un_correo_ya_registrado_sin_importar_mayusculas()
     {
@@ -74,6 +123,10 @@ public class AutenticacionServiceTests
         Assert.That(resultado.Error, Is.EqualTo(ErrorAutenticacion.CorreoRegistrado));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Iniciar_sesion_con_una_sola_empresa_entra_con_ella()
     {
@@ -88,6 +141,10 @@ public class AutenticacionServiceTests
         Assert.That(_emisor.UltimaEmpresa, Is.EqualTo(unica));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Iniciar_sesion_con_varias_empresas_empieza_sin_empresa_para_que_el_usuario_elija()
     {
@@ -104,6 +161,10 @@ public class AutenticacionServiceTests
         Assert.That(_emisor.UltimaEmpresa, Is.Null);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Las_empresas_se_listan_por_paginas()
     {
@@ -125,6 +186,10 @@ public class AutenticacionServiceTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Iniciar_sesion_en_otro_navegador_cierra_la_sesion_anterior_sin_cerrar_la_nueva()
     {
@@ -150,6 +215,10 @@ public class AutenticacionServiceTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Sin_sesion_unica_se_pueden_tener_varias_sesiones()
     {
@@ -162,6 +231,10 @@ public class AutenticacionServiceTests
         Assert.That((await servicio.RenovarAsync(primera.TokenRefresco, Navegador)).Exito, Is.True);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Iniciar_sesion_con_correo_inexistente_da_el_mismo_error_que_una_clave_incorrecta()
     {
@@ -174,6 +247,10 @@ public class AutenticacionServiceTests
         Assert.That(claveMala.Error, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Cinco_intentos_fallidos_bloquean_la_cuenta_15_minutos()
     {
@@ -199,6 +276,10 @@ public class AutenticacionServiceTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Renovar_cambia_el_token_y_revoca_el_anterior()
     {
@@ -213,6 +294,10 @@ public class AutenticacionServiceTests
         Assert.That(_repo.Tokens.Select(t => t.Sesion).Distinct().Count(), Is.EqualTo(1));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Reusar_un_token_ya_renovado_cierra_todas_las_sesiones()
     {
@@ -227,6 +312,10 @@ public class AutenticacionServiceTests
         Assert.That(_repo.Tokens.All(t => t.RevocadoEl is not null), Is.True);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Renovar_falla_si_el_token_vencio_o_no_existe()
     {
@@ -238,6 +327,10 @@ public class AutenticacionServiceTests
         Assert.That((await _servicio.RenovarAsync(null, Navegador)).Error, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Cerrar_sesion_revoca_el_token()
     {
@@ -248,6 +341,10 @@ public class AutenticacionServiceTests
         Assert.That((await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador)).Exito, Is.False);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Cambiar_empresa_solo_a_una_del_usuario_y_la_marca_como_reciente()
     {

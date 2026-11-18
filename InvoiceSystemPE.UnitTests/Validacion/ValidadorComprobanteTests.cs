@@ -10,22 +10,49 @@ namespace InvoiceSystemPE.UnitTests.Validacion;
 [TestFixture]
 public class ValidadorComprobanteTests
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Igv18.
+    /// </summary>
     private static readonly ParametrosCalculo Igv18 = new(PorcentajeIgv: 18m, IcbperPorBolsa: 0.50m);
 
-    private static Empresa EmpresaValida() => new()
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
+    private static Empresa EmpresaValida()
     {
-        Ruc = "20123456786",
-        RazonSocial = "EMPRESA DE PRUEBA S.A.C.",
-        Direccion = "AV. LOS OLIVOS 123",
-        Departamento = "LIMA",
-        Provincia = "LIMA",
-        Distrito = "MIRAFLORES",
-        Ubigeo = "150122"
-    };
+        return new()
+        {
+            Ruc = "20123456786",
+            RazonSocial = "EMPRESA DE PRUEBA S.A.C.",
+            Direccion = "AV. LOS OLIVOS 123",
+            Departamento = "LIMA",
+            Provincia = "LIMA",
+            Distrito = "MIRAFLORES",
+            Ubigeo = "150122"
+        }
+        ;
+    }
 
-    private static LineaVenta Linea(decimal cantidad, decimal precio, string afectacion = TipoAfectacionIgv.Gravado, string codigoSunat = null) =>
-        new(new ItemVenta(cantidad, precio, afectacion), "Producto de prueba", CodigoProductoSunat: codigoSunat);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cantidad">Valor de entrada 'cantidad'.</param>
+    /// <param name="precio">Valor de entrada 'precio'.</param>
+    /// <param name="afectacion">Valor de entrada 'afectacion'.</param>
+    /// <param name="codigoSunat">Valor de entrada 'codigoSunat'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static LineaVenta Linea(decimal cantidad, decimal precio, string afectacion = TipoAfectacionIgv.Gravado, string codigoSunat = null)
+    {
+        return new(new ItemVenta(cantidad, precio, afectacion), "Producto de prueba", CodigoProductoSunat: codigoSunat);
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="lineas">Valor de entrada 'lineas'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static Comprobante Factura(params LineaVenta[] lineas)
     {
         var comprobante = new Comprobante
@@ -39,9 +66,15 @@ public class ValidadorComprobanteTests
             ClienteNombre = "CLIENTE DE PRUEBA S.A."
         };
         ComprobanteCalculado.Aplicar(comprobante, lineas.Length > 0 ? lineas : [Linea(1, 118.00m)], Igv18);
+
         return comprobante;
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="precio">Valor de entrada 'precio'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static Comprobante Boleta(decimal precio = 50.00m)
     {
         var comprobante = Factura(Linea(1, precio));
@@ -50,12 +83,24 @@ public class ValidadorComprobanteTests
         comprobante.ClienteTipoDocumento = TipoDocumentoIdentidad.SinDocumento;
         comprobante.ClienteNumeroDocumento = "-";
         comprobante.ClienteNombre = "CLIENTES VARIOS";
+
         return comprobante;
     }
 
-    private static List<string> Campos(Comprobante comprobante, Empresa empresa = null) =>
-        ValidadorComprobante.Validar(comprobante, empresa ?? EmpresaValida()).Select(e => e.Campo).ToList();
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static List<string> Campos(Comprobante comprobante, Empresa empresa = null)
+    {
+        return ValidadorComprobante.Validar(comprobante, empresa ?? EmpresaValida()).Select(e => e.Campo).ToList();
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Una_factura_y_una_boleta_bien_formadas_no_tienen_errores()
     {
@@ -72,6 +117,9 @@ public class ValidadorComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Devuelve_todos_los_errores_juntos_con_mensajes_para_el_usuario()
     {
@@ -89,6 +137,11 @@ public class ValidadorComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="serie">Valor de entrada 'serie'.</param>
+    /// <param name="valida">Valor de entrada 'valida'.</param>
     [TestCase("F001", true)]
     [TestCase("FA01", true)]
     [TestCase("B001", false)]
@@ -103,6 +156,9 @@ public class ValidadorComprobanteTests
         Assert.That(Campos(comprobante).Contains("serie"), Is.EqualTo(!valida));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Valida_los_datos_del_emisor()
     {
@@ -114,6 +170,9 @@ public class ValidadorComprobanteTests
         Assert.That(Campos(Factura(), empresa), Is.EquivalentTo(["emisor.ruc", "emisor.ubigeo", "emisor.codigoEstablecimiento"]));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_factura_exige_un_cliente_con_RUC_valido()
     {
@@ -130,6 +189,9 @@ public class ValidadorComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_boleta_valida_el_documento_segun_su_tipo()
     {
@@ -151,6 +213,9 @@ public class ValidadorComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Una_boleta_grande_debe_identificar_al_cliente()
     {
@@ -171,6 +236,9 @@ public class ValidadorComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Valida_cada_item()
     {
@@ -182,6 +250,9 @@ public class ValidadorComprobanteTests
         Assert.That(Campos(comprobante), Is.EquivalentTo(["items[1].descripcion", "items[1].unidadMedida", "items[2].codigoProductoSunat"]));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Detecta_importes_que_SUNAT_rechazaria()
     {
@@ -203,6 +274,9 @@ public class ValidadorComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Una_factura_sin_items_no_es_valida()
     {
@@ -212,16 +286,25 @@ public class ValidadorComprobanteTests
         Assert.That(Campos(comprobante), Does.Contain("items"));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void La_factura_al_credito_exige_cuotas_coherentes()
     {
-        Comprobante AlCredito(params (int Numero, decimal Monto, int Dia)[] cuotas)
+        /// <summary>
+        /// Crea un comprobante de prueba al crédito con las cuotas indicadas.
+        /// </summary>
+        /// <param name="cuotas">Número, importe y día de vencimiento de cada cuota.</param>
+        /// <returns>El comprobante configurado para pago al crédito.</returns>
+        static Comprobante AlCredito(params (int Numero, decimal Monto, int Dia)[] cuotas)
         {
             var comprobante = Factura(Linea(1, 300.00m));
             comprobante.FormaPago = FormaPago.Credito;
             comprobante.Cuotas = cuotas
                 .Select(q => new ComprobanteCuota { Numero = q.Numero, Monto = q.Monto, FechaVencimiento = new DateOnly(2027, 2, q.Dia) })
                 .ToList();
+
             return comprobante;
         }
 
@@ -242,6 +325,9 @@ public class ValidadorComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Una_nota_exige_referencia_motivo_y_sustento()
     {
@@ -251,6 +337,9 @@ public class ValidadorComprobanteTests
         Assert.That(Campos(notaDeCredito), Is.EqualTo(["documentoModificado", "motivo.codigo", "motivo.sustento"]));
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void Una_nota_inafecta_con_motivo_13_es_valida_y_con_otro_tipo_no()
     {
@@ -281,6 +370,10 @@ public class ValidadorComprobanteTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Valida_contra_los_catalogos_el_tipo_de_operacion_la_afectacion_y_el_codigo_de_producto()
     {
@@ -299,30 +392,88 @@ public class ValidadorComprobanteTests
         });
     }
 
-    /// <summary>Catálogos en memoria con los datos oficiales, en lugar de las tablas maestras.</summary>
+    /// <summary>
+    /// Catálogos en memoria con los datos oficiales, en lugar de las tablas maestras.
+    /// </summary>
     private sealed class CatalogosDePrueba : ICatalogosSunat, IProductosSunat
     {
-        public Task<CatalogoSunat> ObtenerAsync(string numero, CancellationToken cancellationToken = default) =>
-            Task.FromResult(CatalogosSunat.Todos.FirstOrDefault(c => c.Numero == numero));
 
-        public Task<CatalogoSunatItem> BuscarAsync(string numero, string codigo, CancellationToken cancellationToken = default) =>
-            Task.FromResult(CatalogosSunat.Buscar(numero, codigo));
+        /// <summary>
+        /// Obtiene la información solicitada.
+        /// </summary>
+        /// <param name="numero">Valor de entrada 'numero'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task<CatalogoSunat> ObtenerAsync(string numero, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(CatalogosSunat.Todos.FirstOrDefault(c => c.Numero == numero));
+        }
 
-        public Task<bool> EsValidoAsync(string numero, string codigo, DateOnly fecha, CancellationToken cancellationToken = default) =>
-            Task.FromResult(CatalogosSunat.EsValido(numero, codigo, fecha));
+        /// <summary>
+        /// Busca la información que cumple los criterios indicados.
+        /// </summary>
+        /// <param name="numero">Valor de entrada 'numero'.</param>
+        /// <param name="codigo">Valor de entrada 'codigo'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task<CatalogoSunatItem> BuscarAsync(string numero, string codigo, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(CatalogosSunat.Buscar(numero, codigo));
+        }
 
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="numero">Valor de entrada 'numero'.</param>
+        /// <param name="codigo">Valor de entrada 'codigo'.</param>
+        /// <param name="fecha">Valor de entrada 'fecha'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task<bool> EsValidoAsync(string numero, string codigo, DateOnly fecha, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(CatalogosSunat.EsValido(numero, codigo, fecha));
+        }
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
         public void Refrescar()
         {
             // Los datos de prueba no cambian.
         }
 
-        public Task<bool> EsValidoAsync(string codigo, CancellationToken cancellationToken = default) =>
-            Task.FromResult(CodigosProductoSunat.EsValido(codigo));
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="codigo">Valor de entrada 'codigo'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task<bool> EsValidoAsync(string codigo, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(CodigosProductoSunat.EsValido(codigo));
+        }
 
-        public Task<string> DescripcionAsync(string codigo, CancellationToken cancellationToken = default) =>
-            Task.FromResult(CodigosProductoSunat.Descripcion(codigo));
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="codigo">Valor de entrada 'codigo'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task<string> DescripcionAsync(string codigo, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(CodigosProductoSunat.Descripcion(codigo));
+        }
 
-        public Task<IReadOnlyList<KeyValuePair<string, string>>> BuscarAsync(string texto, int maximo = 20, CancellationToken cancellationToken = default) =>
-            Task.FromResult(CodigosProductoSunat.Buscar(texto, maximo));
+        /// <summary>
+        /// Busca la información que cumple los criterios indicados.
+        /// </summary>
+        /// <param name="texto">Texto que se utilizará en la operación.</param>
+        /// <param name="maximo">Valor de entrada 'maximo'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task<IReadOnlyList<KeyValuePair<string, string>>> BuscarAsync(string texto, int maximo = 20, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(CodigosProductoSunat.Buscar(texto, maximo));
+        }
     }
 }

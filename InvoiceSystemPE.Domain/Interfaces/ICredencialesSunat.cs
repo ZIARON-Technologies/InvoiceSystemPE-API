@@ -13,5 +13,8 @@ public interface ICredencialesSunat
     /// Credenciales para el ambiente de la empresa. En beta se usan las de prueba de SUNAT (usuario <c>MODDATOS</c>)
     /// y un certificado de prueba. Devuelve <c>null</c> si la empresa todavía no las tiene configuradas.
     /// </summary>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<CredencialesSunat> ObtenerAsync(Empresa empresa, CancellationToken cancellationToken = default);
 }

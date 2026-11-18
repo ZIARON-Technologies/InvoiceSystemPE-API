@@ -20,17 +20,31 @@ namespace InvoiceSystemPE.Sunat.Signing;
 /// </summary>
 public static class FirmadorXml
 {
+
+    /// <summary>
+    /// Define el valor constante NsExt.
+    /// </summary>
     private const string NsExt = "urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2";
+
+    /// <summary>
+    /// Define el valor constante NsDs.
+    /// </summary>
     private const string NsDs = SignedXml.XmlDsigNamespaceUrl;
 
+    /// <summary>
+    /// Almacena el estado asociado a Utf8SinBom.
+    /// </summary>
     private static readonly UTF8Encoding Utf8SinBom = new(encoderShouldEmitUTF8Identifier: false);
 
-    /// <summary>Firma el documento y devuelve el XML firmado (UTF-8 sin BOM) y el valor del resumen (hash).</summary>
+    /// <summary>
+    /// Firma el documento y devuelve el XML firmado (UTF-8 sin BOM) y el valor del resumen (hash).
+    /// </summary>
     /// <param name="documento">Documento UBL con un <c>ext:ExtensionContent</c> vacío donde va la firma.</param>
     /// <param name="certificado">Certificado con clave privada RSA.</param>
     /// <param name="idFirma">Id de <c>ds:Signature</c>; debe coincidir con la referencia de <c>cac:Signature</c>.</param>
     /// <param name="algoritmo"><c>SHA1</c> o <c>SHA256</c>.</param>
     /// <exception cref="ArgumentException">Si el certificado no tiene clave privada RSA o el XML no tiene dónde poner la firma.</exception>
+    /// <returns>El resultado de la operación.</returns>
     public static (byte[] Xml, string Hash) Firmar(XDocument documento, X509Certificate2 certificado, string idFirma, string algoritmo = "SHA1")
     {
         ArgumentNullException.ThrowIfNull(documento);
@@ -66,6 +80,7 @@ public static class FirmadorXml
         contenedor.AppendChild(xml.ImportNode(firma.GetXml(), deep: true));
 
         var hash = Convert.ToBase64String(referencia.DigestValue ?? throw new CryptographicException("No se pudo calcular el resumen de la firma."));
+
         return (Guardar(xml), hash);
     }
 
@@ -73,6 +88,8 @@ public static class FirmadorXml
     /// Comprueba la firma de un XML (la propia o la de un CDR de SUNAT). Sirve en las pruebas y para detectar un
     /// archivo alterado. No valida la cadena de confianza del certificado.
     /// </summary>
+    /// <param name="contenido">Valor de entrada 'contenido'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static bool EsFirmaValida(byte[] contenido)
     {
         ArgumentNullException.ThrowIfNull(contenido);
@@ -91,25 +108,41 @@ public static class FirmadorXml
 
         var firma = new SignedXml(xml);
         firma.LoadXml(nodo);
+
         return firma.CheckSignature();
     }
 
     /// <summary>Valor de <c>ds:DigestValue</c> de un XML firmado (el hash del comprobante), o <c>null</c>.</summary>
+    /// <param name="contenido">Valor de entrada 'contenido'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static string LeerHash(byte[] contenido)
     {
         ArgumentNullException.ThrowIfNull(contenido);
         var documento = XDocument.Load(new MemoryStream(contenido));
+
         return documento.Descendants(XName.Get("DigestValue", NsDs)).FirstOrDefault()?.Value;
     }
 
-    private static (string Firma, string Resumen) Algoritmos(string algoritmo) => algoritmo.Trim().ToUpperInvariant() switch
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="algoritmo">Valor de entrada 'algoritmo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static (string Firma, string Resumen) Algoritmos(string algoritmo)
     {
-        "SHA1" => (SignedXml.XmlDsigRSASHA1Url, SignedXml.XmlDsigSHA1Url),
-        "SHA256" => (SignedXml.XmlDsigRSASHA256Url, SignedXml.XmlDsigSHA256Url),
-        _ => throw new ArgumentException($"Algoritmo de firma no soportado: '{algoritmo}'. Use SHA1 o SHA256.", nameof(algoritmo))
-    };
+        return algoritmo.Trim().ToUpperInvariant() switch
+        {
+            "SHA1" => (SignedXml.XmlDsigRSASHA1Url, SignedXml.XmlDsigSHA1Url),
+            "SHA256" => (SignedXml.XmlDsigRSASHA256Url, SignedXml.XmlDsigSHA256Url),
+            _ => throw new ArgumentException($"Algoritmo de firma no soportado: '{algoritmo}'. Use SHA1 o SHA256.", nameof(algoritmo))
+        };
+    }
 
-    /// <summary>Serializa el documento firmado sin sangrías (no se debe tocar nada después de firmar).</summary>
+    /// <summary>
+    /// Serializa el documento firmado sin sangrías (no se debe tocar nada después de firmar).
+    /// </summary>
+    /// <param name="xml">Valor de entrada 'xml'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static byte[] Guardar(XmlDocument xml)
     {
         using var memoria = new MemoryStream();

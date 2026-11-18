@@ -14,10 +14,17 @@ using Microsoft.Extensions.Options;
 
 namespace InvoiceSystemPE.IntegrationTests.Infraestructura;
 
-/// <summary>Archivos en disco y credenciales SUNAT (beta y producción con secretos de la configuración).</summary>
+/// <summary>
+/// Archivos en disco y credenciales SUNAT (beta y producción con secretos de la configuración).
+/// </summary>
 [TestFixture]
 public class AlmacenamientoYCredencialesTests
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task Guarda_y_lee_archivos_sin_salir_de_la_carpeta_raiz()
     {
@@ -41,6 +48,9 @@ public class AlmacenamientoYCredencialesTests
         }
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
     [Test]
     public void El_certificado_de_prueba_lleva_el_RUC_y_clave_privada()
     {
@@ -54,15 +64,25 @@ public class AlmacenamientoYCredencialesTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="secretos">Valor de entrada 'secretos'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static (CredencialesSunatProvider Proveedor, AppDbContext Db) Proveedor(Dictionary<string, string> secretos = null)
     {
         var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options, new EmpresaActual());
         var configuracion = new ConfigurationBuilder().AddInMemoryCollection(secretos ?? []).Build();
-        var proveedor = new CredencialesSunatProvider(db, configuracion, Options.Create(new OpcionesCredencialesBeta()),
+        var proveedor = new CredencialesSunatProvider(db, configuracion, Options.Create(new OpcionesCredencialesBeta { UsuarioSol = "MODDATOS", ClaveSol = "MODDATOS" }),
             new MemoryCache(new MemoryCacheOptions()), NullLogger<CredencialesSunatProvider>.Instance);
+
         return (proveedor, db);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task En_beta_usa_MODDATOS_y_un_certificado_autofirmado_por_empresa()
     {
@@ -81,6 +101,10 @@ public class AlmacenamientoYCredencialesTests
         });
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [Test]
     public async Task En_produccion_lee_los_secretos_con_los_nombres_guardados()
     {

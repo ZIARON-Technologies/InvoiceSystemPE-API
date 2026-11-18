@@ -7,6 +7,11 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
 public class EmpresaCredencialConfiguration : IEntityTypeConfiguration<EmpresaCredencial>
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="builder">Valor de entrada 'builder'.</param>
     public void Configure(EntityTypeBuilder<EmpresaCredencial> builder)
     {
         builder.ToTable("EmpresaCredencial");

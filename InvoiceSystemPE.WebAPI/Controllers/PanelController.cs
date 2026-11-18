@@ -1,0 +1,58 @@
+using InvoiceSystemPE.Application.Panel;
+using InvoiceSystemPE.Common.Seguridad;
+using InvoiceSystemPE.WebAPI.Seguridad;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace InvoiceSystemPE.WebAPI.Controllers;
+
+/// <summary>Datos reales para el panel, la vista central multiempresa y los reportes de ventas.</summary>
+[Authorize]
+[Route("api/panel")]
+public sealed class PanelController(IPanelService panel) : ApiController
+{
+    /// <summary>Devuelve indicadores, comprobantes recientes y alertas de la empresa activa.</summary>
+    /// <param name="cancellationToken">Token para cancelar la consulta.</param>
+    /// <returns>Indicadores del día, del mes y de la semana.</returns>
+    [HttpGet]
+    [RequierePermiso(Permisos.ComprobantesVer)]
+    public async Task<IActionResult> ObtenerEmpresa(CancellationToken cancellationToken)
+    {
+        return Responder(await panel.ObtenerEmpresaAsync(EmpresaActual, cancellationToken), Ok);
+    }
+
+    /// <summary>Devuelve el resumen del mes de cada empresa a la que el usuario autenticado tiene acceso.</summary>
+    /// <param name="cancellationToken">Token para cancelar la consulta.</param>
+    /// <returns>Totales y alertas por empresa, sin exponer empresas ajenas.</returns>
+    [HttpGet("multiempresa")]
+    public async Task<IActionResult> ObtenerMultiempresa(CancellationToken cancellationToken)
+    {
+        return Responder(await panel.ObtenerMultiempresaAsync(UsuarioActual, cancellationToken), Ok);
+    }
+
+    /// <summary>Devuelve el reporte de ventas de la empresa activa en el período solicitado.</summary>
+    /// <param name="desde">Fecha inicial inclusiva, formato AAAA-MM-DD.</param>
+    /// <param name="hasta">Fecha final inclusiva, formato AAAA-MM-DD.</param>
+    /// <param name="cancellationToken">Token para cancelar la consulta.</param>
+    /// <returns>Totales y comprobantes del período.</returns>
+    [HttpGet("ventas")]
+    [RequierePermiso(Permisos.ReportesVer)]
+    public async Task<IActionResult> ObtenerVentas(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
+    {
+        return Responder(await panel.ObtenerReporteVentasAsync(EmpresaActual, desde, hasta, cancellationToken), Ok);
+    }
+
+    /// <summary>Descarga el registro de ventas en CSV UTF-8, compatible con Microsoft Excel.</summary>
+    /// <param name="desde">Fecha inicial inclusiva, formato AAAA-MM-DD.</param>
+    /// <param name="hasta">Fecha final inclusiva, formato AAAA-MM-DD.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <returns>Archivo CSV descargable.</returns>
+    [HttpGet("ventas/exportar")]
+    [RequierePermiso(Permisos.ReportesVer)]
+    public async Task<IActionResult> ExportarVentas(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
+    {
+        var resultado = await panel.ExportarVentasAsync(EmpresaActual, desde, hasta, cancellationToken);
+        return Responder(resultado, archivo => File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre));
+    }
+}

@@ -4,44 +4,135 @@ using InvoiceSystemPE.Domain.Seguridad;
 
 namespace InvoiceSystemPE.Domain.Interfaces;
 
-/// <summary>Usuarios, sus sesiones (tokens de refresco) y sus accesos a empresas.</summary>
+/// <summary>
+/// Usuarios, sus sesiones (tokens de refresco) y sus accesos a empresas.
+/// </summary>
 public interface IRepositorioUsuarios
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="correo">Valor de entrada 'correo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<bool> ExisteCorreoAsync(string correo, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="correo">Valor de entrada 'correo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Usuario> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<Usuario> ObtenerPorIdPublicoAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
-    /// <summary>Registra al usuario con su propia cuenta, de la que queda como propietario.</summary>
+    /// <summary>
+    /// Registra al usuario con su propia cuenta, de la que queda como propietario.
+    /// </summary>
+    /// <param name="usuario">Valor de entrada 'usuario'.</param>
+    /// <param name="cuenta">Valor de entrada 'cuenta'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task RegistrarAsync(Usuario usuario, Cuenta cuenta, CancellationToken cancellationToken = default);
 
-    /// <summary>Agrega un usuario sin cuenta propia (lo crea un administrador para darle acceso a su empresa).</summary>
+    /// <summary>
+    /// Agrega un usuario sin cuenta propia (lo crea un administrador para darle acceso a su empresa).
+    /// </summary>
+    /// <param name="usuario">Valor de entrada 'usuario'.</param>
     void Agregar(Usuario usuario);
 
-    /// <summary>Busca un token por su hash (incluye el usuario).</summary>
+    /// <summary>
+    /// Busca un token por su hash (incluye el usuario).
+    /// </summary>
+    /// <param name="hashToken">Valor de entrada 'hashToken'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<TokenRefresco> ObtenerTokenAsync(string hashToken, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="token">Valor de entrada 'token'.</param>
     void AgregarToken(TokenRefresco token);
 
-    /// <summary>Revoca todas las sesiones vigentes del usuario, salvo la indicada (la del navegador en uso).</summary>
+    /// <summary>
+    /// Revoca todas las sesiones vigentes del usuario, salvo la indicada (la del navegador en uso).
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="ahora">Valor de entrada 'ahora'.</param>
+    /// <param name="motivo">Valor de entrada 'motivo'.</param>
+    /// <param name="excepto">Valor de entrada 'excepto'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task RevocarTokensAsync(int usuarioId, DateTime ahora, MotivoRevocacion motivo, long? excepto = null, CancellationToken cancellationToken = default);
 
     /// <summary>Indica si la sesión (claim <c>sid</c> del token de acceso) sigue abierta.</summary>
+    /// <param name="sesion">Valor de entrada 'sesion'.</param>
+    /// <param name="ahora">Valor de entrada 'ahora'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default);
 
-    /// <summary>Acceso activo del usuario a una empresa activa; null si no lo tiene.</summary>
+    /// <summary>
+    /// Acceso activo del usuario a una empresa activa; null si no lo tiene.
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="empresaIdPublico">Valor de entrada 'empresaIdPublico'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<AccesoEmpresa> ObtenerAccesoAsync(int usuarioId, Guid empresaIdPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene la información solicitada.
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<AccesoEmpresa> ObtenerAccesoAsync(int usuarioId, int empresaId, CancellationToken cancellationToken = default);
 
-    /// <summary>La empresa que el usuario usó por última vez (o la primera, si nunca eligió una).</summary>
+    /// <summary>
+    /// La empresa que el usuario usó por última vez (o la primera, si nunca eligió una).
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<AccesoEmpresa> ObtenerAccesoRecienteAsync(int usuarioId, CancellationToken cancellationToken = default);
 
-    /// <summary>Marca la empresa como la usada más recientemente por el usuario.</summary>
+    /// <summary>
+    /// Marca la empresa como la usada más recientemente por el usuario.
+    /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="ahora">Valor de entrada 'ahora'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task MarcarUsoAsync(int usuarioId, int empresaId, DateTime ahora, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Empresas del usuario: por RUC o razón social (sin distinguir tildes ni mayúsculas); sin texto, las usadas
     /// más recientemente primero.
     /// </summary>
+    /// <param name="usuarioId">Valor de entrada 'usuarioId'.</param>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <param name="top">Valor de entrada 'top'.</param>
+    /// <param name="saltar">Valor de entrada 'saltar'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string texto, int top, int saltar = 0, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     Task GuardarCambiosAsync(CancellationToken cancellationToken = default);
 }

@@ -17,12 +17,23 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 /// </summary>
 public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositorioComprobantes
 {
+
+    /// <summary>
+    /// Define el valor constante SinTildes.
+    /// </summary>
     private const string SinTildes = "Latin1_General_CI_AI";
 
-    /// <summary>Un envío que quedó en "Enviado" más de este tiempo se considera interrumpido (el proceso se cayó).</summary>
+    /// <summary>
+    /// Un envío que quedó en "Enviado" más de este tiempo se considera interrumpido (el proceso se cayó).
+    /// </summary>
     private static readonly TimeSpan EnvioInterrumpido = TimeSpan.FromMinutes(10);
 
     /// <inheritdoc />
+    /// <param name="filtro">Valor de entrada 'filtro'.</param>
+    /// <param name="pagina">Valor de entrada 'pagina'.</param>
+    /// <param name="tamano">Valor de entrada 'tamano'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<(List<Comprobante> Items, int Total)> BuscarAsync(FiltroComprobantes filtro, int pagina, int tamano, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filtro);
@@ -75,40 +86,61 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
         var items = await consulta.OrderByDescending(c => c.FechaEmision).ThenByDescending(c => c.Id)
             .Skip((pagina - 1) * tamano).Take(tamano)
             .ToListAsync(cancellationToken);
+
         return (items, total);
     }
 
     /// <inheritdoc />
-    public Task<Comprobante> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
-        db.Comprobantes
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<Comprobante> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    {
+        return db.Comprobantes
             .Include(c => c.Items)
             .Include(c => c.Cuotas)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.IdPublico == idPublico, cancellationToken);
+    }
 
     /// <inheritdoc />
-    public Task<List<Comprobante>> ListarNotasAsync(long documentoModificadoId, CancellationToken cancellationToken = default) =>
-        db.Comprobantes.AsNoTracking()
+    /// <param name="documentoModificadoId">Valor de entrada 'documentoModificadoId'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<List<Comprobante>> ListarNotasAsync(long documentoModificadoId, CancellationToken cancellationToken = default)
+    {
+        return db.Comprobantes.AsNoTracking()
             .Where(c => c.DocumentoModificadoId == documentoModificadoId)
             .OrderByDescending(c => c.FechaEmision).ThenByDescending(c => c.Id)
             .ToListAsync(cancellationToken);
+    }
 
     /// <inheritdoc />
-    public Task<Comprobante> ObtenerPorClaveIdempotenciaAsync(string clave, CancellationToken cancellationToken = default) =>
-        db.Comprobantes
+    /// <param name="clave">Valor de entrada 'clave'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<Comprobante> ObtenerPorClaveIdempotenciaAsync(string clave, CancellationToken cancellationToken = default)
+    {
+        return db.Comprobantes
             .Include(c => c.Items)
             .Include(c => c.Cuotas)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.ClaveIdempotencia == clave, cancellationToken);
+    }
 
     /// <inheritdoc />
     /// <remarks>
     /// Incluye los que quedaron en "Enviado" por más de 10 minutos: el proceso que los enviaba se interrumpió y no
     /// se sabe si SUNAT los recibió. Al reenviarlos, si SUNAT ya los tenía, responde 1033.
     /// </remarks>
+    /// <param name="ahoraUtc">Valor de entrada 'ahoraUtc'.</param>
+    /// <param name="maximo">Valor de entrada 'maximo'.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public Task<List<Guid>> ListarPorEnviarAsync(DateTime ahoraUtc, int maximo, CancellationToken cancellationToken = default)
     {
         var interrumpido = ahoraUtc - EnvioInterrumpido;
+
         return db.Comprobantes
             .Where(c => (c.Estado == EstadoComprobante.PendienteEnvio && (c.ProximoIntento == null || c.ProximoIntento <= ahoraUtc))
                 || (c.Estado == EstadoComprobante.ErrorEnvio && c.ProximoIntento != null && c.ProximoIntento <= ahoraUtc)
@@ -120,27 +152,46 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
     }
 
     /// <inheritdoc />
-    public Task<Comprobante> ObtenerParaEnviarAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
-        db.Comprobantes
+    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<Comprobante> ObtenerParaEnviarAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    {
+        return db.Comprobantes
             .Include(c => c.Empresa).ThenInclude(e => e.Credencial)
             .Include(c => c.Items)
             .Include(c => c.Cuotas)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.IdPublico == idPublico, cancellationToken);
+    }
 
     /// <inheritdoc />
-    public async Task<ITransaccion> IniciarTransaccionAsync(CancellationToken cancellationToken = default) =>
-        db.Database.IsRelational()
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task<ITransaccion> IniciarTransaccionAsync(CancellationToken cancellationToken = default)
+    {
+        return db.Database.IsRelational()
             ? new Transaccion(await db.Database.BeginTransactionAsync(cancellationToken))
-            : new Transaccion(null);   // El proveedor en memoria de las pruebas no tiene transacciones.
+            : new Transaccion(null);
+    }
 
     /// <inheritdoc />
-    public void Agregar(Comprobante comprobante) => db.Comprobantes.Add(comprobante);
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    public void Agregar(Comprobante comprobante)
+    {
+        db.Comprobantes.Add(comprobante);
+    }
 
     /// <inheritdoc />
-    public void RegistrarEnvio(EnvioSunat envio) => db.EnviosSunat.Add(envio);
+    /// <param name="envio">Valor de entrada 'envio'.</param>
+    public void RegistrarEnvio(EnvioSunat envio)
+    {
+        db.EnviosSunat.Add(envio);
+    }
 
     /// <inheritdoc />
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
     public async Task<bool> GuardarCambiosAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -154,15 +205,36 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
         }
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     [GeneratedRegex(@"^([A-Z0-9]{4})-0*(\d{1,8})$")]
     private static partial Regex SerieNumero();
 
-    /// <summary>Envuelve la transacción de EF Core (o ninguna, en memoria).</summary>
+    /// <summary>
+    /// Envuelve la transacción de EF Core (o ninguna, en memoria).
+    /// </summary>
     private sealed class Transaccion(IDbContextTransaction transaccion) : ITransaccion
     {
-        public Task ConfirmarAsync(CancellationToken cancellationToken = default) =>
-            transaccion?.CommitAsync(cancellationToken) ?? Task.CompletedTask;
 
-        public ValueTask DisposeAsync() => transaccion?.DisposeAsync() ?? ValueTask.CompletedTask;
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public Task ConfirmarAsync(CancellationToken cancellationToken = default)
+        {
+            return transaccion?.CommitAsync(cancellationToken) ?? Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <returns>El resultado de la operación.</returns>
+        public ValueTask DisposeAsync()
+        {
+            return transaccion?.DisposeAsync() ?? ValueTask.CompletedTask;
+        }
     }
 }

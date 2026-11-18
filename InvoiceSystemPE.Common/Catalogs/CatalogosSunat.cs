@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace InvoiceSystemPE.Common.Catalogs;
@@ -12,37 +13,101 @@ namespace InvoiceSystemPE.Common.Catalogs;
 /// </summary>
 public static class CatalogosSunat
 {
+
+    /// <summary>
+    /// Define el valor constante Recurso.
+    /// </summary>
     private const string Recurso = "InvoiceSystemPE.Common.Catalogs.Data.anexo8.json";
 
-    private static readonly Lazy<Datos> _datos = new(Cargar);
+    /// <summary>
+    /// Almacena el estado asociado a DatosCargados.
+    /// </summary>
+    private static readonly Lazy<Datos> DatosCargados = new(Cargar);
 
-    /// <summary>Documento de SUNAT del que se tomaron los catálogos.</summary>
-    public static string Fuente => _datos.Value.Fuente;
+    /// <summary>
+    /// Documento de SUNAT del que se tomaron los catálogos.
+    /// </summary>
+    public static string Fuente
+    {
+        get
+        {
+            return DatosCargados.Value.FuenteDocumento;
+        }
+    }
 
-    public static IReadOnlyCollection<CatalogoSunat> Todos => _datos.Value.Catalogos.Values;
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    public static IReadOnlyCollection<CatalogoSunat> Todos
+    {
+        get
+        {
+            return DatosCargados.Value.Catalogos.Values;
+        }
+    }
 
     /// <param name="numero">Número del catálogo con dos dígitos: "01", "07", "51"…</param>
-    public static CatalogoSunat Obtener(string numero) =>
-        _datos.Value.Catalogos.TryGetValue(numero, out var catalogo)
+    /// <returns>El resultado de la operación.</returns>
+    public static CatalogoSunat Obtener(string numero)
+    {
+        return DatosCargados.Value.Catalogos.TryGetValue(numero, out var catalogo)
             ? catalogo
             : throw new KeyNotFoundException($"No existe el catálogo SUNAT N.° {numero}.");
+    }
 
-    public static CatalogoSunatItem Buscar(string numero, string codigo) =>
-        codigo is not null
-        && _datos.Value.Catalogos.TryGetValue(numero, out var catalogo)
-        && _datos.Value.Indices[numero].TryGetValue(codigo, out var item)
+    /// <summary>
+    /// Busca la información que cumple los criterios indicados.
+    /// </summary>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static CatalogoSunatItem Buscar(string numero, string codigo)
+    {
+        return codigo is not null
+        && DatosCargados.Value.Catalogos.TryGetValue(numero, out _)
+        && DatosCargados.Value.Indices[numero].TryGetValue(codigo, out var item)
             ? item
             : null;
+    }
 
-    /// <summary>Indica si el código existe en el catálogo, sin considerar fechas de vigencia.</summary>
-    public static bool Existe(string numero, string codigo) => Buscar(numero, codigo) is not null;
+    /// <summary>
+    /// Indica si el código existe en el catálogo, sin considerar fechas de vigencia.
+    /// </summary>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static bool Existe(string numero, string codigo)
+    {
+        return Buscar(numero, codigo) is not null;
+    }
 
-    /// <summary>Indica si el código existe y está vigente en la fecha indicada (fecha de emisión).</summary>
-    public static bool EsValido(string numero, string codigo, DateOnly fecha) =>
-        Buscar(numero, codigo)?.EstaVigente(fecha) ?? false;
+    /// <summary>
+    /// Indica si el código existe y está vigente en la fecha indicada (fecha de emisión).
+    /// </summary>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="fecha">Valor de entrada 'fecha'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static bool EsValido(string numero, string codigo, DateOnly fecha)
+    {
+        return Buscar(numero, codigo)?.EstaVigente(fecha) ?? false;
+    }
 
-    public static string Descripcion(string numero, string codigo) => Buscar(numero, codigo)?.Descripcion;
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="numero">Valor de entrada 'numero'.</param>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static string Descripcion(string numero, string codigo)
+    {
+        return Buscar(numero, codigo)?.Descripcion;
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <returns>El resultado de la operación.</returns>
     private static Datos Cargar()
     {
         using var stream = typeof(CatalogosSunat).Assembly.GetManifestResourceStream(Recurso)
@@ -83,11 +148,19 @@ public static class CatalogosSunat
         return new Datos(raiz.GetProperty("fuente").GetString()!, catalogos, indices);
     }
 
-    private static DateOnly? LeerFecha(JsonElement item, string propiedad) =>
-        item.TryGetProperty(propiedad, out var valor) ? DateOnly.ParseExact(valor.GetString()!, "yyyy-MM-dd") : null;
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="item">Valor de entrada 'item'.</param>
+    /// <param name="propiedad">Valor de entrada 'propiedad'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static DateOnly? LeerFecha(JsonElement item, string propiedad)
+    {
+        return item.TryGetProperty(propiedad, out var valor) ? DateOnly.ParseExact(valor.GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+    }
 
     private sealed record Datos(
-        string Fuente,
+        string FuenteDocumento,
         Dictionary<string, CatalogoSunat> Catalogos,
         Dictionary<string, Dictionary<string, CatalogoSunatItem>> Indices);
 }

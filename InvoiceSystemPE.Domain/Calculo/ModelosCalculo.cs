@@ -1,6 +1,8 @@
 namespace InvoiceSystemPE.Domain.Calculo;
 
-/// <summary>Un ítem de la venta tal como lo ingresa el usuario.</summary>
+/// <summary>
+/// Un ítem de la venta tal como lo ingresa el usuario.
+/// </summary>
 /// <param name="Cantidad">Cantidad vendida (hasta 10 decimales).</param>
 /// <param name="PrecioUnitario">
 /// Precio unitario <b>con IGV</b>. En operaciones gratuitas es el valor referencial unitario
@@ -16,7 +18,9 @@ public sealed record ItemVenta(
     decimal DescuentoPorcentaje = 0m,
     bool AfectoIcbper = false);
 
-/// <summary>Parámetros que dependen de la empresa y de la fecha de emisión; no van fijos en el código.</summary>
+/// <summary>
+/// Parámetros que dependen de la empresa y de la fecha de emisión; no van fijos en el código.
+/// </summary>
 /// <param name="PorcentajeIgv">Tasa del IGV en porcentaje: 18 o 10.5.</param>
 /// <param name="IcbperPorBolsa">Monto del ICBPER por bolsa vigente en la fecha de emisión.</param>
 /// <param name="DescuentoGlobalPorcentaje">Descuento global que afecta la base imponible, de 0 a 100.</param>
@@ -25,7 +29,9 @@ public sealed record ParametrosCalculo(
     decimal IcbperPorBolsa = 0m,
     decimal DescuentoGlobalPorcentaje = 0m);
 
-/// <summary>Importes de un ítem ya calculados, como van en el XML.</summary>
+/// <summary>
+/// Importes de un ítem ya calculados, como van en el XML.
+/// </summary>
 /// <param name="ValorUnitario">Valor unitario sin IGV (0 en operaciones gratuitas).</param>
 /// <param name="PrecioUnitario">Precio unitario con IGV que paga el cliente (0 en operaciones gratuitas).</param>
 /// <param name="ValorReferencialUnitario">Solo en operaciones gratuitas: valor referencial unitario.</param>
@@ -46,7 +52,9 @@ public sealed record ItemCalculado(
     decimal Icbper,
     decimal Total);
 
-/// <summary>Totales del comprobante, como los valida SUNAT.</summary>
+/// <summary>
+/// Totales del comprobante, como los valida SUNAT.
+/// </summary>
 /// <param name="TotalGratuito">Suma del valor de venta de las operaciones gratuitas.</param>
 /// <param name="IgvGratuito">IGV de las operaciones gratuitas gravadas (se informa, no se cobra).</param>
 /// <param name="BaseDescuentoGlobal">Monto sobre el que se aplica el descuento global.</param>

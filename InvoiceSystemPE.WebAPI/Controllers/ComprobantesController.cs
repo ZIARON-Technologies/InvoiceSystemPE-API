@@ -11,7 +11,9 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace InvoiceSystemPE.WebAPI.Controllers
 {
-    /// <summary>Comprobantes electrónicos de la empresa activa: emitir, consultar, reenviar y descargar.</summary>
+    /// <summary>
+    /// Comprobantes electrónicos de la empresa activa: emitir, consultar, reenviar y descargar.
+    /// </summary>
     [Authorize]
     [Route("api/comprobantes")]
     public class ComprobantesController(IComprobantesService comprobantes, ILotesSunatService lotes) : ApiController
@@ -23,13 +25,18 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// </summary>
         /// <param name="datos">Datos de la venta; el número lo asigna el sistema.</param>
         /// <param name="cancellationToken">Cancela la operación.</param>
+        /// <returns>El resultado de la operación.</returns>
         [HttpPost]
         [RequierePermiso(Permisos.ComprobantesEmitir)]
         [EnableRateLimiting(Program.LimiteEmision)]
-        public async Task<IActionResult> Emitir(DatosEmision datos, CancellationToken cancellationToken) =>
-            Responder(await comprobantes.EmitirAsync(EmpresaActual, datos, cancellationToken), c => StatusCode(StatusCodes.Status201Created, c));
+        public async Task<IActionResult> Emitir(DatosEmision datos, CancellationToken cancellationToken)
+        {
+            return Responder(await comprobantes.EmitirAsync(EmpresaActual, datos, cancellationToken), c => StatusCode(StatusCodes.Status201Created, c));
+        }
 
-        /// <summary>Lista paginada, del más reciente al más antiguo.</summary>
+        /// <summary>
+        /// Lista paginada, del más reciente al más antiguo.
+        /// </summary>
         /// <param name="tipoDocumento">01 factura, 03 boleta.</param>
         /// <param name="estado">Estado en SUNAT (Aceptado, Rechazado, ErrorEnvio…).</param>
         /// <param name="desde">Fecha de emisión desde (AAAA-MM-DD).</param>
@@ -38,58 +45,120 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="pagina">Página, desde 1.</param>
         /// <param name="tamano">Comprobantes por página (máximo 100).</param>
         /// <param name="cancellationToken">Cancela la consulta.</param>
+        /// <returns>El resultado de la operación.</returns>
         [HttpGet]
         [RequierePermiso(Permisos.ComprobantesVer)]
         public async Task<IActionResult> Buscar([FromQuery] string tipoDocumento, [FromQuery] EstadoComprobante? estado,
             [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta, [FromQuery] string buscar,
-            [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default) =>
-            Ok(await comprobantes.BuscarAsync(new FiltroLista(tipoDocumento, estado, desde, hasta, buscar), pagina, tamano, cancellationToken));
+            [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
+        {
+            return Ok(await comprobantes.BuscarAsync(new FiltroLista(tipoDocumento, estado, desde, hasta, buscar), pagina, tamano, cancellationToken));
+        }
 
-        /// <summary>Detalle del comprobante con sus ítems y su estado en SUNAT.</summary>
+        /// <summary>
+        /// Detalle del comprobante con sus ítems y su estado en SUNAT.
+        /// </summary>
+        /// <param name="idPublico">Identificador público del recurso.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         [HttpGet("{idPublico:guid}")]
         [RequierePermiso(Permisos.ComprobantesVer)]
-        public async Task<IActionResult> Obtener(Guid idPublico, CancellationToken cancellationToken) =>
-            Responder(await comprobantes.ObtenerAsync(idPublico, cancellationToken), Ok);
+        public async Task<IActionResult> Obtener(Guid idPublico, CancellationToken cancellationToken)
+        {
+            return Responder(await comprobantes.ObtenerAsync(idPublico, cancellationToken), Ok);
+        }
 
-        /// <summary>Lista las notas de crédito y débito emitidas para este comprobante.</summary>
+        /// <summary>
+        /// Lista las notas de crédito y débito emitidas para este comprobante.
+        /// </summary>
+        /// <param name="idPublico">Identificador público del recurso.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         [HttpGet("{idPublico:guid}/notas")]
         [RequierePermiso(Permisos.ComprobantesVer)]
-        public async Task<IActionResult> ListarNotas(Guid idPublico, CancellationToken cancellationToken) =>
-            Responder(await comprobantes.ListarNotasAsync(idPublico, cancellationToken), Ok);
+        public async Task<IActionResult> ListarNotas(Guid idPublico, CancellationToken cancellationToken)
+        {
+            return Responder(await comprobantes.ListarNotasAsync(idPublico, cancellationToken), Ok);
+        }
 
-        /// <summary>Vuelve a enviar a SUNAT un comprobante con error de envío. Responde 409 si ya fue aceptado o rechazado.</summary>
+        /// <summary>
+        /// Vuelve a enviar a SUNAT un comprobante con error de envío. Responde 409 si ya fue aceptado o rechazado.
+        /// </summary>
+        /// <param name="idPublico">Identificador público del recurso.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         [HttpPost("{idPublico:guid}/reenviar")]
         [RequierePermiso(Permisos.ComprobantesEmitir)]
         [EnableRateLimiting(Program.LimiteEmision)]
-        public async Task<IActionResult> Reenviar(Guid idPublico, CancellationToken cancellationToken) =>
-            Responder(await comprobantes.ReenviarAsync(idPublico, cancellationToken), Ok);
+        public async Task<IActionResult> Reenviar(Guid idPublico, CancellationToken cancellationToken)
+        {
+            return Responder(await comprobantes.ReenviarAsync(idPublico, cancellationToken), Ok);
+        }
 
-        /// <summary>Solicita la anulación mediante comunicación de baja o resumen diario, según el tipo de comprobante.</summary>
+        /// <summary>
+        /// Solicita la anulación mediante comunicación de baja o resumen diario, según el tipo de comprobante.
+        /// </summary>
+        /// <param name="idPublico">Identificador público del recurso.</param>
+        /// <param name="solicitud">Datos solicitados para la operación.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         [HttpPost("{idPublico:guid}/anular")]
         [RequierePermiso(Permisos.ComprobantesAnular)]
         [EnableRateLimiting(Program.LimiteEmision)]
-        public async Task<IActionResult> Anular(Guid idPublico, SolicitudAnulacion solicitud, CancellationToken cancellationToken) =>
-            Responder(await lotes.AnularAsync(idPublico, solicitud, cancellationToken), resultado => Accepted(resultado));
+        public async Task<IActionResult> Anular(Guid idPublico, SolicitudAnulacion solicitud, CancellationToken cancellationToken)
+        {
+            return Responder(await lotes.AnularAsync(idPublico, solicitud, cancellationToken), resultado => Accepted(resultado));
+        }
 
-        /// <summary>Descarga el XML firmado.</summary>
+        /// <summary>
+        /// Descarga el XML firmado.
+        /// </summary>
+        /// <param name="idPublico">Identificador público del recurso.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         [HttpGet("{idPublico:guid}/xml")]
         [RequierePermiso(Permisos.ComprobantesVer)]
-        public async Task<IActionResult> DescargarXml(Guid idPublico, CancellationToken cancellationToken) =>
-            Responder(await comprobantes.DescargarXmlAsync(idPublico, cancellationToken), Archivo);
+        public async Task<IActionResult> DescargarXml(Guid idPublico, CancellationToken cancellationToken)
+        {
+            return Responder(await comprobantes.DescargarXmlAsync(idPublico, cancellationToken), Archivo);
+        }
 
-        /// <summary>Descarga la constancia de recepción de SUNAT (CDR), en ZIP.</summary>
+        /// <summary>
+        /// Descarga la constancia de recepción de SUNAT (CDR), en ZIP.
+        /// </summary>
+        /// <param name="idPublico">Identificador público del recurso.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         [HttpGet("{idPublico:guid}/cdr")]
         [RequierePermiso(Permisos.ComprobantesVer)]
-        public async Task<IActionResult> DescargarCdr(Guid idPublico, CancellationToken cancellationToken) =>
-            Responder(await comprobantes.DescargarCdrAsync(idPublico, cancellationToken), Archivo);
+        public async Task<IActionResult> DescargarCdr(Guid idPublico, CancellationToken cancellationToken)
+        {
+            return Responder(await comprobantes.DescargarCdrAsync(idPublico, cancellationToken), Archivo);
+        }
 
-        /// <summary>Genera la representación impresa A4 o ticket de 80 mm.</summary>
+        /// <summary>
+        /// Genera la representación impresa A4 o ticket de 80 mm.
+        /// </summary>
+        /// <param name="idPublico">Identificador público del recurso.</param>
+        /// <param name="formato">Valor de entrada 'formato'.</param>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El resultado de la operación.</returns>
         [HttpGet("{idPublico:guid}/pdf")]
         [RequierePermiso(Permisos.ComprobantesVer)]
         public async Task<IActionResult> GenerarPdf(Guid idPublico, [FromQuery] FormatoPdfComprobante formato = FormatoPdfComprobante.A4,
-            CancellationToken cancellationToken = default) =>
-            Responder(await comprobantes.GenerarPdfAsync(idPublico, formato, cancellationToken), Archivo);
+            CancellationToken cancellationToken = default)
+        {
+            return Responder(await comprobantes.GenerarPdfAsync(idPublico, formato, cancellationToken), Archivo);
+        }
 
-        private FileContentResult Archivo(ArchivoDescarga archivo) => File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
+        /// <summary>
+        /// Ejecuta la operación correspondiente.
+        /// </summary>
+        /// <param name="archivo">Valor de entrada 'archivo'.</param>
+        /// <returns>El resultado de la operación.</returns>
+        private FileContentResult Archivo(ArchivoDescarga archivo)
+        {
+            return File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
+        }
     }
 }

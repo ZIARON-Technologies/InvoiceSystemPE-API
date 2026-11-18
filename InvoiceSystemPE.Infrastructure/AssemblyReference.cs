@@ -8,5 +8,9 @@ namespace InvoiceSystemPE.Infrastructure;
 /// </summary>
 public static class AssemblyReference
 {
+
+    /// <summary>
+    /// Almacena el estado asociado a Assembly.
+    /// </summary>
     public static readonly Assembly Assembly = typeof(AssemblyReference).Assembly;
 }

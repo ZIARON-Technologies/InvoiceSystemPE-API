@@ -14,26 +14,79 @@ namespace InvoiceSystemPE.Sunat.Ubl;
 /// </summary>
 public static class FacturaBoletaXmlBuilder
 {
-    /// <summary>Identificador de la firma dentro del XML; la firma digital debe usar este mismo Id.</summary>
+    /// <summary>
+    /// Identificador de la firma dentro del XML; la firma digital debe usar este mismo Id.
+    /// </summary>
     public const string IdFirma = "SignatureSP";
 
+    /// <summary>
+    /// Almacena el estado asociado a FacturaNs.
+    /// </summary>
     private static readonly XNamespace FacturaNs = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
+
+    /// <summary>
+    /// Almacena el estado asociado a NotaCreditoNs.
+    /// </summary>
     private static readonly XNamespace NotaCreditoNs = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2";
+
+    /// <summary>
+    /// Almacena el estado asociado a NotaDebitoNs.
+    /// </summary>
     private static readonly XNamespace NotaDebitoNs = "urn:oasis:names:specification:ubl:schema:xsd:DebitNote-2";
+
+    /// <summary>
+    /// Almacena el estado asociado a Cac.
+    /// </summary>
     private static readonly XNamespace Cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
+
+    /// <summary>
+    /// Almacena el estado asociado a Cbc.
+    /// </summary>
     private static readonly XNamespace Cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
+
+    /// <summary>
+    /// Almacena el estado asociado a Ext.
+    /// </summary>
     private static readonly XNamespace Ext = "urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2";
+
+    /// <summary>
+    /// Almacena el estado asociado a Ds.
+    /// </summary>
     private static readonly XNamespace Ds = "http://www.w3.org/2000/09/xmldsig#";
 
     // Nombres de etiquetas UBL que se repiten.
+    /// <summary>
+    /// Define el valor constante TaxAmount.
+    /// </summary>
     private const string TaxAmount = "TaxAmount";
+
+    /// <summary>
+    /// Define el valor constante TaxSubtotal.
+    /// </summary>
     private const string TaxSubtotal = "TaxSubtotal";
+
+    /// <summary>
+    /// Define el valor constante TaxCategory.
+    /// </summary>
     private const string TaxCategory = "TaxCategory";
 
-    /// <summary>Nombre del archivo sin extensión: RUC-tipo-serie-número (p. ej. 20123456789-01-F001-123).</summary>
-    public static string NombreArchivo(Comprobante comprobante, Empresa empresa) =>
-        $"{empresa.Ruc}-{comprobante.TipoDocumento}-{comprobante.Serie}-{comprobante.Numero.ToString(CultureInfo.InvariantCulture)}";
+    /// <summary>
+    /// Nombre del archivo sin extensión: RUC-tipo-serie-número (p. ej. 20123456789-01-F001-123).
+    /// </summary>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public static string NombreArchivo(Comprobante comprobante, Empresa empresa)
+    {
+        return $"{empresa.Ruc}-{comprobante.TipoDocumento}-{comprobante.Serie}-{comprobante.Numero.ToString(CultureInfo.InvariantCulture)}";
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
+    /// <param name="empresa">Valor de entrada 'empresa'.</param>
+    /// <returns>El resultado de la operación.</returns>
     public static XDocument Generar(Comprobante comprobante, Empresa empresa)
     {
         ArgumentNullException.ThrowIfNull(comprobante);
@@ -92,6 +145,11 @@ public static class FacturaBoletaXmlBuilder
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), raiz);
     }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static IEnumerable<XElement> ReferenciaNota(Comprobante c)
     {
         if (!TipoDocumento.EsNota(c.TipoDocumento))
@@ -115,9 +173,21 @@ public static class FacturaBoletaXmlBuilder
                 new XElement(Cbc + "DocumentTypeCode", c.DocModificadoTipo)));
     }
 
-    private static decimal TotalValorVenta(Comprobante c) =>
-        c.TotalGravado + c.TotalExonerado + c.TotalInafecto + c.TotalExportacion;
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static decimal TotalValorVenta(Comprobante c)
+    {
+        return c.TotalGravado + c.TotalExonerado + c.TotalInafecto + c.TotalExportacion;
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static IEnumerable<XElement> Leyendas(Comprobante c)
     {
         yield return Nota(Leyenda.MontoEnLetras, c.MontoEnLetras);
@@ -128,20 +198,41 @@ public static class FacturaBoletaXmlBuilder
         }
     }
 
-    private static XElement Nota(string codigo, string texto) =>
-        new(Cbc + "Note", new XAttribute("languageLocaleID", codigo), new XCData(texto));
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="texto">Texto que se utilizará en la operación.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static XElement Nota(string codigo, string texto)
+    {
+        return new(Cbc + "Note", new XAttribute("languageLocaleID", codigo), new XCData(texto));
+    }
 
-    private static XElement Firma(Empresa e) =>
-        new(Cac + "Signature",
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="e">Valor de entrada 'e'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static XElement Firma(Empresa e)
+    {
+        return new(Cac + "Signature",
             new XElement(Cbc + "ID", e.Ruc),
             new XElement(Cac + "SignatoryParty",
                 new XElement(Cac + "PartyIdentification", new XElement(Cbc + "ID", e.Ruc)),
                 new XElement(Cac + "PartyName", new XElement(Cbc + "Name", new XCData(e.RazonSocial)))),
             new XElement(Cac + "DigitalSignatureAttachment",
                 new XElement(Cac + "ExternalReference", new XElement(Cbc + "URI", $"#{IdFirma}"))));
+    }
 
-    private static XElement Emisor(Empresa e) =>
-        new(Cac + "AccountingSupplierParty",
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="e">Valor de entrada 'e'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static XElement Emisor(Empresa e)
+    {
+        return new(Cac + "AccountingSupplierParty",
             new XElement(Cac + "Party",
                 new XElement(Cac + "PartyIdentification",
                     new XElement(Cbc + "ID", new XAttribute("schemeID", TipoDocumentoIdentidad.Ruc), e.Ruc)),
@@ -159,9 +250,16 @@ public static class FacturaBoletaXmlBuilder
                         new XElement(Cbc + "District", e.Distrito),
                         new XElement(Cac + "AddressLine", new XElement(Cbc + "Line", new XCData(e.Direccion))),
                         new XElement(Cac + "Country", new XElement(Cbc + "IdentificationCode", "PE"))))));
+    }
 
-    private static XElement Adquiriente(Comprobante c) =>
-        new(Cac + "AccountingCustomerParty",
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static XElement Adquiriente(Comprobante c)
+    {
+        return new(Cac + "AccountingCustomerParty",
             new XElement(Cac + "Party",
                 new XElement(Cac + "PartyIdentification",
                     new XElement(Cbc + "ID", new XAttribute("schemeID", c.ClienteTipoDocumento), c.ClienteNumeroDocumento)),
@@ -172,8 +270,13 @@ public static class FacturaBoletaXmlBuilder
                         : new XElement(Cac + "RegistrationAddress",
                             new XElement(Cac + "AddressLine", new XElement(Cbc + "Line", new XCData(c.ClienteDireccion))),
                             new XElement(Cac + "Country", new XElement(Cbc + "IdentificationCode", "PE"))))));
+    }
 
-    /// <summary>Forma de pago: solo en factura. Contado, o crédito con el monto pendiente y sus cuotas.</summary>
+    /// <summary>
+    /// Forma de pago: solo en factura. Contado, o crédito con el monto pendiente y sus cuotas.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static IEnumerable<XElement> FormaDePago(Comprobante c)
     {
         if (c.TipoDocumento != TipoDocumento.Factura)
@@ -196,13 +299,29 @@ public static class FacturaBoletaXmlBuilder
         }
     }
 
-    private static XElement TerminoDePago(string medio, decimal? monto, DateOnly? vencimiento, string moneda) =>
-        new(Cac + "PaymentTerms",
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="medio">Valor de entrada 'medio'.</param>
+    /// <param name="monto">Valor de entrada 'monto'.</param>
+    /// <param name="vencimiento">Valor de entrada 'vencimiento'.</param>
+    /// <param name="moneda">Valor de entrada 'moneda'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static XElement TerminoDePago(string medio, decimal? monto, DateOnly? vencimiento, string moneda)
+    {
+        return new(Cac + "PaymentTerms",
             new XElement(Cbc + "ID", "FormaPago"),
             new XElement(Cbc + "PaymentMeansID", medio),
             monto is null ? null : Monto("Amount", monto.Value, moneda),
             vencimiento is null ? null : new XElement(Cbc + "PaymentDueDate", vencimiento.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <param name="items">Valor de entrada 'items'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static XElement DescuentoGlobal(Comprobante c, IReadOnlyList<ComprobanteItem> items)
     {
         if (c.DescuentoGlobal <= 0)
@@ -211,17 +330,34 @@ public static class FacturaBoletaXmlBuilder
         }
 
         var baseDescuento = items.Where(i => TipoAfectacionIgv.EsOnerosa(i.TipoAfectacionIgv)).Sum(i => i.ValorVenta);
+
         return Descuento(CargoDescuento.DescuentoGlobalAfectaBase, c.DescuentoGlobal, baseDescuento, c.Moneda);
     }
 
-    private static XElement Descuento(string codigo, decimal monto, decimal baseDescuento, string moneda) =>
-        new(Cac + "AllowanceCharge",
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="codigo">Valor de entrada 'codigo'.</param>
+    /// <param name="monto">Valor de entrada 'monto'.</param>
+    /// <param name="baseDescuento">Valor de entrada 'baseDescuento'.</param>
+    /// <param name="moneda">Valor de entrada 'moneda'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static XElement Descuento(string codigo, decimal monto, decimal baseDescuento, string moneda)
+    {
+        return new(Cac + "AllowanceCharge",
             new XElement(Cbc + "ChargeIndicator", "false"),
             new XElement(Cbc + "AllowanceChargeReasonCode", codigo),
             new XElement(Cbc + "MultiplierFactorNumeric", Math.Round(monto / baseDescuento, 5, MidpointRounding.AwayFromZero).ToString("0.00000", CultureInfo.InvariantCulture)),
             Monto("Amount", monto, moneda),
             Monto("BaseAmount", baseDescuento, moneda));
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="c">Valor de entrada 'c'.</param>
+    /// <param name="items">Valor de entrada 'items'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static XElement TotalTributos(Comprobante c, IReadOnlyList<ComprobanteItem> items)
     {
         var moneda = c.Moneda;
@@ -263,18 +399,43 @@ public static class FacturaBoletaXmlBuilder
         return total;
     }
 
-    private static XElement Subtotal(string tributo, decimal baseImponible, decimal monto, string moneda) =>
-        new(Cac + TaxSubtotal,
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="tributo">Valor de entrada 'tributo'.</param>
+    /// <param name="baseImponible">Valor de entrada 'baseImponible'.</param>
+    /// <param name="monto">Valor de entrada 'monto'.</param>
+    /// <param name="moneda">Valor de entrada 'moneda'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static XElement Subtotal(string tributo, decimal baseImponible, decimal monto, string moneda)
+    {
+        return new(Cac + TaxSubtotal,
             Monto("TaxableAmount", baseImponible, moneda),
             Monto(TaxAmount, monto, moneda),
             new XElement(Cac + TaxCategory, Esquema(tributo)));
+    }
 
-    private static XElement Esquema(string tributo) =>
-        new(Cac + "TaxScheme",
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="tributo">Valor de entrada 'tributo'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static XElement Esquema(string tributo)
+    {
+        return new(Cac + "TaxScheme",
             new XElement(Cbc + "ID", tributo),
             new XElement(Cbc + "Name", Tributo.Nombre(tributo)),
             new XElement(Cbc + "TaxTypeCode", Tributo.CodigoInternacional(tributo)));
+    }
 
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="item">Valor de entrada 'item'.</param>
+    /// <param name="moneda">Valor de entrada 'moneda'.</param>
+    /// <param name="nombreLinea">Valor de entrada 'nombreLinea'.</param>
+    /// <param name="nombreCantidad">Valor de entrada 'nombreCantidad'.</param>
+    /// <returns>El resultado de la operación.</returns>
     private static XElement Linea(ComprobanteItem item, string moneda, string nombreLinea, string nombreCantidad)
     {
         var esGratuita = TipoAfectacionIgv.EsGratuita(item.TipoAfectacionIgv);
@@ -327,12 +488,37 @@ public static class FacturaBoletaXmlBuilder
             new XElement(Cac + "Price", Unitario("PriceAmount", item.ValorUnitario, moneda)));
     }
 
-    private static XElement Monto(string nombre, decimal importe, string moneda) =>
-        new(Cbc + nombre, new XAttribute("currencyID", moneda), importe.ToString("0.00", CultureInfo.InvariantCulture));
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="nombre">Valor de entrada 'nombre'.</param>
+    /// <param name="importe">Valor de entrada 'importe'.</param>
+    /// <param name="moneda">Valor de entrada 'moneda'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static XElement Monto(string nombre, decimal importe, string moneda)
+    {
+        return new(Cbc + nombre, new XAttribute("currencyID", moneda), importe.ToString("0.00", CultureInfo.InvariantCulture));
+    }
 
-    /// <summary>Valores y precios unitarios: hasta 10 decimales, mínimo 2.</summary>
-    private static XElement Unitario(string nombre, decimal importe, string moneda) =>
-        new(Cbc + nombre, new XAttribute("currencyID", moneda), importe.ToString("0.00########", CultureInfo.InvariantCulture));
+    /// <summary>
+    /// Valores y precios unitarios: hasta 10 decimales, mínimo 2.
+    /// </summary>
+    /// <param name="nombre">Valor de entrada 'nombre'.</param>
+    /// <param name="importe">Valor de entrada 'importe'.</param>
+    /// <param name="moneda">Valor de entrada 'moneda'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static XElement Unitario(string nombre, decimal importe, string moneda)
+    {
+        return new(Cbc + nombre, new XAttribute("currencyID", moneda), importe.ToString("0.00########", CultureInfo.InvariantCulture));
+    }
 
-    private static string Cantidad(decimal cantidad) => cantidad.ToString("0.##########", CultureInfo.InvariantCulture);
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cantidad">Valor de entrada 'cantidad'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    private static string Cantidad(decimal cantidad)
+    {
+        return cantidad.ToString("0.##########", CultureInfo.InvariantCulture);
+    }
 }

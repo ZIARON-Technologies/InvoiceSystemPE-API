@@ -7,6 +7,11 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
 public class CatalogoItemConfiguration : IEntityTypeConfiguration<CatalogoItem>
 {
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="builder">Valor de entrada 'builder'.</param>
     public void Configure(EntityTypeBuilder<CatalogoItem> builder)
     {
         builder.ToTable("CatalogoItem");
