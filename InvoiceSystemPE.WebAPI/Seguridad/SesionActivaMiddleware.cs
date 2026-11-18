@@ -1,4 +1,6 @@
 using InvoiceSystemPE.Application.Autenticacion;
+using System.Text.Json;
+
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.Seguridad;
 using InvoiceSystemPE.WebAPI.Controllers;
@@ -55,7 +57,7 @@ namespace InvoiceSystemPE.WebAPI.Seguridad
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 await context.Response.WriteAsJsonAsync(
                     new ApiResponse<object>(false, null, AuthController.MensajeSesionReemplazada, AuthController.CodigoSesionReemplazada),
-                    options: null,
+                    options: new JsonSerializerOptions(JsonSerializerDefaults.Web),
                     contentType: "application/json");
                 return;
             }

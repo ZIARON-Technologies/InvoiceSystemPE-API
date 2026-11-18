@@ -52,7 +52,7 @@ public class ConsultaDocumentosTests
     private static (ConsultaDocumentosDecolecta Consulta, ServidorFalso Servidor) Crear(string token, HttpStatusCode estado = HttpStatusCode.OK, string cuerpo = "{}")
     {
         var servidor = new ServidorFalso(estado, cuerpo);
-        var consulta = new ConsultaDocumentosDecolecta(new HttpClient(servidor), Options.Create(new OpcionesConsultaDocumentos { Token = token }),
+        var consulta = new ConsultaDocumentosDecolecta(new HttpClient(servidor), Options.Create(new OpcionesConsultaDocumentos { Token = token, UrlBase = "https://api.decolecta.com/", RutaRucBasico = "v1/sunat/ruc", RutaDni = "v1/reniec/dni", SegundosEspera = 10, HorasCache = 1 }),
             new MemoryCache(new MemoryCacheOptions()), NullLogger<ConsultaDocumentosDecolecta>.Instance);
 
         return (consulta, servidor);

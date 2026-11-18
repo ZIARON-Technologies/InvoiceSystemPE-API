@@ -31,11 +31,11 @@ public class ModeloDatosTests
     /// Ejecuta la operación correspondiente.
     /// </summary>
     [Test]
-    public void El_modelo_se_construye_con_las_28_tablas()
+    public void El_modelo_se_construye_con_las_29_tablas()
     {
         using var contexto = CrearContexto(new EmpresaActual());
 
-        Assert.That(contexto.Model.GetEntityTypes().Count(), Is.EqualTo(28));
+        Assert.That(contexto.Model.GetEntityTypes().Count(), Is.EqualTo(29));
     }
 
     /// <summary>

@@ -139,7 +139,7 @@ public class FirmadorXmlTests
     public void El_generador_devuelve_el_nombre_de_archivo_de_SUNAT()
     {
         using var certificado = DatosPrueba.Certificado();
-        var generador = new GeneradorXml(Options.Create(new OpcionesSunat()));
+        var generador = new GeneradorXml(Options.Create(new OpcionesSunat { AlgoritmoFirma = "SHA256" }));
 
         var documento = generador.GenerarFirmado(DatosPrueba.Factura(), DatosPrueba.Empresa(), certificado);
 

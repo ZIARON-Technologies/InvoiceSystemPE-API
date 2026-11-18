@@ -220,7 +220,7 @@ public class EmisionTests
         {
             var servicios = scope.ServiceProvider;
             var db = servicios.GetRequiredService<AppDbContext>();
-            db.Planes.Add(new Plan { Id = 1, Codigo = "PRUEBA", Nombre = "Prueba", MaxEmpresas = 1, MaxUsuarios = 2, MaxComprobantesMes = 50, PermiteApi = true });
+            db.Planes.Add(new Plan { Id = 1, Codigo = "PRUEBA", Nombre = "Prueba", Descripcion = "Plan de pruebas.", MaxEmpresas = 1, MaxUsuarios = 2, MaxComprobantesMes = 50, PermiteApi = true });
             await db.SaveChangesAsync();
             await servicios.GetRequiredService<CatalogosInitializer>().CargarAsync();
         }

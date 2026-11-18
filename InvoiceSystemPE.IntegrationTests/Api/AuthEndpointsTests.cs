@@ -46,6 +46,8 @@ public class AuthEndpointsTests
         _factory = new WebApplicationFactory<WebAPI.Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Database:CargarCatalogosAlIniciar", "false");
+            // La suite abre varias sesiones desde la misma IP simulada; no debe activar el límite de producción.
+            builder.UseSetting("RateLimit:IntentosAutenticacionPorVentana", "10000");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<AppDbContext>>();

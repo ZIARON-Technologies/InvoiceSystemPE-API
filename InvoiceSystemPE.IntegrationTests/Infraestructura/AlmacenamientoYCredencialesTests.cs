@@ -73,7 +73,7 @@ public class AlmacenamientoYCredencialesTests
     {
         var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options, new EmpresaActual());
         var configuracion = new ConfigurationBuilder().AddInMemoryCollection(secretos ?? []).Build();
-        var proveedor = new CredencialesSunatProvider(db, configuracion, Options.Create(new OpcionesCredencialesBeta()),
+        var proveedor = new CredencialesSunatProvider(db, configuracion, Options.Create(new OpcionesCredencialesBeta { UsuarioSol = "MODDATOS", ClaveSol = "MODDATOS" }),
             new MemoryCache(new MemoryCacheOptions()), NullLogger<CredencialesSunatProvider>.Instance);
 
         return (proveedor, db);

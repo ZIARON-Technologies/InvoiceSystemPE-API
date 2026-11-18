@@ -18,6 +18,8 @@ namespace InvoiceSystemPE.UnitTests.Envio;
 [TestFixture]
 public class ServicioSunatTests
 {
+    private const string UrlBeta = "https://sunat-pruebas.local/billService";
+    private const string UrlProduccion = "https://sunat-produccion.local/billService";
 
     /// <summary>
     /// Almacena el estado asociado a Documento.
@@ -69,7 +71,7 @@ public class ServicioSunatTests
     private static (ServicioSunat Servicio, ServidorFalso Servidor) Crear(Func<HttpRequestMessage, HttpResponseMessage> responder, int segundos = 60)
     {
         var servidor = new ServidorFalso(responder);
-        var opciones = Options.Create(new OpcionesSunat { SegundosEspera = segundos });
+        var opciones = Options.Create(new OpcionesSunat { SegundosEspera = segundos, UrlBeta = UrlBeta, UrlProduccion = UrlProduccion });
         var cliente = new ClienteSoapSunat(new HttpClient(servidor), opciones, NullLogger<ClienteSoapSunat>.Instance);
 
         return (new ServicioSunat(cliente, opciones, NullLogger<ServicioSunat>.Instance), servidor);
@@ -106,7 +108,7 @@ public class ServicioSunatTests
             Assert.That(respuesta.Resultado, Is.EqualTo(ResultadoEnvio.Aceptado));
             Assert.That(respuesta.Codigo, Is.EqualTo("0"));
             Assert.That(respuesta.Cdr, Is.Not.Null);
-            Assert.That(servidor.Peticion!.RequestUri!.ToString(), Is.EqualTo(new OpcionesSunat().UrlBeta));
+            Assert.That(servidor.Peticion!.RequestUri!.ToString(), Is.EqualTo(UrlBeta));
             Assert.That(servidor.Peticion.Headers.GetValues("SOAPAction").Single(), Is.EqualTo("\"urn:sendBill\""));
             Assert.That(servidor.Cuerpo, Does.Contain("<wsse:Username>20123456789MODDATOS</wsse:Username>"));
             Assert.That(servidor.Cuerpo, Does.Contain("<fileName>20123456789-01-F001-1.zip</fileName>"));
@@ -219,7 +221,7 @@ public class ServicioSunatTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(servidor.Peticion!.RequestUri!.ToString(), Is.EqualTo(new OpcionesSunat().UrlProduccion));
+            Assert.That(servidor.Peticion!.RequestUri!.ToString(), Is.EqualTo(UrlProduccion));
             Assert.That(sinOse.Resultado, Is.EqualTo(ResultadoEnvio.NoRecibido));
         });
     }

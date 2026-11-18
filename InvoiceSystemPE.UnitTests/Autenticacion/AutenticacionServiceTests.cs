@@ -48,7 +48,7 @@ public class AutenticacionServiceTests
         _reloj = new RelojFijo(new DateTime(2027, 1, 15, 14, 0, 0, DateTimeKind.Utc));
         _repo = new RepositorioEnMemoria();
         _emisor = new EmisorFalso(_reloj);
-        _servicio = new AutenticacionService(_repo, new HasherFalso(), _emisor, new OpcionesSesion { DiasRefresco = 7 }, _reloj,
+        _servicio = new AutenticacionService(_repo, new HasherFalso(), _emisor, new OpcionesSesion { DiasRefresco = 7, SesionUnica = true }, _reloj,
             NullLogger<AutenticacionService>.Instance);
     }
 
