@@ -25,10 +25,8 @@ public static class UbigeosInei
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public static IReadOnlyList<UbigeoInei> Todos
-    {
-        get
-        {
+    public static IReadOnlyList<UbigeoInei> Todos {
+        get {
             return UbigeosCargados.Value;
         }
     }

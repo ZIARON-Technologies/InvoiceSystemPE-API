@@ -15,6 +15,10 @@ public interface IEmisorTokens
     /// <param name="usuario">Usuario de la sesión.</param>
     /// <param name="empresa">Empresa activa, o null si aún no eligió (o no tiene) una.</param>
     /// <param name="sesion">Identificador de la sesión (<see cref="TokenRefresco.Sesion"/>), para cerrarla al instante.</param>
+    /// <param name="reautenticadoEl">
+    /// Momento (UTC) en que el usuario volvió a confirmar su contraseña, si el token se emite por una
+    /// reautenticación; habilita las acciones críticas por unos minutos.
+    /// </param>
     /// <returns>El resultado de la operación.</returns>
-    TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion);
+    TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion, DateTime? reautenticadoEl = null);
 }

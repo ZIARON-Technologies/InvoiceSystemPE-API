@@ -28,9 +28,24 @@ public interface IRepositorioPanel
     /// <param name="cancellationToken">Token para cancelar la consulta.</param>
     /// <returns>Empresas con sus totales y alertas básicas.</returns>
     Task<IReadOnlyList<FilaResumenMultiempresa>> ListarResumenMultiempresaAsync(Guid usuarioIdPublico, DateTime desde, DateTime hastaExclusiva, CancellationToken cancellationToken = default);
+
+    /// <summary>Empresas activas cuyo certificado vence antes de <paramref name="hasta"/> (y no venció hace más de un día).</summary>
+    /// <param name="desde">Límite inferior (UTC).</param>
+    /// <param name="hasta">Límite superior (UTC).</param>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>Las empresas con sus administradores.</returns>
+    Task<IReadOnlyList<CertificadoPorVencer>> CertificadosPorVencerAsync(DateTime desde, DateTime hasta, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Fila mínima de un comprobante para panel, reporte y exportación.</summary>
+/// <summary>Empresa con certificado digital por vencer y sus administradores (para avisarles por correo).</summary>
+/// <param name="EmpresaId">Empresa.</param>
+/// <param name="CuentaId">Cuenta dueña.</param>
+/// <param name="RazonSocial">Razón social.</param>
+/// <param name="CertificadoVence">Vencimiento del certificado (UTC).</param>
+/// <param name="Administradores">Correo y nombre de los administradores activos.</param>
+public sealed record CertificadoPorVencer(int EmpresaId, int CuentaId, string RazonSocial, DateTime CertificadoVence, IReadOnlyList<(string Correo, string Nombre)> Administradores);
+
 public sealed record FilaReporteComprobante(Guid IdPublico, string TipoDocumento, string Serie, int Numero, DateTime FechaEmision, string ClienteNombre, string ClienteNumeroDocumento, string Moneda, decimal Total, EstadoComprobante Estado, string SunatMensaje);
 
 /// <summary>Resumen de una empresa a la que el usuario tiene acceso.</summary>

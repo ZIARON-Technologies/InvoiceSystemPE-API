@@ -35,9 +35,25 @@ public sealed class SuscripcionesRepository(AppDbContext db) : IRepositorioSuscr
     public async Task<(int Empresas, int Usuarios, int ComprobantesMes)> ConsumosAsync(int cuentaId, DateTime desdeUtc, CancellationToken cancellationToken = default)
     {
         var empresas = await db.Empresas.CountAsync(e => e.CuentaId == cuentaId, cancellationToken);
-        var usuarios = await db.CuentasUsuarios.CountAsync(u => u.CuentaId == cuentaId, cancellationToken);
+        var usuariosDeCuenta = db.CuentasUsuarios.Where(u => u.CuentaId == cuentaId).Select(u => u.UsuarioId);
+        var usuariosConAcceso = db.EmpresasUsuarios.IgnoreQueryFilters()
+            .Where(a => a.Empresa.CuentaId == cuentaId && a.BajaEl == null)
+            .Select(a => a.UsuarioId);
+        var usuarios = await usuariosDeCuenta.Concat(usuariosConAcceso).Distinct().CountAsync(cancellationToken);
         var comprobantes = await db.Comprobantes.IgnoreQueryFilters().CountAsync(c => c.Empresa.CuentaId == cuentaId && c.FechaEmision >= desdeUtc, cancellationToken);
 
         return (empresas, usuarios, comprobantes);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> UsuarioUsaCupoAsync(int cuentaId, int usuarioId, CancellationToken cancellationToken = default)
+    {
+        if (await db.CuentasUsuarios.AnyAsync(u => u.CuentaId == cuentaId && u.UsuarioId == usuarioId, cancellationToken))
+        {
+            return true;
+        }
+
+        return await db.EmpresasUsuarios.IgnoreQueryFilters()
+            .AnyAsync(a => a.Empresa.CuentaId == cuentaId && a.UsuarioId == usuarioId && a.BajaEl == null, cancellationToken);
     }
 }

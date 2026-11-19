@@ -243,10 +243,8 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
         /// <summary>
         /// Ejecuta la operación correspondiente.
         /// </summary>
-        public bool EsValido
-        {
-            get
-            {
+        public bool EsValido {
+            get {
                 return Errores.Count == 0;
             }
         }

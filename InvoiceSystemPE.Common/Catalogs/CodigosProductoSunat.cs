@@ -38,10 +38,8 @@ public static class CodigosProductoSunat
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public static int Cantidad
-    {
-        get
-        {
+    public static int Cantidad {
+        get {
             return CodigosCargados.Value.Count;
         }
     }
@@ -49,10 +47,8 @@ public static class CodigosProductoSunat
     /// <summary>
     /// Todos los códigos con su descripción (para la carga inicial de la tabla maestra).
     /// </summary>
-    public static IReadOnlyDictionary<string, string> Todos
-    {
-        get
-        {
+    public static IReadOnlyDictionary<string, string> Todos {
+        get {
             return CodigosCargados.Value;
         }
     }

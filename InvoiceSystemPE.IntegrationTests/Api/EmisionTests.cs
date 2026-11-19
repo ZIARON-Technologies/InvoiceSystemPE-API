@@ -229,28 +229,24 @@ public class EmisionTests
         }
 
         _cliente = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        await _cliente.PostAsJsonAsync("/api/auth/registro", new
-        {
+        await _cliente.PostAsJsonAsync("/api/auth/registro", new {
             nombres = "Rosa",
             apellidos = "Torres",
             correo = "rosa@emision.pe",
             clave = Clave
         });
-        var sesion = await Json(await _cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new
-        {
+        var sesion = await Json(await _cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new {
             correo = "rosa@emision.pe",
             clave = Clave
         }));
         ConToken(sesion);
-        var empresa = await Json(await _cliente.PostAsJsonAsync("/api/empresas", new
-        {
+        var empresa = await Json(await _cliente.PostAsJsonAsync("/api/empresas", new {
             ruc = "20131312955",
             razonSocial = "Pollería El Buen Sabor S.A.C.",
             direccion = "Av. Larco 123",
             ubigeo = "150122"
         }));
-        ConToken(await Json(await _cliente.PostAsJsonAsync("/api/auth/empresa", new
-        {
+        ConToken(await Json(await _cliente.PostAsJsonAsync("/api/auth/empresa", new {
             idPublico = empresa.GetProperty("idPublico").GetGuid()
         })));
     }
@@ -324,8 +320,7 @@ public class EmisionTests
         var series = await Json(await _cliente.GetAsync($"/api/series?tipoDocumento={tipo}"));
         if (series.EnumerateArray().All(s => s.GetProperty("codigo").GetString() != codigo))
         {
-            Assert.That((await _cliente.PostAsJsonAsync("/api/series", new
-            {
+            Assert.That((await _cliente.PostAsJsonAsync("/api/series", new {
                 tipoDocumento = tipo,
                 codigo
             })).StatusCode, Is.EqualTo(HttpStatusCode.Created));
@@ -340,12 +335,10 @@ public class EmisionTests
     /// <returns>El resultado de la operación.</returns>
     private static object Factura(string clave = null, bool enviarAhora = true)
     {
-        return new
-        {
+        return new {
             tipoDocumento = "01",
             serie = "F001",
-            cliente = new
-            {
+            cliente = new {
                 tipoDocumento = "6",
                 numeroDocumento = RucCliente,
                 nombre = "Cliente Uno S.A.C."
@@ -382,25 +375,21 @@ public class EmisionTests
         var sinSerie = await EmitirAsync(Factura(), HttpStatusCode.BadRequest);
         Assert.That(Errores(sinSerie).GetProperty("serie")[0].GetString(), Does.Contain("Créala en Configuración > Series"));
 
-        var mala = await _cliente.PostAsJsonAsync("/api/series", new
-        {
+        var mala = await _cliente.PostAsJsonAsync("/api/series", new {
             tipoDocumento = "01",
             codigo = "B001"
         });
         Assert.That(Errores(await Json(mala)).GetProperty("codigo")[0].GetString(), Does.Contain("empieza con F"));
 
-        Assert.That((await _cliente.PostAsJsonAsync("/api/series", new
-        {
+        Assert.That((await _cliente.PostAsJsonAsync("/api/series", new {
             tipoDocumento = "01",
             codigo = "f001"
         })).StatusCode, Is.EqualTo(HttpStatusCode.Created));
-        Assert.That((await _cliente.PostAsJsonAsync("/api/series", new
-        {
+        Assert.That((await _cliente.PostAsJsonAsync("/api/series", new {
             tipoDocumento = "01",
             codigo = "F001"
         })).StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-        var boleta = await Json(await _cliente.PostAsJsonAsync("/api/series", new
-        {
+        var boleta = await Json(await _cliente.PostAsJsonAsync("/api/series", new {
             tipoDocumento = "03",
             codigo = "B001",
             ultimoNumero = 120
@@ -461,14 +450,12 @@ public class EmisionTests
     {
         await CrearSerieSiFaltaAsync("03", "B001");
 
-        var boleta = await EmitirAsync(new
-        {
+        var boleta = await EmitirAsync(new {
             tipoDocumento = "03",
             serie = "B001",
             items = new[] { new { descripcion = "Gaseosa", cantidad = 2, precioUnitario = 5.50 } }
         });
-        var grande = await EmitirAsync(new
-        {
+        var grande = await EmitirAsync(new {
             tipoDocumento = "03",
             serie = "B001",
             items = new[] { new { descripcion = "Banquete", cantidad = 1, precioUnitario = 800 } }
@@ -493,12 +480,10 @@ public class EmisionTests
         await CrearSerieSiFaltaAsync("01", "F001");
         var antes = await SiguienteNumeroAsync("01", "F001");
 
-        var conDni = await EmitirAsync(new
-        {
+        var conDni = await EmitirAsync(new {
             tipoDocumento = "01",
             serie = "F001",
-            cliente = new
-            {
+            cliente = new {
                 tipoDocumento = "1",
                 numeroDocumento = "45678901",
                 nombre = "Ana Quispe"
@@ -668,12 +653,10 @@ public class EmisionTests
         var antes = await _cliente.GetAsync("/api/clientes/consultar?tipoDocumento=6&numero=20100066603");
         Assert.That(antes.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "No está registrado ni en el padrón simulado.");
 
-        await EmitirAsync(new
-        {
+        await EmitirAsync(new {
             tipoDocumento = "01",
             serie = "F001",
-            cliente = new
-            {
+            cliente = new {
                 tipoDocumento = "6",
                 numeroDocumento = "20100066603",
                 nombre = "Comercial Nueva S.A.C.",
@@ -692,12 +675,10 @@ public class EmisionTests
         });
 
         // Otra venta al mismo RUC no crea un cliente repetido.
-        await EmitirAsync(new
-        {
+        await EmitirAsync(new {
             tipoDocumento = "01",
             serie = "F001",
-            cliente = new
-            {
+            cliente = new {
                 tipoDocumento = "6",
                 numeroDocumento = "20100066603",
                 nombre = "Comercial Nueva S.A.C."
@@ -748,8 +729,7 @@ public class EmisionTests
         /// <returns>El cuerpo anónimo para la solicitud de emisión.</returns>
         static object Boleta(DateOnly fecha)
         {
-            return new
-            {
+            return new {
                 tipoDocumento = "03",
                 serie = "B001",
                 fechaEmision = fecha.ToString("yyyy-MM-dd"),
@@ -785,12 +765,10 @@ public class EmisionTests
         /// <returns>El cuerpo anónimo para la solicitud de emisión.</returns>
         static object Credito(params (decimal Monto, DateOnly Vence)[] cuotas)
         {
-            return new
-            {
+            return new {
                 tipoDocumento = "01",
                 serie = "F001",
-                cliente = new
-                {
+                cliente = new {
                     tipoDocumento = "6",
                     numeroDocumento = RucCliente,
                     nombre = "Cliente Uno S.A.C."

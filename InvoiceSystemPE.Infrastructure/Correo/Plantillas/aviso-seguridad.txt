@@ -1,0 +1,9 @@
+{{titulo}}
+
+Hola, {{nombre}}. {{descripcion}}
+
+Fecha: {{fecha}} (hora de Perú)
+Desde: {{origen}}
+
+Si fuiste tú, no tienes que hacer nada. Si no reconoces este cambio, cambia tu contraseña y revisa la seguridad de tu cuenta cuanto antes:
+{{enlace}}

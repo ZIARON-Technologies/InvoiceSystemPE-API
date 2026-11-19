@@ -18,8 +18,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         [HttpGet]
         public IActionResult Get()
         {
-            return Ok(new
-            {
+            return Ok(new {
                 Status = "OK",
                 TimestampUtc = DateTime.UtcNow
             });

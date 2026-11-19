@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Clientes;
 using InvoiceSystemPE.Application.Comprobantes;
+using InvoiceSystemPE.Application.Demo;
 using InvoiceSystemPE.Application.Empresas;
 using InvoiceSystemPE.Application.Integraciones;
 using InvoiceSystemPE.Application.Lotes;
@@ -27,19 +28,29 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new OpcionesSesion());
+        services.TryAddSingleton(new OpcionesDemo());
+        // Valores por defecto para procesos sin esas secciones (Worker); la API registra después las de su configuración.
+        services.TryAddSingleton(new OpcionesCorreo());
+        services.TryAddSingleton(new OpcionesMfa());
+        services.TryAddSingleton(new OpcionesSeguridadCuenta());
         services.TryAddSingleton(new OpcionesEmision());
         services.AddScoped<IAutenticacionService, AutenticacionService>();
         services.AddScoped<IMiPerfilService, MiPerfilService>();
+        services.AddScoped<ISeguridadCuentaService, SeguridadCuentaService>();
+        services.AddScoped<IAvisosSeguridad, AvisosSeguridad>();
         services.AddScoped<IEmpresasService, EmpresasService>();
         services.AddScoped<ICredencialesEmpresaService, CredencialesEmpresaService>();
         services.AddScoped<ISeguridadService, SeguridadService>();
+        services.AddScoped<ISoporteCuentasService, SoporteCuentasService>();
         services.AddScoped<IClientesService, ClientesService>();
         services.AddScoped<IProductosService, ProductosService>();
         services.AddScoped<IApiKeysService, ApiKeysService>();
         services.AddScoped<ISuscripcionesService, SuscripcionesService>();
         services.AddScoped<ISeriesService, SeriesService>();
         services.AddScoped<IComprobantesService, ComprobantesService>();
+        services.AddScoped<ICorreoComprobantesService, CorreoComprobantesService>();
         services.AddScoped<IPanelService, PanelService>();
+        services.AddScoped<IAlertasCorreoService, AlertasCorreoService>();
         services.AddScoped<IEnvioComprobantes, EnvioComprobantes>();
         services.AddScoped<ILotesSunatService, LotesSunatService>();
         services.AddScoped<IProcesadorLotesSunat, ProcesadorLotesSunat>();

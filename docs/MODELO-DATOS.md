@@ -1,8 +1,8 @@
 # Modelo de datos (Etapa 0)
 
 > **Estado: APROBADO (11 nov 2026) e implementado.** Entidades en `Domain/Entities`, configuración de
-> EF Core en `Infrastructure/DataAccess/EFCore` y migraciones `ModeloInicial` y `CatalogosSunat`. La base
-> de datos se crea desde cero con esas migraciones (**28 tablas**); no existe ninguna base previa.
+> EF Core en `Infrastructure/DataAccess/EFCore` y una sola migración `ModeloInicial`. La base
+> de datos se crea desde cero con esa migración (**32 tablas**); no existe ninguna base previa.
 > Ejecutadas y verificadas en SQL Server local el 11 nov 2026.
 > Contexto del producto: `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (secciones 4 y 6).
 
@@ -18,6 +18,8 @@ erDiagram
     USUARIO ||--o{ CUENTA_USUARIO : ""
     USUARIO ||--o{ EMPRESA_USUARIO : "rol por empresa"
     USUARIO ||--o{ TOKEN_REFRESCO : "sesiones abiertas"
+    USUARIO ||--o{ CODIGO_RECUPERACION_MFA : "recupera MFA"
+    USUARIO ||--o{ DESAFIO_MFA : "valida segundo factor"
     CUENTA ||--o{ PERFIL : define
     PERFIL ||--o{ PERFIL_PERMISO : incluye
     PERFIL ||--o{ EMPRESA_USUARIO : "asignado en"
@@ -41,7 +43,7 @@ Tres grupos de tablas:
 
 | Grupo | Tablas | A quién pertenecen |
 |---|---|---|
-| **Plataforma** | Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, TokenRefresco, Perfil, PerfilPermiso, ApiKey, Auditoria | A ZIARON / a la cuenta |
+| **Plataforma** | Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, TokenRefresco, Perfil, PerfilPermiso, ApiKey, Auditoria, CodigoRecuperacionMfa, DesafioMfa, CodigoVerificacion | A ZIARON / a la cuenta |
 | **Catálogos SUNAT** | Catalogo, CatalogoItem, ProductoSunat, Ubigeo | Globales (sección 10) |
 | **Empresa** | Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto | A cada empresa (RUC emisor) |
 | **Emisión** | Comprobante, ComprobanteItem, ComprobanteCuota, ResumenDiario (+Detalle), ComunicacionBaja (+Detalle), EnvioSunat | A cada empresa |
@@ -89,7 +91,8 @@ Los precios no van aquí todavía (se definen después; el cobro automático es 
 | Nombre | nvarchar(150) | "Estudio Contable Pérez" |
 | CorreoContacto | nvarchar(254) | |
 | Telefono | varchar(20), null | |
-| EsDemo | bit | La cuenta de la demo sin registro |
+| EsDemo | bit | Cuenta de la demo sin registro (una por visitante) |
+| DemoExpira | datetime2, null | Solo en la demo: cuándo vence (luego se desactiva y se cierran sus sesiones) |
 | Activo | bit | |
 
 ### Suscripcion
@@ -113,19 +116,25 @@ Una cuenta tiene **una suscripción vigente**; las anteriores quedan como histor
 | IntentosFallidos, BloqueadoHasta | int, datetime2 null | Protección contra fuerza bruta |
 | UltimoAcceso | datetime2, null | |
 | Activo | bit | |
+| TelefonoVerificado | bit | El celular se verificó con un código: sirve de respaldo del segundo paso. Se pierde al cambiar el celular |
+| EnviosCorreo, EnviosCorreoDesde | int, datetime2 null | Límite de correos por cuenta y hora (`Correo:EnviosPorHora`): enlaces y códigos enviados en la ventana actual |
+| MfaHabilitado | bit | Verificación en dos pasos (TOTP) activa |
+| SecretoTotpProtegido, SecretoTotpPendienteProtegido | nvarchar, null | Semilla TOTP cifrada con Data Protection (nunca en claro); la pendiente vale hasta `TotpPendienteExpira` |
+| TotpPendienteExpira | datetime2, null | Vencimiento del QR aún no confirmado |
+| UltimoIntervaloTotpAceptado | bigint, null | Impide reutilizar el mismo código de 30 s |
 
 Al registrarse, cada usuario recibe su propia `Cuenta` (de la que queda como propietario en `CuentaUsuario`).
 La contraseña se guarda con el hash de ASP.NET Core Identity (PBKDF2). Tras 5 intentos fallidos seguidos, el
-acceso se bloquea 15 minutos. `CorreoConfirmado` queda en falso hasta implementar la verificación por correo
-(`docs/PENDIENTES.md`, E1).
+acceso se bloquea 15 minutos (y luego más, de forma progresiva). `CorreoConfirmado` pasa a verdadero con el enlace o
+el código de confirmación.
 
 ### CuentaUsuario
 `CuentaId`, `UsuarioId` (únicos juntos), `EsPropietario` (bit). Quién puede administrar la cuenta.
 
-Migración `SeguridadEmpresas`: `Telefono` (varchar(20), null) y `DebeCambiarClave` (bit: entró con una
+Modelo base `ModeloInicial`: `Telefono` (varchar(20), null) y `DebeCambiarClave` (bit: entró con una
 contraseña temporal que puso un administrador; hasta cambiarla, el token solo sirve para eso).
 
-### Perfil y PerfilPermiso (migración `SeguridadEmpresas`)
+### Perfil y PerfilPermiso
 Perfiles de acceso **de cada cuenta**: definen lo que puede hacer un usuario en una empresa de esa cuenta.
 
 | Campo | Tipo | Nota |
@@ -140,7 +149,7 @@ Perfiles de acceso **de cada cuenta**: definen lo que puede hacer un usuario en 
 `Common/Seguridad/Permisos.cs`: `clientes.ver`, `comprobantes.emitir`…). Único (`PerfilId`, `Permiso`).
 Un perfil con usuarios no se puede eliminar.
 
-### TokenRefresco (migración `Autenticacion`)
+### TokenRefresco
 Una fila por sesión abierta en un navegador. El token viaja en una cookie HttpOnly; aquí solo queda su hash.
 
 | Campo | Tipo | Nota |
@@ -170,6 +179,19 @@ Una fila por sesión abierta en un navegador. El token viaja en una cookie HttpO
 ### Auditoria
 `CuentaId`, `EmpresaId` (null), `UsuarioId` (null), `ApiKeyId` (null), `Accion`, `Entidad`, `EntidadId`,
 `Detalle` (JSON), `Ip`, `Fecha`. Solo se inserta; no se edita ni se borra.
+
+### Seguridad de cuenta: DesafioMfa, CodigoRecuperacionMfa y CodigoVerificacion
+- **DesafioMfa:** segundo paso del inicio de sesión. `IdPublico` (lo recibe el navegador), `UsuarioId`, `Expira`
+  (`Mfa:MinutosDesafio`), `Intentos` (máximo `Mfa:IntentosDesafio`), `ConsumidoEl` y `CodigoTelefonoEnviado` (ya se
+  pidió el código de respaldo al celular: uno por desafío). No da acceso a nada por sí solo; al crear uno nuevo se
+  borran los vencidos o usados del usuario.
+- **CodigoRecuperacionMfa:** `UsuarioId`, `HashCodigo` (SHA-256 hex del código normalizado, varchar(64) único) y
+  `UsadoEl`. Los códigos (10 caracteres, ~50 bits) se muestran una sola vez; regenerarlos reemplaza todos.
+- **CodigoVerificacion:** códigos cortos enviados por correo (recuperar la contraseña y confirmar el correo; el del
+  celular lo genera y comprueba el proveedor de verificación). `Proposito` (tinyint), `HashCodigo` (PBKDF2, varchar(200): son 6 dígitos y se
+  protegen con un hash lento), `CreadoEl`, `Expira` (`Correo:MinutosVigenciaCodigo`), `Intentos` (máximo
+  `Correo:IntentosCodigo`) y `ConsumidoEl`. Pedir uno nuevo anula los anteriores. Índice (UsuarioId, Proposito,
+  Expira).
 
 ## 5. Grupo Empresa
 
@@ -203,9 +225,11 @@ Una fila por sesión abierta en un navegador. El token viaja en una cookie HttpO
 
 ### EmpresaUsuario
 `EmpresaId`, `UsuarioId` (únicos juntos), `PerfilId` (perfil de la cuenta dueña de la empresa; reemplazó a la
-columna `Rol` en la migración `SeguridadEmpresas`, que pasó cada rol al perfil del mismo nombre), `Activo`,
-`UltimoUso` (datetime2, null; migración `Autenticacion`): el selector de empresa del panel muestra primero
-las usadas más recientemente y al iniciar sesión se entra con la última.
+columna `Rol`, que pasó cada rol al perfil del mismo nombre), `Activo`,
+`UltimoUso` (datetime2, null): el selector de empresa del panel muestra primero
+las usadas más recientemente y al iniciar sesión se entra con la última. `BajaEl` (datetime2, null): **baja
+lógica** al quitar el acceso; la fila se conserva (historial y auditoría) pero no aparece en el selector, el panel
+ni los reportes. Volver a dar el acceso la reactiva.
 
 ### Serie
 | Campo | Tipo | Nota |
@@ -380,7 +404,7 @@ y no se crea la migración.
 
 ## 10. Catálogos SUNAT en tablas maestras
 
-**Ubigeo** (migración `SeguridadEmpresas`): `Codigo` char(6) (clave), `Departamento`, `Provincia`, `Distrito`.
+**Ubigeo**: `Codigo` char(6) (clave), `Departamento`, `Provincia`, `Distrito`.
 Los 1 893 distritos del INEI (origen en `tools/ubigeo/README.md`); los carga `CatalogosInitializer` junto con
 los catálogos y se consultan con `IUbigeos` (en caché).
 

@@ -3,8 +3,10 @@ using System.Threading.RateLimiting;
 
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comprobantes;
+using InvoiceSystemPE.Application.Demo;
 using InvoiceSystemPE.Application.ServiceCollection;
 using InvoiceSystemPE.Documents.ServiceCollection;
+using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 using InvoiceSystemPE.Infrastructure.Seguridad;
@@ -15,10 +17,12 @@ using InvoiceSystemPE.WebAPI.Middleware;
 using InvoiceSystemPE.WebAPI.Publico.Seguridad;
 using InvoiceSystemPE.WebAPI.Respuestas;
 using InvoiceSystemPE.WebAPI.Seguridad;
+using InvoiceSystemPE.WebAPI.Soporte;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -51,6 +55,7 @@ namespace InvoiceSystemPE.WebAPI
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            builder.Services.AddDataProtection().SetApplicationName("InvoiceSystemPE");
             var limites = builder.Configuration.GetSection(OpcionesRateLimit.Seccion).Get<OpcionesRateLimit>()
                 ?? throw new InvalidOperationException("Falta la sección RateLimit de configuración.");
             limites.Validar();
@@ -72,7 +77,25 @@ namespace InvoiceSystemPE.WebAPI
                 .AddSunatServices(builder.Configuration)
                 .AddDocumentServices();
 
+            // IP y navegador de cada solicitud, para la auditoría y los avisos de seguridad.
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<IClienteActual, ClienteHttp>();
+
+            var opcionesCorreo = builder.Configuration.GetSection(OpcionesCorreo.Seccion).Get<OpcionesCorreo>() ?? new OpcionesCorreo();
+            opcionesCorreo.Validar();
+            builder.Services.AddSingleton(opcionesCorreo);
+            var seguridadCuenta = builder.Configuration.GetSection(OpcionesSeguridadCuenta.Seccion).Get<OpcionesSeguridadCuenta>()
+                ?? throw new InvalidOperationException("Falta la sección SeguridadCuenta de configuración.");
+            seguridadCuenta.Validar();
+            builder.Services.AddSingleton(seguridadCuenta);
+            var opcionesMfa = builder.Configuration.GetSection(OpcionesMfa.Seccion).Get<OpcionesMfa>()
+                ?? throw new InvalidOperationException("Falta la sección Mfa de configuración.");
+            opcionesMfa.Validar();
+            builder.Services.AddSingleton(opcionesMfa);
             builder.Services.AddSingleton(builder.Configuration.GetSection("Sesion").Get<OpcionesSesion>() ?? new OpcionesSesion());
+            var opcionesDemo = builder.Configuration.GetSection(OpcionesDemo.Seccion).Get<OpcionesDemo>() ?? new OpcionesDemo();
+            opcionesDemo.Validar();
+            builder.Services.AddSingleton(opcionesDemo);
             builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesEmision.Seccion).Get<OpcionesEmision>() ?? new OpcionesEmision());
 
             // Enumeraciones como texto en el JSON ("Administrador", no 1).
@@ -170,10 +193,22 @@ namespace InvoiceSystemPE.WebAPI
             // ----------------------------
             var app = builder.Build();
 
+            if (ComandosSoporte.EsComando(args))
+            {
+                // Modo de soporte (línea de comandos): no levanta la API. Ver docs/SOPORTE-RECUPERACION.md.
+                Environment.ExitCode = await ComandosSoporte.EjecutarAsync(app, args);
+                return;
+            }
+
             var jwt = app.Services.GetRequiredService<OpcionesJwt>();   // Sin clave fuera de desarrollo, no arranca.
             if (jwt.ClaveTemporal)
             {
                 app.Logger.LogWarning("Jwt:Clave no está configurada: se usa una clave temporal. Las sesiones se cierran al reiniciar la API (ver README).");
+            }
+
+            if (opcionesCorreo.RequiereConfirmacion && !app.Services.GetRequiredService<IServicioCorreo>().Disponible)
+            {
+                throw new InvalidOperationException("Correo:RequiereConfirmacion requiere configurar un proveedor de correo que entregue los enlaces.");
             }
 
             await AvisarMigracionesPendientesAsync(app);

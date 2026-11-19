@@ -152,6 +152,27 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         }
 
         /// <summary>
+        /// Envía al cliente el comprobante aceptado por SUNAT, con el PDF y el XML adjuntos. Si no se indica un correo,
+        /// usa el del cliente del comprobante. 409 si el envío de correos aún no está configurado.
+        /// </summary>
+        /// <param name="idPublico">Comprobante.</param>
+        /// <param name="solicitud">Correo de destino (opcional).</param>
+        /// <param name="correoComprobantes">Servicio de envío.</param>
+        /// <param name="cancellationToken">Cancela la operación.</param>
+        /// <returns>El correo al que se envió.</returns>
+        [HttpPost("{idPublico:guid}/enviar-correo")]
+        [NoDisponibleEnDemo]
+        [RequierePermiso(Permisos.ComprobantesEmitir)]
+        [EnableRateLimiting(Program.LimiteEmision)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> EnviarPorCorreo(Guid idPublico, SolicitudEnvioCorreo solicitud, [FromServices] ICorreoComprobantesService correoComprobantes, CancellationToken cancellationToken)
+        {
+            return Responder(await correoComprobantes.EnviarAsync(EmpresaActual, UsuarioActual, idPublico, solicitud, cancellationToken), destino => Ok(new { destino }));
+        }
+
+        /// <summary>
         /// Ejecuta la operación correspondiente.
         /// </summary>
         /// <param name="archivo">Valor de entrada 'archivo'.</param>

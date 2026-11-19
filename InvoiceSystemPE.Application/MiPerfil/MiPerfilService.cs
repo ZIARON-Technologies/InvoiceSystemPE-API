@@ -56,7 +56,7 @@ public interface IMiPerfilService
 }
 
 /// <inheritdoc />
-public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave hasher, TimeProvider reloj) : IMiPerfilService
+public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave hasher, IAvisosSeguridad avisos, TimeProvider reloj) : IMiPerfilService
 {
 
     /// <summary>
@@ -131,6 +131,12 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
 
         usuario.Nombres = nombres!;
         usuario.Apellidos = apellidos!;
+        if (!string.Equals(Telefonos.AE164(usuario.Telefono), Telefonos.AE164(telefono), StringComparison.Ordinal))
+        {
+            // Un celular distinto hay que volver a verificarlo.
+            usuario.TelefonoVerificado = false;
+        }
+
         usuario.Telefono = telefono;
         await usuarios.GuardarCambiosAsync(cancellationToken);
 
@@ -171,12 +177,15 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
         usuario.PasswordHash = hasher.Generar(cambio.ClaveNueva!);
         usuario.DebeCambiarClave = false;
         usuario.IntentosFallidos = 0;
+        usuario.BloqueosConsecutivos = 0;
+        usuario.UltimoIntentoFallido = null;
         usuario.BloqueadoHasta = null;
 
         // Cierra las sesiones de otros navegadores; la de este se mantiene.
         var actual = string.IsNullOrWhiteSpace(tokenRefresco) ? null : await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken);
         await usuarios.RevocarTokensAsync(usuario.Id, reloj.GetUtcNow().UtcDateTime, MotivoRevocacion.CambioClave, actual?.UsuarioId == usuario.Id ? actual.Id : null, cancellationToken);
         await usuarios.GuardarCambiosAsync(cancellationToken);
+        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, reloj.GetUtcNow().UtcDateTime, cancellationToken);
 
         return Resultado<bool>.Ok(true);
     }

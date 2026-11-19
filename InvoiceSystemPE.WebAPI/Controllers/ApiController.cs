@@ -13,10 +13,8 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <summary>
         /// IdPublico del usuario de la sesión (los endpoints que lo usan exigen [Authorize]).
         /// </summary>
-        protected Guid UsuarioActual
-        {
-            get
-            {
+        protected Guid UsuarioActual {
+            get {
                 return User.UsuarioIdPublico() ?? Guid.Empty;
             }
         }
@@ -24,10 +22,8 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <summary>
         /// Empresa activa de la sesión (los endpoints que la usan llevan [RequierePermiso]).
         /// </summary>
-        protected int EmpresaActual
-        {
-            get
-            {
+        protected int EmpresaActual {
+            get {
                 return HttpContext.RequestServices.GetRequiredService<IEmpresaActual>().EmpresaId ?? 0;
             }
         }

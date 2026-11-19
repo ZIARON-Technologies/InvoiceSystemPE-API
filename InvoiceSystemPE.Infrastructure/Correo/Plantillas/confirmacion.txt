@@ -1,0 +1,8 @@
+Confirma tu correo
+
+Hola, {{nombre}}. Confirma que este correo es tuyo: así podrás recuperar tu cuenta si olvidas tu contraseña y recibirás los avisos de seguridad.
+
+Abre este enlace para confirmarlo (vence en {{minutos}} minutos y sirve una sola vez):
+{{enlace}}
+
+Si no creaste una cuenta en {{marca}}, ignora este correo.

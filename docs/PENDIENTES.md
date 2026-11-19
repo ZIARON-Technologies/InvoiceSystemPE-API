@@ -2,12 +2,48 @@
 
 Lista única de lo que falta hacer y de lo que hay que **confirmar antes de darlo por cierto**.
 Cuando algo se resuelva: marcarlo, anotar la fecha y la fuente, y pasar la conclusión al documento que
-corresponda. Última actualización: 18 nov 2026 (configuración guiada, límites del plan inicial y modelo comercial documentados; pruebas integrales diferidas).
+corresponda. Última actualización: 19 nov 2026 (Etapa 6 cerrada en lo funcional: las 8 prioridades hechas en local; el envío real de correos pasa a la Etapa 7).
+
+## Orden de prioridad (decisión de Wilmer, 19 nov 2026)
+
+**Primero todo lo funcional; proveedores, infraestructura y pase a producción, en la última instancia.** Las
+funcionalidades se implementan completas en código (API, UI, pruebas y documentación) usando las implementaciones
+deshabilitadas o locales (`EnvioCorreoDeshabilitado`, `EnvioCorreoCarpetaLocal`, `VerificacionDeshabilitada`,
+almacenamiento local). Conectar un proveedor real después debe ser solo agregar su adaptador y su configuración, sin
+tocar la lógica.
+
+**Funcional — las 8 prioridades quedaron hechas en local el 19 nov 2026 (cierran la Etapa 6):**
+
+1. ~~K3~~ Confirmar el correo con código (además del enlace) y límite de correos por cuenta y hora
+   (`Correo:EnviosPorHora`), además del límite por IP.
+2. ~~K5~~ Reautenticación para acciones críticas, avisos de seguridad por correo, auditoría de eventos de seguridad
+   ("Actividad reciente") y recuperación por soporte (`docs/SOPORTE-RECUPERACION.md`).
+3. ~~E9~~ "Restablecer acceso": contraseña temporal nueva para las personas que administra la cuenta.
+4. ~~E14~~ Quitar el acceso es una baja lógica (`EmpresaUsuario.BajaEl`) que conserva el historial; volver a darlo
+   reactiva el mismo registro.
+5. ~~J2~~ Plantillas de correo HTML + texto por operación (confirmación, recuperación, código, aviso de seguridad,
+   comprobante emitido y alerta), incrustadas en Infrastructure; en desarrollo se guardan como `.eml` en una carpeta.
+6. ~~K4~~ Flujo completo del celular: verificar con código y usarlo como respaldo del segundo paso. Sin proveedor no se
+   ofrece (el adaptador real va con la última instancia).
+7. ~~J3~~ Demo aislada en local: una cuenta y empresa ficticias por visitante (beta, sin API pública ni credenciales),
+   con vencimiento. Su publicación va con el staging.
+8. ~~UI~~ Consulta de RUC al registrar la empresa: mensaje claro si falla y aviso si SUNAT lo reporta con baja o no
+   habido.
+
+**Etapa 7 (decisión de Wilmer, 19 nov 2026): envío real de correos** con el dominio de Wilmer (DNS en Vercel):
+proveedor (recomendado Azure Communication Services Email), dominio verificado (TXT, SPF, DKIM y DMARC), remitente
+`no-reply@…`, y el adaptador `IEnvioCorreo` correspondiente. Las plantillas ya están hechas.
+
+**Última instancia (cuando Wilmer lo decida, con cuenta, presupuesto y credenciales):** E3/J5 proveedor de correo y
+dominio emisor; K4 proveedor de verificación por teléfono; J6/D2 Azure (suscripción, presupuesto y alertas, staging y
+producción, App Service, Azure SQL, Blob, Key Vault, Application Insights, GitHub Actions); K7 llaves de Data
+Protection en la nube; E6 `Jwt:Clave` en Key Vault y dominio común; J7 copias y proxy de confianza; E11 ubigeos
+oficiales; publicación de la demo; J8 pruebas integrales y pase a producción.
 
 ## Pruebas integrales al cierre del producto
 
 Por decisión de Wilmer, las pruebas manuales, visuales, beta SUNAT, SQL Server, Key Vault y los flujos integrales
-de las etapas 3, 4 y 5 se ejecutarán juntas al finalizar todas las etapas. Cada etapa mantiene la compilación y sus
+de las etapas 3, 4, 5 y 6 se ejecutarán juntas al finalizar todas las etapas. Cada etapa mantiene la compilación y sus
 pruebas automatizadas disponibles, pero la validación completa no bloquea su avance individual.
 
 ## A. Para cerrar la Etapa 0
@@ -59,7 +95,7 @@ Salieron al revisar los documentos oficiales. Ninguna bloquea la Etapa 0; varias
 | # | Pendiente | Cuándo |
 |---|---|---|
 | D1 | Descargar las guías de nota de crédito, nota de débito y resumen diario, y el PDF de servicios web disponibles. El Manual del programador ya se consultó (12 nov 2026, `docs/ETAPA-2-CONTEXTO.md`, sección 2) | Antes de la Etapa 3 |
-| D2 | Crear la suscripción de **Azure** con alerta de presupuesto | Antes de la Etapa 6 |
+| D2 | Crear la suscripción de **Azure** con alerta de presupuesto | Última instancia (decisión de Wilmer, 19 nov 2026) |
 | D3 | ¿Agregar al CI una prueba de las migraciones con un SQL Server temporal? Requiere aceptar la licencia de Microsoft del contenedor | Cuando Wilmer lo decida |
 | D4 | Panel interno de plataforma para editar catálogos y refrescar la caché. No se expondrá a administradores de empresas: antes debe existir la identidad interna, MFA, auditoría y autorización separada. | Etapa de operaciones internas |
 | D5 | Las contraseñas y la clave JWT que están en el `appsettings.json` de `LiquidacionPeajesNewBackend`: cambiarlas y sacarlas del repo (proyecto aparte, pero es un riesgo) | Cuanto antes |
@@ -72,20 +108,20 @@ del usuario y cambio de empresa, registro y edición de empresas, perfiles con p
 
 | # | Pendiente | Cuándo |
 |---|---|---|
-| E1 | **Verificación del correo al registrarse**: enviar un enlace de un solo uso que active la cuenta al pulsarlo. Hoy la cuenta queda con `CorreoConfirmado = false` y entra igual. La opción no secreta `Correo:RequiereConfirmacion` queda en `false` en `appsettings.json`; solo se pondrá en `true` junto con el proveedor de correo, el token con hash y los endpoints/pantalla de confirmación, para no bloquear cuentas sin entrega real. El emisor será una identidad corporativa (`no-reply@dominio`); sus credenciales o API key van únicamente en User Secrets/Key Vault. | Al elegir y configurar el servicio de correo |
-| E2 | **Recuperar contraseña**: token de un solo uso (tabla nueva o columnas en `Usuario`, guardando solo el hash), correo con enlace a `/auth/recovery?token=…`, pantalla para la contraseña nueva y revocar todas las sesiones al cambiarla. Hoy `POST /api/auth/recuperar-clave` responde 202 sin enviar nada | Junto con E1 |
-| E3 | **Servicio de correo**: elegir proveedor (Azure Communication Services, SendGrid, SMTP de Google Workspace) y plantillas | Antes de E1 |
+| E1 | **Verificación del correo al registrarse**: enviar un enlace de un solo uso que active la cuenta al pulsarlo. Hoy la cuenta queda con `CorreoConfirmado = false` y entra igual. La opción no secreta `Correo:RequiereConfirmacion` queda en `false` en `appsettings.json`; solo se pondrá en `true` junto con el proveedor de correo, el token con hash y los endpoints/pantalla de confirmación, para no bloquear cuentas sin entrega real. El emisor será una identidad corporativa (`no-reply@dominio`); sus credenciales o API key van únicamente en User Secrets/Key Vault. | Etapa 6: fundamentos locales ahora; entrega real al final con E3 |
+| E2 | **Recuperar contraseña**: token de un solo uso (tabla nueva o columnas en `Usuario`, guardando solo el hash), correo con enlace a `/auth/recovery?token=…`, pantalla para la contraseña nueva y revocar todas las sesiones al cambiarla. Hoy `POST /api/auth/recuperar-clave` responde 202 sin enviar nada | Etapa 6: fundamentos locales ahora; entrega real al final con E3 |
+| E3 | **Servicio de correo**: elegir proveedor (Azure Communication Services, SendGrid, SMTP de Google Workspace) y plantillas | Última instancia (decisión de Wilmer, 19 nov 2026) |
 | E4 | ~~Suscripción de prueba y límites de plan~~ **Implementado en código** (Etapa 4): al registrar una cuenta se crea el plan `PRUEBA` de 30 días; se aplican límites de empresas, usuarios, comprobantes y API. Falta validación integral. | Validación diferida |
 | E5 | **Permisos**: hechos con perfiles editables. Falta aplicarlos a los endpoints que vengan (comprobantes, productos, reportes) con `[RequierePermiso]` | Con cada módulo |
-| E6 | **Producción**: `Jwt:Clave` en Key Vault; frontend y API en el mismo dominio (o un proxy) para que la cookie de sesión funcione; revisar la duración de las sesiones | Etapa 6 |
+| E6 | **Producción**: `Jwt:Clave` en Key Vault; frontend y API en el mismo dominio (o un proxy) para que la cookie de sesión funcione; revisar la duración de las sesiones | Última instancia, con el despliegue |
 | E7 | ¿Base de datos aparte para usuarios? Se dejó en la misma base: el usuario se relaciona con cuentas y empresas por clave foránea y todo va en una transacción. Separarla solo tendría sentido si varios productos (por ejemplo Restaurant OS) compartieran un único inicio de sesión de ZIARON | Cuando exista el segundo producto |
 | E8 | ~~Consulta de RUC y DNI~~ **Implementada y confirmada en el alta de empresa**: primero se valida localmente y luego se consulta Decolecta con Basic para RUC y DNI. Basic entrega razón social/nombre, estado, condición y dirección/ubigeo necesarios para el formulario. `ConsultaDocumentos:UrlBase` y rutas son configuración; el token queda solo en User Secrets/Key Vault. El endpoint Full se reserva para una ficha tributaria avanzada, si se define. | — |
-| E9 | **Restablecer una contraseña temporal perdida**: hoy la contraseña temporal se muestra una sola vez al dar el acceso. Si se pierde antes de que la persona entre, no hay forma de generar otra (la cuenta ya existe). Resolver con el correo (E2) o con un botón "Generar nueva contraseña temporal" solo para usuarios que nunca entraron | Junto con E1–E2 |
+| E9 | ~~Restablecer una contraseña temporal perdida~~ **Hecho en local (19 nov 2026):** `POST api/seguridad/usuarios/{id}/restablecer-acceso` (pide reautenticación, no disponible en la demo) genera otra contraseña temporal que se muestra una vez, obliga a cambiarla, desactiva su verificación en dos pasos y cierra sus sesiones. Solo para personas cuya cuenta pertenece a la cuenta que administra (`PuedeRestablecer`), nunca uno mismo. Avisa por correo a la persona y queda en la auditoría. Para el dueño de una cuenta, soporte (`docs/SOPORTE-RECUPERACION.md`). | Validación integral |
 | E10 | Al **editar un perfil**, los permisos nuevos llegan cuando se renueva cada sesión (máximo 15 minutos). Si hiciera falta inmediato, versionar el perfil en el token | Si se pide |
 | E12 | **Sesión única** (hecho, pedido de Wilmer): al iniciar sesión se cierran las sesiones de otros navegadores (`Sesion:SesionUnica`, activa por defecto). Quien se queda sin sesión recibe 401 `sesion-reemplazada` en su siguiente acción; la API guarda 10 s si una sesión sigue abierta, así que puede tardar hasta 10 s. Si algún cliente necesita varias sesiones (por ejemplo, la misma persona en la PC y el celular a la vez), decidir si se permite por plan o por usuario | Si se pide |
 | E13 | **Varias pestañas** (hecho): todas comparten la sesión y la empresa. Cada llamada lleva la empresa de la pantalla (`X-Empresa`) y la API responde 409 `empresa-cambiada` si no es la de la sesión. Trabajar con dos empresas a la vez, cada una en su pestaña, no se permite a propósito (es la causa de ventas registradas en otra empresa); si se pidiera, haría falta una sesión por pestaña | Si se pide |
-| E11 | **Ubigeos**: datos de un repositorio público con datos del INEI (`tools/ubigeo/README.md`). Contrastar con la lista oficial de SUNAT/INEI antes de producción | Antes de la Etapa 6 |
-| E14 | **Desvinculación de empresa**: permitir que un usuario deje de acceder a una empresa mediante baja lógica de `EmpresaUsuario`, conservando comprobantes, configuración y auditoría. Debe desaparecer de su selector, panel multiempresa, KPI y reportes; no se podrá retirar al último administrador sin transferir antes la administración. Distinguir esta acción personal de la desactivación global de una empresa. | Próxima etapa de administración de empresas y usuarios |
+| E11 | **Ubigeos**: datos de un repositorio público con datos del INEI (`tools/ubigeo/README.md`). Contrastar con la lista oficial de SUNAT/INEI antes de producción | Última instancia, antes de producción |
+| E14 | ~~Desvinculación de empresa~~ **Hecho en local (19 nov 2026):** quitar el acceso marca `EmpresaUsuario.BajaEl` (baja lógica): desaparece de su selector, panel multiempresa y reportes, y sus comprobantes y auditoría se conservan. No se puede retirar al último administrador activo ni a uno mismo. Volver a darle acceso reactiva el mismo registro. Queda pendiente, si se pide, que la propia persona "salga" de una empresa y la desactivación global de una empresa. | Validación integral |
 
 ## F. Emisión y envío a SUNAT (Etapa 2, cerrada el 13 nov 2026)
 
@@ -101,11 +137,11 @@ bloquean la Etapa 3.
 | F3 | ~~Comprobante ya registrado (1033)~~ **Hecho en código** (13 nov 2026): ante 1033, en producción se consulta el CDR con `getStatusCdr` en vez de reenviar. Confirmar con SUNAT beta/producción cuando corresponda. | Etapa 3 (`docs/ETAPA-3-CONTEXTO.md`, 4.4) |
 | F4 | **Numeración en SQL Server**: `UPDATE … OUTPUT` dentro de la transacción. Las pruebas usan la base en memoria; confirmar con dos emisiones seguidas en SQL Server local que salen F001-1 y F001-2 | Wilmer, con F1 |
 | F5 | ~~Credenciales de producción~~ **Implementado en código**: pantalla, validación del PFX y Azure Key Vault. Falta prueba funcional con un Key Vault real y certificado de prueba. | Validación diferida |
-| F6 | **Almacenamiento en Azure Blob Storage** en lugar de la carpeta local | Etapa 6 |
+| F6 | **Almacenamiento en Azure Blob Storage** en lugar de la carpeta local | Final de la Etapa 6, con suscripción Azure (J6) |
 | F7 | ~~Fecha de emisión anterior~~ **Hecho** (13 nov 2026): `DatosEmision.FechaEmision` acepta hasta `Emision:DiasAtrasoMaximo` días atrás (3) y nunca una futura; la hora es la actual. Pendiente solo lo de la boleta en B8 | — |
 | F12 | Una fecha de emisión anterior puede dejar un número mayor con una fecha menor que el anterior (por ejemplo, B001-5 del día 10 y B001-6 del día 8). SUNAT no lo rechaza en `sendBill`; revisar si afecta al resumen diario de boletas | Etapa 3 (`docs/ETAPA-3-CONTEXTO.md`, 4.3) |
 | F8 | ~~Productos~~ **Implementado**: mantenimiento y selección al emitir. Falta prueba manual integral. | Validación diferida |
-| F9 | **IP real detrás del proxy de Azure**: los límites de peticiones sin sesión se cuentan por IP. En App Service la IP del cliente llega en `X-Forwarded-For`; configurar `ForwardedHeaders` (solo con los proxies de confianza) al desplegar | Etapa 6 |
+| F9 | **IP real detrás del proxy de Azure**: los límites de peticiones sin sesión se cuentan por IP. En App Service la IP del cliente llega en `X-Forwarded-For`; configurar `ForwardedHeaders` (solo con los proxies de confianza) al desplegar | Final de la Etapa 6, con infraestructura real (J7) |
 | F10 | **Consulta de RUC y DNI** (`GET /api/clientes/consultar`): primero busca en los clientes de la empresa y luego en Decolecta (antes apis.net.pe). Falta crear la cuenta y poner el token en user-secrets (`ConsultaDocumentos:Token`); sin token solo busca en los clientes registrados. Confirmar con una consulta real los nombres de los campos de la respuesta (el lector acepta `razon_social`/`razonSocial`, `full_name` o nombres y apellidos por separado) y el límite gratuito. Alternativa sin costo para RUC: el padrón reducido de SUNAT (descarga diaria) | Wilmer, al crear la cuenta |
 | F11 | **Carga masiva de comprobantes** desde Excel o desde una foto (pedido de Wilmer) | Más adelante (después de la Etapa 5) |
 
@@ -136,7 +172,7 @@ resultado.
 
 | # | Pendiente | Dónde confirmar |
 |---|---|---|
-| H1 | Probar en SQL Server local la migración `Etapa4AjustesModelo`, alta de una cuenta y creación de su suscripción `PRUEBA`. | Validación integral / migraciones |
+| H1 | Recrear la base local con `ModeloInicial`, dar de alta una cuenta y crear su suscripción `PRUEBA`. | Validación integral / migraciones |
 | H2 | Configurar un Key Vault de prueba con identidad autorizada y comprobar el guardado y lectura del PFX y de credenciales SOL sin exponer secretos. | Azure Key Vault de beta |
 | H3 | Validar el flujo de API key: creación, visualización única, revocación, vencimiento, aislamiento por empresa y límites de plan. El menú, la ruta y el listado ya rechazan planes sin API pública; falta la validación integral. | Swagger público y cliente Postman |
 | H4 | Probar productos y su selección al emitir en modo claro, oscuro y de 320 px a 4K; obtener las capturas de cierre. | Validación visual integral |
@@ -154,3 +190,35 @@ como complementos sin modificar el código de un plan.
 | I2 | Implementar el panel interno de ZIARON para soporte/comercial/finanzas, separado de las cuentas cliente y con MFA/auditoría. | Antes de habilitar descuentos o cotizaciones |
 | I3 | Elegir pasarela para tarjeta, billeteras y código de pago; validar webhooks firmados e idempotencia. | Etapa de pagos |
 | I4 | Definir política comercial final: precio, impuestos, renovación, prorrateo, reembolsos, combinabilidad de promociones y referidos. | Antes de producción |
+
+## J. Etapa 6: correo, demo, despliegue y seguridad operativa
+
+El alcance, orden y dependencias están en `docs/ETAPA-6-CONTEXTO.md`. Por decisión de Wilmer, los recursos que
+requieren suscripción Azure, dominio, proveedor de correo o gasto se implementan al final de esta etapa, no antes.
+
+| # | Pendiente | Cuándo |
+|---|---|---|
+| J1 | ~~Implementar localmente confirmación de correo y recuperación de contraseña~~ **Hecho y validado localmente (18 nov 2026):** token de un solo uso con hash SHA-256, vencimiento configurable, consumo único, endpoints y pantallas; restablecer revoca todas las sesiones. API: 208 pruebas unitarias y 53 de integración (incluye cuota y no enumeración del endpoint anónimo); UI: 66 pruebas y compilación correctas. La entrega real sigue condicionada a E3/J5. | Validación integral externa diferida |
+| J2 | ~~Plantillas de correo~~ **Hecho en local (19 nov 2026):** `IServicioCorreo.EnviarAsync(MensajeCorreo)` con un mensaje por operación (`Domain/Correo`); `PlantillasCorreo` arma asunto, HTML y texto desde `Infrastructure/Correo/Plantillas` (diseño común `base`, campos escapados, enlaces con `#token=`), y `IEnvioCorreo` entrega: `Deshabilitado` (por defecto) o `CarpetaLocal` (solo Development, `.eml` en `%LOCALAPPDATA%/InvoiceSystemPE/correos`). Remitente, URL de la app, soporte y rutas en la sección `Correo`. Comprobante por correo (`POST api/comprobantes/{id}/enviar-correo`, solo aceptados, PDF + XML) y alertas de certificado por vencer (Worker, 30/7/1/0 días, una vez por día). | El envío real, en la Etapa 7 (J5) |
+| J3 | ~~Comportamiento de la demo aislada~~ **Hecho en local (19 nov 2026):** `POST api/auth/demo` (apagada por defecto; `Demo:Habilitada` solo en Development/staging) crea por visitante una cuenta `EsDemo` con empresa ficticia en beta (RUC `Demo:Ruc`), series, productos y un cliente, y abre su sesión; vence a las `Demo:HorasVigencia` horas (`Cuenta.DemoExpira`). En la demo se bloquean (`[NoDisponibleEnDemo]`, 403 `no-disponible-en-demo`) API keys, credenciales SUNAT, dar o restablecer accesos, registrar empresas y enviar por correo. `DemosVencidasJob` desactiva las vencidas y cierra sus sesiones. **Decisión de Wilmer (19 nov 2026):** se conserva la desactivación; no habrá borrado físico de demos vencidas. La publicación queda para staging. | Publicación con staging (J6) |
+| J4 | ~~Revisar aislamiento multiempresa, secretos y límites~~ **Revisado (18 nov 2026):** empresa activa derivada del token, permisos por endpoint, filtro EF y prueba de `X-Empresa` ajena; los tokens de correo viajan en fragmento y sus hashes son lo único persistido. Se añadió bloqueo de arranque si se exige confirmar correo sin proveedor activo. La búsqueda estática de archivos versionados no detectó secretos reales; las coincidencias fueron claves de caché, claims y contraseñas ficticias de pruebas. Queda la validación integral de despliegue/proxy (J7). | Validación integral diferida |
+| J5 | Elegir proveedor de correo y configurar dominio emisor, secretos y pruebas de entrega. | Última instancia, con credenciales de Wilmer |
+| J6 | Provisionar Azure: presupuesto, staging/producción, App Service, Azure SQL, Blob, Key Vault, Application Insights y GitHub Actions. | Última instancia, con suscripción y presupuesto |
+| J7 | Configurar copias, restauración comprobada, retención y cabeceras reenviadas solo para proxy de confianza. | Última instancia, con infraestructura real |
+| J8 | Pruebas SUNAT beta, Key Vault real, SQL Server, visuales y flujos completos de todas las etapas. | Cierre global del producto |
+
+## K. Seguridad de cuenta y soporte (funcionalidad antes de infraestructura)
+
+| ID | Pendiente | Decisión / fuente | Cuándo |
+|---|---|---|---|
+| K1 | ~~MFA TOTP opcional~~ **Hecho en local (19 nov 2026):** QR generado en el servidor (QRCoder, sin servicios externos), semilla cifrada con Data Protection, primer código obligatorio, ±1 intervalo, sin reutilizar el mismo intervalo, códigos de recuperación de un solo uso (solo hash), desafío de inicio de sesión (202, sin cookie) con vencimiento e intentos limitados que suman al bloqueo progresivo, regenerar con código y desactivar con contraseña + código. Recuperar la contraseña **no** apaga MFA. Falta probarlo con Microsoft/Google Authenticator reales en la PC de Wilmer. | Pedido de Wilmer (18 nov 2026); RFC 6238 (vectores oficiales en las pruebas) | Validación integral |
+| K2 | ~~Centro de seguridad~~ **Hecho en local (19 nov 2026)** en Mi perfil y en la configuración guiada: recomienda sin obligar; muestra correo confirmado (con reenvío del enlace si hay proveedor), MFA, códigos disponibles (aviso con 3 o menos) y celular ("Próximamente"). | Pedido de Wilmer (18 nov 2026) | Validación integral |
+| K3 | ~~Código de correo como alternativa al enlace~~ **Hecho en local (19 nov 2026):** recuperar la contraseña y confirmar el correo con un código de 6 dígitos (`CodigoVerificacion`: hash PBKDF2, vigencia e intentos configurables, uno nuevo anula los anteriores, mensaje neutro). Cuota por IP (`LimiteAutenticacion`) y además por cuenta: `Correo:EnviosPorHora` correos (enlaces y códigos) por hora (`Usuario.EnviosCorreo`/`EnviosCorreoDesde`). Iniciar sesión sin confirmar (con `RequiereConfirmacion`) responde 403 `correo-sin-confirmar` y la UI ofrece confirmar con código. | Pedido de Wilmer (18 nov 2026); OWASP | Validación integral |
+| K4 | Verificación por teléfono (mensaje de texto, llamada o WhatsApp) solo como respaldo. **Flujo hecho en local (19 nov 2026):** el celular del perfil se normaliza a E.164 (`Telefonos`), se verifica con código (`perfil/seguridad/telefono/codigo` y `/verificar`) y, verificado, sirve de respaldo en el segundo paso (`auth/segundo-factor/telefono`, un envío por desafío). Cambiar el celular quita la verificación. Sin proveedor (`VerificacionDeshabilitada`) no se ofrece nada. **Falta:** el adaptador del proveedor (Twilio Verify u otro, credenciales solo en User Secrets/Key Vault). Nunca será el único factor (SIM swapping). | Pedido de Wilmer (18 nov 2026); riesgo de SIM swapping | Proveedor en la última instancia |
+| K5 | ~~Alertas, reautenticación, auditoría y soporte~~ **Hecho en local (19 nov 2026):** `[RequiereReautenticacion]` en perfiles, usuarios, API keys y credenciales SUNAT (403 `reautenticacion-requerida` + `requiereCodigo`; `POST perfil/seguridad/reautenticar` da un token marcado por `SeguridadCuenta:MinutosReautenticacion` minutos; los fallos suman al bloqueo). Avisos por correo (`IAvisosSeguridad`): navegador nuevo, cuenta bloqueada, contraseña cambiada o restablecida, verificación activada/desactivada, códigos nuevos, celular verificado. Auditoría (`IRegistroAuditoria`, acciones `cuenta.*`) y "Actividad reciente" en Mi perfil. Recuperación por soporte con comando de consola y runbook (`docs/SOPORTE-RECUPERACION.md`). | Pedido de Wilmer (18 nov 2026) | Validación integral |
+| K7 | **Llaves de Data Protection en la nube:** la semilla TOTP se cifra con Data Protection. En local las llaves viven en el perfil del usuario; al desplegar hay que persistirlas (Blob + Key Vault) para que un reinicio o una segunda instancia no dejen inservibles los MFA activos. | Hallazgo (19 nov 2026) | Última instancia, con Azure (J6) |
+| K6 | Portal de soporte/tickets/incidencias. Definir si será módulo interno separado antes de modelar datos y permisos. | Pedido de Wilmer (18 nov 2026) | Etapa funcional posterior |
+| K8 | ~~Conteo de usuarios del plan~~ **Resuelto (19 nov 2026):** el plan pertenece a la cuenta dueña de la empresa. El consumo cuenta personas distintas que administran la cuenta o tienen un acceso sin baja lógica a cualquiera de sus empresas; una persona invitada a dos empresas de la misma cuenta consume un solo cupo. Al dar o reactivar acceso, si la persona ya consume cupo se permite aunque el plan esté lleno; si no, se valida el límite del dueño. | Decisión de Wilmer (19 nov 2026) | Validación integral |
+| K9 | **Respuestas 403 de los filtros:** `[RequiereReautenticacion]` y `[NoDisponibleEnDemo]` cortan antes de `FiltroRespuestaApi`, así que responden `ProblemDetails` con `codigo` (sin el sobre `status/value/errorCode`). El frontend ya lee ambos formatos (`respuesta-api.interceptor`), igual que `sesion-reemplazada`. Unificar si se cambia el contrato. | Hallazgo (19 nov 2026) | Si se unifica el contrato |
+| K10 | **Corregido (19 nov 2026):** el Worker no arrancaba en Development por la validación de DI (faltaban Data Protection y las opciones de correo, MFA y seguridad de cuenta). Ahora registra `AddDataProtection()` con el mismo nombre de aplicación que la API y valores por defecto con `TryAddSingleton`. Para que el Worker descifre lo mismo que la API en la nube, ambos deben compartir las llaves (K7). | Hallazgo | — |
+| K11 | **Corregido (19 nov 2026):** los enlaces del correo llevan `#token=…`, pero las pantallas de confirmar correo y crear contraseña leían el fragmento completo como token. Ahora se lee con `tokenDelFragmento()` (UI). | Hallazgo | — |

@@ -1,0 +1,8 @@
+Crea una contraseña nueva
+
+Hola, {{nombre}}. Recibimos un pedido para recuperar el acceso a tu cuenta.
+
+Abre este enlace para crear una contraseña nueva (vence en {{minutos}} minutos y sirve una sola vez):
+{{enlace}}
+
+Si no lo pediste, ignora este correo: tu contraseña no cambia.

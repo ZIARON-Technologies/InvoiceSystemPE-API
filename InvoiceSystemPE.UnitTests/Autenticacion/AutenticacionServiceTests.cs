@@ -1,8 +1,6 @@
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Domain.Seguridad;
 
-using Microsoft.Extensions.Logging.Abstractions;
-
 namespace InvoiceSystemPE.UnitTests.Autenticacion;
 
 [TestFixture]
@@ -34,6 +32,11 @@ public class AutenticacionServiceTests
     /// </summary>
     private EmisorFalso _emisor = null!;
 
+    private CorreoFalso _correo = null!;
+
+    /// <summary>Desafíos MFA y códigos en memoria.</summary>
+    private SeguridadEnMemoria _seguridad = null!;
+
     /// <summary>
     /// Almacena el estado asociado a _servicio.
     /// </summary>
@@ -48,8 +51,9 @@ public class AutenticacionServiceTests
         _reloj = new RelojFijo(new DateTime(2027, 1, 15, 14, 0, 0, DateTimeKind.Utc));
         _repo = new RepositorioEnMemoria();
         _emisor = new EmisorFalso(_reloj);
-        _servicio = new AutenticacionService(_repo, new HasherFalso(), _emisor, new OpcionesSesion { DiasRefresco = 7, SesionUnica = true }, _reloj,
-            NullLogger<AutenticacionService>.Instance);
+        _correo = new CorreoFalso();
+        _seguridad = new SeguridadEnMemoria();
+        _servicio = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad, new OpcionesCorreo(), Mfa(), SeguridadCuenta(), new OpcionesSesion { DiasRefresco = 7, SesionUnica = true }, _reloj);
     }
 
     /// <summary>
@@ -66,6 +70,30 @@ public class AutenticacionServiceTests
         }
 
         return await _servicio.IniciarSesionAsync(new SolicitudInicioSesion(correo, Clave), Navegador);
+    }
+
+    /// <summary>Opciones de MFA usadas por las pruebas.</summary>
+    private static OpcionesMfa Mfa() => new()
+    {
+        Emisor = "InvoiceSystem",
+        MinutosDesafio = 5,
+        IntentosDesafio = 3,
+        MinutosConfiguracion = 15,
+        CantidadCodigosRecuperacion = 10
+    };
+
+    /// <summary>Política usada por las pruebas; la aplicación obtiene los mismos valores desde configuración.</summary>
+    private static OpcionesSeguridadCuenta SeguridadCuenta()
+    {
+        return new()
+        {
+            IntentosAntesDeBloquear = 5,
+            MinutosBloqueoInicial = 15,
+            MinutosBloqueoIntermedio = 60,
+            MinutosBloqueoMaximo = 1440,
+            BloqueosAntesDeMaximo = 3,
+            HorasSinFallosParaReiniciar = 24
+        };
     }
 
     /// <summary>
@@ -222,8 +250,7 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Sin_sesion_unica_se_pueden_tener_varias_sesiones()
     {
-        var servicio = new AutenticacionService(_repo, new HasherFalso(), _emisor, new OpcionesSesion { SesionUnica = false }, _reloj,
-            NullLogger<AutenticacionService>.Instance);
+        var servicio = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad, new OpcionesCorreo(), Mfa(), SeguridadCuenta(), new OpcionesSesion { SesionUnica = false }, _reloj);
         var primera = (await RegistrarAsync()).Valor!;
 
         await servicio.IniciarSesionAsync(new SolicitudInicioSesion("wilmer@ejemplo.pe", Clave), Navegador);
@@ -274,6 +301,46 @@ public class AutenticacionServiceTests
             Assert.That(despues.Exito, Is.True);
             Assert.That(_repo.Usuarios[0].IntentosFallidos, Is.Zero);
         });
+    }
+
+    /// <summary>Escala los bloqueos sostenidos y los reinicia tras un acceso correcto.</summary>
+    [Test]
+    public async Task Bloqueos_repetidos_escalan_hasta_un_dia_y_un_acceso_correcto_los_reinicia()
+    {
+        await RegistrarAsync();
+        var mala = new SolicitudInicioSesion("wilmer@ejemplo.pe", "Otra2027");
+
+        var primerBloqueo = await FallarHastaBloquearAsync(mala);
+        _reloj.Ahora = primerBloqueo.BloqueadoHasta!.Value.AddSeconds(1);
+        var segundoBloqueo = await FallarHastaBloquearAsync(mala);
+        _reloj.Ahora = segundoBloqueo.BloqueadoHasta!.Value.AddSeconds(1);
+        var tercerBloqueo = await FallarHastaBloquearAsync(mala);
+        _reloj.Ahora = tercerBloqueo.BloqueadoHasta!.Value.AddSeconds(1);
+        var acceso = await _servicio.IniciarSesionAsync(new SolicitudInicioSesion("wilmer@ejemplo.pe", Clave), Navegador);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(primerBloqueo.BloqueadoHasta, Is.EqualTo(new DateTime(2027, 1, 15, 14, 15, 0, DateTimeKind.Utc)));
+            Assert.That(segundoBloqueo.BloqueadoHasta, Is.EqualTo(new DateTime(2027, 1, 15, 15, 15, 1, DateTimeKind.Utc)));
+            Assert.That(tercerBloqueo.BloqueadoHasta, Is.EqualTo(new DateTime(2027, 1, 16, 15, 15, 2, DateTimeKind.Utc)));
+            Assert.That(acceso.Exito, Is.True);
+            Assert.That(_repo.Usuarios[0].BloqueosConsecutivos, Is.Zero);
+            Assert.That(_repo.Usuarios[0].UltimoIntentoFallido, Is.Null);
+        });
+    }
+
+    /// <summary>Acumula el número configurado de errores y devuelve el bloqueo que se produzca.</summary>
+    private async Task<ResultadoAutenticacion<Sesion>> FallarHastaBloquearAsync(SolicitudInicioSesion solicitud)
+    {
+        ResultadoAutenticacion<Sesion> resultado = null;
+        for (var i = 0; i < 5; i++)
+        {
+            resultado = await _servicio.IniciarSesionAsync(solicitud, Navegador);
+        }
+
+        Assert.That(resultado.Error, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
+
+        return resultado;
     }
 
     /// <summary>
@@ -365,5 +432,95 @@ public class AutenticacionServiceTests
             // La renovación conserva la empresa de la sesión.
             Assert.That(renovada.Valor!.Empresa!.IdPublico, Is.EqualTo(propia.IdPublico));
         });
+    }
+
+    /// <summary>
+    /// El enlace de confirmación se guarda solo como hash, se consume una vez y habilita el inicio de sesión cuando
+    /// la política lo exige.
+    /// </summary>
+    [Test]
+    public async Task Confirmar_correo_consumo_unico_habilita_el_inicio_de_sesion()
+    {
+        var servicio = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad, new OpcionesCorreo { RequiereConfirmacion = true, MinutosVigenciaToken = 60 }, Mfa(), SeguridadCuenta(), new OpcionesSesion(), _reloj);
+        await servicio.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "confirmar@ejemplo.pe", Clave));
+        var usuario = _repo.Usuarios.Single();
+
+        var antes = await servicio.IniciarSesionAsync(new SolicitudInicioSesion(usuario.Correo, Clave), Navegador);
+        var confirmado = await servicio.ConfirmarCorreoAsync(_correo.TokenConfirmacion);
+        var repetido = await servicio.ConfirmarCorreoAsync(_correo.TokenConfirmacion);
+        var despues = await servicio.IniciarSesionAsync(new SolicitudInicioSesion(usuario.Correo, Clave), Navegador);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_correo.TokenConfirmacion, Is.Not.Empty);
+            Assert.That(usuario.HashTokenConfirmacionCorreo, Is.Null);
+            Assert.That(antes.Error, Is.EqualTo(ErrorAutenticacion.CorreoSinConfirmar));
+            Assert.That(confirmado.Exito, Is.True);
+            Assert.That(repetido.Exito, Is.False);
+            Assert.That(despues.Exito, Is.True);
+        });
+    }
+
+    /// <summary>Un reenvío reemplaza el enlace anterior y este deja de ser válido.</summary>
+    [Test]
+    public async Task Reenviar_confirmacion_reemplaza_el_enlace_anterior()
+    {
+        var servicio = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad, new OpcionesCorreo { RequiereConfirmacion = true }, Mfa(), SeguridadCuenta(), new OpcionesSesion(), _reloj);
+        await servicio.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "reenviar@ejemplo.pe", Clave));
+        var primerToken = _correo.TokenConfirmacion;
+
+        await servicio.SolicitarConfirmacionCorreoAsync("reenviar@ejemplo.pe");
+        var segundoToken = _correo.TokenConfirmacion;
+        var anterior = await servicio.ConfirmarCorreoAsync(primerToken);
+        var actual = await servicio.ConfirmarCorreoAsync(segundoToken);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(segundoToken, Is.Not.EqualTo(primerToken));
+            Assert.That(anterior.Exito, Is.False);
+            Assert.That(actual.Exito, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// Restablecer una clave exige un enlace vigente, no conserva el token y revoca las sesiones existentes.
+    /// </summary>
+    [Test]
+    public async Task Restablecer_clave_consumo_unico_revoca_las_sesiones()
+    {
+        var sesion = (await RegistrarAsync("recuperar@ejemplo.pe")).Valor!;
+        await _servicio.SolicitarRecuperacionAsync("recuperar@ejemplo.pe");
+        var usuario = _repo.Usuarios.Single();
+
+        var restablecida = await _servicio.RestablecerClaveAsync(_correo.TokenRecuperacion, "NuevaClave2027");
+        var repetida = await _servicio.RestablecerClaveAsync(_correo.TokenRecuperacion, "OtraClave2027");
+        var anterior = await _servicio.IniciarSesionAsync(new SolicitudInicioSesion(usuario.Correo, Clave), Navegador);
+        var nueva = await _servicio.IniciarSesionAsync(new SolicitudInicioSesion(usuario.Correo, "NuevaClave2027"), Navegador);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_correo.TokenRecuperacion, Is.Not.Empty);
+            Assert.That(usuario.HashTokenRecuperacionClave, Is.Null);
+            Assert.That(restablecida.Exito, Is.True);
+            Assert.That(repetida.Exito, Is.False);
+            Assert.That(_repo.Tokens.Single(t => t.Id == 1).RevocadoEl, Is.Not.Null);
+            Assert.That(sesion.TokenRefresco, Is.Not.Empty);
+            Assert.That(anterior.Error, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
+            Assert.That(nueva.Exito, Is.True);
+        });
+    }
+
+    /// <summary>Un enlace vencido no confirma ni permite cambiar la contraseña.</summary>
+    [Test]
+    public async Task Los_enlaces_vencen_en_el_tiempo_configurado()
+    {
+        await RegistrarAsync("vence@ejemplo.pe");
+        await _servicio.SolicitarRecuperacionAsync("vence@ejemplo.pe");
+        _reloj.Ahora = _reloj.Ahora.AddMinutes(61);
+
+        var resultado = await _servicio.RestablecerClaveAsync(_correo.TokenRecuperacion, "NuevaClave2027");
+
+        Assert.That(resultado.Exito, Is.False);
+        Assert.That(_repo.Usuarios.Single().PasswordHash, Is.EqualTo("hash:" + Clave));
     }
 }

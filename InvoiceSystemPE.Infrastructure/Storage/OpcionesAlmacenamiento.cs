@@ -17,10 +17,8 @@ public sealed class OpcionesAlmacenamiento
     /// <summary>
     /// Carpeta efectiva, con el valor por defecto aplicado.
     /// </summary>
-    public string RutaEfectiva
-    {
-        get
-        {
+    public string RutaEfectiva {
+        get {
             return string.IsNullOrWhiteSpace(RutaLocal)
         ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InvoiceSystemPE", "archivos")
         : RutaLocal;

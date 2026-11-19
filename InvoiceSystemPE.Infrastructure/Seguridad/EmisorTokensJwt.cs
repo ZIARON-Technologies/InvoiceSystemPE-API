@@ -27,7 +27,7 @@ public sealed class EmisorTokensJwt(OpcionesJwt opciones, TimeProvider reloj) : 
     /// <param name="empresa">Valor de entrada 'empresa'.</param>
     /// <param name="sesion">Valor de entrada 'sesion'.</param>
     /// <returns>El resultado de la operación.</returns>
-    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion)
+    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion, DateTime? reautenticadoEl = null)
     {
         var ahora = reloj.GetUtcNow().UtcDateTime;
         var expira = ahora.AddMinutes(opciones.MinutosAcceso);
@@ -40,6 +40,11 @@ public sealed class EmisorTokensJwt(OpcionesJwt opciones, TimeProvider reloj) : 
             new(ClaimsSesion.Sesion, sesion.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+        if (reautenticadoEl is { } reautenticado)
+        {
+            claims.Add(new Claim(ClaimsSesion.Reautenticado, new DateTimeOffset(reautenticado, TimeSpan.Zero).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64));
+        }
+
         if (usuario.DebeCambiarClave)
         {
             claims.Add(new Claim(ClaimsSesion.DebeCambiarClave, "true"));

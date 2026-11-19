@@ -119,8 +119,7 @@ public class EmpresasYSeguridadTests
     /// <returns>La sesión iniciada.</returns>
     private static async Task<JsonElement> IniciarSesion(HttpClient cliente, string correo)
     {
-        var respuesta = await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new
-        {
+        var respuesta = await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new {
             correo,
             clave = Clave
         });
@@ -138,8 +137,7 @@ public class EmpresasYSeguridadTests
         // 1. La dueña se registra y registra su empresa.
         using var duena = Navegador();
         await duena.PostAsJsonAsync("/api/auth/registro",
-            new
-            {
+            new {
                 nombres = "Rosa",
                 apellidos = "Torres",
                 correo = "rosa@ejemplo.pe",
@@ -151,8 +149,7 @@ public class EmpresasYSeguridadTests
         var sinEmpresa = await duena.GetAsync("/api/clientes");
         Assert.That(sinEmpresa.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "Sin empresa activa no hay clientes.");
 
-        var invalida = await duena.PostAsJsonAsync("/api/empresas", new
-        {
+        var invalida = await duena.PostAsJsonAsync("/api/empresas", new {
             ruc = "20131312956",
             razonSocial = "",
             direccion = "",
@@ -162,8 +159,7 @@ public class EmpresasYSeguridadTests
         var errores = Errores(await Json(invalida));
         Assert.That(new[] { "ruc", "razonSocial", "direccion", "ubigeo" }.All(c => errores.TryGetProperty(c, out _)), Is.True);
 
-        var registro = await duena.PostAsJsonAsync("/api/empresas", new
-        {
+        var registro = await duena.PostAsJsonAsync("/api/empresas", new {
             ruc = "20131312955",
             razonSocial = "  Pollería   El Buen Sabor S.A.C. ",
             direccion = "Av. Larco 123",
@@ -177,8 +173,7 @@ public class EmpresasYSeguridadTests
             Assert.That(empresa.GetProperty("distrito").GetString(), Is.EqualTo("MIRAFLORES"));
         });
 
-        var duplicada = await duena.PostAsJsonAsync("/api/empresas", new
-        {
+        var duplicada = await duena.PostAsJsonAsync("/api/empresas", new {
             ruc = "20131312955",
             razonSocial = "Otra",
             direccion = "X",
@@ -187,16 +182,14 @@ public class EmpresasYSeguridadTests
         Assert.That(duplicada.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
 
         // 2. Pasa a trabajar con la empresa: el token trae su perfil y todos los permisos.
-        sesion = await Json(await duena.PostAsJsonAsync("/api/auth/empresa", new
-        {
+        sesion = await Json(await duena.PostAsJsonAsync("/api/auth/empresa", new {
             idPublico = empresa.GetProperty("idPublico").GetGuid()
         }));
         Assert.That(sesion.GetProperty("empresa").GetProperty("perfil").GetString(), Is.EqualTo("Administrador"));
         Assert.That(sesion.GetProperty("empresa").GetProperty("permisos").EnumerateArray().Select(p => p.GetString()), Does.Contain("seguridad.administrar"));
         ConToken(duena, sesion);
 
-        var editada = await duena.PutAsJsonAsync("/api/empresas/actual", new
-        {
+        var editada = await duena.PutAsJsonAsync("/api/empresas/actual", new {
             razonSocial = "Pollería El Buen Sabor S.A.C.",
             nombreComercial = "El Buen Sabor",
             direccion = "Av. Larco 456",
@@ -207,29 +200,25 @@ public class EmpresasYSeguridadTests
         Assert.That((await Json(editada)).GetProperty("correo").GetString(), Is.EqualTo("ventas@buensabor.pe"));
 
         // 3. Clientes.
-        var cliente = await duena.PostAsJsonAsync("/api/clientes", new
-        {
+        var cliente = await duena.PostAsJsonAsync("/api/clientes", new {
             tipoDocumento = "6",
             numeroDocumento = "20131312955",
             nombre = "Cliente Uno S.A.C."
         });
         Assert.That(cliente.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-        var repetido = await duena.PostAsJsonAsync("/api/clientes", new
-        {
+        var repetido = await duena.PostAsJsonAsync("/api/clientes", new {
             tipoDocumento = "6",
             numeroDocumento = "20131312955",
             nombre = "Otro"
         });
         Assert.That(repetido.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-        var dniMalo = await duena.PostAsJsonAsync("/api/clientes", new
-        {
+        var dniMalo = await duena.PostAsJsonAsync("/api/clientes", new {
             tipoDocumento = "1",
             numeroDocumento = "123",
             nombre = "Juan"
         });
         Assert.That(Errores(await Json(dniMalo)).GetProperty("numeroDocumento")[0].GetString(), Is.EqualTo("El DNI debe tener 8 dígitos."));
-        await duena.PostAsJsonAsync("/api/clientes", new
-        {
+        await duena.PostAsJsonAsync("/api/clientes", new {
             tipoDocumento = "1",
             numeroDocumento = "45678901",
             nombre = "Ana Quispe"
@@ -238,27 +227,31 @@ public class EmpresasYSeguridadTests
         Assert.That(lista.GetProperty("total").GetInt32(), Is.EqualTo(2));
         Assert.That(lista.GetProperty("items")[0].GetProperty("nombre").GetString(), Is.EqualTo("Ana Quispe"));
 
-        // 4. Perfiles: los tres predefinidos y uno nuevo.
+        // 4. Perfiles: los tres predefinidos y uno nuevo. Crear perfiles y dar accesos es crítico: pide volver a
+        // confirmar la contraseña (403 reautenticacion-requerida) y luego funciona con el token nuevo.
         var perfiles = await Json(await duena.GetAsync("/api/seguridad/perfiles"));
+        var sinConfirmar = await duena.PostAsJsonAsync("/api/seguridad/perfiles", new { nombre = "Caja", permisos = new[] { "clientes.ver" } });
+        Assert.That(sinConfirmar.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That((await Json(sinConfirmar)).GetProperty("codigo").GetString(), Is.EqualTo("reautenticacion-requerida"));
+        var claveMala = await duena.PostAsJsonAsync("/api/perfil/seguridad/reautenticar", new { clave = "otra" });
+        Assert.That(claveMala.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "Una contraseña errada no cierra la sesión (no es 401).");
+        ConToken(duena, await Json(await duena.PostAsJsonAsync("/api/perfil/seguridad/reautenticar", new { clave = Clave })));
         Assert.That(perfiles.EnumerateArray().Select(p => p.GetProperty("nombre").GetString()), Is.EqualTo(new[] { "Administrador", "Emisor", "Solo lectura" }));
-        var caja = await duena.PostAsJsonAsync("/api/seguridad/perfiles", new
-        {
+        var caja = await duena.PostAsJsonAsync("/api/seguridad/perfiles", new {
             nombre = "Caja",
             permisos = new[] { "clientes.ver" }
         });
         Assert.That(caja.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         var idCaja = (await Json(caja)).GetProperty("idPublico").GetGuid();
         var admin = perfiles[0].GetProperty("idPublico").GetGuid();
-        Assert.That((await duena.PutAsJsonAsync($"/api/seguridad/perfiles/{admin}", new
-        {
+        Assert.That((await duena.PutAsJsonAsync($"/api/seguridad/perfiles/{admin}", new {
             nombre = "Jefe",
             permisos = new[] { "clientes.ver" }
         })).StatusCode,
             Is.EqualTo(HttpStatusCode.Forbidden), "El perfil Administrador no se modifica.");
 
         // 5. Da acceso a una persona sin cuenta: se crea con contraseña temporal.
-        var agregado = await duena.PostAsJsonAsync("/api/seguridad/usuarios", new
-        {
+        var agregado = await duena.PostAsJsonAsync("/api/seguridad/usuarios", new {
             correo = "luis@ejemplo.pe",
             nombres = "Luis",
             apellidos = "Ramos",
@@ -275,8 +268,7 @@ public class EmpresasYSeguridadTests
 
         // 6. Luis entra con la temporal: solo puede cambiarla.
         using var luis = Navegador();
-        var sesionLuis = await Json(await luis.PostAsJsonAsync("/api/auth/iniciar-sesion", new
-        {
+        var sesionLuis = await Json(await luis.PostAsJsonAsync("/api/auth/iniciar-sesion", new {
             correo = "luis@ejemplo.pe",
             clave = claveTemporal
         }));
@@ -284,8 +276,7 @@ public class EmpresasYSeguridadTests
         ConToken(luis, sesionLuis);
         Assert.That((await luis.GetAsync("/api/clientes")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
 
-        var cambio = await luis.PostAsJsonAsync("/api/auth/cambiar-clave", new
-        {
+        var cambio = await luis.PostAsJsonAsync("/api/auth/cambiar-clave", new {
             claveActual = claveTemporal,
             claveNueva = "Luis2027Caja"
         });
@@ -297,8 +288,7 @@ public class EmpresasYSeguridadTests
 
         // 7. Con el perfil Caja ve clientes, pero no los edita ni administra la seguridad.
         Assert.That((await luis.GetAsync("/api/clientes")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That((await luis.PostAsJsonAsync("/api/clientes", new
-        {
+        Assert.That((await luis.PostAsJsonAsync("/api/clientes", new {
             tipoDocumento = "1",
             numeroDocumento = "11111111",
             nombre = "X"
@@ -306,15 +296,33 @@ public class EmpresasYSeguridadTests
         Assert.That((await luis.GetAsync("/api/seguridad/usuarios")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
 
         // 8. Mi perfil.
-        var perfil = await luis.PutAsJsonAsync("/api/perfil", new
-        {
+        var perfil = await luis.PutAsJsonAsync("/api/perfil", new {
             nombres = "Luis Alberto",
             apellidos = "Ramos",
             telefono = "987 654 321"
         });
         Assert.That((await Json(perfil)).GetProperty("telefono").GetString(), Is.EqualTo("987 654 321"));
 
-        // 9. La dueña le quita el acceso.
+        // 9. La dueña restablece el acceso de Luis (perdió su contraseña): contraseña temporal nueva y sesiones cerradas.
+        var restablecido = await duena.PostAsync($"/api/seguridad/usuarios/{luisId}/restablecer-acceso", null);
+        Assert.That(restablecido.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var nuevaTemporal = (await Json(restablecido)).GetProperty("claveTemporal").GetString();
+        Assert.That(nuevaTemporal, Is.Not.EqualTo(claveTemporal).And.Not.Empty);
+        Assert.That((await luis.PostAsync("/api/auth/renovar", null)).StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Sus sesiones se cerraron.");
+        var yoMismoRestablecer = await duena.PostAsync($"/api/seguridad/usuarios/{yoMismo.GetProperty("idPublico").GetGuid()}/restablecer-acceso", null);
+        Assert.That(yoMismoRestablecer.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+
+        // 10. La dueña le quita el acceso (baja lógica): desaparece de la lista y volver a darle acceso lo reactiva.
         Assert.That((await duena.DeleteAsync($"/api/seguridad/usuarios/{luisId}")).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        var trasBaja = (await Json(await duena.GetAsync("/api/seguridad/usuarios"))).EnumerateArray().Select(u => u.GetProperty("idPublico").GetGuid()).ToList();
+        Assert.That(trasBaja, Does.Not.Contain(luisId));
+        Assert.That((await duena.DeleteAsync($"/api/seguridad/perfiles/{idCaja}")).StatusCode, Is.EqualTo(HttpStatusCode.NoContent),
+            "Sin usuarios vigentes, el perfil se puede eliminar aunque haya una baja con él.");
+        var reactivado = await duena.PostAsJsonAsync("/api/seguridad/usuarios", new {
+            correo = "luis@ejemplo.pe",
+            perfilIdPublico = admin
+        });
+        Assert.That(reactivado.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        Assert.That((await Json(reactivado)).GetProperty("usuario").GetProperty("idPublico").GetGuid(), Is.EqualTo(luisId));
     }
 }

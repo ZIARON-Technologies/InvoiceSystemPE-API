@@ -26,6 +26,12 @@ public interface IRepositorioUsuarios
     /// <returns>El resultado de la operación.</returns>
     Task<Usuario> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default);
 
+    /// <summary>Busca al usuario asociado a un hash de confirmación de correo.</summary>
+    Task<Usuario> ObtenerPorHashConfirmacionCorreoAsync(string hashToken, CancellationToken cancellationToken = default);
+
+    /// <summary>Busca al usuario asociado a un hash de recuperación de contraseña.</summary>
+    Task<Usuario> ObtenerPorHashRecuperacionClaveAsync(string hashToken, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Obtiene la información solicitada.
     /// </summary>
@@ -80,6 +86,15 @@ public interface IRepositorioUsuarios
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Historial de sesiones del usuario para detectar un inicio de sesión desde un navegador o equipo nuevo.
+    /// </summary>
+    /// <param name="usuarioId">Usuario.</param>
+    /// <param name="navegador">Agente del navegador de la sesión que se abre.</param>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>Si ya tuvo sesiones y si alguna fue desde ese mismo navegador.</returns>
+    Task<(bool TuvoSesiones, bool NavegadorConocido)> HistorialNavegadorAsync(int usuarioId, string navegador, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Acceso activo del usuario a una empresa activa; null si no lo tiene.

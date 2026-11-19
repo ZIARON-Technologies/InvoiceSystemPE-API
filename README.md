@@ -19,7 +19,8 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | 3 | Notas de crédito y débito, comunicación de baja, resumen diario, tickets en el Worker, PDF A4 y ticket con QR | **Cerrada en código** (integrada en `develop`); validación integral diferida |
 | 4 | Productos, suscripciones y límites, credenciales de producción mediante Key Vault y API pública v1 con API keys | **Cerrada en código** (rama `feature/etapa-4`); faltan pruebas integrales, Key Vault real y despliegue |
 | 5 | Panel con datos reales, multiempresa, alertas, reporte/exportación, catálogo de planes y configuración guiada | **Cerrada en código**; pruebas integrales diferidas. Operaciones comerciales/pagos: `docs/MODELO-COMERCIAL.md` |
-| 6–7 | Azure, operaciones internas y cierre | Pendiente (alcance actualizado en el plan) |
+| 6 | Correo, demo, seguridad operativa y preparación Azure | **Cerrada en lo funcional** (local): confirmación y recuperación por enlace o código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos, celular de respaldo, plantillas de correo, comprobante por correo, alertas de certificado y demo aislada. Proveedores, Azure y validaciones externas al final (`docs/ETAPA-6-CONTEXTO.md`) |
+| 7 | Envío real de correos con el dominio corporativo (proveedor, DNS y adaptador) y cierre del MVP | Pendiente |
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
@@ -35,6 +36,8 @@ La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 | `docs/ETAPA-2-CONTEXTO.md` | Series, firma, envío a SUNAT, estados, reintentos y cómo probar contra beta |
 | `docs/ETAPA-3-CONTEXTO.md` | Plan de la Etapa 3: notas, baja, resumen diario, PDF; qué ya existe y no se repite |
 | `docs/ETAPA-3-VALIDACION.md` | Estado verificable, lista de validación y prompt de relevo de la Etapa 3 |
+| `docs/ETAPA-6-CONTEXTO.md` | Orden, límites y dependencias de correo, demo, Azure y seguridad operativa |
+| `docs/SOPORTE-RECUPERACION.md` | Cómo soporte verifica la identidad y restablece el acceso de una cuenta |
 | `docs/API-PUBLICA-V1.md` | Guía de integración pública versionada y seguridad de API keys |
 | `docs/publico/v1/` | Contratos y muestras aislados para integradores de la API pública v1 |
 | `docs/sunat/REGLAS-FACTURA.md`, `REGLAS-BOLETA.md` | Validaciones de SUNAT por campo, con sus códigos de error |
@@ -83,12 +86,19 @@ Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en var
 | Endpoint | Qué hace |
 |---|---|
 | `POST /api/auth/registro` | Crea el usuario (con su propia cuenta) y abre la sesión |
-| `POST /api/auth/iniciar-sesion` | Correo y contraseña. 5 intentos fallidos bloquean 15 minutos. Cierra la sesión que el usuario tenga en otro navegador (sesión única). Con varias empresas responde sin empresa (`totalEmpresas` > 1) para que el usuario elija |
+| `POST /api/auth/iniciar-sesion` | Correo y contraseña. Bloqueo progresivo: 5 intentos fallidos bloquean 15 min, luego 1 h y hasta 24 h. Cierra la sesión que el usuario tenga en otro navegador (sesión única). Con varias empresas responde sin empresa (`totalEmpresas` > 1) para que el usuario elija. **Con verificación en dos pasos responde 202** (`requiereSegundoFactor`, `desafio`, `expiraEl`) sin cookie ni token |
+| `POST /api/auth/segundo-factor` | Segundo paso: desafío + código de 6 dígitos de la aplicación o un código de recuperación. Pocos intentos por desafío; los fallos suman al bloqueo progresivo. 401 `desafio-vencido` si venció |
 | `POST /api/auth/renovar` | Nueva sesión con la cookie `isp_sesion` (rotación del token de refresco) |
 | `POST /api/auth/cerrar-sesion` | Revoca la sesión de ese navegador y borra la cookie |
 | `POST /api/auth/empresa` | Cambia la empresa activa (requiere token) |
-| `POST /api/auth/recuperar-clave` | Responde 202; el envío del correo está pendiente |
+| `POST /api/auth/recuperar-clave` | Responde 202 siempre; envía un enlace de un solo uso si hay proveedor de correo |
+| `POST /api/auth/recuperar-clave/codigo` | Alternativa al enlace: código de 6 dígitos por correo (solo hash, vence y con intentos limitados). Responde 202 siempre |
+| `POST /api/auth/restablecer-clave` · `/restablecer-clave/codigo` | Contraseña nueva con el token del enlace o con correo + código. Revoca todas las sesiones; no apaga la verificación en dos pasos |
 | `POST /api/auth/cambiar-clave` | Cambia la contraseña (también la temporal) y cierra las sesiones de otros navegadores |
+| `POST /api/auth/reenviar-confirmacion` · `/reenviar-confirmacion/codigo` | Otro enlace o un código de 6 dígitos para confirmar el correo. Responde 202 siempre |
+| `POST /api/auth/confirmar-correo` · `/confirmar-correo/codigo` | Confirma el correo con el token del enlace o con correo + código. Con `Correo:RequiereConfirmacion`, iniciar sesión sin confirmar responde 403 `correo-sin-confirmar` |
+| `POST /api/auth/segundo-factor/telefono` | Respaldo del segundo paso: un código al celular verificado (una vez por desafío; solo si hay proveedor) |
+| `GET` / `POST /api/auth/demo` | Disponibilidad de la demo y entrar a ella (crea una empresa ficticia solo para el visitante). Apagada por defecto (`Demo:Habilitada`) |
 | `GET /api/empresas?buscar=&top=&pagina=` | Empresas del usuario, por RUC o razón social, paginadas (requiere token) |
 
 **Sesión única y varias pestañas.** El token de acceso lleva la sesión (claim `sid`); `SesionActivaMiddleware`
@@ -102,13 +112,31 @@ Con sesión (token), y el permiso indicado en la empresa activa:
 | Endpoint | Permiso | Qué hace |
 |---|---|---|
 | `GET` / `PUT /api/perfil` | — | Mi perfil: nombres, apellidos y teléfono |
+| `GET /api/perfil/seguridad` | — | Centro de seguridad: correo confirmado, verificación en dos pasos, códigos disponibles y teléfono (verificación por mensaje o llamada) |
+| `POST /api/perfil/seguridad/mfa/iniciar` · `/confirmar` | — | Activa la verificación en dos pasos (TOTP, Microsoft/Google Authenticator): QR generado en el servidor y primer código obligatorio; devuelve los códigos de recuperación una sola vez |
+| `POST /api/perfil/seguridad/mfa/codigos-recuperacion` · `/desactivar` | — | Nuevos códigos (con un código TOTP) y desactivar (contraseña + código) |
+| `POST /api/perfil/seguridad/telefono/codigo` · `/verificar` | — | Verifica el celular del perfil con un código (mensaje de texto, llamada o WhatsApp, según el proveedor) |
+| `GET /api/perfil/seguridad/actividad` | — | Actividad reciente: inicios de sesión, intentos fallidos, bloqueos y cambios de seguridad |
+| `POST /api/perfil/seguridad/reautenticar` | — | Confirma la identidad (contraseña + código si tiene dos pasos) y devuelve un token válido para acciones críticas por `SeguridadCuenta:MinutosReautenticacion` minutos |
 | `POST /api/empresas` | — | Registra una empresa en la cuenta del usuario, que queda como administrador |
 | `GET /api/empresas/actual` | — | Datos de la empresa activa |
 | `PUT /api/empresas/actual` | `empresa.editar` | Edita la empresa activa (el RUC no cambia) |
 | `GET /api/catalogos/ubigeos?buscar=` | — | Distritos por nombre o código (ubigeo INEI) |
 | `GET /api/clientes?buscar=&incluirInactivos=&pagina=&tamano=` | `clientes.ver` | Clientes de la empresa activa |
 | `POST` / `PUT /api/clientes`, `PUT /api/clientes/{id}/estado` | `clientes.editar` | Registrar, editar, activar o desactivar |
-| `/api/seguridad/permisos`, `/perfiles`, `/usuarios` | `seguridad.administrar` | Perfiles con sus permisos y usuarios con acceso a la empresa |
+| `/api/seguridad/permisos`, `/perfiles`, `/usuarios` | `seguridad.administrar` | Perfiles con sus permisos y usuarios con acceso a la empresa. Quitar un acceso es una baja lógica (se conserva el historial) |
+| `POST /api/seguridad/usuarios/{id}/restablecer-acceso` | `seguridad.administrar` | Contraseña temporal nueva para quien perdió su contraseña o su teléfono (solo cuentas que administra); desactiva su verificación en dos pasos y cierra sus sesiones |
+| `POST /api/comprobantes/{id}/enviar-correo` | `comprobantes.emitir` | Envía al cliente el comprobante aceptado, con PDF y XML |
+
+**Acciones críticas** (perfiles, dar, cambiar, quitar o restablecer accesos, API keys y credenciales SUNAT) llevan
+`[RequiereReautenticacion]`: sin una confirmación reciente responden 403 `reautenticacion-requerida` (con
+`requiereCodigo`) y el frontend pide la contraseña y repite la acción. En la demo, lo que no aplica responde 403
+`no-disponible-en-demo`.
+
+**Correos.** Cada operación tiene su plantilla (HTML y texto) en `Infrastructure/Correo/Plantillas`. Sección
+`Correo`: `Transporte` (`Deshabilitado` por defecto; en Development `CarpetaLocal`, que guarda cada correo como `.eml`
+en `%LOCALAPPDATA%/InvoiceSystemPE/correos` para revisarlo sin enviar nada), `Remitente`, `NombreRemitente`,
+`UrlAplicacion`, `CorreoSoporte` y `EnviosPorHora`. El proveedor real llega en la Etapa 7.
 
 Todo endpoint exige sesión salvo los marcados con `[AllowAnonymous]` (registro, inicio y cierre de sesión, renovar,
 recuperar contraseña y `/api/health`): es la política por defecto de la API, así un controlador nuevo no queda
@@ -172,9 +200,10 @@ Common  ←  Domain  ←  Application
 
 ### Modelo de datos
 
-28 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
+32 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
 
-- **Plataforma:** Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, ApiKey, Auditoria.
+- **Plataforma:** Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, TokenRefresco, ApiKey, Auditoria,
+  CodigoRecuperacionMfa, DesafioMfa y CodigoVerificacion (seguridad de cuenta).
 - **Empresa:** Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto.
 - **Catálogos SUNAT (globales):** Catalogo, CatalogoItem, ProductoSunat.
 - **Emisión:** Comprobante, ComprobanteItem, ComprobanteCuota, ResumenDiario y su detalle,

@@ -32,9 +32,13 @@ public class Cuenta : EntidadAuditable
     public string Telefono { get; set; }
 
     /// <summary>
-    /// Cuenta de la demo sin registro.
+    /// Cuenta de la demo sin registro: datos ficticios, una por visitante, sin API keys, credenciales de producción,
+    /// invitaciones ni envío de correos.
     /// </summary>
     public bool EsDemo { get; set; }
+
+    /// <summary>Vencimiento (UTC) de una cuenta demo; al pasar, su usuario se desactiva y sus sesiones se cierran.</summary>
+    public DateTime? DemoExpira { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
