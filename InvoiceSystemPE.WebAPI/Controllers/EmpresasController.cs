@@ -53,6 +53,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El resultado de la operación.</returns>
         [HttpPost]
+        [NoDisponibleEnDemo]
         [ProducesResponseType<EmpresaDetalle>(StatusCodes.Status201Created)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+
 using InvoiceSystemPE.Infrastructure.ConsultaDocumentos;
 
 using Microsoft.Extensions.Caching.Memory;

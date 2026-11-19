@@ -31,9 +31,10 @@ public interface ISuscripcionesService
     /// Ejecuta la operación correspondiente.
     /// </summary>
     /// <param name="cuentaId">Valor de entrada 'cuentaId'.</param>
+    /// <param name="usuarioId">Persona que recibirá el acceso, o <see langword="null"/> si es nueva.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<bool>> PuedeAgregarUsuarioAsync(int cuentaId, CancellationToken cancellationToken = default);
+    Task<Resultado<bool>> PuedeAgregarUsuarioAsync(int cuentaId, int? usuarioId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -114,10 +115,16 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     /// Ejecuta la operación correspondiente.
     /// </summary>
     /// <param name="cuentaId">Valor de entrada 'cuentaId'.</param>
+    /// <param name="usuarioId">Persona que recibirá el acceso, o <see langword="null"/> si es nueva.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<bool>> PuedeAgregarUsuarioAsync(int cuentaId, CancellationToken cancellationToken = default)
+    public async Task<Resultado<bool>> PuedeAgregarUsuarioAsync(int cuentaId, int? usuarioId, CancellationToken cancellationToken = default)
     {
+        if (usuarioId is { } id && await suscripciones.UsuarioUsaCupoAsync(cuentaId, id, cancellationToken))
+        {
+            return Resultado<bool>.Ok(true);
+        }
+
         return await ValidarAsync(cuentaId, AccionUsuarios, cancellationToken);
     }
 

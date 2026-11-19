@@ -27,10 +27,8 @@ public static class CatalogosSunat
     /// <summary>
     /// Documento de SUNAT del que se tomaron los catálogos.
     /// </summary>
-    public static string Fuente
-    {
-        get
-        {
+    public static string Fuente {
+        get {
             return DatosCargados.Value.FuenteDocumento;
         }
     }
@@ -38,10 +36,8 @@ public static class CatalogosSunat
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public static IReadOnlyCollection<CatalogoSunat> Todos
-    {
-        get
-        {
+    public static IReadOnlyCollection<CatalogoSunat> Todos {
+        get {
             return DatosCargados.Value.Catalogos.Values;
         }
     }

@@ -1,7 +1,12 @@
+using InvoiceSystemPE.Application.Autenticacion;
+using InvoiceSystemPE.Application.Demo;
 using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Domain.Correo;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Seguridad;
+
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InvoiceSystemPE.UnitTests.Autenticacion;
 
@@ -74,13 +79,17 @@ internal sealed class EmisorFalso(TimeProvider reloj) : IEmisorTokens
     /// <param name="empresa">Valor de entrada 'empresa'.</param>
     /// <param name="sesion">Valor de entrada 'sesion'.</param>
     /// <returns>El resultado de la operación.</returns>
-    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion)
+    public TokenAcceso Emitir(Usuario usuario, AccesoEmpresa empresa, Guid sesion, DateTime? reautenticadoEl = null)
     {
         UltimaEmpresa = empresa;
         UltimaSesion = sesion;
+        UltimaReautenticacion = reautenticadoEl;
 
         return new TokenAcceso($"jwt:{usuario.IdPublico}:{empresa?.IdPublico}", reloj.GetUtcNow().UtcDateTime.AddMinutes(15));
     }
+
+    /// <summary>Marca de reautenticación del último token emitido.</summary>
+    public DateTime? UltimaReautenticacion { get; private set; }
 }
 
 /// <summary>
@@ -134,6 +143,18 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
     public Task<Usuario> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default)
     {
         return Task.FromResult(Usuarios.Find(u => u.Correo == correo));
+    }
+
+    /// <inheritdoc />
+    public Task<Usuario> ObtenerPorHashConfirmacionCorreoAsync(string hashToken, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(Usuarios.Find(u => u.HashTokenConfirmacionCorreo == hashToken));
+    }
+
+    /// <inheritdoc />
+    public Task<Usuario> ObtenerPorHashRecuperacionClaveAsync(string hashToken, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(Usuarios.Find(u => u.HashTokenRecuperacionClave == hashToken));
     }
 
     /// <summary>
@@ -221,6 +242,13 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
     public Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default)
     {
         return Task.FromResult(Tokens.Exists(t => t.Sesion == sesion && t.EstaVigente(ahora)));
+    }
+
+    /// <inheritdoc />
+    public Task<(bool TuvoSesiones, bool NavegadorConocido)> HistorialNavegadorAsync(int usuarioId, string navegador, CancellationToken cancellationToken = default)
+    {
+        var propias = Tokens.Where(t => t.UsuarioId == usuarioId).ToList();
+        return Task.FromResult((propias.Count > 0, propias.Exists(t => t.Navegador == navegador)));
     }
 
     /// <summary>
@@ -320,5 +348,255 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
         return Accesos.Where(a => a.UsuarioId == usuarioId)
             .OrderBy(a => a.UltimoUso is null).ThenByDescending(a => a.UltimoUso).ThenBy(a => a.Acceso.RazonSocial)
             .Select(a => a.Acceso);
+    }
+}
+
+/// <summary>Proveedor de correo controlable para pruebas de autenticación: guarda los mensajes enviados.</summary>
+internal sealed class CorreoFalso : IServicioCorreo
+{
+    /// <inheritdoc />
+    public bool Disponible { get; set; } = true;
+
+    /// <summary>Mensajes enviados, en orden.</summary>
+    public List<MensajeCorreo> Enviados { get; } = [];
+
+    /// <summary>Último token de confirmación solicitado por el servicio.</summary>
+    public string TokenConfirmacion => Enviados.OfType<CorreoConfirmacion>().LastOrDefault()?.Token;
+
+    /// <summary>Último token de recuperación solicitado por el servicio.</summary>
+    public string TokenRecuperacion => Enviados.OfType<CorreoRestablecimientoClave>().LastOrDefault()?.Token;
+
+    /// <summary>Último código corto de recuperación enviado.</summary>
+    public string CodigoRecuperacion => Enviados.OfType<CorreoCodigo>().LastOrDefault(c => c.Proposito == PropositoCodigoVerificacion.RecuperacionClave)?.Codigo;
+
+    /// <summary>Último código para confirmar el correo.</summary>
+    public string CodigoConfirmacion => Enviados.OfType<CorreoCodigo>().LastOrDefault(c => c.Proposito == PropositoCodigoVerificacion.ConfirmacionCorreo)?.Codigo;
+
+    /// <inheritdoc />
+    public Task EnviarAsync(MensajeCorreo mensaje, CancellationToken cancellationToken = default)
+    {
+        Enviados.Add(mensaje);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Protector reversible y visible para pruebas: deja ver que el valor guardado no es el secreto original.</summary>
+internal sealed class ProtectorFalso : IProtectorDatosSensibles
+{
+    private const string Prefijo = "protegido:";
+
+    /// <inheritdoc />
+    public string Proteger(string valor) => Prefijo + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(valor));
+
+    /// <inheritdoc />
+    public string Desproteger(string valorProtegido) => System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(valorProtegido[Prefijo.Length..]));
+}
+
+/// <summary>QR de mentira: las pruebas solo comprueban que se entrega una imagen.</summary>
+internal sealed class QrFalso : IGeneradorQr
+{
+    /// <inheritdoc />
+    public byte[] GenerarPng(string contenido) => [0x89, 0x50, 0x4E, 0x47];
+}
+
+/// <summary>Verificación por teléfono sin proveedor.</summary>
+internal sealed class VerificacionFalsa : IServicioVerificacion
+{
+    /// <inheritdoc />
+    public bool EstaDisponible(CanalVerificacion canal) => false;
+
+    /// <inheritdoc />
+    public Task<bool> EnviarCodigoAsync(string destino, CanalVerificacion canal, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+    /// <inheritdoc />
+    public Task<bool> ComprobarCodigoAsync(string destino, string codigo, CancellationToken cancellationToken = default) => Task.FromResult(false);
+}
+
+/// <summary>Desafíos MFA, códigos de recuperación y de verificación en memoria.</summary>
+internal sealed class SeguridadEnMemoria : IRepositorioSeguridadCuenta
+{
+    /// <summary>Desafíos creados.</summary>
+    public List<DesafioMfa> Desafios { get; } = [];
+
+    /// <summary>Hashes de códigos de recuperación MFA.</summary>
+    public List<CodigoRecuperacionMfa> CodigosRecuperacion { get; } = [];
+
+    /// <summary>Códigos de verificación enviados.</summary>
+    public List<CodigoVerificacion> Codigos { get; } = [];
+
+    /// <inheritdoc />
+    public Task<DesafioMfa> ObtenerDesafioAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Desafios.FirstOrDefault(x => x.IdPublico == idPublico));
+
+    /// <inheritdoc />
+    public Task AgregarDesafioAsync(DesafioMfa desafio, DateTime ahora, CancellationToken cancellationToken = default)
+    {
+        Desafios.RemoveAll(x => x.UsuarioId == desafio.UsuarioId && (x.Expira <= ahora || x.ConsumidoEl != null));
+        Desafios.Add(desafio);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<CodigoRecuperacionMfa>> ObtenerCodigosRecuperacionDisponiblesAsync(int usuarioId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<CodigoRecuperacionMfa>>(CodigosRecuperacion.Where(x => x.UsuarioId == usuarioId && x.UsadoEl == null).ToList());
+
+    /// <inheritdoc />
+    public Task ReemplazarCodigosRecuperacionAsync(int usuarioId, IEnumerable<string> hashes, CancellationToken cancellationToken = default)
+    {
+        CodigosRecuperacion.RemoveAll(x => x.UsuarioId == usuarioId);
+        CodigosRecuperacion.AddRange(hashes.Select(h => new CodigoRecuperacionMfa { UsuarioId = usuarioId, HashCodigo = h }));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task EliminarCodigosRecuperacionAsync(int usuarioId, CancellationToken cancellationToken = default)
+    {
+        CodigosRecuperacion.RemoveAll(x => x.UsuarioId == usuarioId);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task<CodigoVerificacion> ObtenerCodigoVigenteAsync(int usuarioId, PropositoCodigoVerificacion proposito, DateTime ahora, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Codigos.Where(x => x.UsuarioId == usuarioId && x.Proposito == proposito && x.ConsumidoEl == null && x.Expira > ahora)
+            .OrderByDescending(x => x.CreadoEl).FirstOrDefault());
+
+    /// <inheritdoc />
+    public Task InvalidarCodigosAsync(int usuarioId, PropositoCodigoVerificacion proposito, DateTime ahora, CancellationToken cancellationToken = default)
+    {
+        foreach (var codigo in Codigos.Where(x => x.UsuarioId == usuarioId && x.Proposito == proposito && x.ConsumidoEl == null))
+        {
+            codigo.ConsumidoEl = ahora;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public void AgregarCodigo(CodigoVerificacion codigo) => Codigos.Add(codigo);
+}
+
+/// <summary>Auditoría en memoria.</summary>
+internal sealed class AuditoriaEnMemoria : IRegistroAuditoria
+{
+    /// <summary>Registros guardados.</summary>
+    public List<Auditoria> Registros { get; } = [];
+
+    /// <inheritdoc />
+    public Task RegistrarAsync(Auditoria auditoria, CancellationToken cancellationToken = default)
+    {
+        Registros.Add(auditoria);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<Auditoria>> RecientesAsync(int usuarioId, string prefijo, int top, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<IReadOnlyList<Auditoria>>(Registros.Where(a => a.UsuarioId == usuarioId && a.Accion.StartsWith(prefijo, StringComparison.Ordinal))
+            .OrderByDescending(a => a.Fecha).Take(top).ToList());
+    }
+
+    /// <inheritdoc />
+    public Task<bool> ExisteAsync(int empresaId, string accion, DateTime desde, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(Registros.Exists(a => a.EmpresaId == empresaId && a.Accion == accion && a.Fecha >= desde));
+    }
+}
+
+/// <summary>Cliente fijo (IP y navegador) para las pruebas.</summary>
+internal sealed class ClienteFalso : IClienteActual
+{
+    /// <inheritdoc />
+    public string Ip { get; set; } = "127.0.0.1";
+
+    /// <inheritdoc />
+    public string Navegador { get; set; } = "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0";
+}
+
+/// <summary>Demo deshabilitada en las pruebas de autenticación (las cuentas no son demo).</summary>
+internal sealed class DemoFalsa : IRepositorioDemo
+{
+    /// <inheritdoc />
+    public Task CrearAsync(Usuario usuario, Cuenta cuenta, IEnumerable<Producto> productos, IEnumerable<Cliente> clientes, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task<bool> EsUsuarioDemoAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+    /// <inheritdoc />
+    public Task<DateTime?> VencimientoAsync(int usuarioId, CancellationToken cancellationToken = default) => Task.FromResult<DateTime?>(null);
+
+    /// <inheritdoc />
+    public Task<int> DesactivarVencidasAsync(DateTime ahora, CancellationToken cancellationToken = default) => Task.FromResult(0);
+}
+
+/// <summary>Proveedor de verificación por teléfono simulado: con <see cref="Habilitado"/> acepta el código "246810".</summary>
+internal sealed class VerificacionSimulada : IServicioVerificacion
+{
+    /// <summary>Código que acepta el proveedor simulado.</summary>
+    public const string CodigoValido = "246810";
+
+    /// <summary>Si hay proveedor.</summary>
+    public bool Habilitado { get; set; }
+
+    /// <summary>Destinos a los que se envió un código.</summary>
+    public List<(string Destino, CanalVerificacion Canal)> Envios { get; } = [];
+
+    /// <inheritdoc />
+    public bool EstaDisponible(CanalVerificacion canal) => Habilitado && canal != CanalVerificacion.WhatsApp;
+
+    /// <inheritdoc />
+    public Task<bool> EnviarCodigoAsync(string destino, CanalVerificacion canal, CancellationToken cancellationToken = default)
+    {
+        Envios.Add((destino, canal));
+        return Task.FromResult(Habilitado);
+    }
+
+    /// <inheritdoc />
+    public Task<bool> ComprobarCodigoAsync(string destino, string codigo, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(Habilitado && Envios.Exists(e => e.Destino == destino) && codigo == CodigoValido);
+    }
+}
+
+/// <summary>Arma los servicios de autenticación con dobles, para no repetir sus dependencias en cada prueba.</summary>
+internal static class Fabrica
+{
+    /// <summary>Avisos de seguridad sobre una auditoría y un correo en memoria.</summary>
+    public static AvisosSeguridad Avisos(IRegistroAuditoria auditoria, IServicioCorreo correo)
+    {
+        return new AvisosSeguridad(auditoria, correo, new ClienteFalso(), NullLogger<AvisosSeguridad>.Instance);
+    }
+
+    /// <summary>Servicio de autenticación con dobles.</summary>
+    public static AutenticacionService Autenticacion(
+        RepositorioEnMemoria repo,
+        IEmisorTokens emisor,
+        CorreoFalso correo,
+        SeguridadEnMemoria seguridad,
+        OpcionesCorreo opcionesCorreo,
+        OpcionesMfa opcionesMfa,
+        OpcionesSeguridadCuenta seguridadCuenta,
+        OpcionesSesion opcionesSesion,
+        TimeProvider reloj,
+        IRegistroAuditoria auditoria = null,
+        IServicioVerificacion verificacion = null)
+    {
+        return new AutenticacionService(repo, new HasherFalso(), emisor, correo, Avisos(auditoria ?? new AuditoriaEnMemoria(), correo),
+            verificacion ?? new VerificacionFalsa(), seguridad, new DemoFalsa(), new ProtectorFalso(), opcionesCorreo, opcionesMfa, seguridadCuenta,
+            opcionesSesion, new OpcionesDemo(), reloj, NullLogger<AutenticacionService>.Instance);
+    }
+
+    /// <summary>Servicio de seguridad de la cuenta con dobles.</summary>
+    public static SeguridadCuentaService SeguridadCuenta(
+        RepositorioEnMemoria repo,
+        SeguridadEnMemoria seguridad,
+        CorreoFalso correo,
+        OpcionesMfa opcionesMfa,
+        TimeProvider reloj,
+        IRegistroAuditoria auditoria = null,
+        IServicioVerificacion verificacion = null)
+    {
+        var registro = auditoria ?? new AuditoriaEnMemoria();
+        return new SeguridadCuentaService(repo, seguridad, new HasherFalso(), new ProtectorFalso(), correo, verificacion ?? new VerificacionFalsa(),
+            new QrFalso(), Avisos(registro, correo), registro, opcionesMfa, reloj, NullLogger<SeguridadCuentaService>.Instance);
     }
 }

@@ -29,9 +29,17 @@ public class EmpresaUsuario : EntidadAuditable, IPerteneceAEmpresa
     public int PerfilId { get; set; }
 
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// Acceso habilitado. En <see langword="false"/> está suspendido (sigue en la lista de usuarios de la empresa) o
+    /// dado de baja (<see cref="BajaEl"/>).
     /// </summary>
     public bool Activo { get; set; } = true;
+
+    /// <summary>
+    /// Fecha (UTC) en que se quitó el acceso (baja lógica). La fila se conserva para el historial: la persona deja de
+    /// ver la empresa en su selector, panel y reportes, y desaparece de la lista de usuarios. Volver a darle acceso
+    /// reactiva esta misma fila.
+    /// </summary>
+    public DateTime? BajaEl { get; set; }
 
     /// <summary>
     /// Última vez que el usuario eligió esta empresa (para mostrar primero las recientes).

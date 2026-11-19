@@ -45,6 +45,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El resultado de la operación.</returns>
         [HttpPost("perfiles")]
+        [RequiereReautenticacion]
         [ProducesResponseType<PerfilDetalle>(StatusCodes.Status201Created)]
         public async Task<IActionResult> CrearPerfil(DatosPerfilAcceso datos, CancellationToken cancellationToken)
         {
@@ -59,6 +60,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El resultado de la operación.</returns>
         [HttpPut("perfiles/{idPublico:guid}")]
+        [RequiereReautenticacion]
         [ProducesResponseType<PerfilDetalle>(StatusCodes.Status200OK)]
         public async Task<IActionResult> ActualizarPerfil(Guid idPublico, DatosPerfilAcceso datos, CancellationToken cancellationToken)
         {
@@ -72,6 +74,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El resultado de la operación.</returns>
         [HttpDelete("perfiles/{idPublico:guid}")]
+        [RequiereReautenticacion]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> EliminarPerfil(Guid idPublico, CancellationToken cancellationToken)
         {
@@ -98,6 +101,8 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El resultado de la operación.</returns>
         [HttpPost("usuarios")]
+        [NoDisponibleEnDemo]
+        [RequiereReautenticacion]
         [ProducesResponseType<UsuarioAgregado>(StatusCodes.Status201Created)]
         public async Task<IActionResult> AgregarUsuario(DatosNuevoAcceso datos, CancellationToken cancellationToken)
         {
@@ -112,6 +117,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El resultado de la operación.</returns>
         [HttpPut("usuarios/{idPublico:guid}")]
+        [RequiereReautenticacion]
         [ProducesResponseType<UsuarioEmpresa>(StatusCodes.Status200OK)]
         public async Task<IActionResult> ActualizarAcceso(Guid idPublico, DatosAcceso datos, CancellationToken cancellationToken)
         {
@@ -119,16 +125,37 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Quita el acceso de una persona a la empresa activa sin eliminar su cuenta.
+        /// Quita el acceso de una persona a la empresa activa sin eliminar su cuenta (baja lógica): deja de ver la
+        /// empresa en su selector, panel y reportes en menos de un minuto, y se conserva el historial. Volver a darle
+        /// acceso reactiva el mismo registro.
         /// </summary>
         /// <param name="idPublico">Identificador público del recurso.</param>
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El resultado de la operación.</returns>
         [HttpDelete("usuarios/{idPublico:guid}")]
+        [RequiereReautenticacion]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> QuitarAcceso(Guid idPublico, CancellationToken cancellationToken)
         {
             return Responder(await seguridad.QuitarAccesoAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken), _ => NoContent());
+        }
+
+        /// <summary>
+        /// Restablece el acceso de una persona (perdió su contraseña temporal, su contraseña o su teléfono): genera una
+        /// contraseña temporal nueva que se muestra una sola vez, desactiva su verificación en dos pasos y cierra sus
+        /// sesiones. Solo para personas cuya cuenta administra esta cuenta; nunca la propia.
+        /// </summary>
+        /// <param name="idPublico">Persona a restablecer.</param>
+        /// <param name="cancellationToken">Cancela la operación.</param>
+        /// <returns>La contraseña temporal nueva.</returns>
+        [HttpPost("usuarios/{idPublico:guid}/restablecer-acceso")]
+        [NoDisponibleEnDemo]
+        [RequiereReautenticacion]
+        [ProducesResponseType<AccesoRestablecido>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> RestablecerAcceso(Guid idPublico, CancellationToken cancellationToken)
+        {
+            return Responder(await seguridad.RestablecerAccesoAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken), Ok);
         }
     }
 }

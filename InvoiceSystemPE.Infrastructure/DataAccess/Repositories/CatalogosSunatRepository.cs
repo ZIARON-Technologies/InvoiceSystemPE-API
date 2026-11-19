@@ -91,8 +91,7 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
 
         var filas = await contexto.Catalogos.AsNoTracking()
             .Where(c => c.Activo)
-            .Select(c => new
-            {
+            .Select(c => new {
                 c.Numero,
                 c.Nombre,
                 Items = c.Items.Where(i => i.Activo).OrderBy(i => i.Orden)

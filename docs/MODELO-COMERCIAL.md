@@ -15,6 +15,10 @@ adicionales, usuarios adicionales y capacidad de emisión se ofrecen como comple
 superior. Así un cliente que necesita dos empresas pequeñas no queda obligado a contratar capacidades que no
 usará.
 
+El plan pertenece a la cuenta dueña de cada empresa. Las personas invitadas a una o varias de sus empresas heredan
+ese plan y sus límites; no requieren un plan propio para operar en ellas. Cada persona distinta con acceso sin baja
+lógica consume un solo cupo de usuarios de la cuenta, aunque tenga acceso a varias de sus empresas.
+
 Los precios, beneficios, límites, vigencias y descuentos son datos administrables; nunca deben estar
 hardcodeados en la API ni en el frontend. El catálogo actual de planes y beneficios ya se lee desde la base de
 datos. Los precios mensual y anual se muestran como catálogo, pero todavía no se cobran ni renuevan de forma

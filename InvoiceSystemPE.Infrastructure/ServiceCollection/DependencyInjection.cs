@@ -1,15 +1,18 @@
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.ConsultaDocumentos;
+using InvoiceSystemPE.Infrastructure.Correo;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 using InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 using InvoiceSystemPE.Infrastructure.Secrets;
 using InvoiceSystemPE.Infrastructure.Seguridad;
 using InvoiceSystemPE.Infrastructure.Storage;
+using InvoiceSystemPE.Infrastructure.Verificacion;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace InvoiceSystemPE.Infrastructure.ServiceCollection;
@@ -42,8 +45,25 @@ public static class DependencyInjection
         // La clave JWT se lee al primer uso: el Worker no la necesita y puede arrancar sin ella.
         services.AddSingleton(sp => OpcionesJwt.Crear(configuration, sp.GetRequiredService<IHostEnvironment>().IsDevelopment()));
         services.AddSingleton<IHasherClave, HasherClave>();
+        services.AddSingleton<IProtectorDatosSensibles, ProtectorDatosSensibles>();
         services.AddSingleton<IEmisorTokens, EmisorTokensJwt>();
         services.AddScoped<IRepositorioUsuarios, UsuariosRepository>();
+        services.AddScoped<IRepositorioSeguridadCuenta, SeguridadCuentaRepository>();
+        services.AddScoped<IRegistroAuditoria, RegistroAuditoriaRepository>();
+        services.AddScoped<IRepositorioDemo, DemoRepository>();
+        // Fuera de una solicitud web (Worker, línea de comandos) no hay IP ni navegador; la WebAPI lo reemplaza.
+        services.TryAddScoped<IClienteActual, ClienteSinSolicitud>();
+        // Correo: plantillas por operación y medio de envío según Correo:Transporte (sin proveedor queda deshabilitado).
+        services.AddSingleton(sp => OpcionesEnvioCorreo.Crear(configuration, sp.GetRequiredService<IHostEnvironment>().IsDevelopment()));
+        services.AddSingleton<PlantillasCorreo>();
+        services.AddSingleton<IEnvioCorreo>(sp => sp.GetRequiredService<OpcionesEnvioCorreo>().Transporte switch
+        {
+            TransporteCorreo.CarpetaLocal => ActivatorUtilities.CreateInstance<EnvioCorreoCarpetaLocal>(sp),
+            _ => ActivatorUtilities.CreateInstance<EnvioCorreoDeshabilitado>(sp)
+        });
+        services.AddSingleton<IServicioCorreo, ServicioCorreo>();
+        // Verificación por teléfono (SMS, llamada, WhatsApp), solo como respaldo: sin proveedor queda deshabilitada.
+        services.AddSingleton<IServicioVerificacion, VerificacionDeshabilitada>();
         services.AddScoped<IRepositorioEmpresas, EmpresasRepository>();
         services.AddScoped<IRepositorioSeguridad, SeguridadRepository>();
         services.AddScoped<IRepositorioClientes, ClientesRepository>();

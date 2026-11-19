@@ -10,8 +10,7 @@ public interface IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    int EmpresaId
-    {
+    int EmpresaId {
         get; set;
     }
 }

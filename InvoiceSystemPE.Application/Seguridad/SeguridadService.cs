@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Application.Suscripciones;
+using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -29,7 +30,16 @@ public sealed record UsuarioEmpresa(
     bool Activo,
     DateTime? UltimoAcceso,
     bool DebeCambiarClave,
-    bool EsUstedMismo);
+    bool EsUstedMismo,
+    bool PuedeRestablecer = false);
+
+/// <summary>
+/// Acceso restablecido por un administrador: contraseña temporal nueva (se muestra una sola vez y se cambia al
+/// entrar). Si la persona tenía verificación en dos pasos, quedó desactivada.
+/// </summary>
+/// <param name="ClaveTemporal">Contraseña temporal.</param>
+/// <param name="VerificacionDesactivada">Tenía verificación en dos pasos y se desactivó.</param>
+public sealed record AccesoRestablecido(string ClaveTemporal, bool VerificacionDesactivada);
 
 /// <summary>
 /// Correo de la persona; nombres y apellidos solo si todavía no tiene cuenta.
@@ -126,10 +136,31 @@ public interface ISeguridadService
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     Task<Resultado<bool>> QuitarAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Restablece el acceso de una persona que perdió su contraseña temporal, su contraseña o su teléfono: genera una
+    /// contraseña temporal nueva, desactiva la verificación en dos pasos y cierra sus sesiones. Solo para personas
+    /// cuyas cuentas administra esta cuenta (no dueñas de otra cuenta ni con accesos en empresas ajenas); nunca la
+    /// propia.
+    /// </summary>
+    /// <param name="empresaId">Empresa activa.</param>
+    /// <param name="usuarioActual">Quien restablece.</param>
+    /// <param name="usuarioIdPublico">Persona a restablecer.</param>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>La contraseña temporal nueva.</returns>
+    Task<Resultado<AccesoRestablecido>> RestablecerAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
-public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositorioUsuarios usuarios, ISuscripcionesService suscripciones, IHasherClave hasher) : ISeguridadService
+public sealed class SeguridadService(
+    IRepositorioSeguridad seguridad,
+    IRepositorioUsuarios usuarios,
+    IRepositorioSeguridadCuenta seguridadCuenta,
+    ISuscripcionesService suscripciones,
+    IHasherClave hasher,
+    IAvisosSeguridad avisos,
+    IRegistroAuditoria auditoria,
+    TimeProvider reloj) : ISeguridadService
 {
 
     /// <summary>
@@ -281,6 +312,8 @@ public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositor
             return Resultado<bool>.Conflicto("Hay usuarios con este perfil. Cámbiales el perfil antes de eliminarlo.");
         }
 
+        // Los accesos dados de baja con este perfil solo quedaban como historial (la auditoría conserva la baja).
+        await seguridad.QuitarAccesosDadosDeBajaAsync(perfil.Id, cancellationToken);
         seguridad.QuitarPerfil(perfil);
         await seguridad.GuardarCambiosAsync(cancellationToken);
 
@@ -298,8 +331,11 @@ public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositor
     public async Task<Resultado<IReadOnlyList<UsuarioEmpresa>>> UsuariosAsync(int empresaId, Guid usuarioActual, CancellationToken cancellationToken = default)
     {
         var accesos = await seguridad.AccesosAsync(empresaId, cancellationToken);
+        var administrables = await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is { } cuentaId
+            ? await seguridad.AdministrablesAsync(cuentaId, accesos.Select(a => a.UsuarioId).ToList(), cancellationToken)
+            : [];
 
-        return Resultado<IReadOnlyList<UsuarioEmpresa>>.Ok(accesos.Select(a => Mapear(a, usuarioActual)).ToList());
+        return Resultado<IReadOnlyList<UsuarioEmpresa>>.Ok(accesos.Select(a => Mapear(a, usuarioActual, administrables.Contains(a.UsuarioId))).ToList());
     }
 
     /// <summary>
@@ -316,12 +352,6 @@ public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositor
         {
             return Resultado<UsuarioAgregado>.NoEncontrado(EmpresaNoEncontrada);
         }
-        var permitido = await suscripciones.PuedeAgregarUsuarioAsync(cuentaId, cancellationToken);
-        if (!permitido.Exito)
-        {
-            return Resultado<UsuarioAgregado>.Prohibido(permitido.Mensaje);
-        }
-
         var correo = ReglasCuenta.NormalizarCorreo(datos.Correo);
         if (!ReglasCuenta.EsCorreoValido(correo))
         {
@@ -382,8 +412,29 @@ public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositor
                 }
             }
         }
-        var acceso = new EmpresaUsuario { EmpresaId = empresaId, Usuario = usuario, Perfil = perfil, PerfilId = perfil.Id };
-        seguridad.AgregarAcceso(acceso);
+        // Una persona que ya administra la cuenta o accede a otra de sus empresas no vuelve a consumir un cupo.
+        var permitido = await suscripciones.PuedeAgregarUsuarioAsync(cuentaId, usuario.Id == 0 ? null : usuario.Id, cancellationToken);
+        if (!permitido.Exito)
+        {
+            return Resultado<UsuarioAgregado>.Prohibido(permitido.Mensaje);
+        }
+
+        // Si tuvo acceso y se le quitó, se reactiva la misma fila (conserva su historial).
+        var acceso = usuario.Id != 0 ? await seguridad.AccesoDadoDeBajaAsync(empresaId, usuario.Id, cancellationToken) : null;
+        if (acceso is null)
+        {
+            acceso = new EmpresaUsuario { EmpresaId = empresaId, Usuario = usuario, Perfil = perfil, PerfilId = perfil.Id };
+            seguridad.AgregarAcceso(acceso);
+        }
+        else
+        {
+            acceso.Usuario = usuario;
+            acceso.Perfil = perfil;
+            acceso.PerfilId = perfil.Id;
+            acceso.Activo = true;
+            acceso.BajaEl = null;
+        }
+
         await seguridad.GuardarCambiosAsync(cancellationToken);
 
         return Resultado<UsuarioAgregado>.Ok(new UsuarioAgregado(Mapear(acceso, usuarioActual), claveTemporal));
@@ -462,10 +513,68 @@ public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositor
             return Resultado<bool>.Prohibido("La empresa debe tener al menos un administrador activo.");
         }
 
-        seguridad.QuitarAcceso(acceso);
+        // Baja lógica: deja de ver la empresa (selector, panel, reportes) pero se conserva el historial.
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        acceso.Activo = false;
+        acceso.BajaEl = ahora;
         await seguridad.GuardarCambiosAsync(cancellationToken);
+        await AuditarEmpresaAsync(empresaId, usuarioActual, AccionesAuditoria.AccesoEmpresaRetirado, acceso.Usuario, ahora, cancellationToken);
 
         return Resultado<bool>.Ok(true);
+    }
+
+    public async Task<Resultado<AccesoRestablecido>> RestablecerAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    {
+        if (usuarioIdPublico == usuarioActual)
+        {
+            return Resultado<AccesoRestablecido>.Prohibido("No puedes restablecer tu propio acceso. Usa \"¿Olvidaste tu contraseña?\" o tus códigos de recuperación.");
+        }
+
+        if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuentaId)
+        {
+            return Resultado<AccesoRestablecido>.NoEncontrado(EmpresaNoEncontrada);
+        }
+
+        var acceso = await seguridad.AccesoAsync(empresaId, usuarioIdPublico, cancellationToken);
+        if (acceso is null)
+        {
+            return Resultado<AccesoRestablecido>.NoEncontrado("Esa persona no tiene acceso a esta empresa.");
+        }
+
+        if (!(await seguridad.AdministrablesAsync(cuentaId, [acceso.UsuarioId], cancellationToken)).Contains(acceso.UsuarioId))
+        {
+            return Resultado<AccesoRestablecido>.Prohibido("Esa persona administra su propia cuenta o trabaja también con otras empresas: debe recuperar su acceso con \"¿Olvidaste tu contraseña?\" o con soporte.");
+        }
+
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        var usuario = acceso.Usuario;
+        var claveTemporal = ClavesTemporales.Generar();
+        var teniaVerificacion = usuario.MfaHabilitado;
+        SoporteCuentasService.Restablecer(usuario, hasher.Generar(claveTemporal));
+        await seguridadCuenta.EliminarCodigosRecuperacionAsync(usuario.Id, cancellationToken);
+        await usuarios.RevocarTokensAsync(usuario.Id, ahora, MotivoRevocacion.CambioClave, cancellationToken: cancellationToken);
+        await seguridad.GuardarCambiosAsync(cancellationToken);
+
+        await AuditarEmpresaAsync(empresaId, usuarioActual, AccionesAuditoria.AccesoEmpresaRestablecido, usuario, ahora, cancellationToken);
+        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.AccesoRestablecido, ahora, cancellationToken);
+
+        return Resultado<AccesoRestablecido>.Ok(new AccesoRestablecido(claveTemporal, teniaVerificacion));
+    }
+
+    /// <summary>Registra en la auditoría de la empresa quién hizo el cambio y a quién se aplicó.</summary>
+    private async Task AuditarEmpresaAsync(int empresaId, Guid usuarioActual, string accion, Usuario afectado, DateTime ahora, CancellationToken cancellationToken)
+    {
+        var actor = await usuarios.ObtenerPorIdPublicoAsync(usuarioActual, cancellationToken);
+        await auditoria.RegistrarAsync(new Auditoria
+        {
+            CuentaId = await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken),
+            EmpresaId = empresaId,
+            UsuarioId = actor?.Id,
+            Accion = accion,
+            Entidad = nameof(Usuario),
+            EntidadId = afectado.IdPublico.ToString(),
+            Fecha = ahora
+        }, cancellationToken);
     }
 
     /// <summary>
@@ -541,12 +650,14 @@ public sealed class SeguridadService(IRepositorioSeguridad seguridad, IRepositor
     /// </summary>
     /// <param name="a">Valor de entrada 'a'.</param>
     /// <param name="usuarioActual">Valor de entrada 'usuarioActual'.</param>
+    /// <param name="administrable">Indica si el usuario actual puede administrar el acceso.</param>
     /// <returns>El resultado de la operación.</returns>
-    private static UsuarioEmpresa Mapear(EmpresaUsuario a, Guid usuarioActual)
+    private static UsuarioEmpresa Mapear(EmpresaUsuario a, Guid usuarioActual, bool administrable = false)
     {
+        var esUsted = a.Usuario.IdPublico == usuarioActual;
         return new(
         a.Usuario.IdPublico, a.Usuario.Nombres, a.Usuario.Apellidos, a.Usuario.Correo,
         new PerfilResumen(a.Perfil.IdPublico, a.Perfil.Nombre), a.Activo && a.Usuario.Activo, a.Usuario.UltimoAcceso,
-        a.Usuario.DebeCambiarClave, a.Usuario.IdPublico == usuarioActual);
+        a.Usuario.DebeCambiarClave, esUsted, administrable && !esUsted);
     }
 }

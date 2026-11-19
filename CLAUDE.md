@@ -10,7 +10,7 @@ que en peajes (no usar instrucciones de nivel superior).
 
 ## Estado
 
-**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 28 tablas; una migración
+**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 32 tablas; una migración
 base `ModeloInicial`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
 carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
 catálogos y búsqueda de productos (`GET /api/catalogos/...`).
@@ -38,6 +38,12 @@ planes y configuración guiada quedaron implementados. El panel interno para cat
 se difiere de forma intencional hasta modelar identidades de plataforma, MFA y auditoría (`docs/MODELO-COMERCIAL.md`).
 Las pruebas integrales se ejecutarán al finalizar todas las etapas. Consultar el plan y `docs/PENDIENTES.md` antes de
 crear una rama nueva.
+
+**Etapa 6 cerrada en lo funcional** (rama `feature/etapa-6`, 19 nov 2026): confirmación y recuperación por enlace o
+código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos,
+celular de respaldo, plantillas de correo, comprobante por correo, alertas y demo aislada
+(`docs/ETAPA-6-CONTEXTO.md`). La **Etapa 7** es el envío real de correos con el dominio corporativo. Proveedores,
+Azure y pase a producción, en la última instancia.
 
 **Usuarios, empresas y seguridad** (integrado en `develop`): sesión (`AuthController`,
 `Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con
@@ -141,6 +147,15 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
 - **Credenciales SUNAT** solo con `ICredencialesSunat`: en beta, `MODDATOS` y certificado de prueba; en producción,
   secretos de la configuración (user-secrets / Key Vault) con los nombres de `EmpresaCredencial`. Nunca en la base
   de datos ni en el repo. Archivos (XML y CDR) solo con `IAlmacenamientoArchivos`.
+- **Correos:** solo con `IServicioCorreo.EnviarAsync(MensajeCorreo)`. Correo nuevo = un `record` en `Domain/Correo` y
+  su plantilla (`Infrastructure/Correo/Plantillas/<nombre>.html` y `.txt`, dentro de `base`), registrado en
+  `PlantillasCorreo`. Nunca HTML armado en la lógica ni remitentes, URLs o claves en el código (sección `Correo`). El
+  medio es `IEnvioCorreo` (`Deshabilitado`, `CarpetaLocal` en Development; el proveedor real va en la Etapa 7).
+- **Acciones críticas** (perfiles, accesos, API keys, credenciales SUNAT y lo que se agregue de ese nivel) llevan
+  `[RequiereReautenticacion]`; lo que no debe hacerse en la demo, `[NoDisponibleEnDemo]`. Los eventos de seguridad de
+  la cuenta pasan por `IAvisosSeguridad` (auditoría + aviso por correo) con acciones de `AccionesAuditoria`; nunca se
+  guardan secretos ni códigos en la auditoría.
+- **Quitar un acceso** es baja lógica (`EmpresaUsuario.BajaEl`): toda consulta de accesos filtra `BajaEl == null`.
 - WebAPI y Application generan su archivo de documentación XML: los comentarios `///` de controladores y modelos
   salen en Swagger. Documentar cada endpoint, caso de uso y modelo público.
 

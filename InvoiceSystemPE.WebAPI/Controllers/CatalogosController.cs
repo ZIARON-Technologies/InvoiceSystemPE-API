@@ -28,8 +28,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
                 return NotFound(new ProblemDetails { Title = $"No existe el catálogo SUNAT N.° {numero}.", Status = StatusCodes.Status404NotFound });
             }
 
-            return Ok(new
-            {
+            return Ok(new {
                 catalogo.Numero,
                 catalogo.Nombre,
                 Items = catalogo.Items.Select(i => new { i.Codigo, i.Descripcion, i.VigenteDesde, i.VigenteHasta })
@@ -65,8 +64,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         [HttpGet("productos/{codigo}")]
         public async Task<IActionResult> ValidarProducto(string codigo, CancellationToken cancellationToken)
         {
-            return Ok(new
-            {
+            return Ok(new {
                 Codigo = codigo,
                 EsValido = await productos.EsValidoAsync(codigo, cancellationToken),
                 Descripcion = await productos.DescripcionAsync(codigo, cancellationToken)

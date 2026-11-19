@@ -1,0 +1,8 @@
+Tu código de verificación
+
+Hola, {{nombre}}. Escribe este código en {{marca}} para {{proposito}}:
+
+    {{codigo}}
+
+Vence en {{minutos}} minutos y admite pocos intentos. Si pides otro, este deja de servir.
+No lo compartas: nadie de {{marca}} te lo pedirá. Si no lo pediste, ignora este correo.

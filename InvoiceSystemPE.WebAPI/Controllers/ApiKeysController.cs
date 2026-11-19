@@ -33,6 +33,8 @@ public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpPost]
+    [NoDisponibleEnDemo]
+    [RequiereReautenticacion]
     [RequierePermiso(Permisos.EmpresaEditar)]
     public async Task<IActionResult> Crear(SolicitudApiKey solicitud, CancellationToken cancellationToken)
     {
@@ -46,6 +48,7 @@ public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpPost("{idPublico:guid}/revocar")]
+    [RequiereReautenticacion]
     [RequierePermiso(Permisos.EmpresaEditar)]
     public async Task<IActionResult> Revocar(Guid idPublico, CancellationToken cancellationToken)
     {

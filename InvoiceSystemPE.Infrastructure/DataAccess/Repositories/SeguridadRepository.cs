@@ -71,7 +71,7 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
     public Task<Dictionary<int, int>> UsosPorPerfilAsync(int cuentaId, CancellationToken cancellationToken = default)
     {
         return db.EmpresasUsuarios.IgnoreQueryFilters()
-            .Where(a => a.Perfil.CuentaId == cuentaId)
+            .Where(a => a.Perfil.CuentaId == cuentaId && a.BajaEl == null)
             .GroupBy(a => a.PerfilId)
             .Select(g => new { g.Key, Cantidad = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Cantidad, cancellationToken);
@@ -114,7 +114,7 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
     {
         return db.EmpresasUsuarios.IgnoreQueryFilters()
             .Include(a => a.Usuario).Include(a => a.Perfil)
-            .Where(a => a.EmpresaId == empresaId)
+            .Where(a => a.EmpresaId == empresaId && a.BajaEl == null)
             .OrderBy(a => a.Usuario.Nombres).ThenBy(a => a.Usuario.Apellidos)
             .ToListAsync(cancellationToken);
     }
@@ -130,7 +130,36 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
     {
         return db.EmpresasUsuarios.IgnoreQueryFilters()
             .Include(a => a.Usuario).Include(a => a.Perfil)
-            .FirstOrDefaultAsync(a => a.EmpresaId == empresaId && a.Usuario.IdPublico == usuarioIdPublico, cancellationToken);
+            .FirstOrDefaultAsync(a => a.EmpresaId == empresaId && a.BajaEl == null && a.Usuario.IdPublico == usuarioIdPublico, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<EmpresaUsuario> AccesoDadoDeBajaAsync(int empresaId, int usuarioId, CancellationToken cancellationToken = default)
+    {
+        return db.EmpresasUsuarios.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(a => a.EmpresaId == empresaId && a.UsuarioId == usuarioId && a.BajaEl != null, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<HashSet<int>> AdministrablesAsync(int cuentaId, IReadOnlyCollection<int> usuarioIds, CancellationToken cancellationToken = default)
+    {
+        // Solo las personas que no son dueñas ni miembros de una cuenta y cuyos accesos (vigentes o de baja) son todos
+        // de empresas de esta cuenta: así un administrador nunca restablece la cuenta de alguien que trabaja para otros.
+        var ids = await db.Usuarios.AsNoTracking()
+            .Where(u => usuarioIds.Contains(u.Id)
+                && !u.Cuentas.Any()
+                && u.Empresas.All(a => a.Empresa.CuentaId == cuentaId))
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+
+        return [.. ids];
+    }
+
+    /// <inheritdoc />
+    public async Task QuitarAccesosDadosDeBajaAsync(int perfilId, CancellationToken cancellationToken = default)
+    {
+        var filas = await db.EmpresasUsuarios.IgnoreQueryFilters().Where(a => a.PerfilId == perfilId && a.BajaEl != null).ToListAsync(cancellationToken);
+        db.EmpresasUsuarios.RemoveRange(filas);
     }
 
     /// <summary>
@@ -142,7 +171,7 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
     /// <returns>El resultado de la operación.</returns>
     public Task<bool> TieneAccesoAsync(int empresaId, int usuarioId, CancellationToken cancellationToken = default)
     {
-        return db.EmpresasUsuarios.IgnoreQueryFilters().AnyAsync(a => a.EmpresaId == empresaId && a.UsuarioId == usuarioId, cancellationToken);
+        return db.EmpresasUsuarios.IgnoreQueryFilters().AnyAsync(a => a.EmpresaId == empresaId && a.UsuarioId == usuarioId && a.BajaEl == null, cancellationToken);
     }
 
     /// <summary>
@@ -152,15 +181,6 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
     public void AgregarAcceso(EmpresaUsuario acceso)
     {
         db.EmpresasUsuarios.Add(acceso);
-    }
-
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    /// <param name="acceso">Valor de entrada 'acceso'.</param>
-    public void QuitarAcceso(EmpresaUsuario acceso)
-    {
-        db.EmpresasUsuarios.Remove(acceso);
     }
 
     /// <summary>

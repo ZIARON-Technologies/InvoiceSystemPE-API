@@ -6,8 +6,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-#nullable disable
-
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 {
     [DbContext(typeof(AppDbContext))]
@@ -328,6 +326,75 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .IsUnique();
 
                     b.ToTable("Cliente", (string)null);
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CodigoRecuperacionMfa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("HashCodigo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime?>("UsadoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HashCodigo")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("CodigoRecuperacionMfa", (string)null);
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CodigoVerificacion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ConsumidoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreadoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Expira")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HashCodigo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Proposito")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId", "Proposito", "Expira");
+
+                    b.ToTable("CodigoVerificacion", (string)null);
                 });
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Comprobante", b =>
@@ -884,6 +951,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<int?>("CreadoPor")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("DemoExpira")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("EsDemo")
                         .HasColumnType("bit");
 
@@ -952,6 +1022,42 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .IsUnique();
 
                     b.ToTable("CuentaUsuario", (string)null);
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DesafioMfa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("CodigoTelefonoEnviado")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ConsumidoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Expira")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IdPublico")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdPublico")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId", "Expira");
+
+                    b.ToTable("DesafioMfa", (string)null);
                 });
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Empresa", b =>
@@ -1156,6 +1262,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("BajaEl")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("CreadoEl")
                         .HasColumnType("datetime2");
@@ -2058,6 +2167,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<DateTime?>("BloqueadoHasta")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("BloqueosConsecutivos")
+                        .HasColumnType("int");
+
                     b.Property<string>("Correo")
                         .IsRequired()
                         .HasMaxLength(254)
@@ -2076,11 +2188,30 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<bool>("DebeCambiarClave")
                         .HasColumnType("bit");
 
+                    b.Property<int>("EnviosCorreo")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EnviosCorreoDesde")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HashTokenConfirmacionCorreo")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("HashTokenRecuperacionClave")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<Guid>("IdPublico")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("IntentosFallidos")
                         .HasColumnType("int");
+
+                    b.Property<bool>("MfaHabilitado")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime?>("ModificadoEl")
                         .HasColumnType("datetime2");
@@ -2100,18 +2231,54 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<string>("SecretoTotpPendienteProtegido")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("SecretoTotpProtegido")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)");
+
                     b.Property<string>("Telefono")
                         .HasMaxLength(20)
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<bool>("TelefonoVerificado")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("TokenConfirmacionCorreoExpira")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("TokenRecuperacionClaveExpira")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("TotpPendienteExpira")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("UltimoAcceso")
                         .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UltimoIntentoFallido")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("UltimoIntervaloTotpAceptado")
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Correo")
                         .IsUnique();
+
+                    b.HasIndex("HashTokenConfirmacionCorreo")
+                        .IsUnique()
+                        .HasFilter("[HashTokenConfirmacionCorreo] IS NOT NULL");
+
+                    b.HasIndex("HashTokenRecuperacionClave")
+                        .IsUnique()
+                        .HasFilter("[HashTokenRecuperacionClave] IS NOT NULL");
 
                     b.HasIndex("IdPublico")
                         .IsUnique();
@@ -2156,6 +2323,28 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .IsRequired();
 
                     b.Navigation("Empresa");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CodigoRecuperacionMfa", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
+                        .WithMany("CodigosRecuperacionMfa")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CodigoVerificacion", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
+                        .WithMany("CodigosVerificacion")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Comprobante", b =>
@@ -2260,6 +2449,17 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .IsRequired();
 
                     b.Navigation("Cuenta");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DesafioMfa", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
+                        .WithMany("DesafiosMfa")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Usuario");
                 });
@@ -2511,7 +2711,13 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Usuario", b =>
                 {
+                    b.Navigation("CodigosRecuperacionMfa");
+
+                    b.Navigation("CodigosVerificacion");
+
                     b.Navigation("Cuentas");
+
+                    b.Navigation("DesafiosMfa");
 
                     b.Navigation("Empresas");
                 });

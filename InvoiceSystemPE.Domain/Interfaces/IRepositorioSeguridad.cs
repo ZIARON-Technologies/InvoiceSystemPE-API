@@ -101,11 +101,28 @@ public interface IRepositorioSeguridad
     /// <param name="acceso">Valor de entrada 'acceso'.</param>
     void AgregarAcceso(EmpresaUsuario acceso);
 
+    /// <summary>Acceso dado de baja (para reactivarlo al volver a dar acceso), o null.</summary>
+    /// <param name="empresaId">Empresa.</param>
+    /// <param name="usuarioId">Usuario.</param>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>La fila de baja, o null.</returns>
+    Task<EmpresaUsuario> AccesoDadoDeBajaAsync(int empresaId, int usuarioId, CancellationToken cancellationToken = default);
+
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// De los usuarios dados, los que un administrador de la cuenta puede restablecer: no son dueños ni miembros de
+    /// ninguna cuenta y todos sus accesos son de empresas de esta cuenta.
     /// </summary>
-    /// <param name="acceso">Valor de entrada 'acceso'.</param>
-    void QuitarAcceso(EmpresaUsuario acceso);
+    /// <param name="cuentaId">Cuenta dueña de la empresa activa.</param>
+    /// <param name="usuarioIds">Usuarios a revisar.</param>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>Los identificadores administrables.</returns>
+    Task<HashSet<int>> AdministrablesAsync(int cuentaId, IReadOnlyCollection<int> usuarioIds, CancellationToken cancellationToken = default);
+
+    /// <summary>Elimina los accesos dados de baja que usan un perfil (antes de eliminar ese perfil).</summary>
+    /// <param name="perfilId">Perfil.</param>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>Una tarea que termina al marcarlos para eliminar.</returns>
+    Task QuitarAccesosDadosDeBajaAsync(int perfilId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

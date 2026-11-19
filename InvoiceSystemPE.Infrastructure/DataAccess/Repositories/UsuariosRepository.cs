@@ -42,6 +42,18 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
         return db.Usuarios.FirstOrDefaultAsync(u => u.Correo == correo, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public Task<Usuario> ObtenerPorHashConfirmacionCorreoAsync(string hashToken, CancellationToken cancellationToken = default)
+    {
+        return db.Usuarios.FirstOrDefaultAsync(u => u.HashTokenConfirmacionCorreo == hashToken, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<Usuario> ObtenerPorHashRecuperacionClaveAsync(string hashToken, CancellationToken cancellationToken = default)
+    {
+        return db.Usuarios.FirstOrDefaultAsync(u => u.HashTokenRecuperacionClave == hashToken, cancellationToken);
+    }
+
     /// <summary>
     /// Obtiene la información solicitada.
     /// </summary>
@@ -125,6 +137,18 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     public Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default)
     {
         return db.TokensRefresco.AnyAsync(t => t.Sesion == sesion && t.RevocadoEl == null && t.Expira > ahora, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<(bool TuvoSesiones, bool NavegadorConocido)> HistorialNavegadorAsync(int usuarioId, string navegador, CancellationToken cancellationToken = default)
+    {
+        var sesiones = db.TokensRefresco.AsNoTracking().Where(t => t.UsuarioId == usuarioId);
+        if (!await sesiones.AnyAsync(cancellationToken))
+        {
+            return (false, false);
+        }
+
+        return (true, navegador is not null && await sesiones.AnyAsync(t => t.Navegador == navegador, cancellationToken));
     }
 
     /// <summary>
@@ -228,7 +252,7 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     private IQueryable<EmpresaUsuario> Accesos(int usuarioId)
     {
         return db.EmpresasUsuarios.IgnoreQueryFilters()
-            .Where(a => a.UsuarioId == usuarioId && a.Activo && a.Empresa.Activo);
+            .Where(a => a.UsuarioId == usuarioId && a.Activo && a.BajaEl == null && a.Empresa.Activo);
     }
 
     /// <summary>

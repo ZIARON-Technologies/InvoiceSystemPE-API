@@ -29,16 +29,6 @@ public static class ReglasCuenta
     public const int CorreoMaximo = 254;
 
     /// <summary>
-    /// Intentos fallidos seguidos antes de bloquear la cuenta.
-    /// </summary>
-    public const int IntentosAntesDeBloquear = 5;
-
-    /// <summary>
-    /// Almacena el estado asociado a DuracionBloqueo.
-    /// </summary>
-    public static readonly TimeSpan DuracionBloqueo = TimeSpan.FromMinutes(15);
-
-    /// <summary>
     /// Correo en minúsculas y sin espacios: es el usuario de inicio de sesión.
     /// </summary>
     /// <param name="correo">Valor de entrada 'correo'.</param>

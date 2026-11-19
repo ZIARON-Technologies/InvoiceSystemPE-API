@@ -44,4 +44,10 @@ public static class ClaimsSesion
     /// "true" si la contraseña es temporal: el token solo sirve para cambiarla.
     /// </summary>
     public const string DebeCambiarClave = "cambiar_clave";
+
+    /// <summary>
+    /// Hora (segundos Unix, UTC) en que el usuario volvió a confirmar su contraseña. Solo la llevan los tokens emitidos
+    /// por una reautenticación; las acciones críticas la exigen reciente.
+    /// </summary>
+    public const string Reautenticado = "reauth";
 }

@@ -21,10 +21,8 @@ public sealed record RespuestaSoap(XElement Resultado, string CodigoFalla, strin
     /// <summary>
     /// Si SUNAT respondió con una falla SOAP.
     /// </summary>
-    public bool EsFalla
-    {
-        get
-        {
+    public bool EsFalla {
+        get {
             return ErrorComunicacion is null && (CodigoFalla is not null || MensajeFalla is not null);
         }
     }
