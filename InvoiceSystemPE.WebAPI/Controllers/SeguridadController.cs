@@ -101,7 +101,6 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El resultado de la operación.</returns>
         [HttpPost("usuarios")]
-        [NoDisponibleEnDemo]
         [RequiereReautenticacion]
         [ProducesResponseType<UsuarioAgregado>(StatusCodes.Status201Created)]
         public async Task<IActionResult> AgregarUsuario(DatosNuevoAcceso datos, CancellationToken cancellationToken)
@@ -149,7 +148,6 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Cancela la operación.</param>
         /// <returns>La contraseña temporal nueva.</returns>
         [HttpPost("usuarios/{idPublico:guid}/restablecer-acceso")]
-        [NoDisponibleEnDemo]
         [RequiereReautenticacion]
         [ProducesResponseType<AccesoRestablecido>(StatusCodes.Status200OK)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]

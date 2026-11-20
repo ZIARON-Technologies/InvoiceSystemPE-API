@@ -74,7 +74,7 @@ public class FacturaBoletaXmlBuilderTests
             FechaEmision = new DateTime(2027, 1, 15, 10, 30, 45, DateTimeKind.Unspecified),
             ClienteTipoDocumento = TipoDocumentoIdentidad.Ruc,
             ClienteNumeroDocumento = "20987654321",
-            ClienteNombre = "CLIENTE <DEMO> S.A.",
+            ClienteNombre = "CLIENTE <PRUEBA> S.A.",
             ClienteDireccion = "JR. LA UNIÓN 456"
         };
         ComprobanteCalculado.Aplicar(comprobante, lineas, parametros ?? Igv18);
@@ -184,7 +184,7 @@ public class FacturaBoletaXmlBuilderTests
             Assert.That(Valor(emisor, Cac + "PartyLegalEntity", Cac + "RegistrationAddress", Cbc + "AddressTypeCode"), Is.EqualTo("0000"));
             Assert.That(Valor(emisor, Cac + "PartyLegalEntity", Cac + "RegistrationAddress", Cbc + "ID"), Is.EqualTo("150122"));
             Assert.That(Valor(cliente, Cac + "PartyIdentification", Cbc + "ID"), Is.EqualTo("20987654321"));
-            Assert.That(Valor(cliente, Cac + "PartyLegalEntity", Cbc + "RegistrationName"), Is.EqualTo("CLIENTE <DEMO> S.A."));
+            Assert.That(Valor(cliente, Cac + "PartyLegalEntity", Cbc + "RegistrationName"), Is.EqualTo("CLIENTE <PRUEBA> S.A."));
         });
     }
 

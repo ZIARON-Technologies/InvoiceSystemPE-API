@@ -1,4 +1,7 @@
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
@@ -12,7 +15,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
         {
             migrationBuilder.CreateTable(
                 name: "Auditoria",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     CuentaId = table.Column<int>(type: "int", nullable: true),
@@ -33,7 +37,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Catalogo",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<short>(type: "smallint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Numero = table.Column<string>(type: "varchar(5)", unicode: false, maxLength: 5, nullable: false),
@@ -51,15 +56,14 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Cuenta",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Nombre = table.Column<string>(type: "varchar(150)", unicode: false, maxLength: 150, nullable: false),
                     CorreoContacto = table.Column<string>(type: "varchar(254)", unicode: false, maxLength: 254, nullable: false),
                     Telefono = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: true),
-                    EsDemo = table.Column<bool>(type: "bit", nullable: false),
-                    DemoExpira = table.Column<DateTime>(type: "datetime2", nullable: true),
                     Activo = table.Column<bool>(type: "bit", nullable: false),
                     CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreadoPor = table.Column<int>(type: "int", nullable: true),
@@ -73,7 +77,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Plan",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<short>(type: "smallint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Codigo = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: false),
@@ -100,7 +105,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "ProductoSunat",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Codigo = table.Column<string>(type: "char(8)", unicode: false, fixedLength: true, maxLength: 8, nullable: false),
@@ -118,7 +124,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Ubigeo",
-                columns: table => new {
+                columns: table => new
+                {
                     Codigo = table.Column<string>(type: "char(6)", unicode: false, fixedLength: true, maxLength: 6, nullable: false),
                     Departamento = table.Column<string>(type: "varchar(60)", unicode: false, maxLength: 60, nullable: false),
                     Provincia = table.Column<string>(type: "varchar(60)", unicode: false, maxLength: 60, nullable: false),
@@ -131,7 +138,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Usuario",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -172,7 +180,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "CatalogoItem",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     CatalogoId = table.Column<short>(type: "smallint", nullable: false),
@@ -201,7 +210,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Empresa",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -243,7 +253,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Perfil",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -270,7 +281,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "PlanBeneficio",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<short>(type: "smallint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     PlanId = table.Column<short>(type: "smallint", nullable: false),
@@ -290,7 +302,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Suscripcion",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     CuentaId = table.Column<int>(type: "int", nullable: false),
@@ -324,7 +337,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "CodigoRecuperacionMfa",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     UsuarioId = table.Column<int>(type: "int", nullable: false),
@@ -344,7 +358,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "CodigoVerificacion",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     UsuarioId = table.Column<int>(type: "int", nullable: false),
@@ -368,7 +383,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "CuentaUsuario",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     CuentaId = table.Column<int>(type: "int", nullable: false),
@@ -398,7 +414,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "DesafioMfa",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -421,7 +438,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "ApiKey",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -457,7 +475,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Cliente",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -487,7 +506,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "ComunicacionBaja",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
@@ -523,7 +543,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "EmpresaCredencial",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
@@ -551,7 +572,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Producto",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -583,7 +605,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "ResumenDiario",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
@@ -619,7 +642,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Serie",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
@@ -646,7 +670,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "TokenRefresco",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     UsuarioId = table.Column<int>(type: "int", nullable: false),
@@ -681,7 +706,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "EmpresaUsuario",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
@@ -720,7 +746,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "PerfilPermiso",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     PerfilId = table.Column<int>(type: "int", nullable: false),
@@ -739,7 +766,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Comprobante",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdPublico = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -828,7 +856,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "ComprobanteCuota",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
@@ -850,7 +879,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "ComprobanteItem",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
@@ -890,7 +920,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "ComunicacionBajaDetalle",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
@@ -916,8 +947,39 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "EnlaceCompartirComprobante",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    EmpresaId = table.Column<int>(type: "int", nullable: false),
+                    ComprobanteId = table.Column<long>(type: "bigint", nullable: false),
+                    HashToken = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false),
+                    ExpiraEl = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    RevocadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    RevocadoPor = table.Column<int>(type: "int", nullable: true),
+                    UltimoAccesoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Accesos = table.Column<int>(type: "int", nullable: false),
+                    CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreadoPor = table.Column<int>(type: "int", nullable: true),
+                    ModificadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModificadoPor = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_EnlaceCompartirComprobante", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_EnlaceCompartirComprobante_Comprobante_ComprobanteId",
+                        column: x => x.ComprobanteId,
+                        principalTable: "Comprobante",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "EnvioSunat",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
@@ -953,7 +1015,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "ResumenDiarioDetalle",
-                columns: table => new {
+                columns: table => new
+                {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     EmpresaId = table.Column<int>(type: "int", nullable: false),
@@ -983,7 +1046,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 columns: new[] { "Id", "Activo", "Codigo", "CreadoEl", "CreadoPor", "Descripcion", "MaxComprobantesMes", "MaxEmpresas", "MaxUsuarios", "ModificadoEl", "ModificadoPor", "Nombre", "Orden", "PermiteApi", "PrecioAnual", "PrecioMensual", "Recomendado" },
                 values: new object[,]
                 {
-                    { (short)1, true, "PRUEBA", new DateTime(2026, 11, 16, 0, 0, 0, 0, DateTimeKind.Utc), null, "Prueba el panel con hasta tres empresas antes de decidir.", 100, 3, 2, null, null, "Demo", (short)1, false, 0m, 0m, false },
+                    { (short)1, true, "PRUEBA", new DateTime(2026, 11, 16, 0, 0, 0, 0, DateTimeKind.Utc), null, "Conoce el panel con hasta tres empresas antes de elegir un plan.", 100, 3, 2, null, null, "Período de prueba", (short)1, false, 0m, 0m, false },
                     { (short)2, true, "BASICO", new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc), null, "Para un negocio que emite desde el panel.", 1000, 1, 2, null, null, "Básico", (short)2, false, 390m, 39m, false },
                     { (short)3, true, "PRO", new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc), null, "Para integrar la facturación a tu propio sistema.", 1500, 1, 5, null, null, "Pro API", (short)3, true, 590m, 59m, true },
                     { (short)4, true, "MULTI", new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc), null, "Para estudios contables y equipos con varias empresas.", 5000, 5, 15, null, null, "Multiempresa", (short)4, true, 1490m, 149m, false }
@@ -1231,6 +1294,22 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 column: "UsuarioId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_EnlaceCompartirComprobante_ComprobanteId",
+                table: "EnlaceCompartirComprobante",
+                column: "ComprobanteId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EnlaceCompartirComprobante_EmpresaId_ComprobanteId_ExpiraEl",
+                table: "EnlaceCompartirComprobante",
+                columns: new[] { "EmpresaId", "ComprobanteId", "ExpiraEl" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EnlaceCompartirComprobante_HashToken",
+                table: "EnlaceCompartirComprobante",
+                column: "HashToken",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_EnvioSunat_ComprobanteId",
                 table: "EnvioSunat",
                 column: "ComprobanteId");
@@ -1418,6 +1497,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.DropTable(
                 name: "EmpresaUsuario");
+
+            migrationBuilder.DropTable(
+                name: "EnlaceCompartirComprobante");
 
             migrationBuilder.DropTable(
                 name: "EnvioSunat");

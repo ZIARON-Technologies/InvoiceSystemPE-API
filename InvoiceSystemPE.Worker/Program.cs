@@ -36,7 +36,6 @@ namespace InvoiceSystemPE.Worker
             // Procesos en segundo plano (ver Jobs/)
             builder.Services.AddHostedService<SunatDispatchJob>();
             builder.Services.AddHostedService<AlertasCorreoJob>();
-            builder.Services.AddHostedService<DemosVencidasJob>();
 
             var host = builder.Build();
             await host.RunAsync();

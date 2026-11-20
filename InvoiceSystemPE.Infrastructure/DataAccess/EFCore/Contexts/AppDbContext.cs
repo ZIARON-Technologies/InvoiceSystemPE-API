@@ -259,6 +259,13 @@ public class AppDbContext : DbContext
         }
     }
 
+    /// <summary>Enlaces públicos temporales y revocables para compartir comprobantes.</summary>
+    public DbSet<EnlaceCompartirComprobante> EnlacesCompartirComprobantes {
+        get {
+            return Set<EnlaceCompartirComprobante>();
+        }
+    }
+
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>

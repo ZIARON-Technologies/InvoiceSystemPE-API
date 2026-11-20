@@ -1,5 +1,4 @@
 using InvoiceSystemPE.Application.Autenticacion;
-using InvoiceSystemPE.Application.Demo;
 using InvoiceSystemPE.Application.MiPerfil;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -348,41 +347,6 @@ namespace InvoiceSystemPE.WebAPI.Controllers
             return resultado.Exito ? Ok(new { destino = resultado.Valor }) : ResponderError(resultado);
         }
 
-        /// <summary>Indica si la demo sin registro está disponible y cuántas horas dura.</summary>
-        /// <param name="opcionesDemo">Opciones de la demo.</param>
-        /// <returns>Disponibilidad de la demo.</returns>
-        [AllowAnonymous]
-        [HttpGet("demo")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        public IActionResult EstadoDemo([FromServices] OpcionesDemo opcionesDemo)
-        {
-            return Ok(new { habilitada = opcionesDemo.Habilitada, horasVigencia = opcionesDemo.HorasVigencia });
-        }
-
-        /// <summary>
-        /// Entra a la demo sin registro: crea una cuenta y una empresa ficticias solo para este visitante (en ambiente
-        /// beta, con series, productos y un cliente de ejemplo) y abre su sesión. Vence a las
-        /// <c>Demo:HorasVigencia</c> horas. 404 si la demo está apagada.
-        /// </summary>
-        /// <param name="cancellationToken">Cancela la operación.</param>
-        /// <returns>La sesión del visitante (cookie de refresco incluida).</returns>
-        [AllowAnonymous]
-        [HttpPost("demo")]
-        [EnableRateLimiting(Program.LimiteAutenticacion)]
-        [ProducesResponseType<SesionResponse>(StatusCodes.Status200OK)]
-        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> IniciarDemo(CancellationToken cancellationToken)
-        {
-            var resultado = await autenticacion.IniciarDemoAsync(Cliente(), cancellationToken);
-            if (!resultado.Exito)
-            {
-                return Responder(resultado, Ok);
-            }
-
-            var sesion = resultado.Valor;
-            CookieRefresco.Escribir(Response, sesion.TokenRefresco, sesion.TokenRefrescoExpira);
-            return Ok(new SesionResponse(sesion.AccessToken, sesion.AccessTokenExpira, sesion.Usuario, sesion.Empresa, sesion.TotalEmpresas));
-        }
 
         /// <summary>Confirma la cuenta mediante un enlace de un solo uso enviado al correo registrado.</summary>
         [AllowAnonymous]

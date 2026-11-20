@@ -9,7 +9,7 @@ o varias empresas y cada empresa conserva sus usuarios, comprobantes y datos ais
 aplican a la cuenta se calculan a partir del plan base, los complementos activos y las condiciones de un
 contrato personalizado.
 
-El Demo permite una empresa, no permite API pública y solo sirve para conocer la operación del panel. El
+El período de prueba permite hasta tres empresas, no permite API pública y solo sirve para conocer la operación del panel. El
 plan Básico está orientado a una empresa que emite directamente desde la web. API pública, empresas
 adicionales, usuarios adicionales y capacidad de emisión se ofrecen como complementos o dentro de un plan
 superior. Así un cliente que necesita dos empresas pequeñas no queda obligado a contratar capacidades que no
@@ -28,7 +28,7 @@ automática.
 
 | Plan | Empresas | Usuarios | API pública | Emisión mensual | Precio referencial |
 |---|---:|---:|---|---:|---|
-| Demo | 3 | 2 | No | 100 durante 30 días | S/ 0 |
+| Período de prueba | 3 | 2 | No | 100 durante 30 días | S/ 0 |
 | Básico | 1 | 2 | No | 1 000 | S/ 39 mensual / S/ 390 anual |
 | Pro API | 1 | 5 | Sí | 1 500 | S/ 59 mensual / S/ 590 anual |
 | Multiempresa | Hasta 5 | 15 | Sí | 5 000 | S/ 149 mensual / S/ 1 490 anual |

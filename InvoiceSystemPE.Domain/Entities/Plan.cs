@@ -21,7 +21,7 @@ public class Plan : EntidadAuditable
     /// </summary>
     public string Nombre { get; set; } = null!;
 
-    /// <summary>Precio mensual en soles; cero para el demo.</summary>
+    /// <summary>Precio mensual en soles; cero durante el período de prueba.</summary>
     public decimal PrecioMensual { get; set; }
 
     /// <summary>Precio anual en soles; contempla el descuento por pago adelantado.</summary>

@@ -1,7 +1,6 @@
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Clientes;
 using InvoiceSystemPE.Application.Comprobantes;
-using InvoiceSystemPE.Application.Demo;
 using InvoiceSystemPE.Application.Empresas;
 using InvoiceSystemPE.Application.Integraciones;
 using InvoiceSystemPE.Application.Lotes;
@@ -28,12 +27,12 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new OpcionesSesion());
-        services.TryAddSingleton(new OpcionesDemo());
         // Valores por defecto para procesos sin esas secciones (Worker); la API registra después las de su configuración.
         services.TryAddSingleton(new OpcionesCorreo());
         services.TryAddSingleton(new OpcionesMfa());
         services.TryAddSingleton(new OpcionesSeguridadCuenta());
         services.TryAddSingleton(new OpcionesEmision());
+        services.TryAddSingleton(new OpcionesCompartirComprobantes());
         services.AddScoped<IAutenticacionService, AutenticacionService>();
         services.AddScoped<IMiPerfilService, MiPerfilService>();
         services.AddScoped<ISeguridadCuentaService, SeguridadCuentaService>();
@@ -49,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<ISeriesService, SeriesService>();
         services.AddScoped<IComprobantesService, ComprobantesService>();
         services.AddScoped<ICorreoComprobantesService, CorreoComprobantesService>();
+        services.AddScoped<ICompartirComprobantesService, CompartirComprobantesService>();
         services.AddScoped<IPanelService, PanelService>();
         services.AddScoped<IAlertasCorreoService, AlertasCorreoService>();
         services.AddScoped<IEnvioComprobantes, EnvioComprobantes>();
