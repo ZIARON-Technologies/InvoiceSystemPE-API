@@ -48,7 +48,7 @@ internal static class DatosPrueba
             FechaEmision = new DateTime(2027, 1, 15, 10, 30, 0, DateTimeKind.Unspecified),
             ClienteTipoDocumento = TipoDocumentoIdentidad.Ruc,
             ClienteNumeroDocumento = "20987654321",
-            ClienteNombre = "CLIENTE DEMO S.A."
+            ClienteNombre = "CLIENTE PRUEBA S.A."
         };
         ComprobanteCalculado.Aplicar(comprobante,
             [new LineaVenta(new ItemVenta(1, 118.00m, TipoAfectacionIgv.Gravado), "Producto de prueba")],

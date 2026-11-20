@@ -1,8 +1,102 @@
 # API pública v1
 
-Base: `/api/v1`. Autenticación: cabecera `X-Api-Key`. La key se limita a una empresa y ambiente; jamás se expone
-desde JavaScript público. Las operaciones administrativas del panel no forman parte de este contrato.
+Base: `/api/v1`. Este contrato está destinado a servidores de integradores, POS y sistemas de venta. Las operaciones
+administrativas del panel no forman parte de esta API.
 
-`POST /api/v1/comprobantes` emite comprobantes; usar `claveIdempotencia` evita duplicados. `GET /api/v1/comprobantes/{idPublico}` consulta comprobantes de la misma empresa.
+## Autenticación y seguridad
+
+Envía la API key en cada solicitud mediante la cabecera `X-Api-Key`:
+
+```http
+X-Api-Key: isp_live_TU_PREFIJO_TU_SECRETO
+```
+
+Cada key pertenece a una sola empresa y ambiente (`test` o `live`). Nunca se debe incorporar en JavaScript, una
+aplicación móvil distribuida ni un repositorio: el POS debe llamar a su propio servidor y este a InvoiceSystemPE.
+Las claves se crean, se limitan y se revocan desde el panel. Si una key se filtra, revócala y genera una nueva.
+
+Los errores usan HTTP estándar: `401` para una key ausente, inválida o vencida; `403` para plan o límites; `409` para
+un conflicto; `422` para validaciones de datos y `429` cuando se supera el límite de peticiones. Los cuerpos de error
+son `ProblemDetails` y no revelan datos de otra empresa.
+
+## Emitir un comprobante
+
+`POST /api/v1/comprobantes` emite una factura electrónica, boleta electrónica, nota de crédito electrónica o nota de
+débito electrónica. Usa siempre una `claveIdempotencia` generada por el sistema integrador para cada venta. Si se
+reintenta la misma petición por un corte de red, InvoiceSystemPE devuelve el comprobante ya creado y nunca numera otro.
+
+```http
+POST /api/v1/comprobantes
+Content-Type: application/json
+X-Api-Key: isp_live_TU_PREFIJO_TU_SECRETO
+```
+
+```json
+{
+  "tipoDocumento": "03",
+  "serie": "B001",
+  "moneda": "PEN",
+  "cliente": {
+    "idPublico": null,
+    "tipoDocumento": "1",
+    "numeroDocumento": "71018337",
+    "nombre": "Cliente de ejemplo",
+    "direccion": null,
+    "correo": "cliente@ejemplo.pe"
+  },
+  "items": [
+    {
+      "codigo": "SERV-001",
+      "descripcion": "Servicio de ejemplo",
+      "unidadMedida": "NIU",
+      "cantidad": 1,
+      "precioUnitario": 118.00,
+      "tipoAfectacionIgv": "10",
+      "descuentoPorcentaje": 0,
+      "afectoIcbper": false,
+      "codigoProductoSunat": null
+    }
+  ],
+  "descuentoGlobalPorcentaje": 0,
+  "formaPago": "Contado",
+  "cuotas": [],
+  "fechaVencimiento": null,
+  "observaciones": null,
+  "claveIdempotencia": "venta-pos-20261119-000001",
+  "enviarAhora": true,
+  "fechaEmision": null,
+  "nota": null
+}
+```
+
+La respuesta exitosa es `201 Created` e incluye el identificador público, serie, número y estado SUNAT. Guarda ese
+`idPublico`: es el único identificador que debe conservar el integrador para consultar el comprobante. El `Id` interno
+de la base de datos nunca se expone.
+
+Para una factura electrónica el cliente debe tener RUC y se puede enviar `formaPago: "Credito"` con sus cuotas. Para
+notas, `tipoDocumento` es `07` u `08` y `nota` debe indicar el comprobante aceptado que se modifica, su motivo y el
+sustento. Las reglas completas de SUNAT siguen vigentes para 2027.
+
+## Consultar un comprobante
+
+`GET /api/v1/comprobantes/{idPublico}` devuelve el detalle del comprobante de la misma empresa asociada a la key.
+No existe acceso entre empresas, aunque se conozca un identificador válido.
+
+```http
+GET /api/v1/comprobantes/11111111-2222-3333-4444-555555555555
+X-Api-Key: isp_live_TU_PREFIJO_TU_SECRETO
+```
+
+La respuesta muestra el estado enviado a SUNAT, totales, ítems, cuotas y disponibilidad de XML/CDR. Las descargas de
+XML, CDR y PDF para integradores, así como los enlaces públicos temporales para clientes, se documentarán al quedar
+publicados como contrato v1; no se deben asumir las rutas privadas del panel.
+
+## Pruebas e integración
+
+1. Crea una API key de ambiente `test` en una empresa de pruebas con un plan que permita API pública.
+2. Define `baseUrl` y `apiKey` como variables locales en Postman o en el almacén secreto de tu servidor.
+3. Emite una boleta de prueba con una clave de idempotencia nueva.
+4. Repite exactamente la petición y verifica que no se genera una segunda numeración.
+5. Consulta el `idPublico` recibido y verifica su estado antes de mostrarlo como aceptado al cliente.
 
 La colección Postman de esta carpeta no debe contener una key real.

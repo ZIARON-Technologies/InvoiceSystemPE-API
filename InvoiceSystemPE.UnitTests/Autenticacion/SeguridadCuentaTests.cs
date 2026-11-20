@@ -243,19 +243,6 @@ public class SeguridadCuentaTests
         });
     }
 
-    /// <summary>Con la demo deshabilitada (lo normal fuera de desarrollo), no se crea ninguna cuenta.</summary>
-    [Test]
-    public async Task La_demo_deshabilitada_no_crea_cuentas()
-    {
-        var resultado = await _autenticacion.IniciarDemoAsync(Chrome);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(resultado.Error, Is.EqualTo(TipoError.NoEncontrado));
-            Assert.That(_repo.Usuarios, Has.Count.EqualTo(1));
-        });
-    }
-
     /// <summary>Formato E.164 de los celulares y versión enmascarada.</summary>
     [TestCase("987 654 321", "+51987654321")]
     [TestCase("51987654321", "+51987654321")]

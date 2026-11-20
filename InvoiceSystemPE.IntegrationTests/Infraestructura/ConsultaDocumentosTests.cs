@@ -65,16 +65,16 @@ public class ConsultaDocumentosTests
     [Test]
     public void Lee_el_RUC_en_formato_snake_case_y_camelCase()
     {
-        const string nuevo = """{"razon_social":"EMPRESA  DEMO S.A.C.","numero_documento":"20600012348","estado":"ACTIVO","condicion":"HABIDO","direccion":"AV. LIMA 123"}""";
-        const string anterior = """{"razonSocial":"EMPRESA DEMO S.A.C.","direccion":"-"}""";
+        const string nuevo = """{"razon_social":"EMPRESA PRUEBA S.A.C.","numero_documento":"20600012348","estado":"ACTIVO","condicion":"HABIDO","direccion":"AV. LIMA 123"}""";
+        const string anterior = """{"razonSocial":"EMPRESA PRUEBA S.A.C.","direccion":"-"}""";
 
         var a = ConsultaDocumentosDecolecta.Leer(nuevo, "6");
         var b = ConsultaDocumentosDecolecta.Leer(anterior, "6");
 
         Assert.Multiple(() =>
         {
-            Assert.That(a, Is.EqualTo(new InvoiceSystemPE.Domain.Interfaces.DatosDocumento("EMPRESA DEMO S.A.C.", "AV. LIMA 123", "ACTIVO", "HABIDO")));
-            Assert.That(b!.Nombre, Is.EqualTo("EMPRESA DEMO S.A.C."));
+            Assert.That(a, Is.EqualTo(new InvoiceSystemPE.Domain.Interfaces.DatosDocumento("EMPRESA PRUEBA S.A.C.", "AV. LIMA 123", "ACTIVO", "HABIDO")));
+            Assert.That(b!.Nombre, Is.EqualTo("EMPRESA PRUEBA S.A.C."));
             Assert.That(b.Direccion, Is.Null, "Un guion no es una dirección.");
         });
     }
@@ -104,7 +104,7 @@ public class ConsultaDocumentosTests
     public async Task Sin_token_no_consulta_y_con_token_recuerda_la_respuesta()
     {
         var (sinToken, servidorSinToken) = Crear(null);
-        var (conToken, servidor) = Crear("token-de-prueba", cuerpo: """{"razon_social":"EMPRESA DEMO S.A.C."}""");
+        var (conToken, servidor) = Crear("token-de-prueba", cuerpo: """{"razon_social":"EMPRESA PRUEBA S.A.C."}""");
 
         var nada = await sinToken.ConsultarAsync("6", "20600012348");
         var primera = await conToken.ConsultarAsync("6", "20600012348");
@@ -114,7 +114,7 @@ public class ConsultaDocumentosTests
         {
             Assert.That(nada, Is.Null);
             Assert.That(servidorSinToken.Llamadas, Is.Zero);
-            Assert.That(primera!.Nombre, Is.EqualTo("EMPRESA DEMO S.A.C."));
+            Assert.That(primera!.Nombre, Is.EqualTo("EMPRESA PRUEBA S.A.C."));
             Assert.That(segunda, Is.EqualTo(primera));
             Assert.That(servidor.Llamadas, Is.EqualTo(1), "La segunda vez sale de la memoria.");
             Assert.That(servidor.Ultima!.RequestUri!.ToString(), Is.EqualTo("https://api.decolecta.com/v1/sunat/ruc?numero=20600012348"));

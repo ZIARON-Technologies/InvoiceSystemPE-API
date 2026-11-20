@@ -18,6 +18,7 @@ public sealed class SuscripcionController(ISuscripcionesService suscripciones) :
     /// <param name="cancellationToken">Token para cancelar la consulta.</param>
     /// <returns>Catálogo comercial de planes activos.</returns>
     [HttpGet("catalogo")]
+    [AllowAnonymous]
     public async Task<IActionResult> ListarPlanes(CancellationToken cancellationToken)
     {
         return Ok(await suscripciones.ListarPlanesAsync(cancellationToken));

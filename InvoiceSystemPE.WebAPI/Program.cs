@@ -3,7 +3,6 @@ using System.Threading.RateLimiting;
 
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comprobantes;
-using InvoiceSystemPE.Application.Demo;
 using InvoiceSystemPE.Application.ServiceCollection;
 using InvoiceSystemPE.Documents.ServiceCollection;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -93,10 +92,8 @@ namespace InvoiceSystemPE.WebAPI
             opcionesMfa.Validar();
             builder.Services.AddSingleton(opcionesMfa);
             builder.Services.AddSingleton(builder.Configuration.GetSection("Sesion").Get<OpcionesSesion>() ?? new OpcionesSesion());
-            var opcionesDemo = builder.Configuration.GetSection(OpcionesDemo.Seccion).Get<OpcionesDemo>() ?? new OpcionesDemo();
-            opcionesDemo.Validar();
-            builder.Services.AddSingleton(opcionesDemo);
             builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesEmision.Seccion).Get<OpcionesEmision>() ?? new OpcionesEmision());
+            builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesCompartirComprobantes.Seccion).Get<OpcionesCompartirComprobantes>() ?? new OpcionesCompartirComprobantes());
 
             // Enumeraciones como texto en el JSON ("Administrador", no 1).
             builder.Services.AddControllers(o => o.Filters.Add<FiltroRespuestaApi>())

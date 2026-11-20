@@ -10,7 +10,7 @@ que en peajes (no usar instrucciones de nivel superior).
 
 ## Estado
 
-**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 32 tablas; una migración
+**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 33 tablas; una migración
 base `ModeloInicial`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
 carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
 catálogos y búsqueda de productos (`GET /api/catalogos/...`).
@@ -41,9 +41,10 @@ crear una rama nueva.
 
 **Etapa 6 cerrada en lo funcional** (rama `feature/etapa-6`, 19 nov 2026): confirmación y recuperación por enlace o
 código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos,
-celular de respaldo, plantillas de correo, comprobante por correo, alertas y demo aislada
-(`docs/ETAPA-6-CONTEXTO.md`). La **Etapa 7** es el envío real de correos con el dominio corporativo. Proveedores,
-Azure y pase a producción, en la última instancia.
+celular de respaldo, plantillas de correo, comprobante por correo y alertas
+(`docs/ETAPA-6-CONTEXTO.md`). La **Etapa 7** cierra lo funcional del MVP: guía rápida, documentación de integración
+pública, enlaces compartibles y correcciones halladas de las etapas 1 a 6. El proveedor real de correo, Azure y pase
+a producción permanecen en la última instancia.
 
 **Usuarios, empresas y seguridad** (integrado en `develop`): sesión (`AuthController`,
 `Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con
@@ -152,7 +153,7 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   `PlantillasCorreo`. Nunca HTML armado en la lógica ni remitentes, URLs o claves en el código (sección `Correo`). El
   medio es `IEnvioCorreo` (`Deshabilitado`, `CarpetaLocal` en Development; el proveedor real va en la Etapa 7).
 - **Acciones críticas** (perfiles, accesos, API keys, credenciales SUNAT y lo que se agregue de ese nivel) llevan
-  `[RequiereReautenticacion]`; lo que no debe hacerse en la demo, `[NoDisponibleEnDemo]`. Los eventos de seguridad de
+  `[RequiereReautenticacion]`. Los eventos de seguridad de
   la cuenta pasan por `IAvisosSeguridad` (auditoría + aviso por correo) con acciones de `AccionesAuditoria`; nunca se
   guardan secretos ni códigos en la auditoría.
 - **Quitar un acceso** es baja lógica (`EmpresaUsuario.BajaEl`): toda consulta de accesos filtra `BajaEl == null`.

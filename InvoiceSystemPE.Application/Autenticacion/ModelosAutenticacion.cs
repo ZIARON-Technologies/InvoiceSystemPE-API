@@ -17,10 +17,9 @@ public sealed record ClienteSesion(string Ip, string Navegador);
 public sealed record SolicitudReautenticacion(string Clave, string Codigo);
 
 /// <summary>
-/// Datos del usuario en la sesión. <see cref="DebeCambiarClave"/>: entró con una contraseña temporal.
-/// <see cref="DemoExpira"/>: es un visitante de la demo y su demo vence a esa hora (UTC); null en cuentas reales.
+/// Datos del usuario en la sesión. <see cref="DebeCambiarClave"/> indica que entró con una contraseña temporal.
 /// </summary>
-public sealed record UsuarioSesion(Guid IdPublico, string Nombres, string Apellidos, string Correo, bool CorreoConfirmado, bool DebeCambiarClave, DateTime? DemoExpira = null);
+public sealed record UsuarioSesion(Guid IdPublico, string Nombres, string Apellidos, string Correo, bool CorreoConfirmado, bool DebeCambiarClave);
 
 /// <summary>
 /// Empresa activa, el perfil del usuario en ella y los permisos que le da.

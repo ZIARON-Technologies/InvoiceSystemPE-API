@@ -2,7 +2,7 @@
 
 > **Estado: APROBADO (11 nov 2026) e implementado.** Entidades en `Domain/Entities`, configuración de
 > EF Core en `Infrastructure/DataAccess/EFCore` y una sola migración `ModeloInicial`. La base
-> de datos se crea desde cero con esa migración (**32 tablas**); no existe ninguna base previa.
+> de datos se crea desde cero con esa migración (**33 tablas**); no existe ninguna base previa.
 > Ejecutadas y verificadas en SQL Server local el 11 nov 2026.
 > Contexto del producto: `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (secciones 4 y 6).
 
@@ -77,7 +77,7 @@ Tres grupos de tablas:
 ### Plan
 | Campo | Tipo | Nota |
 |---|---|---|
-| Codigo | varchar(20), único | `EMPRENDEDOR`, `NEGOCIO`, `API`, `CONTADOR`, `DEMO` |
+| Codigo | varchar(20), único | `PRUEBA`, `BASICO`, `PRO`, `MULTI` |
 | Nombre | nvarchar(60) | |
 | MaxEmpresas, MaxUsuarios, MaxComprobantesMes | int, null = sin límite | Lo que cambia entre planes |
 | PermiteApi | bit | |
@@ -91,8 +91,6 @@ Los precios no van aquí todavía (se definen después; el cobro automático es 
 | Nombre | nvarchar(150) | "Estudio Contable Pérez" |
 | CorreoContacto | nvarchar(254) | |
 | Telefono | varchar(20), null | |
-| EsDemo | bit | Cuenta de la demo sin registro (una por visitante) |
-| DemoExpira | datetime2, null | Solo en la demo: cuándo vence (luego se desactiva y se cierran sus sesiones) |
 | Activo | bit | |
 
 ### Suscripcion
@@ -315,6 +313,14 @@ En el panel se muestran como semáforo: verde (aceptado), ámbar (pendiente / co
 Desde la Etapa 2 la emisión guarda el comprobante ya firmado directamente en `PendienteEnvio` (no pasa por
 `Borrador` ni `Generado`). `ErrorEnvio` con `ProximoIntento` lo reintenta el Worker; sin `ProximoIntento` espera a
 que se corrija algo y se use "Reenviar". Detalle en `docs/ETAPA-2-CONTEXTO.md`, sección 3.
+
+### EnlaceCompartirComprobante
+
+Acceso público temporal a la representación impresa de un comprobante aceptado. `EmpresaId` mantiene el aislamiento;
+`ComprobanteId` identifica el documento. Nunca se guarda el token recibido por WhatsApp: solo `HashToken`
+(SHA-256 hexadecimal, `varchar(64)`, único). `ExpiraEl`, `RevocadoEl`, `RevocadoPor`, `UltimoAccesoEl` y `Accesos`
+permiten vencimiento, revocación y trazabilidad. La pantalla pública solo recibe datos mínimos y el PDF; no XML, CDR,
+cliente ni credenciales.
 
 ### ComprobanteItem
 | Campo | Tipo | Nota |

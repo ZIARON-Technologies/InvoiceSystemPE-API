@@ -50,7 +50,6 @@ public static class DependencyInjection
         services.AddScoped<IRepositorioUsuarios, UsuariosRepository>();
         services.AddScoped<IRepositorioSeguridadCuenta, SeguridadCuentaRepository>();
         services.AddScoped<IRegistroAuditoria, RegistroAuditoriaRepository>();
-        services.AddScoped<IRepositorioDemo, DemoRepository>();
         // Fuera de una solicitud web (Worker, línea de comandos) no hay IP ni navegador; la WebAPI lo reemplaza.
         services.TryAddScoped<IClienteActual, ClienteSinSolicitud>();
         // Correo: plantillas por operación y medio de envío según Correo:Transporte (sin proveedor queda deshabilitado).
@@ -76,6 +75,7 @@ public static class DependencyInjection
         // Emisión: series, comprobantes, archivos (XML y CDR) y credenciales SUNAT de cada empresa.
         services.AddScoped<IRepositorioSeries, SeriesRepository>();
         services.AddScoped<IRepositorioComprobantes, ComprobantesRepository>();
+        services.AddScoped<IRepositorioEnlacesCompartirComprobantes, EnlacesCompartirComprobantesRepository>();
         services.AddScoped<IRepositorioPanel, PanelRepository>();
         services.AddScoped<IRepositorioLotesSunat, LotesSunatRepository>();
         services.Configure<OpcionesAlmacenamiento>(configuration.GetSection(OpcionesAlmacenamiento.Seccion));

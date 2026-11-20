@@ -32,7 +32,6 @@ public sealed class CredencialesEmpresaController(ICredencialesEmpresaService cr
     /// <param name="ct">Valor de entrada 'ct'.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpPut]
-    [NoDisponibleEnDemo]
     [RequiereReautenticacion]
     [RequierePermiso(Permisos.EmpresaEditar)]
     public async Task<IActionResult> Guardar(DatosCredencialEmpresa datos, CancellationToken ct)

@@ -1,5 +1,4 @@
 using InvoiceSystemPE.Application.Autenticacion;
-using InvoiceSystemPE.Application.Demo;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Correo;
 using InvoiceSystemPE.Domain.Entities;
@@ -512,22 +511,6 @@ internal sealed class ClienteFalso : IClienteActual
     public string Navegador { get; set; } = "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0";
 }
 
-/// <summary>Demo deshabilitada en las pruebas de autenticación (las cuentas no son demo).</summary>
-internal sealed class DemoFalsa : IRepositorioDemo
-{
-    /// <inheritdoc />
-    public Task CrearAsync(Usuario usuario, Cuenta cuenta, IEnumerable<Producto> productos, IEnumerable<Cliente> clientes, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-    /// <inheritdoc />
-    public Task<bool> EsUsuarioDemoAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default) => Task.FromResult(false);
-
-    /// <inheritdoc />
-    public Task<DateTime?> VencimientoAsync(int usuarioId, CancellationToken cancellationToken = default) => Task.FromResult<DateTime?>(null);
-
-    /// <inheritdoc />
-    public Task<int> DesactivarVencidasAsync(DateTime ahora, CancellationToken cancellationToken = default) => Task.FromResult(0);
-}
-
 /// <summary>Proveedor de verificación por teléfono simulado: con <see cref="Habilitado"/> acepta el código "246810".</summary>
 internal sealed class VerificacionSimulada : IServicioVerificacion
 {
@@ -581,8 +564,8 @@ internal static class Fabrica
         IServicioVerificacion verificacion = null)
     {
         return new AutenticacionService(repo, new HasherFalso(), emisor, correo, Avisos(auditoria ?? new AuditoriaEnMemoria(), correo),
-            verificacion ?? new VerificacionFalsa(), seguridad, new DemoFalsa(), new ProtectorFalso(), opcionesCorreo, opcionesMfa, seguridadCuenta,
-            opcionesSesion, new OpcionesDemo(), reloj, NullLogger<AutenticacionService>.Instance);
+            verificacion ?? new VerificacionFalsa(), seguridad, new ProtectorFalso(), opcionesCorreo, opcionesMfa, seguridadCuenta,
+            opcionesSesion, reloj, NullLogger<AutenticacionService>.Instance);
     }
 
     /// <summary>Servicio de seguridad de la cuenta con dobles.</summary>

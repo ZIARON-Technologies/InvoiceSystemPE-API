@@ -1,5 +1,4 @@
 using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Application.Demo;
 using InvoiceSystemPE.Application.Seguridad;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
@@ -21,13 +20,11 @@ public sealed class AutenticacionService(
     IAvisosSeguridad avisos,
     IServicioVerificacion verificacion,
     IRepositorioSeguridadCuenta seguridad,
-    IRepositorioDemo demo,
     IProtectorDatosSensibles protector,
     OpcionesCorreo opcionesCorreo,
     OpcionesMfa opcionesMfa,
     OpcionesSeguridadCuenta seguridadCuenta,
     OpcionesSesion opciones,
-    OpcionesDemo opcionesDemo,
     TimeProvider reloj,
     ILogger<AutenticacionService> logger) : IAutenticacionService
 {
@@ -189,25 +186,6 @@ public sealed class AutenticacionService(
 
         desafio.ConsumidoEl = ahora;
         return ResultadoAutenticacion<Sesion>.Ok(await CompletarInicioAsync(usuario, ahora, cliente, cancellationToken));
-    }
-
-    /// <inheritdoc />
-    public async Task<Resultado<Sesion>> IniciarDemoAsync(ClienteSesion cliente, CancellationToken cancellationToken = default)
-    {
-        if (!opcionesDemo.Habilitada)
-        {
-            return Resultado<Sesion>.NoEncontrado("La demo no está disponible.");
-        }
-
-        var ahora = Ahora();
-        // Las demos vencidas se cierran aquí también, por si el Worker no está corriendo.
-        await demo.DesactivarVencidasAsync(ahora, cancellationToken);
-        var (usuario, cuenta, productos, clientes) = DatosDemo.Crear(opcionesDemo, DatosDemo.HashSinClave(hasher), ahora);
-        await demo.CrearAsync(usuario, cuenta, productos, clientes, cancellationToken);
-        logger.LogInformation("Demo iniciada para el visitante {UsuarioId}", usuario.IdPublico);
-
-        var empresa = await usuarios.ObtenerAccesoRecienteAsync(usuario.Id, cancellationToken);
-        return Resultado<Sesion>.Ok(await AbrirSesionAsync(usuario, empresa, Guid.NewGuid(), cliente, cancellationToken));
     }
 
     /// <inheritdoc />
@@ -853,8 +831,7 @@ public sealed class AutenticacionService(
             acceso.Expira,
             tokenRefresco,
             expiraRefresco,
-            new UsuarioSesion(usuario.IdPublico, usuario.Nombres, usuario.Apellidos, usuario.Correo, usuario.CorreoConfirmado, usuario.DebeCambiarClave,
-                await demo.VencimientoAsync(usuario.Id, cancellationToken)),
+            new UsuarioSesion(usuario.IdPublico, usuario.Nombres, usuario.Apellidos, usuario.Correo, usuario.CorreoConfirmado, usuario.DebeCambiarClave),
             empresa is null ? null : new EmpresaSesion(empresa.IdPublico, empresa.Ruc, empresa.RazonSocial, empresa.Perfil, empresa.Permisos),
             totalEmpresas);
     }

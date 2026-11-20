@@ -19,29 +19,16 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | 3 | Notas de crédito y débito, comunicación de baja, resumen diario, tickets en el Worker, PDF A4 y ticket con QR | **Cerrada en código** (integrada en `develop`); validación integral diferida |
 | 4 | Productos, suscripciones y límites, credenciales de producción mediante Key Vault y API pública v1 con API keys | **Cerrada en código** (rama `feature/etapa-4`); faltan pruebas integrales, Key Vault real y despliegue |
 | 5 | Panel con datos reales, multiempresa, alertas, reporte/exportación, catálogo de planes y configuración guiada | **Cerrada en código**; pruebas integrales diferidas. Operaciones comerciales/pagos: `docs/MODELO-COMERCIAL.md` |
-| 6 | Correo, demo, seguridad operativa y preparación Azure | **Cerrada en lo funcional** (local): confirmación y recuperación por enlace o código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos, celular de respaldo, plantillas de correo, comprobante por correo, alertas de certificado y demo aislada. Proveedores, Azure y validaciones externas al final (`docs/ETAPA-6-CONTEXTO.md`) |
-| 7 | Envío real de correos con el dominio corporativo (proveedor, DNS y adaptador) y cierre del MVP | Pendiente |
+| 6 | Correo, seguridad operativa y preparación Azure | **Cerrada en lo funcional** (local): confirmación y recuperación por enlace o código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos, celular de respaldo, plantillas de correo, comprobante por correo y alertas de certificado. Proveedores, Azure y validaciones externas al final (`docs/ETAPA-6-CONTEXTO.md`) |
+| 7 | Cierre funcional del MVP: guía rápida, guía de integración pública, enlaces compartibles y correcciones funcionales | En curso. Proveedores, Azure y pase a producción siguen diferidos |
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
 ## Documentación
 
-| Documento | Contenido |
-|---|---|
-| `CLAUDE.md` | Contexto, convenciones y reglas para trabajar en el repo |
-| `docs/PENDIENTES.md` | Pendientes, dudas por confirmar y hallazgos ya confirmados |
-| `docs/MODELO-DATOS.md` | Tablas, relaciones, decisiones de diseño y comandos de base de datos |
-| `docs/CATALOGOS-SUNAT.md` | Catálogos: origen, uso, actualización y cambios de validación de 2027 |
-| `docs/ETAPA-1-CONTEXTO.md` | Estructura del XML, reglas de cálculo y casos de prueba para la Etapa 1 |
-| `docs/ETAPA-2-CONTEXTO.md` | Series, firma, envío a SUNAT, estados, reintentos y cómo probar contra beta |
-| `docs/ETAPA-3-CONTEXTO.md` | Plan de la Etapa 3: notas, baja, resumen diario, PDF; qué ya existe y no se repite |
-| `docs/ETAPA-3-VALIDACION.md` | Estado verificable, lista de validación y prompt de relevo de la Etapa 3 |
-| `docs/ETAPA-6-CONTEXTO.md` | Orden, límites y dependencias de correo, demo, Azure y seguridad operativa |
-| `docs/SOPORTE-RECUPERACION.md` | Cómo soporte verifica la identidad y restablece el acceso de una cuenta |
-| `docs/API-PUBLICA-V1.md` | Guía de integración pública versionada y seguridad de API keys |
-| `docs/publico/v1/` | Contratos y muestras aislados para integradores de la API pública v1 |
-| `docs/sunat/REGLAS-FACTURA.md`, `REGLAS-BOLETA.md` | Validaciones de SUNAT por campo, con sus códigos de error |
-| `docs/sunat/fuentes/` | Documentos oficiales de SUNAT usados como base |
+La documentación vigente, sus rutas y los antecedentes que deben conservarse se organizan en
+[`docs/README.md`](docs/README.md). La guía para integradores está en
+[`docs/publico/v1/API-PUBLICA-V1.md`](docs/publico/v1/API-PUBLICA-V1.md).
 
 ## Requisitos
 
@@ -98,7 +85,6 @@ Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en var
 | `POST /api/auth/reenviar-confirmacion` · `/reenviar-confirmacion/codigo` | Otro enlace o un código de 6 dígitos para confirmar el correo. Responde 202 siempre |
 | `POST /api/auth/confirmar-correo` · `/confirmar-correo/codigo` | Confirma el correo con el token del enlace o con correo + código. Con `Correo:RequiereConfirmacion`, iniciar sesión sin confirmar responde 403 `correo-sin-confirmar` |
 | `POST /api/auth/segundo-factor/telefono` | Respaldo del segundo paso: un código al celular verificado (una vez por desafío; solo si hay proveedor) |
-| `GET` / `POST /api/auth/demo` | Disponibilidad de la demo y entrar a ella (crea una empresa ficticia solo para el visitante). Apagada por defecto (`Demo:Habilitada`) |
 | `GET /api/empresas?buscar=&top=&pagina=` | Empresas del usuario, por RUC o razón social, paginadas (requiere token) |
 
 **Sesión única y varias pestañas.** El token de acceso lleva la sesión (claim `sid`); `SesionActivaMiddleware`
@@ -130,8 +116,7 @@ Con sesión (token), y el permiso indicado en la empresa activa:
 
 **Acciones críticas** (perfiles, dar, cambiar, quitar o restablecer accesos, API keys y credenciales SUNAT) llevan
 `[RequiereReautenticacion]`: sin una confirmación reciente responden 403 `reautenticacion-requerida` (con
-`requiereCodigo`) y el frontend pide la contraseña y repite la acción. En la demo, lo que no aplica responde 403
-`no-disponible-en-demo`.
+`requiereCodigo`) y el frontend pide la contraseña y repite la acción.
 
 **Correos.** Cada operación tiene su plantilla (HTML y texto) en `Infrastructure/Correo/Plantillas`. Sección
 `Correo`: `Transporte` (`Deshabilitado` por defecto; en Development `CarpetaLocal`, que guarda cada correo como `.eml`
@@ -200,7 +185,7 @@ Common  ←  Domain  ←  Application
 
 ### Modelo de datos
 
-32 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
+33 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
 
 - **Plataforma:** Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, TokenRefresco, ApiKey, Auditoria,
   CodigoRecuperacionMfa, DesafioMfa y CodigoVerificacion (seguridad de cuenta).

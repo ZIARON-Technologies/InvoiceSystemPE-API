@@ -319,35 +319,6 @@ public class AuthEndpointsTests
         });
     }
 
-    /// <summary>
-    /// Demo sin registro: abre una sesión con una empresa ficticia que vence, y bloquea lo que no se puede usar en ella.
-    /// </summary>
-    [Test]
-    public async Task La_demo_abre_una_sesion_aislada_que_vence()
-    {
-        using var fabrica = Fabrica(new CorreoPrueba(), ("Demo:Habilitada", "true"));
-        using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        using var otroVisitante = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-
-        var estado = await Json(await cliente.GetAsync("/api/auth/demo"));
-        var demo = await cliente.PostAsync("/api/auth/demo", null);
-        var sesion = await Json(demo);
-        var token = sesion.GetProperty("accessToken").GetString();
-        var otra = await Json(await otroVisitante.PostAsync("/api/auth/demo", null));
-        var apiKey = await Enviar(cliente, "/api/configuracion/api-keys", token, new { nombre = "Prueba" });
-
-        Assert.Multiple(async () =>
-        {
-            Assert.That(estado.GetProperty("habilitada").GetBoolean(), Is.True);
-            Assert.That(demo.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-            Assert.That(sesion.GetProperty("usuario").GetProperty("demoExpira").GetDateTime(), Is.GreaterThan(DateTime.UtcNow));
-            Assert.That(sesion.GetProperty("empresa").GetProperty("idPublico").GetGuid(),
-                Is.Not.EqualTo(otra.GetProperty("empresa").GetProperty("idPublico").GetGuid()), "Cada visitante tiene su propia empresa.");
-            Assert.That(apiKey.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            Assert.That(CodigoError(await Json(apiKey)), Is.EqualTo("no-disponible-en-demo"));
-        });
-    }
-
     /// <summary>Código del error: <c>errorCode</c> si la respuesta va envuelta, o la extensión <c>codigo</c> del ProblemDetails.</summary>
     private static string CodigoError(JsonElement respuesta)
     {

@@ -103,15 +103,6 @@ public interface IAutenticacionService
     Task SolicitarCodigoConfirmacionAsync(string correo, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Crea una demo nueva (cuenta y empresa ficticias solo para este visitante) y abre su sesión, sin registro ni
-    /// contraseña. 404 si la demo está apagada (<see cref="Demo.OpcionesDemo.Habilitada"/>).
-    /// </summary>
-    /// <param name="cliente">Navegador e IP.</param>
-    /// <param name="cancellationToken">Cancela la operación.</param>
-    /// <returns>La sesión del visitante.</returns>
-    Task<Resultado<Sesion>> IniciarDemoAsync(ClienteSesion cliente, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Durante el segundo paso, envía un código de respaldo al celular verificado (una vez por desafío). Después, el
     /// segundo paso también acepta ese código.
     /// </summary>

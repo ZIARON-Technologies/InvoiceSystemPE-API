@@ -1,4 +1,4 @@
-# Etapa 6 — Correo, demo, despliegue y seguridad operativa
+# Etapa 6 — Correo, despliegue y seguridad operativa
 
 Última actualización: 19 nov 2026. **Cerrada en lo funcional** (las 8 prioridades de `PENDIENTES.md`, hechas en
 local). El envío real de correos pasa a la **Etapa 7**; proveedores e infraestructura, a la última instancia.
@@ -6,8 +6,8 @@ local). El envío real de correos pasa a la **Etapa 7**; proveedores e infraestr
 ## Objetivo
 
 Dejar la aplicación preparada para operar con seguridad fuera del equipo de desarrollo: cuentas verificables,
-recuperación de acceso, entrega de comprobantes, demo aislada y despliegue reproducible. La etapa no debe exponer
-secretos, mezclar datos de una demo con empresas reales ni habilitar una integración externa sin credenciales y
+recuperación de acceso, entrega de comprobantes y despliegue reproducible. La etapa no debe exponer
+secretos ni habilitar una integración externa sin credenciales y
 presupuesto aprobados.
 
 ## Estado al inicio
@@ -63,13 +63,6 @@ dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-pro
 La única migración es `ModeloInicial`. No activar `Correo:RequiereConfirmacion` hasta configurar un proveedor que
 entregue los enlaces; de lo contrario una cuenta nueva no tendría cómo confirmar su correo.
 
-### Demo y aislamiento
-
-- La demo es una cuenta y empresa ficticias **por visitante**, separadas de clientes, sin credenciales SOL reales y sin
-  API pública (ver "Demo" más abajo). Se publica con el staging.
-- Su ruta pública no aceptará identificadores de empresa arbitrarios. No se podrá reutilizar una cookie, API key ni
-  archivo de demo en una cuenta real.
-
 ### Despliegue seguro
 
 - App Service aloja API y Worker; Azure SQL, Blob Storage y Key Vault son recursos distintos por ambiente.
@@ -90,7 +83,7 @@ entregue los enlaces; de lo contrario una cuenta nueva no tendría cómo confirm
 ## Criterio de cierre de código
 
 - Los flujos locales no envían secretos a logs, respuestas ni al navegador.
-- Cuenta, empresa, demo y archivos permanecen aislados por sus relaciones de cuenta/empresa.
+- Cuenta, empresa y archivos permanecen aislados por sus relaciones de cuenta/empresa.
 - El proveedor de correo y Azure son reemplazables por configuración e interfaces, sin URLs o claves incrustadas.
 - API y UI compilan sin advertencias; las pruebas automatizadas disponibles quedan verdes.
 - Las pruebas externas y beta conservan su condición explícita de diferidas hasta el cierre global.
@@ -154,14 +147,10 @@ Las 8 prioridades de Wilmer quedaron hechas en local. Resumen técnico:
   `perfil/seguridad/telefono/codigo` y `/verificar`. Verificado, aparece como respaldo en el segundo paso
   (`auth/segundo-factor/telefono`, un envío por desafío). Sin proveedor no se ofrece nada.
 
-### Demo (J3)
+### Acceso sin registro (J3)
 
-- `GET/POST api/auth/demo`, apagada por defecto (`Demo:Habilitada`; encendida solo en `appsettings.Development.json`).
-  Cada visitante recibe su propia cuenta `EsDemo` (correo `demo-…@demo.invalid`, sin contraseña utilizable) con una
-  empresa ficticia en beta, series, productos y un cliente. Vence a las `Demo:HorasVigencia` horas
-  (`Cuenta.DemoExpira`); `DemosVencidasJob` y cada demo nueva desactivan las vencidas y cierran sus sesiones.
-- `[NoDisponibleEnDemo]` (403 `no-disponible-en-demo`): API keys, credenciales SUNAT, dar o restablecer accesos,
-  registrar empresas y enviar comprobantes por correo. Pendiente: borrar físicamente los datos vencidos.
+- **Retirado por decisión de producto (19 nov 2026):** no se ofrecen cuentas, empresas ni datos ficticios a
+  visitantes. El plan `PRUEBA` se asigna únicamente al registrar una cuenta real.
 
 ### Comprobante por correo y alertas
 
@@ -172,8 +161,8 @@ Las 8 prioridades de Wilmer quedaron hechas en local. Resumen técnico:
 ### Validación local del cierre (19 nov 2026)
 
 - API: `dotnet build` sin advertencias; 252 pruebas unitarias y 61 de integración correctas (confirmación por código,
-  límite por cuenta, reautenticación, avisos, actividad, celular, demo, plantillas, alertas, restablecer y quitar
-  acceso). `ModeloInicial` regenerada con el mismo nombre y fecha (`DemoExpira`, `EnviosCorreo`,
+  límite por cuenta, reautenticación, avisos, actividad, celular, plantillas, alertas, restablecer y quitar
+  acceso). `ModeloInicial` regenerada con el mismo nombre y fecha (`EnviosCorreo`,
   `EnviosCorreoDesde`, `CodigoTelefonoEnviado`, `BajaEl`); `has-pending-model-changes` sin cambios. El Worker arranca
   en Development.
 - UI: 73 pruebas y `ng build` correctos (dentro del presupuesto); capturas en claro, oscuro y 320 px sin scroll
@@ -226,7 +215,7 @@ El 18 nov 2026 se reemplazó el historial local de migraciones, por autorizació
 negocio que conservar. Ahora existe únicamente `ModeloInicial`, que incluye el modelo completo vigente, la política
 de bloqueo progresivo y las tablas de seguridad de cuenta. El 19 nov 2026 se regeneró con el mismo nombre y fecha
 (`20261119042036_ModeloInicial`) para sumar `CodigoVerificacion` y `Usuario.TelefonoVerificado` (32 tablas), y otra
-vez el mismo día, con el mismo nombre y fecha, para el cierre funcional (`Cuenta.DemoExpira`, `Usuario.EnviosCorreo`
+vez el mismo día, con el mismo nombre y fecha, para el cierre funcional (`Usuario.EnviosCorreo`
 y `EnviosCorreoDesde`, `DesafioMfa.CodigoTelefonoEnviado`, `EmpresaUsuario.BajaEl`): hay que recrear la base local
 desde cero.
 

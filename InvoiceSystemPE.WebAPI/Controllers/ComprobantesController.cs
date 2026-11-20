@@ -161,7 +161,6 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         /// <param name="cancellationToken">Cancela la operación.</param>
         /// <returns>El correo al que se envió.</returns>
         [HttpPost("{idPublico:guid}/enviar-correo")]
-        [NoDisponibleEnDemo]
         [RequierePermiso(Permisos.ComprobantesEmitir)]
         [EnableRateLimiting(Program.LimiteEmision)]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -170,6 +169,31 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         public async Task<IActionResult> EnviarPorCorreo(Guid idPublico, SolicitudEnvioCorreo solicitud, [FromServices] ICorreoComprobantesService correoComprobantes, CancellationToken cancellationToken)
         {
             return Responder(await correoComprobantes.EnviarAsync(EmpresaActual, UsuarioActual, idPublico, solicitud, cancellationToken), destino => Ok(new { destino }));
+        }
+
+        /// <summary>Crea un enlace temporal para compartir un comprobante aceptado por WhatsApp u otro canal.</summary>
+        /// <param name="idPublico">Comprobante aceptado que se compartirá.</param>
+        /// <param name="compartir">Servicio de enlaces compartibles.</param>
+        /// <param name="cancellationToken">Cancela la operación.</param>
+        /// <returns>URL del comprobante, URL prellenada para WhatsApp y vencimiento.</returns>
+        [HttpPost("{idPublico:guid}/enlaces-compartidos")]
+        [RequierePermiso(Permisos.ComprobantesVer)]
+        public async Task<IActionResult> CrearEnlaceCompartido(Guid idPublico, [FromServices] ICompartirComprobantesService compartir, CancellationToken cancellationToken)
+        {
+            return Responder(await compartir.CrearAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken), enlace => StatusCode(StatusCodes.Status201Created, enlace));
+        }
+
+        /// <summary>Revoca un enlace compartido para que deje de dar acceso público al comprobante.</summary>
+        /// <param name="idPublico">Comprobante dueño del enlace.</param>
+        /// <param name="enlaceId">Identificador del enlace a revocar.</param>
+        /// <param name="compartir">Servicio de enlaces compartibles.</param>
+        /// <param name="cancellationToken">Cancela la operación.</param>
+        /// <returns>Confirmación de revocación.</returns>
+        [HttpDelete("{idPublico:guid}/enlaces-compartidos/{enlaceId:long}")]
+        [RequierePermiso(Permisos.ComprobantesVer)]
+        public async Task<IActionResult> RevocarEnlaceCompartido(Guid idPublico, long enlaceId, [FromServices] ICompartirComprobantesService compartir, CancellationToken cancellationToken)
+        {
+            return Responder(await compartir.RevocarAsync(EmpresaActual, UsuarioActual, idPublico, enlaceId, cancellationToken), _ => NoContent());
         }
 
         /// <summary>
