@@ -24,6 +24,11 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
     private const string SinTildes = "Latin1_General_CI_AI";
 
     /// <summary>
+    /// Catálogo 01: factura.
+    /// </summary>
+    private const string TipoDocumentoFactura = InvoiceSystemPE.Common.Catalogs.TipoDocumento.Factura;
+
+    /// <summary>
     /// Un envío que quedó en "Enviado" más de este tiempo se considera interrumpido (el proceso se cayó).
     /// </summary>
     private static readonly TimeSpan EnvioInterrumpido = TimeSpan.FromMinutes(10);
@@ -99,6 +104,7 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
         return db.Comprobantes
             .Include(c => c.Items)
             .Include(c => c.Cuotas)
+            .Include(c => c.Anticipos)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.IdPublico == idPublico, cancellationToken);
     }
@@ -124,6 +130,7 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
         return db.Comprobantes
             .Include(c => c.Items)
             .Include(c => c.Cuotas)
+            .Include(c => c.Anticipos)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.ClaveIdempotencia == clave, cancellationToken);
     }
@@ -161,8 +168,41 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
             .Include(c => c.Empresa).ThenInclude(e => e.Credencial)
             .Include(c => c.Items)
             .Include(c => c.Cuotas)
+            .Include(c => c.Anticipos)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.IdPublico == idPublico, cancellationToken);
+    }
+
+    public Task<List<Comprobante>> ListarAnticiposDisponiblesAsync(string clienteNumeroDocumento, string moneda, CancellationToken cancellationToken = default)
+    {
+        return db.Comprobantes.AsNoTracking()
+            .Where(c => c.TipoDocumento == TipoDocumentoFactura && c.EsAnticipo
+                && (c.Estado == EstadoComprobante.Aceptado || c.Estado == EstadoComprobante.AceptadoConObservaciones)
+                && c.ClienteNumeroDocumento == clienteNumeroDocumento && c.Moneda == moneda
+                && !db.ComprobantesAnticipos.Any(a => a.AnticipoId == c.Id
+                    && a.Comprobante.Estado != EstadoComprobante.Rechazado && a.Comprobante.Estado != EstadoComprobante.Anulado))
+            .OrderBy(c => c.FechaEmision).ThenBy(c => c.Id)
+            .Take(50)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    /// <param name="anticipoId">Id interno de la factura de anticipo.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<bool> AnticipoAplicadoAsync(long anticipoId, CancellationToken cancellationToken = default)
+    {
+        return db.ComprobantesAnticipos.AnyAsync(a => a.AnticipoId == anticipoId
+            && a.Comprobante.Estado != EstadoComprobante.Rechazado && a.Comprobante.Estado != EstadoComprobante.Anulado, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<List<Comprobante>> ListarArchivosAsync(DateOnly desde, DateOnly hasta, int maximo, CancellationToken cancellationToken = default)
+    {
+        var inicio = desde.ToDateTime(TimeOnly.MinValue);
+        var fin = hasta.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        return db.Comprobantes.AsNoTracking().Where(x => x.FechaEmision >= inicio && x.FechaEmision < fin)
+            .OrderBy(x => x.FechaEmision).ThenBy(x => x.Id).Take(maximo).ToListAsync(cancellationToken);
     }
 
     /// <inheritdoc />

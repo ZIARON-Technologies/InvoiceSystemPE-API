@@ -10,7 +10,7 @@ que en peajes (no usar instrucciones de nivel superior).
 
 ## Estado
 
-**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 33 tablas; una migración
+**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 39 tablas; una migración
 base `ModeloInicial`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
 carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
 catálogos y búsqueda de productos (`GET /api/catalogos/...`).
@@ -45,6 +45,12 @@ celular de respaldo, plantillas de correo, comprobante por correo y alertas
 (`docs/ETAPA-6-CONTEXTO.md`). La **Etapa 7** cierra lo funcional del MVP: guía rápida, documentación de integración
 pública, enlaces compartibles y correcciones halladas de las etapas 1 a 6. El proveedor real de correo, Azure y pase
 a producción permanecen en la última instancia.
+
+**Etapa 8 cerrada en lo funcional** (rama `feature/etapa-8`, 20 nov 2026): GRE remitente y transportista (XML GRE 2.0
+completo, validado contra el XSD), webhooks, descarga masiva, SIRE (RVIE oficial), salida y desactivación de empresas,
+y operaciones tributarias de la factura: detracción, percepción, retención del IGV, anticipos y exportación
+(`docs/ETAPA-8-CONTEXTO.md`). La **Etapa 9** es solo pruebas integrales, validación con SUNAT (beta/SFS) y proveedores
+(correo, SMS, Azure, Key Vault, despliegue).
 
 **Usuarios, empresas y seguridad** (integrado en `develop`): sesión (`AuthController`,
 `Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con
@@ -115,6 +121,9 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   son solo datos semilla (carga inicial y pruebas): no usarlas en la lógica. En código solo quedan las
   constantes de `Common/Catalogs/Codigos.cs`; no escribir códigos sueltos. `Catalogs/Data` no se edita a
   mano (se regenera con `tools/catalogos/generar_catalogos.py`).
+- **Tipos de datos (pedido del usuario):** texto siempre `varchar`/`char` (convención `AreUnicode(false)` en
+  `AppDbContext`); nunca `nvarchar`, `text`, `ntext`, `image`, `datetime` ni `money`. Fechas `datetime2`/`date`,
+  importes `decimal`. Ver D11 en `docs/MODELO-DATOS.md`.
 - Cambio en una entidad ⇒ nueva migración (`dotnet ef migrations add`, ver `docs/MODELO-DATOS.md`).
 - Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno. Igual `Jwt:Clave`.
 - Sesión: el token de acceso (JWT, 15 min) solo lleva `IdPublico` de usuario y empresa y el id de la sesión
@@ -148,6 +157,12 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
 - **Credenciales SUNAT** solo con `ICredencialesSunat`: en beta, `MODDATOS` y certificado de prueba; en producción,
   secretos de la configuración (user-secrets / Key Vault) con los nombres de `EmpresaCredencial`. Nunca en la base
   de datos ni en el repo. Archivos (XML y CDR) solo con `IAlmacenamientoArchivos`.
+- **Operaciones de la factura:** importes con `OperacionesTributarias` (`Domain/Calculo`) y reglas en
+  `ValidadorComprobante.Operaciones.cs`; anticipos con `ComprobanteAnticipo` (un anticipo se descuenta una sola vez) y
+  cuotas hasta el **neto pendiente** (total − detracción − retención). Códigos solo con las constantes de `Codigos.cs`
+  (`TipoOperacion`, `CargoDescuento`, `TipoDocumentoRelacionado`).
+- **GRE:** reglas en `ReglasGuiaRemision` (las replica `guia-remision.model.ts` de la UI) y contrato en
+  `docs/ETAPA-8-GRE-INTEGRACION.md`. Los errores de listas van como `items[0].cantidad`.
 - **Correos:** solo con `IServicioCorreo.EnviarAsync(MensajeCorreo)`. Correo nuevo = un `record` en `Domain/Correo` y
   su plantilla (`Infrastructure/Correo/Plantillas/<nombre>.html` y `.txt`, dentro de `base`), registrado en
   `PlantillasCorreo`. Nunca HTML armado en la lógica ni remitentes, URLs o claves en el código (sección `Correo`). El
@@ -157,6 +172,12 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   la cuenta pasan por `IAvisosSeguridad` (auditoría + aviso por correo) con acciones de `AccionesAuditoria`; nunca se
   guardan secretos ni códigos en la auditoría.
 - **Quitar un acceso** es baja lógica (`EmpresaUsuario.BajaEl`): toda consulta de accesos filtra `BajaEl == null`.
+- **Seguridad transversal** (`docs/SEGURIDAD.md`): las cabeceras las pone `CabecerasSeguridadMiddleware`; no
+  quitarlas por endpoint. Toda URL que venga de un usuario se valida con `DireccionesRed.EsHostPublico` y se llama con
+  un `HttpClient` que use `EnvioWebhooks.CrearManejador` (IP pública al conectar, sin redirecciones). Endpoints que lean
+  la cookie de sesión llevan `[OrigenConfiable]`. El límite global de cuerpo es 1 MB: un endpoint que reciba más sube el
+  suyo con `[RequestSizeLimit]`. IP del cliente detrás de un proxy solo con la sección `ProxyInverso`; llaves de Data
+  Protection con `AddProteccionDatos` (sección `ProteccionDatos`).
 - WebAPI y Application generan su archivo de documentación XML: los comentarios `///` de controladores y modelos
   salen en Swagger. Documentar cada endpoint, caso de uso y modelo público.
 

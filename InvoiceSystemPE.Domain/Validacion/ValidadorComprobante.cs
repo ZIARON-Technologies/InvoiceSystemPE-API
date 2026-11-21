@@ -85,6 +85,7 @@ public static partial class ValidadorComprobante
         ValidarItems(comprobante, Error);
         ValidarTotales(comprobante, reglas, Error);
         ValidarFormaDePago(comprobante, Error);
+        ValidarOperacion(comprobante, Error);
         ValidarNota(comprobante, Error);
 
         return errores;
@@ -111,6 +112,18 @@ public static partial class ValidadorComprobante
         if (!await catalogos.EsValidoAsync(TipoOperacion.Catalogo, comprobante.TipoOperacion, fecha, cancellationToken))
         {
             errores.Add(new ErrorValidacion("tipoOperacion", $"El tipo de operación '{comprobante.TipoOperacion}' no existe o no está vigente en el catálogo 51 de SUNAT."));
+        }
+
+        if (!string.IsNullOrWhiteSpace(comprobante.DetraccionCodigo)
+            && !await catalogos.EsValidoAsync(CatalogoDetraccion, comprobante.DetraccionCodigo, fecha, cancellationToken))
+        {
+            errores.Add(new ErrorValidacion("detraccion.codigo", "Elige un bien o servicio sujeto a detracción del catálogo 54 de SUNAT."));
+        }
+
+        if (!string.IsNullOrWhiteSpace(comprobante.DetraccionMedioPago)
+            && !await catalogos.EsValidoAsync(CatalogoMedioPago, comprobante.DetraccionMedioPago, fecha, cancellationToken))
+        {
+            errores.Add(new ErrorValidacion("detraccion.medioPago", "Elige un medio de pago del catálogo 59 de SUNAT."));
         }
 
         foreach (var item in comprobante.Items.OrderBy(i => i.Orden))
@@ -224,11 +237,23 @@ public static partial class ValidadorComprobante
 
         if (c.TipoDocumento == TipoDocumento.Factura)
         {
-            // ERR-2800: en una venta interna, la factura solo se emite a un cliente con RUC.
-            if (c.TipoOperacion == TipoOperacion.VentaInterna && tipo != TipoDocumentoIdentidad.Ruc)
+            // ERR-2800: en una venta interna, la factura solo se emite a un cliente con RUC; en una exportación, a un
+            // cliente del exterior (sin RUC peruano).
+            if (TipoOperacion.EsExportacion(c.TipoOperacion))
             {
-                error("cliente.tipoDocumento", "Una factura solo se puede emitir a un cliente con RUC. Para otros documentos emita una boleta.");
-                return;
+                if (tipo is TipoDocumentoIdentidad.Ruc or TipoDocumentoIdentidad.Dni)
+                {
+                    error("cliente.tipoDocumento", "En una exportación el cliente es del exterior: identifícalo con su documento tributario del país de origen, carné de extranjería o pasaporte.");
+                    return;
+                }
+            }
+            else
+            {
+                if (tipo != TipoDocumentoIdentidad.Ruc)
+                {
+                    error("cliente.tipoDocumento", "Una factura solo se puede emitir a un cliente con RUC. Para otros documentos emita una boleta.");
+                    return;
+                }
             }
         }
         else
@@ -362,10 +387,11 @@ public static partial class ValidadorComprobante
             error("porcentajeIgv", $"La tasa del IGV ({c.PorcentajeIgv:0.##}%) no es una de las que acepta SUNAT: {string.Join(" o ", reglas.TasasIgv.Select(t => $"{t:0.##}%"))}.");
         }
 
-        // ERR-3291: IGV total = base gravada × tasa.
-        if (Math.Abs(c.TotalIgv - (c.TotalGravado * c.PorcentajeIgv / 100m)) > ToleranciaSunat)
+        // ERR-3291: IGV total = base gravada (menos los anticipos gravados) × tasa.
+        var baseIgv = c.TotalGravado - c.AnticiposGravado;
+        if (Math.Abs(c.TotalIgv - (baseIgv * c.PorcentajeIgv / 100m)) > ToleranciaSunat)
         {
-            error("totalIgv", $"El IGV total ({c.TotalIgv:0.00}) no corresponde a la base gravada ({c.TotalGravado:0.00}) con la tasa de {c.PorcentajeIgv:0.##}%.");
+            error("totalIgv", $"El IGV total ({c.TotalIgv:0.00}) no corresponde a la base gravada ({baseIgv:0.00}) con la tasa de {c.PorcentajeIgv:0.##}%.");
         }
 
         // ERR-3294: total de tributos = IGV + ICBPER.
@@ -374,10 +400,27 @@ public static partial class ValidadorComprobante
             error("totalImpuestos", "El total de impuestos no coincide con la suma del IGV y el impuesto a las bolsas plásticas.");
         }
 
-        // ERR-3280: importe total = valor de venta + tributos.
-        if (Math.Abs(c.Total - (valorVenta + c.TotalImpuestos)) > ToleranciaSunat)
+        // ERR-3280: importe total = valor de venta + tributos (menos los anticipos, si los hay).
+        if (c.TotalAnticipos > 0)
         {
-            error("total", $"El importe total ({c.Total:0.00}) no coincide con el valor de venta ({valorVenta:0.00}) más los impuestos ({c.TotalImpuestos:0.00}).");
+            // ERR-3279: el precio de venta lleva el IGV de la base completa; los anticipos se restan después.
+            var precioVenta = valorVenta + c.TotalIcbper + (c.TotalGravado * c.PorcentajeIgv / 100m);
+            if (Math.Abs(c.TotalPrecioVenta - precioVenta) > ToleranciaSunat)
+            {
+                error("total", $"El precio de venta ({c.TotalPrecioVenta:0.00}) no coincide con el valor de venta más el IGV ({precioVenta:0.00}).");
+            }
+
+            if (Math.Abs(c.Total - (c.TotalPrecioVenta - c.TotalAnticipos)) > ToleranciaSunat)
+            {
+                error("total", $"El importe total ({c.Total:0.00}) no coincide con el precio de venta ({c.TotalPrecioVenta:0.00}) menos los anticipos ({c.TotalAnticipos:0.00}).");
+            }
+        }
+        else
+        {
+            if (Math.Abs(c.Total - (valorVenta + c.TotalImpuestos)) > ToleranciaSunat)
+            {
+                error("total", $"El importe total ({c.Total:0.00}) no coincide con el valor de venta ({valorVenta:0.00}) más los impuestos ({c.TotalImpuestos:0.00}).");
+            }
         }
 
         // ERR-3277 y similares: las bases del comprobante salen de la suma de los ítems, menos el descuento global.
@@ -430,10 +473,14 @@ public static partial class ValidadorComprobante
             error(Coutas, "El monto de cada cuota debe ser mayor a cero y tener hasta 2 decimales.");
         }
 
-        // ERR-3265 y ERR-3266: lo pendiente de pago no puede superar el importe total.
-        if (cuotas.Sum(q => q.Monto) > c.Total)
+        // ERR-3265 y ERR-3266: lo pendiente de pago no puede superar el importe total; además, el monto neto
+        // pendiente descuenta la detracción y la retención (las paga el cliente al Estado, no al emisor).
+        var neto = Calculo.OperacionesTributarias.NetoPendiente(c);
+        if (cuotas.Sum(q => q.Monto) > neto)
         {
-            error(Coutas, $"La suma de las cuotas ({cuotas.Sum(q => q.Monto):0.00}) supera el importe total ({c.Total:0.00}).");
+            error(Coutas, neto == c.Total
+                ? $"La suma de las cuotas ({cuotas.Sum(q => q.Monto):0.00}) supera el importe total ({c.Total:0.00})."
+                : $"La suma de las cuotas ({cuotas.Sum(q => q.Monto):0.00}) supera el monto neto pendiente de pago ({neto:0.00}), que descuenta la detracción y la retención.");
         }
 
         // ERR-3267: cada cuota vence después de la fecha de emisión.

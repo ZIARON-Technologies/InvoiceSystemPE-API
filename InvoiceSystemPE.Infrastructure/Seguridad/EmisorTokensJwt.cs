@@ -36,7 +36,7 @@ public sealed class EmisorTokensJwt(OpcionesJwt opciones, TimeProvider reloj) : 
         {
             new(ClaimsSesion.Usuario, usuario.IdPublico.ToString()),
             new(ClaimsSesion.Correo, usuario.Correo),
-            new(ClaimsSesion.Nombre, $"{usuario.Nombres} {usuario.Apellidos}"),
+            new(ClaimsSesion.Nombre, usuario.NombreCompleto),
             new(ClaimsSesion.Sesion, sesion.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };

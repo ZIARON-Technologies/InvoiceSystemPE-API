@@ -59,12 +59,14 @@ public sealed class AutenticacionService(
         }
 
         var nombres = solicitud.Nombres.Trim();
-        var apellidos = solicitud.Apellidos.Trim();
+        var apellidoPaterno = solicitud.ApellidoPaterno.Trim();
+        var apellidoMaterno = solicitud.ApellidoMaterno.Trim();
         var usuario = new Usuario
         {
             Correo = correo,
             Nombres = nombres,
-            Apellidos = apellidos,
+            ApellidoPaterno = apellidoPaterno,
+            ApellidoMaterno = apellidoMaterno,
             PasswordHash = hasher.Generar(solicitud.Clave),
             // Pendiente: verificación por correo (código o enlace). Mientras tanto la cuenta entra sin confirmar.
             CorreoConfirmado = false,
@@ -72,7 +74,7 @@ public sealed class AutenticacionService(
         };
         // La cuenta se crea con el plan de prueba y sus límites iniciales, antes de persistirla junto con el usuario.
         var inicioPrueba = Ahora();
-        var cuenta = new Cuenta { Nombre = $"{nombres} {apellidos}", CorreoContacto = correo, Perfiles = PerfilesPredefinidos.Crear(), Suscripciones = [new Suscripcion { PlanId = 1, Estado = EstadoSuscripcion.Prueba, FechaInicio = inicioPrueba, FinPrueba = inicioPrueba.AddDays(30), LimitePruebaComprobantes = 100 }] };
+        var cuenta = new Cuenta { Nombre = usuario.NombreCompleto, CorreoContacto = correo, Perfiles = PerfilesPredefinidos.Crear(), Suscripciones = [new Suscripcion { PlanId = 1, Estado = EstadoSuscripcion.Prueba, FechaInicio = inicioPrueba, FinPrueba = inicioPrueba.AddDays(30), LimitePruebaComprobantes = 100 }] };
 
         await usuarios.RegistrarAsync(usuario, cuenta, cancellationToken);
         await SolicitarConfirmacionCorreoAsync(usuario.Correo, cancellationToken);
@@ -831,7 +833,7 @@ public sealed class AutenticacionService(
             acceso.Expira,
             tokenRefresco,
             expiraRefresco,
-            new UsuarioSesion(usuario.IdPublico, usuario.Nombres, usuario.Apellidos, usuario.Correo, usuario.CorreoConfirmado, usuario.DebeCambiarClave),
+            new UsuarioSesion(usuario.IdPublico, usuario.Nombres, usuario.ApellidoPaterno, usuario.ApellidoMaterno, usuario.Correo, usuario.CorreoConfirmado, usuario.DebeCambiarClave),
             empresa is null ? null : new EmpresaSesion(empresa.IdPublico, empresa.Ruc, empresa.RazonSocial, empresa.Perfil, empresa.Permisos),
             totalEmpresas);
     }

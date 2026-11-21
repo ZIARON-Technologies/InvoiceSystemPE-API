@@ -2,7 +2,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 
 namespace InvoiceSystemPE.Application.Autenticacion;
 
-public sealed record SolicitudRegistro(string Nombres, string Apellidos, string Correo, string Clave);
+public sealed record SolicitudRegistro(string Nombres, string ApellidoPaterno, string ApellidoMaterno, string Correo, string Clave);
 
 public sealed record SolicitudInicioSesion(string Correo, string Clave);
 
@@ -19,7 +19,7 @@ public sealed record SolicitudReautenticacion(string Clave, string Codigo);
 /// <summary>
 /// Datos del usuario en la sesión. <see cref="DebeCambiarClave"/> indica que entró con una contraseña temporal.
 /// </summary>
-public sealed record UsuarioSesion(Guid IdPublico, string Nombres, string Apellidos, string Correo, bool CorreoConfirmado, bool DebeCambiarClave);
+public sealed record UsuarioSesion(Guid IdPublico, string Nombres, string ApellidoPaterno, string ApellidoMaterno, string Correo, bool CorreoConfirmado, bool DebeCambiarClave);
 
 /// <summary>
 /// Empresa activa, el perfil del usuario en ella y los permisos que le da.

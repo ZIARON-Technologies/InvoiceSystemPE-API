@@ -55,7 +55,7 @@ public class SeguridadCuentaTests
         _autenticacion = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad,
             new OpcionesCorreo { MinutosVigenciaCodigo = 15, IntentosCodigo = 3, EnviosPorHora = 3 }, mfa, bloqueo, new OpcionesSesion { SesionUnica = true }, _reloj, _auditoria, _verificacion);
         _cuenta = Fabrica.SeguridadCuenta(_repo, _seguridad, _correo, mfa, _reloj, _auditoria, _verificacion);
-        await _autenticacion.RegistrarAsync(new SolicitudRegistro("Ana", "Torres", Correo, Clave));
+        await _autenticacion.RegistrarAsync(new SolicitudRegistro("Ana", "Torres", "Ramos", Correo, Clave));
         _usuario = _repo.Usuarios.Single();
         _usuario.Telefono = "987 654 321";
         _correo.Enviados.Clear();

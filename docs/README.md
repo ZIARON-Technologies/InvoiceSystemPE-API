@@ -13,6 +13,7 @@ fuentes SUNAT ni los contextos por etapa: son evidencia técnica para auditoría
 | `CATALOGOS-SUNAT.md` | Catálogos y cambios regulatorios vigentes desde 2027. |
 | `PLANTILLAS-CORREO.md` | Recursos de correo, marcadores permitidos y seguridad de las plantillas. |
 | `GUIA-RAPIDA.md` | Contenido de orientación inicial para una cuenta y empresa nuevas. |
+| `SEGURIDAD.md` | Cabeceras, CORS, CSRF, SSRF, límites de tamaño, proxy inverso y llaves de Data Protection. |
 | `SOPORTE-RECUPERACION.md` | Procedimiento controlado de recuperación por soporte. |
 | `publico/v1/` | Contrato y guía de integración para API keys. |
 

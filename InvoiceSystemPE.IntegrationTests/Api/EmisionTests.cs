@@ -231,7 +231,8 @@ public class EmisionTests
         _cliente = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         await _cliente.PostAsJsonAsync("/api/auth/registro", new {
             nombres = "Rosa",
-            apellidos = "Torres",
+            apellidoPaterno = "Torres",
+            apellidoMaterno = "Prado",
             correo = "rosa@emision.pe",
             clave = Clave
         });

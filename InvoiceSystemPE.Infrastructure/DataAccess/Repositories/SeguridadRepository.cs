@@ -115,7 +115,7 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
         return db.EmpresasUsuarios.IgnoreQueryFilters()
             .Include(a => a.Usuario).Include(a => a.Perfil)
             .Where(a => a.EmpresaId == empresaId && a.BajaEl == null)
-            .OrderBy(a => a.Usuario.Nombres).ThenBy(a => a.Usuario.Apellidos)
+            .OrderBy(a => a.Usuario.Nombres).ThenBy(a => a.Usuario.ApellidoPaterno).ThenBy(a => a.Usuario.ApellidoMaterno)
             .ToListAsync(cancellationToken);
     }
 

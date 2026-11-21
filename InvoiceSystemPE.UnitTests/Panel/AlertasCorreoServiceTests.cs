@@ -99,5 +99,9 @@ public class AlertasCorreoServiceTests
         /// <inheritdoc />
         public Task<IReadOnlyList<CertificadoPorVencer>> CertificadosPorVencerAsync(DateTime desde, DateTime hasta, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<CertificadoPorVencer>>(Certificados.Where(c => c.CertificadoVence >= desde && c.CertificadoVence < hasta).ToList());
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<FilaRegistroVentas>> ListarRegistroVentasAsync(int empresaId, DateTime desde, DateTime hastaExclusiva, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }

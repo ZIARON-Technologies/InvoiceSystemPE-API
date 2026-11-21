@@ -1,5 +1,4 @@
 using InvoiceSystemPE.Application.Comprobantes;
-using InvoiceSystemPE.WebAPI.Seguridad;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

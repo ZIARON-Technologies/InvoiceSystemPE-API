@@ -89,5 +89,26 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         {
             return Responder(await empresas.ActualizarAsync(EmpresaActual, datos, cancellationToken), Ok);
         }
+
+        /// <summary>Da de baja el acceso de la persona autenticada a la empresa activa sin borrar su historial.</summary>
+        /// <param name="cancellationToken">Cancela la operación.</param>
+        /// <returns>Sin contenido cuando el acceso se dio de baja.</returns>
+        [HttpPost("actual/salir")]
+        [RequiereReautenticacion]
+        public async Task<IActionResult> Salir(CancellationToken cancellationToken)
+        {
+            return Responder(await empresas.SalirAsync(EmpresaActual, UsuarioActual, cancellationToken), _ => NoContent());
+        }
+
+        /// <summary>Desactiva globalmente la empresa activa. La información se conserva para auditoría.</summary>
+        /// <param name="cancellationToken">Cancela la operación.</param>
+        /// <returns>Sin contenido cuando la empresa queda desactivada.</returns>
+        [HttpPost("actual/desactivar")]
+        [RequierePermiso(Permisos.EmpresaEditar)]
+        [RequiereReautenticacion]
+        public async Task<IActionResult> Desactivar(CancellationToken cancellationToken)
+        {
+            return Responder(await empresas.DesactivarAsync(EmpresaActual, UsuarioActual, cancellationToken), _ => NoContent());
+        }
     }
 }

@@ -63,7 +63,7 @@ public class AutenticacionServiceTests
     /// <returns>El resultado de la operación.</returns>
     private async Task<ResultadoAutenticacion<Sesion>> RegistrarAsync(string correo = "  Wilmer@Ejemplo.PE ")
     {
-        var registro = await _servicio.RegistrarAsync(new SolicitudRegistro(" Wilmer ", " Gómez Prado ", correo, Clave));
+        var registro = await _servicio.RegistrarAsync(new SolicitudRegistro(" Wilmer ", " Gómez ", " Prado ", correo, Clave));
         if (!registro.Exito)
         {
             return ResultadoAutenticacion<Sesion>.Falla(registro.Error!.Value);
@@ -103,7 +103,7 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Registrar_crea_usuario_y_cuenta_sin_abrir_una_sesion()
     {
-        var resultado = await _servicio.RegistrarAsync(new SolicitudRegistro(" Wilmer ", " Gómez Prado ", "  Wilmer@Ejemplo.PE ", Clave));
+        var resultado = await _servicio.RegistrarAsync(new SolicitudRegistro(" Wilmer ", " Gómez ", " Prado ", "  Wilmer@Ejemplo.PE ", Clave));
 
         Assert.That(resultado.Exito, Is.True);
         var usuario = _repo.Usuarios.Single();
@@ -111,6 +111,8 @@ public class AutenticacionServiceTests
         {
             Assert.That(usuario.Correo, Is.EqualTo("wilmer@ejemplo.pe"));
             Assert.That(usuario.Nombres, Is.EqualTo("Wilmer"));
+            Assert.That(usuario.ApellidoPaterno, Is.EqualTo("Gómez"));
+            Assert.That(usuario.ApellidoMaterno, Is.EqualTo("Prado"));
             Assert.That(usuario.PasswordHash, Is.Not.EqualTo(Clave));
             Assert.That(usuario.CorreoConfirmado, Is.False);
             Assert.That(_repo.Cuentas.Single().Nombre, Is.EqualTo("Wilmer Gómez Prado"));
@@ -127,12 +129,12 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Registrar_rechaza_datos_invalidos_con_errores_por_campo()
     {
-        var resultado = await _servicio.RegistrarAsync(new SolicitudRegistro("", "Gómez", "no-es-correo", "corta"));
+        var resultado = await _servicio.RegistrarAsync(new SolicitudRegistro("", "", "", "no-es-correo", "corta"));
 
         Assert.Multiple(() =>
         {
             Assert.That(resultado.Error, Is.EqualTo(ErrorAutenticacion.DatosInvalidos));
-            Assert.That(resultado.Errores.Keys, Is.EquivalentTo(new[] { "nombres", "correo", "clave" }));
+            Assert.That(resultado.Errores.Keys, Is.EquivalentTo(new[] { "nombres", "apellidoPaterno", "apellidoMaterno", "correo", "clave" }));
             Assert.That(_repo.Usuarios, Is.Empty);
         });
     }
@@ -442,7 +444,7 @@ public class AutenticacionServiceTests
     public async Task Confirmar_correo_consumo_unico_habilita_el_inicio_de_sesion()
     {
         var servicio = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad, new OpcionesCorreo { RequiereConfirmacion = true, MinutosVigenciaToken = 60 }, Mfa(), SeguridadCuenta(), new OpcionesSesion(), _reloj);
-        await servicio.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "confirmar@ejemplo.pe", Clave));
+        await servicio.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "Prado", "confirmar@ejemplo.pe", Clave));
         var usuario = _repo.Usuarios.Single();
 
         var antes = await servicio.IniciarSesionAsync(new SolicitudInicioSesion(usuario.Correo, Clave), Navegador);
@@ -466,7 +468,7 @@ public class AutenticacionServiceTests
     public async Task Reenviar_confirmacion_reemplaza_el_enlace_anterior()
     {
         var servicio = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad, new OpcionesCorreo { RequiereConfirmacion = true }, Mfa(), SeguridadCuenta(), new OpcionesSesion(), _reloj);
-        await servicio.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "reenviar@ejemplo.pe", Clave));
+        await servicio.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "Prado", "reenviar@ejemplo.pe", Clave));
         var primerToken = _correo.TokenConfirmacion;
 
         await servicio.SolicitarConfirmacionCorreoAsync("reenviar@ejemplo.pe");

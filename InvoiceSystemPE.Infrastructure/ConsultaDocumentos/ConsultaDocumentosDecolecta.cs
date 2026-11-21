@@ -1,14 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 
 using InvoiceSystemPE.Domain.Interfaces;
 
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-
-using Newtonsoft.Json;
-
 namespace InvoiceSystemPE.Infrastructure.ConsultaDocumentos;
 
 /// <summary>
@@ -22,6 +20,8 @@ public sealed class ConsultaDocumentosDecolecta(
     IMemoryCache cache,
     ILogger<ConsultaDocumentosDecolecta> logger) : IConsultaDocumentos
 {
+    /// <summary>Lectura tolerante a mayúsculas y minúsculas en los nombres de campo del proveedor.</summary>
+    private static readonly JsonSerializerOptions OpcionesJson = new() { PropertyNameCaseInsensitive = true };
 
     /// <inheritdoc />
     /// <param name="tipoDocumento">Valor de entrada 'tipoDocumento'.</param>
@@ -69,7 +69,7 @@ public sealed class ConsultaDocumentosDecolecta(
             }
 
             var contenido = await respuesta.Content.ReadAsStringAsync(limite.Token);
-            var respuestaDecolecta = JsonConvert.DeserializeObject<RespuestaDecolecta>(contenido);
+            var respuestaDecolecta = JsonSerializer.Deserialize<RespuestaDecolecta>(contenido, OpcionesJson);
             var datos = Mapear(respuestaDecolecta, tipoDocumento);
             if (datos is not null)
             {
@@ -78,7 +78,7 @@ public sealed class ConsultaDocumentosDecolecta(
 
             return datos;
         }
-        catch (Exception ex) when (ex is HttpRequestException or Newtonsoft.Json.JsonException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning(ex, "No se pudo consultar el documento en el servicio externo.");
             return null;
@@ -116,7 +116,7 @@ public sealed class ConsultaDocumentosDecolecta(
     /// <summary>Deserializa una respuesta JSON de Decolecta para las pruebas sin realizar una llamada HTTP.</summary>
     public static DatosDocumento Leer(string json, string tipoDocumento)
     {
-        return Mapear(JsonConvert.DeserializeObject<RespuestaDecolecta>(json), tipoDocumento);
+        return Mapear(JsonSerializer.Deserialize<RespuestaDecolecta>(json, OpcionesJson), tipoDocumento);
     }
 
     /// <summary>

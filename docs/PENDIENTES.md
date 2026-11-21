@@ -35,6 +35,12 @@ compartibles de comprobantes. Cada enlace contiene un token aleatorio cuyo hash 
 aceptado. Frontend hecho en local: pantalla pública, acciones de crear/copiar/abrir WhatsApp/revocar y landing con
 planes del catálogo público. Queda diferida la revisión funcional visual conjunta de las etapas 1 a 6.
 
+**Etapa 8 (decisión de Wilmer, 19 nov 2026): cierre funcional tributario e integraciones.** Implementar GRE
+remitente (09) y transportista (31), webhooks, descarga masiva, exportación SIRE, salida/desactivación de empresas,
+anticipos, detracciones, retenciones, percepciones y exportación. No entran carga masiva desde Excel/fotografía,
+comprobantes recurrentes, soporte/tickets, OCR, CRM, pagos ni proveedores/infrastructura. Alcance técnico en
+`docs/ETAPA-8-CONTEXTO.md`.
+
 **Última instancia (cuando Wilmer lo decida, con cuenta, presupuesto y credenciales):** E3/J5 proveedor de correo y
 dominio emisor (Azure Communication Services Email recomendado, DNS: TXT, SPF, DKIM y DMARC, remitente
 `no-reply@…` e implementación `IEnvioCorreo`); K4 proveedor de verificación por teléfono; J6/D2 Azure (suscripción,
@@ -80,6 +86,10 @@ Salieron al revisar los documentos oficiales. Ninguna bloquea la Etapa 0; varias
 | B9 | **Nueva versión de las reglas de validación**: SUNAT puede publicar otra antes de enero de 2027 | La nuestra es del 26.08.2026 | cpe.sunat.gob.pe/guias-y-manuales, revisar en diciembre y enero | Todas |
 
 ## C. Hallazgos ya confirmados (para no volver a investigarlos)
+
+- **GRE no tiene beta remota.** La FAQ oficial de SUNAT consultada el 19 nov 2026 indica que el XML debe validarse
+  con SFS antes del envío real; la prueba beta integral no cubre GRE. Series SEE: `TXXX` para remitente y `VXXX`
+  para transportista. Fuente: <https://cpe.sunat.gob.pe/node/122>.
 
 | Hallazgo | Fuente |
 |---|---|
@@ -145,7 +155,7 @@ bloquean la Etapa 3.
 | F8 | ~~Productos~~ **Implementado**: mantenimiento y selección al emitir. Falta prueba manual integral. | Validación diferida |
 | F9 | **IP real detrás del proxy de Azure**: los límites de peticiones sin sesión se cuentan por IP. En App Service la IP del cliente llega en `X-Forwarded-For`; configurar `ForwardedHeaders` (solo con los proxies de confianza) al desplegar | Final de la Etapa 6, con infraestructura real (J7) |
 | F10 | **Consulta de RUC y DNI** (`GET /api/clientes/consultar`): primero busca en los clientes de la empresa y luego en Decolecta (antes apis.net.pe). Falta crear la cuenta y poner el token en user-secrets (`ConsultaDocumentos:Token`); sin token solo busca en los clientes registrados. Confirmar con una consulta real los nombres de los campos de la respuesta (el lector acepta `razon_social`/`razonSocial`, `full_name` o nombres y apellidos por separado) y el límite gratuito. Alternativa sin costo para RUC: el padrón reducido de SUNAT (descarga diaria) | Wilmer, al crear la cuenta |
-| F11 | **Carga masiva de comprobantes** desde Excel o desde una foto (pedido de Wilmer) | Más adelante (después de la Etapa 5) |
+| F11 | ~~Carga masiva de comprobantes desde Excel o fotografía~~ **Descartada para el alcance actual (19 nov 2026):** se implementará únicamente si un cliente la solicita; fotografía requeriría un proveedor OCR. | — |
 
 ## G. Etapa 3: notas, baja, resumen diario y PDF
 
@@ -218,9 +228,42 @@ requieren suscripción Azure, dominio, proveedor de correo o gasto se implementa
 | K3 | ~~Código de correo como alternativa al enlace~~ **Hecho en local (19 nov 2026):** recuperar la contraseña y confirmar el correo con un código de 6 dígitos (`CodigoVerificacion`: hash PBKDF2, vigencia e intentos configurables, uno nuevo anula los anteriores, mensaje neutro). Cuota por IP (`LimiteAutenticacion`) y además por cuenta: `Correo:EnviosPorHora` correos (enlaces y códigos) por hora (`Usuario.EnviosCorreo`/`EnviosCorreoDesde`). Iniciar sesión sin confirmar (con `RequiereConfirmacion`) responde 403 `correo-sin-confirmar` y la UI ofrece confirmar con código. | Pedido de Wilmer (18 nov 2026); OWASP | Validación integral |
 | K4 | Verificación por teléfono (mensaje de texto, llamada o WhatsApp) solo como respaldo. **Flujo hecho en local (19 nov 2026):** el celular del perfil se normaliza a E.164 (`Telefonos`), se verifica con código (`perfil/seguridad/telefono/codigo` y `/verificar`) y, verificado, sirve de respaldo en el segundo paso (`auth/segundo-factor/telefono`, un envío por desafío). Cambiar el celular quita la verificación. Sin proveedor (`VerificacionDeshabilitada`) no se ofrece nada. **Falta:** el adaptador del proveedor (Twilio Verify u otro, credenciales solo en User Secrets/Key Vault). Nunca será el único factor (SIM swapping). | Pedido de Wilmer (18 nov 2026); riesgo de SIM swapping | Proveedor en la última instancia |
 | K5 | ~~Alertas, reautenticación, auditoría y soporte~~ **Hecho en local (19 nov 2026):** `[RequiereReautenticacion]` en perfiles, usuarios, API keys y credenciales SUNAT (403 `reautenticacion-requerida` + `requiereCodigo`; `POST perfil/seguridad/reautenticar` da un token marcado por `SeguridadCuenta:MinutosReautenticacion` minutos; los fallos suman al bloqueo). Avisos por correo (`IAvisosSeguridad`): navegador nuevo, cuenta bloqueada, contraseña cambiada o restablecida, verificación activada/desactivada, códigos nuevos, celular verificado. Auditoría (`IRegistroAuditoria`, acciones `cuenta.*`) y "Actividad reciente" en Mi perfil. Recuperación por soporte con comando de consola y runbook (`docs/SOPORTE-RECUPERACION.md`). | Pedido de Wilmer (18 nov 2026) | Validación integral |
-| K7 | **Llaves de Data Protection en la nube:** la semilla TOTP se cifra con Data Protection. En local las llaves viven en el perfil del usuario; al desplegar hay que persistirlas (Blob + Key Vault) para que un reinicio o una segunda instancia no dejen inservibles los MFA activos. | Hallazgo (19 nov 2026) | Última instancia, con Azure (J6) |
+| K7 | **Llaves de Data Protection en la nube:** la semilla TOTP se cifra con Data Protection. En local las llaves viven en el perfil del usuario; al desplegar hay que persistirlas (Blob + Key Vault) para que un reinicio o una segunda instancia no dejen inservibles los MFA activos. **Código listo (20 nov 2026):** `AddProteccionDatos` (API y Worker) usa `ProteccionDatos:UrlBlobLlaves` + `UrlLlaveKeyVault` o `CarpetaLlaves`, y fuera de Development no arranca sin ellas. Falta crear el blob y la llave en Azure (`docs/SEGURIDAD.md`). | Hallazgo (19 nov 2026) | Última instancia, con Azure (J6) |
 | K6 | Portal de soporte/tickets/incidencias. Definir si será módulo interno separado antes de modelar datos y permisos. | Pedido de Wilmer (18 nov 2026) | Etapa funcional posterior |
 | K8 | ~~Conteo de usuarios del plan~~ **Resuelto (19 nov 2026):** el plan pertenece a la cuenta dueña de la empresa. El consumo cuenta personas distintas que administran la cuenta o tienen un acceso sin baja lógica a cualquiera de sus empresas; una persona invitada a dos empresas de la misma cuenta consume un solo cupo. Al dar o reactivar acceso, si la persona ya consume cupo se permite aunque el plan esté lleno; si no, se valida el límite del dueño. | Decisión de Wilmer (19 nov 2026) | Validación integral |
 | K9 | **Respuestas 403 de los filtros:** `[RequiereReautenticacion]` corta antes de `FiltroRespuestaApi`, así que responde `ProblemDetails` con `codigo` (sin el sobre `status/value/errorCode`). El frontend ya lee ambos formatos (`respuesta-api.interceptor`), igual que `sesion-reemplazada`. Unificar si se cambia el contrato. | Hallazgo (19 nov 2026) | Si se unifica el contrato |
 | K10 | **Corregido (19 nov 2026):** el Worker no arrancaba en Development por la validación de DI (faltaban Data Protection y las opciones de correo, MFA y seguridad de cuenta). Ahora registra `AddDataProtection()` con el mismo nombre de aplicación que la API y valores por defecto con `TryAddSingleton`. Para que el Worker descifre lo mismo que la API en la nube, ambos deben compartir las llaves (K7). | Hallazgo | — |
 | K11 | **Corregido (19 nov 2026):** los enlaces del correo llevan `#token=…`, pero las pantallas de confirmar correo y crear contraseña leían el fragmento completo como token. Ahora se lee con `tokenDelFragmento()` (UI). | Hallazgo | — |
+
+## L. Etapa 8: GRE, webhooks e integraciones (revisión del frontend, 19 nov 2026)
+
+| # | Detalle | Fuente | Cuándo |
+|---|---|---|---|
+| L1 | ~~XML de la GRE incompleto~~ **Resuelto (20 nov 2026):** `GuiaRemisionXmlBuilder` reescrito según `UBL-DespatchAdvice-2.1.xsd` y `ValidacionesGREv20261106`: hora de emisión, `schemeID` en cada parte, proveedor/comprador por motivo, `TransitPeriod`, partida y llegada con ubigeo y establecimiento, modalidad, transportista con MTC, vehículo, conductor (nombres, apellidos, licencia), M1/L, documentos relacionados y unidades del catálogo. Cinco escenarios validados contra el XSD en las pruebas. **Falta** validarlo con SFS/SUNAT y credenciales reales. | Revisión de `GuiaRemisionXmlBuilder` contra el contrato | Validación con SFS en la Etapa 9 |
+| L2 | ~~GRE transportista sin datos del remitente~~ **Resuelto (20 nov 2026):** el contrato recibe `remitente`, `pagadorFlete` (y `pagador` si es un tercero) y `registroMtc`; van al XML (`DespatchParty`, indicador del pagador) y a la UI. | Revisión del contrato | — |
+| L3 | **Corregido:** las series de guía no se podían crear (`ReglasSerie` solo aceptaba 01, 03, 07 y 08), así que ninguna GRE se podía registrar. Ahora acepta 09 (`T###`) y 31 (`V###`). | Revisión | — |
+| L4 | **Corregido (seguridad):** `ObtenerParaEnviarAsync` ignoraba el filtro de empresa; con el id de una guía de otra empresa se podía enviarla o imprimir su PDF. Ahora respeta el filtro (el Worker lo quita antes de procesar la cola). | Revisión | — |
+| L5 | **Corregido:** la clave de idempotencia de la GRE no evitaba duplicados (el índice único hacía fallar el segundo intento con un conflicto). Ahora se devuelve la guía ya registrada con esa clave. | Revisión | — |
+| L6 | **Corregido:** validaciones de la GRE según tipo y modalidad (`ReglasGuiaRemision`): motivo del catálogo 20, modalidad 01/02, destinatario, puntos con ubigeo existente, transportista con RUC válido (público), vehículo, conductor y licencia (privado y GRE transportista), fecha no anterior a hoy y peso en KGM o TNE. Antes se aceptaba casi cualquier dato y SUNAT lo rechazaría. | Revisión | — |
+| L7 | **Corregido:** las entregas de webhook `Fallida` (sin próximo intento) cumplían el filtro de pendientes y se reintentaban en cada vuelta del Worker para siempre. | Revisión de `PendientesAsync` | — |
+| L8 | Agregados para la UI: `GET api/webhooks/eventos`, `GET api/webhooks/{id}/entregas` (historial) y, en el detalle de la GRE, `pesoBruto`, `unidadPeso`, `fechaEnvio`, `tieneXml` y `tieneCdr`. | Frontend de la etapa 8 | — |
+| L9 | ~~SIRE en CSV propio~~ **Resuelto (20 nov 2026):** se genera el archivo de reemplazo de la propuesta del RVIE (Anexo 3, R.S. 112-2021/SUNAT): nombre `LE…140400021…12.txt`, campos 1 a 33 separados por `|`, aceptados y anulados (en cero), notas de crédito en negativo. **Por confirmar en la carga real:** si SUNAT exige la barra final en cada línea, si los importes en moneda extranjera van en la moneda original (hoy sí, con el tipo de cambio) y el tratamiento de las boletas sin cliente (hoy campos 11 a 13 vacíos). | Anexo 3 de la R.S. 112-2021/SUNAT; facturalaya.com y misha.pe (nombre del archivo), consultados el 20 nov 2026 | Carga de prueba en SIRE en la Etapa 9 |
+| L10 | ~~Detracción, anticipos, percepción, retención y exportación~~ **Resuelto en código (20 nov 2026):** API (cálculo, reglas, XML, PDF, detalle, `GET api/comprobantes/anticipos`) y UI (Emitir, detalle y cuenta de detracciones de la empresa). Ver `docs/ETAPA-8-CONTEXTO.md`. **Fuera de alcance:** detracciones 1002–1004 (transporte de carga y pasajeros, recursos hidrobiológicos) y estas operaciones en la boleta. **Falta** validarlas en beta/SFS. | Hojas "Factura2_0" de las reglas de validación de SUNAT (26.08.2026); ejemplos de GasperSoft.SUNAT | Validación integral (Etapa 9) |
+| L11 | **GRE: motivos 08, 09 y 19 no disponibles** (importación, exportación, traslado de mercancía extranjera): exigen DAM o declaración simplificada. La API responde un error claro y la UI no los ofrece. | Decisión de alcance (20 nov 2026) | Si un cliente lo necesita |
+| L12 | **Corregido (20 nov 2026):** los errores de listas de la API (`items[0].cantidad`) no llegaban al campo en la UI; `aplicarErroresApi()` ahora los traduce a la ruta de Angular. | Hallazgo | — |
+
+## M. Auditoría de seguridad (20 nov 2026)
+
+Revisión de frontend y backend con pruebas en vivo contra la API en memoria. Lo correcto quedó confirmado (token
+obligatorio, `alg:none` rechazado, CORS, cookie, bloqueo por intentos, recuperación neutra, aislamiento entre empresas,
+SQL y XSS, sin secretos en el historial, 0 paquetes vulnerables). Detalle de las protecciones en `docs/SEGURIDAD.md`.
+
+| # | Detalle | Fuente | Cuándo |
+|---|---|---|---|
+| M1 | ~~SSRF en webhooks~~ **Corregido:** se aceptaban URL hacia 169.254.169.254 (metadatos de la nube), 100.64.0.0/10, 0.0.0.0 o nombres que resuelven a 127.0.0.1. Ahora `DireccionesRed` valida el host al guardar y `EnvioWebhooks` vuelve a comprobar la IP resuelta al conectar, sin redirecciones ni proxy. | Prueba en vivo | — |
+| M2 | ~~Sin cabeceras de seguridad~~ **Corregido:** `CabecerasSeguridadMiddleware` (nosniff, DENY, no-referrer, Permissions-Policy, COOP, CSP y `no-store` en `/api`), sin `Server: Kestrel` y HSTS fuera de Development. | `curl -I /api/health` | — |
+| M3 | ~~Sin límite de tamaño~~ **Corregido:** 1 MB global (`Kestrel:Limits`), 256 KB en el certificado y `.pfx` hasta 100 KB con mensaje claro. | Revisión | — |
+| M4 | ~~IP real detrás de un proxy~~ **Corregido en código:** sección `ProxyInverso` (solo proxies o redes confiables). Falta poner las IP reales al desplegar. | Revisión | Despliegue (J7) |
+| M5 | **Por decidir (Wilmer):** el registro responde 409 "Ese correo ya tiene una cuenta", lo que permite saber si un correo está registrado. Alternativa: responder siempre igual y avisar por correo al dueño de la cuenta. Se dejó como está hasta que se decida (afecta la facilidad de uso). | Prueba en vivo | Cuando se decida |
+| M6 | ~~Llaves de Data Protection~~ Ver K7: código listo, falta Azure. | Revisión | Despliegue |
+| M7 | **Hecho:** `[OrigenConfiable]` en `/api/auth` (403 `origen-no-permitido` desde otro sitio); CORS limitado a los métodos y cabeceras del frontend; `Newtonsoft.Json` reemplazado por `System.Text.Json`; carpetas vacías heredadas eliminadas; CI con revisión de paquetes vulnerables (NuGet y npm) y Dependabot en ambos repositorios; frontend sin scripts en línea, listo para una CSP estricta (`InvoiceSystemPE-UI/docs/SEGURIDAD.md`). | Auditoría | — |

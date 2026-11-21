@@ -46,6 +46,15 @@ public interface IRepositorioEmpresas
     /// <returns>El resultado de la operación.</returns>
     Task<Empresa> ObtenerAsync(int empresaId, CancellationToken cancellationToken = default);
 
+    /// <summary>Obtiene el acceso vigente del usuario a una empresa.</summary>
+    Task<EmpresaUsuario> ObtenerAccesoAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>Indica si el usuario es propietario de la cuenta dueña de la empresa.</summary>
+    Task<bool> EsPropietarioAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>Cuenta administradores activos para proteger el último acceso de la empresa.</summary>
+    Task<int> ContarAdministradoresActivosAsync(int empresaId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>

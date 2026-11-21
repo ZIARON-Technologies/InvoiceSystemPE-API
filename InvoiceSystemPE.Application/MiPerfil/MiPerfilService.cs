@@ -6,14 +6,15 @@ using InvoiceSystemPE.Domain.Interfaces;
 
 namespace InvoiceSystemPE.Application.MiPerfil;
 
-public sealed record DatosPerfil(string Nombres, string Apellidos, string Telefono);
+public sealed record DatosPerfil(string Nombres, string ApellidoPaterno, string ApellidoMaterno, string Telefono);
 
 public sealed record CambioClave(string ClaveActual, string ClaveNueva);
 
 public sealed record PerfilUsuario(
     Guid IdPublico,
     string Nombres,
-    string Apellidos,
+    string ApellidoPaterno,
+    string ApellidoMaterno,
     string Correo,
     string Telefono,
     bool CorreoConfirmado,
@@ -87,7 +88,8 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
     public async Task<Resultado<PerfilUsuario>> ActualizarAsync(Guid usuarioIdPublico, DatosPerfil datos, CancellationToken cancellationToken = default)
     {
         var nombres = Texto.Limpiar(datos.Nombres);
-        var apellidos = Texto.Limpiar(datos.Apellidos);
+        var apellidoPaterno = Texto.Limpiar(datos.ApellidoPaterno);
+        var apellidoMaterno = Texto.Limpiar(datos.ApellidoMaterno);
         var telefono = Texto.Limpiar(datos.Telefono);
 
         var errores = new Dictionary<string, string>();
@@ -102,17 +104,7 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
                 errores["nombres"] = $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
             }
         }
-        if (apellidos is null)
-        {
-            errores["apellidos"] = "Escribe tus apellidos.";
-        }
-        else
-        {
-            if (apellidos.Length > ReglasCuenta.NombreMaximo)
-            {
-                errores["apellidos"] = $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
-            }
-        }
+        ReglasCuenta.ValidarApellidos(errores, apellidoPaterno, apellidoMaterno, "tu");
         if (telefono is not null && !Texto.EsTelefonoValido(telefono))
         {
             errores["telefono"] = "Escribe solo números (puede empezar con +). Ejemplo: 987 654 321";
@@ -130,7 +122,8 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
         }
 
         usuario.Nombres = nombres!;
-        usuario.Apellidos = apellidos!;
+        usuario.ApellidoPaterno = apellidoPaterno!;
+        usuario.ApellidoMaterno = apellidoMaterno!;
         if (!string.Equals(Telefonos.AE164(usuario.Telefono), Telefonos.AE164(telefono), StringComparison.Ordinal))
         {
             // Un celular distinto hay que volver a verificarlo.
@@ -197,6 +190,6 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
     /// <returns>El resultado de la operación.</returns>
     private static PerfilUsuario Mapear(Usuario u)
     {
-        return new(u.IdPublico, u.Nombres, u.Apellidos, u.Correo, u.Telefono, u.CorreoConfirmado, u.CreadoEl, u.UltimoAcceso);
+        return new(u.IdPublico, u.Nombres, u.ApellidoPaterno, u.ApellidoMaterno, u.Correo, u.Telefono, u.CorreoConfirmado, u.CreadoEl, u.UltimoAcceso);
     }
 }

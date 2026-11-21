@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using InvoiceSystemPE.Application.Webhooks;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -48,7 +49,8 @@ public sealed class EnvioComprobantes(
     IAlmacenamientoArchivos almacenamiento,
     OpcionesEmision opciones,
     TimeProvider reloj,
-    ILogger<EnvioComprobantes> logger) : IEnvioComprobantes
+    ILogger<EnvioComprobantes> logger,
+    IPublicadorWebhooks webhooks) : IEnvioComprobantes
 {
 
     /// <summary>
@@ -228,6 +230,8 @@ public sealed class EnvioComprobantes(
         {
             logger.LogWarning("No se pudo guardar la respuesta de SUNAT del comprobante {Comprobante}: otro proceso lo modificó.", comprobante.IdPublico);
         }
+
+        await webhooks.PublicarEstadoComprobanteAsync(comprobante.EmpresaId, comprobante.IdPublico, comprobante.Estado.ToString(), comprobante.SunatCodigo, cancellationToken);
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ using InvoiceSystemPE.Infrastructure.Secrets;
 using InvoiceSystemPE.Infrastructure.Seguridad;
 using InvoiceSystemPE.Infrastructure.Storage;
 using InvoiceSystemPE.Infrastructure.Verificacion;
+using InvoiceSystemPE.Infrastructure.Webhooks;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -75,6 +76,8 @@ public static class DependencyInjection
         // Emisión: series, comprobantes, archivos (XML y CDR) y credenciales SUNAT de cada empresa.
         services.AddScoped<IRepositorioSeries, SeriesRepository>();
         services.AddScoped<IRepositorioComprobantes, ComprobantesRepository>();
+        services.AddScoped<IRepositorioGuiasRemision, GuiasRemisionRepository>();
+        services.AddScoped<IRepositorioWebhooks, WebhooksRepository>();
         services.AddScoped<IRepositorioEnlacesCompartirComprobantes, EnlacesCompartirComprobantesRepository>();
         services.AddScoped<IRepositorioPanel, PanelRepository>();
         services.AddScoped<IRepositorioLotesSunat, LotesSunatRepository>();
@@ -88,6 +91,12 @@ public static class DependencyInjection
         // Consulta de RUC y DNI (ayuda al escribir el cliente). Sin token configurado, no consulta nada.
         services.Configure<OpcionesConsultaDocumentos>(configuration.GetSection(OpcionesConsultaDocumentos.Seccion));
         services.AddHttpClient<IConsultaDocumentos, ConsultaDocumentosDecolecta>(c => c.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddHttpClient();
+
+        // Webhooks: solo direcciones públicas, sin redirecciones ni proxy (protección contra SSRF).
+        services.Configure<OpcionesWebhooks>(configuration.GetSection(OpcionesWebhooks.Seccion));
+        services.AddHttpClient<IEnvioWebhooks, EnvioWebhooks>(c => c.Timeout = Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(EnvioWebhooks.CrearManejador);
 
         return services;
     }

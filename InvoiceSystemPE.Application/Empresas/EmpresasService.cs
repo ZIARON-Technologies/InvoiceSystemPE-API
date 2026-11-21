@@ -20,7 +20,8 @@ public sealed record DatosEmpresa(
     string Urbanizacion,
     string Ubigeo,
     string Correo,
-    string Telefono);
+    string Telefono,
+    string CuentaDetracciones = null);
 
 public sealed record EmpresaDetalle(
     Guid IdPublico,
@@ -36,7 +37,8 @@ public sealed record EmpresaDetalle(
     string Correo,
     string Telefono,
     string Ambiente,
-    bool ConfiguracionCompleta);
+    bool ConfiguracionCompleta,
+    string CuentaDetracciones);
 
 public sealed record ConsultaRucEmpresa(string Ruc, string RazonSocial, string Direccion, string Urbanizacion, string Ubigeo, string Distrito, string Provincia, string Departamento, string Estado, string Condicion);
 
@@ -68,6 +70,12 @@ public interface IEmpresasService
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     Task<Resultado<EmpresaDetalle>> ActualizarAsync(int empresaId, DatosEmpresa datos, CancellationToken cancellationToken = default);
+
+    /// <summary>Da de baja el propio acceso sin eliminar los documentos históricos de la empresa.</summary>
+    Task<Resultado<bool>> SalirAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+
+    /// <summary>Desactiva globalmente una empresa. Solo la persona propietaria de la cuenta puede hacerlo.</summary>
+    Task<Resultado<bool>> DesactivarAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -127,7 +135,7 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         var cuenta = await empresas.ObtenerCuentaPropiaAsync(usuario.Id, cancellationToken);
         if (cuenta is null)
         {
-            cuenta = new Cuenta { Nombre = $"{usuario.Nombres} {usuario.Apellidos}", CorreoContacto = usuario.Correo };
+            cuenta = new Cuenta { Nombre = usuario.NombreCompleto, CorreoContacto = usuario.Correo };
             empresas.AgregarCuenta(cuenta, new CuentaUsuario { Usuario = usuario, UsuarioId = usuario.Id, EsPropietario = true });
         }
         else
@@ -202,6 +210,47 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         return Resultado<EmpresaDetalle>.Ok(Mapear(empresa));
     }
 
+    /// <inheritdoc />
+    public async Task<Resultado<bool>> SalirAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    {
+        var acceso = await empresas.ObtenerAccesoAsync(empresaId, usuarioIdPublico, cancellationToken);
+        if (acceso is null)
+        {
+            return Resultado<bool>.NoEncontrado("No encontramos tu acceso a esta empresa.");
+        }
+
+        if (acceso.Perfil.EsAdministrador && await empresas.ContarAdministradoresActivosAsync(empresaId, cancellationToken) <= 1)
+        {
+            return Resultado<bool>.Conflicto("No puedes salir porque eres el último administrador activo. Da acceso de administrador a otra persona o desactiva la empresa.");
+        }
+
+        acceso.Activo = false;
+        acceso.BajaEl = reloj.GetUtcNow().UtcDateTime;
+        await empresas.GuardarCambiosAsync(cancellationToken);
+
+        return Resultado<bool>.Ok(true);
+    }
+
+    /// <inheritdoc />
+    public async Task<Resultado<bool>> DesactivarAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    {
+        if (!await empresas.EsPropietarioAsync(empresaId, usuarioIdPublico, cancellationToken))
+        {
+            return Resultado<bool>.Prohibido("Solo la persona propietaria de la cuenta puede desactivar esta empresa.");
+        }
+
+        var empresa = await empresas.ObtenerAsync(empresaId, cancellationToken);
+        if (empresa is null)
+        {
+            return Resultado<bool>.NoEncontrado("No encontramos la empresa.");
+        }
+
+        empresa.Activo = false;
+        await empresas.GuardarCambiosAsync(cancellationToken);
+
+        return Resultado<bool>.Ok(true);
+    }
+
     /// <summary>
     /// Valida la información recibida.
     /// </summary>
@@ -226,6 +275,12 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         if (telefono is not null && !Texto.EsTelefonoValido(telefono))
         {
             errores["telefono"] = "Escribe solo números (puede empezar con +). Ejemplo: 01 234 5678";
+        }
+
+        var cuenta = Texto.Limpiar(datos.CuentaDetracciones);
+        if (cuenta is not null && !CuentaDetraccionesValida(cuenta))
+        {
+            errores["cuentaDetracciones"] = "Escribe el número de la cuenta de detracciones del Banco de la Nación (solo números y guiones).";
         }
 
         var codigo = (datos.Ubigeo ?? string.Empty).Trim();
@@ -295,6 +350,17 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         empresa.Distrito = ubigeo.Distrito;
         empresa.Correo = Texto.Limpiar(datos.Correo)?.ToLowerInvariant();
         empresa.Telefono = Texto.Limpiar(datos.Telefono);
+        empresa.CuentaDetracciones = Texto.Limpiar(datos.CuentaDetracciones);
+    }
+
+    /// <summary>
+    /// Indica si el número de la cuenta de detracciones tiene un formato admitido (números y guiones, hasta 30).
+    /// </summary>
+    /// <param name="cuenta">Número de cuenta sin espacios al inicio ni al final.</param>
+    /// <returns>True si es válido.</returns>
+    private static bool CuentaDetraccionesValida(string cuenta)
+    {
+        return cuenta.Length is >= 5 and <= 30 && char.IsAsciiDigit(cuenta[0]) && cuenta.All(c => char.IsAsciiDigit(c) || c == '-');
     }
 
     /// <summary>
@@ -306,6 +372,6 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
     {
         return new(
         e.IdPublico, e.Ruc, e.RazonSocial, e.NombreComercial, e.Direccion, e.Urbanizacion, e.Ubigeo,
-        e.Departamento, e.Provincia, e.Distrito, e.Correo, e.Telefono, e.Ambiente.ToString(), e.ConfiguracionCompleta);
+        e.Departamento, e.Provincia, e.Distrito, e.Correo, e.Telefono, e.Ambiente.ToString(), e.ConfiguracionCompleta, e.CuentaDetracciones);
     }
 }

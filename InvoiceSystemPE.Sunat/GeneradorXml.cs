@@ -13,7 +13,7 @@ namespace InvoiceSystemPE.Sunat;
 /// <summary>
 /// Une el generador del XML UBL (Etapa 1) con la firma digital.
 /// </summary>
-public sealed class GeneradorXml(IOptions<OpcionesSunat> opciones) : IGeneradorXml, IGeneradorLotesXml
+public sealed class GeneradorXml(IOptions<OpcionesSunat> opciones) : IGeneradorXml, IGeneradorLotesXml, IGeneradorGreXml
 {
     /// <inheritdoc />
     /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
@@ -56,5 +56,14 @@ public sealed class GeneradorXml(IOptions<OpcionesSunat> opciones) : IGeneradorX
         var (contenido, hash) = FirmadorXml.Firmar(xml, certificado, LotesXmlBuilder.IdFirma, opciones.Value.AlgoritmoFirma);
 
         return new DocumentoFirmado(LotesXmlBuilder.NombreArchivo(empresa, baja.Identificador), contenido, hash);
+    }
+
+    /// <inheritdoc />
+    public DocumentoFirmado GenerarFirmado(GuiaRemision guia, Empresa empresa, X509Certificate2 certificado)
+    {
+        var xml = GuiaRemisionXmlBuilder.Generar(guia, empresa);
+        var (contenido, hash) = FirmadorXml.Firmar(xml, certificado, GuiaRemisionXmlBuilder.IdFirma, opciones.Value.AlgoritmoFirma);
+
+        return new DocumentoFirmado(GuiaRemisionXmlBuilder.NombreArchivo(guia, empresa), contenido, hash);
     }
 }

@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Documents.Comprobantes;
+using InvoiceSystemPE.Documents.GuiasRemision;
 using InvoiceSystemPE.Documents.Qr;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -21,6 +22,7 @@ public static class DependencyInjection
         // Antes de producción se confirma la licencia vigente en docs/PENDIENTES.md (G5).
         QuestPDF.Settings.License = LicenseType.Community;
         services.AddSingleton<IGeneradorPdfComprobante, GeneradorPdfComprobante>();
+        services.AddSingleton<IGeneradorPdfGuiaRemision, GeneradorPdfGuiaRemision>();
         services.AddSingleton<IGeneradorQr, GeneradorQr>();
 
         return services;

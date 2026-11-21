@@ -204,6 +204,20 @@ public class AppDbContext : DbContext
         }
     }
 
+    /// <summary>Suscripciones de eventos para integraciones externas de la empresa.</summary>
+    public DbSet<Webhook> Webhooks {
+        get {
+            return Set<Webhook>();
+        }
+    }
+
+    /// <summary>Historial de entregas e intentos de los webhooks.</summary>
+    public DbSet<WebhookEntrega> WebhooksEntregas {
+        get {
+            return Set<WebhookEntrega>();
+        }
+    }
+
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
@@ -256,6 +270,34 @@ public class AppDbContext : DbContext
     public DbSet<ComprobanteCuota> ComprobantesCuotas {
         get {
             return Set<ComprobanteCuota>();
+        }
+    }
+
+    /// <summary>Anticipos descontados en las facturas finales.</summary>
+    public DbSet<ComprobanteAnticipo> ComprobantesAnticipos {
+        get {
+            return Set<ComprobanteAnticipo>();
+        }
+    }
+
+    /// <summary>Guías de Remisión Electrónica remitente y transportista.</summary>
+    public DbSet<GuiaRemision> GuiasRemision {
+        get {
+            return Set<GuiaRemision>();
+        }
+    }
+
+    /// <summary>Bienes trasladados por las guías electrónicas.</summary>
+    public DbSet<GuiaRemisionItem> GuiasRemisionItems {
+        get {
+            return Set<GuiaRemisionItem>();
+        }
+    }
+
+    /// <summary>Documentos relacionados a las guías electrónicas.</summary>
+    public DbSet<GuiaRemisionDocumento> GuiasRemisionDocumentos {
+        get {
+            return Set<GuiaRemisionDocumento>();
         }
     }
 
@@ -357,7 +399,9 @@ public class AppDbContext : DbContext
     /// <returns>El resultado de la operación.</returns>
     private static bool SeBorraConSuPadre(Type hijo, Type padre)
     {
-        return (padre == typeof(Comprobante) && (hijo == typeof(ComprobanteItem) || hijo == typeof(ComprobanteCuota)))
+        return (padre == typeof(Comprobante) && (hijo == typeof(ComprobanteItem) || hijo == typeof(ComprobanteCuota) || hijo == typeof(ComprobanteAnticipo)))
+        || (padre == typeof(GuiaRemision) && (hijo == typeof(GuiaRemisionItem) || hijo == typeof(GuiaRemisionDocumento)))
+        || (padre == typeof(Webhook) && hijo == typeof(WebhookEntrega))
         || (padre == typeof(Perfil) && hijo == typeof(PerfilPermiso));
     }
 

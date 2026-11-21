@@ -55,4 +55,21 @@ public sealed class PanelController(IPanelService panel) : ApiController
         var resultado = await panel.ExportarVentasAsync(EmpresaActual, desde, hasta, cancellationToken);
         return Responder(resultado, archivo => File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre));
     }
+
+    /// <summary>
+    /// Descarga el archivo de reemplazo de la propuesta del Registro de Ventas e Ingresos Electrónico (SIRE) del mes:
+    /// comprobantes aceptados y anulados en el formato del Anexo N.º 3 de la R.S. 112-2021/SUNAT.
+    /// </summary>
+    /// <param name="desde">Un día del mes (normalmente el primero).</param>
+    /// <param name="hasta">Un día del mismo mes (normalmente el último).</param>
+    /// <param name="cancellationToken">Cancela la generación.</param>
+    /// <returns>Archivo TXT UTF-8 con el nombre que pide SUNAT (LE…140400…).</returns>
+    [HttpGet("ventas/exportar-sire")]
+    [RequierePermiso(Permisos.ReportesVer)]
+    public async Task<IActionResult> ExportarSire(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
+    {
+        var resultado = await panel.ExportarSireAsync(EmpresaActual, desde, hasta, cancellationToken);
+
+        return Responder(resultado, archivo => File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre));
+    }
 }

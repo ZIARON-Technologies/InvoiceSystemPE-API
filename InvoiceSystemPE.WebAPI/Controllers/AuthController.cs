@@ -14,6 +14,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
     /// memoria); el de refresco, en una cookie HttpOnly.
     /// </summary>
     [Route("api/auth")]
+    [OrigenConfiable]
     public class AuthController(IAutenticacionService autenticacion, IMiPerfilService perfil) : ApiController
     {
 
@@ -35,7 +36,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         public const string MensajeSesionReemplazada =
             "Tu sesión se cerró porque se inició sesión con tu cuenta en otro navegador o dispositivo. Si no fuiste tú, cambia tu contraseña.";
 
-        public sealed record RegistroRequest(string Nombres, string Apellidos, string Correo, string Clave);
+        public sealed record RegistroRequest(string Nombres, string ApellidoPaterno, string ApellidoMaterno, string Correo, string Clave);
 
         public sealed record InicioSesionRequest(string Correo, string Clave);
 
@@ -118,7 +119,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         public async Task<IActionResult> Registrar(RegistroRequest request, CancellationToken cancellationToken)
         {
             var resultado = await autenticacion.RegistrarAsync(
-                new SolicitudRegistro(request.Nombres ?? "", request.Apellidos ?? "", request.Correo ?? "", request.Clave ?? ""), cancellationToken);
+                new SolicitudRegistro(request.Nombres ?? "", request.ApellidoPaterno ?? "", request.ApellidoMaterno ?? "", request.Correo ?? "", request.Clave ?? ""), cancellationToken);
 
             return resultado.Exito ? StatusCode(StatusCodes.Status201Created) : ResponderError(resultado);
         }

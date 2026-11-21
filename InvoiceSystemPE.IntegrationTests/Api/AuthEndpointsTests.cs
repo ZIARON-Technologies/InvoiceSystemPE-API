@@ -81,7 +81,8 @@ public class AuthEndpointsTests
     {
         return new {
             nombres = "Wilmer",
-            apellidos = "Gómez",
+            apellidoPaterno = "Gomez",
+            apellidoMaterno = "Prado",
             correo,
             clave = Clave
         };
@@ -144,7 +145,8 @@ public class AuthEndpointsTests
         var duplicado = await _client.PostAsJsonAsync("/api/auth/registro", Registro("login@ejemplo.pe"));
         var invalido = await _client.PostAsJsonAsync("/api/auth/registro", new {
             nombres = "W",
-            apellidos = "G",
+            apellidoPaterno = "G",
+            apellidoMaterno = "Prado",
             correo = "no-es-correo",
             clave = "123"
         });

@@ -64,6 +64,6 @@ public class SuscripcionesRepositoryTests
 
     private static Usuario Usuario(int id, string correo)
     {
-        return new Usuario { Id = id, Correo = correo, Nombres = "Nombre", Apellidos = "Apellido", PasswordHash = "hash" };
+        return new Usuario { Id = id, Correo = correo, Nombres = "Nombre", ApellidoPaterno = "Paterno", ApellidoMaterno = "Materno", PasswordHash = "hash" };
     }
 }

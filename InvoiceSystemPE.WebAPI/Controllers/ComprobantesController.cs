@@ -16,7 +16,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
     /// </summary>
     [Authorize]
     [Route("api/comprobantes")]
-    public class ComprobantesController(IComprobantesService comprobantes, ILotesSunatService lotes) : ApiController
+    public class ComprobantesController(IComprobantesService comprobantes, ILotesSunatService lotes, IDescargasMasivasService descargas) : ApiController
     {
         /// <summary>
         /// Emite una factura, boleta o nota electrónica y la envía a SUNAT. Responde 201 con el comprobante y su estado: <c>Aceptado</c>,
@@ -53,6 +53,21 @@ namespace InvoiceSystemPE.WebAPI.Controllers
             [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
         {
             return Ok(await comprobantes.BuscarAsync(new FiltroLista(tipoDocumento, estado, desde, hasta, buscar), pagina, tamano, cancellationToken));
+        }
+
+        /// <summary>
+        /// Facturas de anticipo del cliente (aceptadas, en la moneda indicada) que todavía se pueden descontar en una
+        /// factura final.
+        /// </summary>
+        /// <param name="clienteNumeroDocumento">RUC del cliente.</param>
+        /// <param name="moneda">Moneda de la factura final (PEN por defecto).</param>
+        /// <param name="cancellationToken">Cancela la consulta.</param>
+        /// <returns>Anticipos disponibles.</returns>
+        [HttpGet("anticipos")]
+        [RequierePermiso(Permisos.ComprobantesEmitir)]
+        public async Task<IActionResult> ListarAnticipos([FromQuery] string clienteNumeroDocumento, [FromQuery] string moneda, CancellationToken cancellationToken)
+        {
+            return Ok(await comprobantes.ListarAnticiposAsync(clienteNumeroDocumento, moneda, cancellationToken));
         }
 
         /// <summary>
@@ -194,6 +209,18 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         public async Task<IActionResult> RevocarEnlaceCompartido(Guid idPublico, long enlaceId, [FromServices] ICompartirComprobantesService compartir, CancellationToken cancellationToken)
         {
             return Responder(await compartir.RevocarAsync(EmpresaActual, UsuarioActual, idPublico, enlaceId, cancellationToken), _ => NoContent());
+        }
+
+        /// <summary>Descarga en un ZIP los XML, CDR y PDF disponibles de un período.</summary>
+        /// <param name="desde">Fecha inicial inclusiva.</param>
+        /// <param name="hasta">Fecha final inclusiva.</param>
+        /// <param name="cancellationToken">Cancela la generación del archivo.</param>
+        /// <returns>Archivo ZIP de documentos de la empresa activa.</returns>
+        [HttpGet("descargas-masivas")]
+        [RequierePermiso(Permisos.ComprobantesVer)]
+        public async Task<IActionResult> DescargarMasivo(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
+        {
+            return Responder(await descargas.DescargarAsync(desde, hasta, cancellationToken), Archivo);
         }
 
         /// <summary>

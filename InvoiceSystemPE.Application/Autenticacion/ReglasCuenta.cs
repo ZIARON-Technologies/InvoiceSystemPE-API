@@ -90,7 +90,7 @@ public static class ReglasCuenta
     {
         var errores = new Dictionary<string, string>();
         ValidarNombre(errores, "nombres", solicitud.Nombres, "tus nombres");
-        ValidarNombre(errores, "apellidos", solicitud.Apellidos, "tus apellidos");
+        ValidarApellidos(errores, solicitud.ApellidoPaterno, solicitud.ApellidoMaterno, "tu");
 
         if (!EsCorreoValido(correo))
         {
@@ -103,6 +103,20 @@ public static class ReglasCuenta
         }
 
         return errores;
+    }
+
+    /// <summary>
+    /// Apellido paterno y materno, los dos obligatorios. Los errores van en <c>apellidoPaterno</c> y
+    /// <c>apellidoMaterno</c>.
+    /// </summary>
+    /// <param name="errores">Errores por campo donde se agregan los que se encuentren.</param>
+    /// <param name="paterno">Apellido paterno recibido.</param>
+    /// <param name="materno">Apellido materno recibido.</param>
+    /// <param name="posesivo">"tu" cuando lo escribe la propia persona; "su" cuando lo escribe otra.</param>
+    public static void ValidarApellidos(Dictionary<string, string> errores, string paterno, string materno, string posesivo)
+    {
+        ValidarNombre(errores, "apellidoPaterno", paterno, $"{posesivo} apellido paterno");
+        ValidarNombre(errores, "apellidoMaterno", materno, $"{posesivo} apellido materno");
     }
 
     /// <summary>

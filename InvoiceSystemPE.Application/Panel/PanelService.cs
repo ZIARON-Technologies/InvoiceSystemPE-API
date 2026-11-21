@@ -22,6 +22,11 @@ public interface IPanelService
 
     /// <summary>Genera un CSV UTF-8 que Excel puede abrir, sin introducir una dependencia de licencia comercial.</summary>
     Task<Resultado<ArchivoReporte>> ExportarVentasAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Genera el archivo de reemplazo de la propuesta del Registro de Ventas e Ingresos Electrónico (SIRE) de un mes.
+    /// </summary>
+    Task<Resultado<ArchivoReporte>> ExportarSireAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Datos que alimentan el panel de una empresa.</summary>
@@ -49,7 +54,7 @@ public sealed record FilaReporteVentas(string Fecha, string TipoDocumento, strin
 public sealed record ArchivoReporte(string Nombre, string TipoContenido, byte[] Contenido);
 
 /// <inheritdoc />
-public sealed class PanelService(IRepositorioPanel panel, TimeProvider reloj) : IPanelService
+public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas empresas, TimeProvider reloj) : IPanelService
 {
     private const int DiasSemana = 7;
     private const int MaximoRecientes = 8;
@@ -131,6 +136,28 @@ public sealed class PanelService(IRepositorioPanel panel, TimeProvider reloj) : 
 
         var nombre = $"registro-ventas-{desde:yyyyMMdd}-{hasta:yyyyMMdd}.csv";
         return Resultado<ArchivoReporte>.Ok(new ArchivoReporte(nombre, "text/csv; charset=utf-8", Encoding.UTF8.GetBytes(contenido.ToString())));
+    }
+
+    /// <inheritdoc />
+    public async Task<Resultado<ArchivoReporte>> ExportarSireAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
+    {
+        if (hasta < desde || hasta.Year != desde.Year || hasta.Month != desde.Month)
+        {
+            return Resultado<ArchivoReporte>.Invalido("desde", "El registro del SIRE se genera por mes: elige fechas del mismo mes.");
+        }
+
+        var empresa = await empresas.ObtenerAsync(empresaId, cancellationToken);
+        if (empresa is null)
+        {
+            return Resultado<ArchivoReporte>.NoEncontrado("No encontramos la empresa.");
+        }
+
+        var inicio = new DateOnly(desde.Year, desde.Month, 1);
+        var filas = await panel.ListarRegistroVentasAsync(empresaId, inicio.ToDateTime(TimeOnly.MinValue), inicio.AddMonths(1).ToDateTime(TimeOnly.MinValue), cancellationToken);
+        var contenido = RegistroVentasSire.Generar(empresa.Ruc, empresa.RazonSocial, inicio, filas);
+        var nombre = RegistroVentasSire.NombreArchivo(empresa.Ruc, inicio, contenido.Length > 0);
+
+        return Resultado<ArchivoReporte>.Ok(new ArchivoReporte(nombre, "text/plain; charset=utf-8", new UTF8Encoding(false).GetBytes(contenido)));
     }
 
     private static bool EsAceptado(FilaReporteComprobante comprobante) => comprobante.Estado is EstadoComprobante.Aceptado or EstadoComprobante.AceptadoConObservaciones;

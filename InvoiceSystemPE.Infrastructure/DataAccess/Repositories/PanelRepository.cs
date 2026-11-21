@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 
@@ -19,6 +20,22 @@ public sealed class PanelRepository(AppDbContext db) : IRepositorioPanel
             .OrderByDescending(c => c.FechaEmision).ThenByDescending(c => c.Id)
             .Select(c => new FilaReporteComprobante(c.IdPublico, c.TipoDocumento, c.Serie, c.Numero,
                 c.FechaEmision, c.ClienteNombre, c.ClienteNumeroDocumento, c.Moneda, c.Total, c.Estado, c.SunatMensaje))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<FilaRegistroVentas>> ListarRegistroVentasAsync(int empresaId, DateTime desde, DateTime hastaExclusiva, CancellationToken cancellationToken = default)
+    {
+        string[] tipos = [TipoDocumento.Factura, TipoDocumento.Boleta, TipoDocumento.NotaCredito, TipoDocumento.NotaDebito];
+        return await db.Comprobantes.AsNoTracking()
+            .Where(c => c.EmpresaId == empresaId && c.FechaEmision >= desde && c.FechaEmision < hastaExclusiva && tipos.Contains(c.TipoDocumento))
+            .OrderBy(c => c.FechaEmision.Date).ThenBy(c => c.TipoDocumento).ThenBy(c => c.Serie).ThenBy(c => c.Numero)
+            .Select(c => new FilaRegistroVentas(c.TipoDocumento, c.Serie, c.Numero, c.FechaEmision,
+                c.ClienteTipoDocumento, c.ClienteNumeroDocumento, c.ClienteNombre, c.TotalExportacion,
+                c.TotalGravado - c.AnticiposGravado, c.TotalIgv, c.TotalExonerado - c.AnticiposExonerado,
+                c.TotalInafecto - c.AnticiposInafecto, c.TotalIcbper, c.Total, c.Moneda, c.TipoCambio, c.Estado,
+                c.DocModificadoTipo, c.DocModificadoSerie, c.DocModificadoNumero,
+                c.DocumentoModificado != null ? c.DocumentoModificado.FechaEmision : null))
             .ToListAsync(cancellationToken);
     }
 

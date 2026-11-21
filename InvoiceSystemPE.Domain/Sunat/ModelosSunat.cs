@@ -51,7 +51,9 @@ public enum ResultadoEnvio
     /// <summary>
     /// No hubo respuesta válida (sin conexión, tiempo agotado o servicio de SUNAT caído). Se reintenta solo.
     /// </summary>
-    ErrorTemporal
+    ErrorTemporal,
+    /// <summary>SUNAT recibió el envío GRE y aún debe generar su CDR.</summary>
+    EnProceso
 }
 
 /// <summary>
@@ -71,6 +73,7 @@ public sealed record ObservacionSunat(string Codigo, string Mensaje);
 /// <param name="Observaciones">Observaciones del CDR (solo si fue aceptado con observaciones).</param>
 /// <param name="Cdr">ZIP con la constancia de recepción (CDR) tal como la devolvió SUNAT, si la hubo.</param>
 /// <param name="DuracionMs">Lo que tardó la llamada, en milisegundos.</param>
+/// <param name="EnlaceQr">Guía de remisión: enlace de consulta que SUNAT incluye en el CDR para el QR.</param>
 public sealed record RespuestaSunat(
     ResultadoEnvio Resultado,
     string Codigo,
@@ -78,7 +81,8 @@ public sealed record RespuestaSunat(
     string MensajeSunat,
     IReadOnlyList<ObservacionSunat> Observaciones,
     byte[] Cdr,
-    int DuracionMs);
+    int DuracionMs,
+    string EnlaceQr = null);
 
 /// <summary>
 /// Respuesta de envío o consulta de un lote RA/RC.

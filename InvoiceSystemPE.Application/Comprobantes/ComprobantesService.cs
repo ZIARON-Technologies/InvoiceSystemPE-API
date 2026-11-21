@@ -91,6 +91,15 @@ public interface IComprobantesService
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     Task<Resultado<ArchivoDescarga>> GenerarPdfAsync(Guid idPublico, FormatoPdfComprobante formato, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Facturas de anticipo del cliente que todavía se pueden descontar.
+    /// </summary>
+    /// <param name="clienteNumeroDocumento">Documento del cliente.</param>
+    /// <param name="moneda">Moneda de la factura final.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Anticipos disponibles.</returns>
+    Task<IReadOnlyList<AnticipoDisponible>> ListarAnticiposAsync(string clienteNumeroDocumento, string moneda, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -181,6 +190,27 @@ public sealed class ComprobantesService(
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or InvalidOperationException)
         {
             return Resultado<ComprobanteDetalle>.Invalido("items", ex.Message);
+        }
+
+        // Operaciones tributarias de la factura: anticipos, detracción, percepción y retención del IGV.
+        OperacionesTributarias.AplicarAnticipos(comprobante);
+        if (comprobante.TipoDocumento == TipoDocumento.Factura)
+        {
+            if (datos.Detraccion is { } detraccion)
+            {
+                OperacionesTributarias.AplicarDetraccion(comprobante, Texto.Limpiar(detraccion.Codigo), detraccion.Porcentaje,
+                    Texto.Limpiar(detraccion.Cuenta) ?? empresa.CuentaDetracciones, Texto.Limpiar(detraccion.MedioPago) ?? "001");
+            }
+
+            if (datos.Percepcion is { } percepcion)
+            {
+                OperacionesTributarias.AplicarPercepcion(comprobante, Texto.Limpiar(percepcion.Codigo));
+            }
+
+            if (datos.RetencionIgv)
+            {
+                OperacionesTributarias.AplicarRetencion(comprobante);
+            }
         }
 
         if (comprobante.DocumentoModificado is { } documentoModificado)
@@ -464,6 +494,21 @@ public sealed class ComprobantesService(
             errores["descuentoGlobalPorcentaje"] = "El descuento debe estar entre 0 y 100%.";
         }
 
+        var tipoOperacion = documentoModificado?.TipoOperacion ?? Texto.Limpiar(datos.TipoOperacion) ?? TipoOperacion.VentaInterna;
+        decimal? tipoCambio = null;
+        if (datos.TipoCambio is { } cambio && moneda != Moneda.Soles)
+        {
+            if (cambio is <= 0 or > 99.999m || decimal.Round(cambio, 3) != cambio)
+            {
+                errores["tipoCambio"] = "Indica un tipo de cambio mayor a cero, con hasta 3 decimales.";
+            }
+            else
+            {
+                tipoCambio = cambio;
+            }
+        }
+
+        var anticipos = await ResolverAnticiposAsync(tipo, datos, moneda, errores, cancellationToken);
         var lineas = ValidarItems(datos.Items, errores);
         var cliente = documentoModificado is null
             ? await ResolverClienteAsync(empresa.Id, tipo, datos.Cliente, errores, cancellationToken)
@@ -484,7 +529,9 @@ public sealed class ComprobantesService(
             FechaEmision = fechaEmision,
             FechaVencimiento = tipo == TipoDocumento.Factura ? datos.FechaVencimiento : null,
             Moneda = moneda,
-            TipoOperacion = documentoModificado?.TipoOperacion ?? TipoOperacion.VentaInterna,
+            TipoOperacion = tipoOperacion,
+            TipoCambio = tipoCambio,
+            EsAnticipo = tipo == TipoDocumento.Factura && datos.EsAnticipo,
             ClienteId = cliente.ClienteId,
             Cliente = cliente.Nuevo,
             ClienteTipoDocumento = cliente.TipoDocumento,
@@ -498,6 +545,19 @@ public sealed class ComprobantesService(
             ClaveIdempotencia = clave,
             Estado = EstadoComprobante.Borrador
         };
+
+        foreach (var anticipo in anticipos)
+        {
+            anticipo.EmpresaId = empresa.Id;
+            comprobante.Anticipos.Add(anticipo);
+        }
+
+        // El cliente de la factura final debe ser el mismo de los anticipos.
+        if (anticipos.Count > 0 && anticipos.Any(a => a.Anticipo.ClienteNumeroDocumento != comprobante.ClienteNumeroDocumento))
+        {
+            errores["anticipos"] = "Los anticipos deben ser del mismo cliente de esta factura.";
+            return (serie, null, lineas);
+        }
 
         if (documentoModificado is not null)
         {
@@ -710,6 +770,103 @@ public sealed class ComprobantesService(
         return fecha.ToDateTime(TimeOnly.FromDateTime(ahora));
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AnticipoDisponible>> ListarAnticiposAsync(string clienteNumeroDocumento, string moneda, CancellationToken cancellationToken = default)
+    {
+        var documento = Texto.Limpiar(clienteNumeroDocumento);
+        var codigoMoneda = Texto.Limpiar(moneda)?.ToUpperInvariant() ?? Moneda.Soles;
+        if (documento is null)
+        {
+            return [];
+        }
+
+        var lista = await comprobantes.ListarAnticiposDisponiblesAsync(documento, codigoMoneda, cancellationToken);
+        return lista.Select(c => new AnticipoDisponible(c.IdPublico, ArchivosComprobante.SerieNumero(c.Serie, c.Numero), c.FechaEmision,
+            c.Moneda, c.Total, c.TotalGravado + c.TotalExonerado + c.TotalInafecto)).ToList();
+    }
+
+    /// <summary>
+    /// Facturas de anticipo que se descuentan: propias, aceptadas, del mismo cliente y moneda, y no usadas antes.
+    /// </summary>
+    /// <param name="tipo">Tipo de comprobante que se emite.</param>
+    /// <param name="datos">Datos de emisión.</param>
+    /// <param name="moneda">Moneda de la factura final.</param>
+    /// <param name="errores">Errores por campo.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Anticipos listos para agregar a la factura.</returns>
+    private async Task<List<ComprobanteAnticipo>> ResolverAnticiposAsync(string tipo, DatosEmision datos, string moneda, Dictionary<string, string> errores, CancellationToken cancellationToken)
+    {
+        var resultado = new List<ComprobanteAnticipo>();
+        var ids = datos.Anticipos ?? [];
+        if (ids.Count == 0)
+        {
+            return resultado;
+        }
+
+        if (tipo != TipoDocumento.Factura)
+        {
+            errores["anticipos"] = "Los anticipos solo se descuentan en una factura electrónica.";
+            return resultado;
+        }
+
+        if (datos.EsAnticipo)
+        {
+            errores["anticipos"] = "Una factura de anticipo no puede descontar otros anticipos.";
+            return resultado;
+        }
+
+        if (ids.Distinct().Count() != ids.Count || ids.Count > 20)
+        {
+            errores["anticipos"] = "Elige cada anticipo una sola vez (hasta 20).";
+            return resultado;
+        }
+
+        foreach (var id in ids)
+        {
+            var anticipo = await comprobantes.ObtenerAsync(id, cancellationToken);
+            if (anticipo is null || anticipo.TipoDocumento != TipoDocumento.Factura || !anticipo.EsAnticipo)
+            {
+                errores["anticipos"] = "Uno de los anticipos no es una factura de anticipo de esta empresa.";
+                return [];
+            }
+
+            var serieNumero = ArchivosComprobante.SerieNumero(anticipo.Serie, anticipo.Numero);
+            if (anticipo.Estado is not (EstadoComprobante.Aceptado or EstadoComprobante.AceptadoConObservaciones))
+            {
+                errores["anticipos"] = $"El anticipo {serieNumero} todavía no fue aceptado por SUNAT.";
+                return [];
+            }
+
+            if (anticipo.Moneda != moneda)
+            {
+                errores["anticipos"] = $"El anticipo {serieNumero} está en otra moneda.";
+                return [];
+            }
+
+            if (await comprobantes.AnticipoAplicadoAsync(anticipo.Id, cancellationToken))
+            {
+                errores["anticipos"] = $"El anticipo {serieNumero} ya se descontó en otra factura.";
+                return [];
+            }
+
+            resultado.Add(new ComprobanteAnticipo
+            {
+                AnticipoId = anticipo.Id,
+                Anticipo = anticipo,
+                Orden = resultado.Count + 1,
+                TipoDocumento = TipoDocumentoRelacionado.FacturaAnticipo,
+                SerieNumero = serieNumero,
+                FechaPago = DateOnly.FromDateTime(anticipo.FechaEmision),
+                Total = anticipo.Total,
+                Gravado = anticipo.TotalGravado,
+                Exonerado = anticipo.TotalExonerado,
+                Inafecto = anticipo.TotalInafecto
+            });
+        }
+
+        return resultado;
+    }
+
     /// <summary>
     /// Cuotas de la factura al crédito, numeradas desde 1. El validador revisa montos y fechas.
     /// </summary>
@@ -820,7 +977,25 @@ public sealed class ComprobantesService(
         c.Items.OrderBy(i => i.Orden).Select(i => new ItemDetalle(
             i.Orden, i.Codigo, i.Descripcion, i.UnidadMedida, i.Cantidad, i.ValorUnitario, i.PrecioUnitario, i.TipoAfectacionIgv,
             i.Descuento, i.ValorVenta, i.Igv, i.Icbper, i.Total, i.CodigoProductoSunat)).ToList(),
-        c.Cuotas.OrderBy(q => q.Numero).Select(q => new CuotaDetalle(q.Numero, q.Monto, q.FechaVencimiento)).ToList());
+        c.Cuotas.OrderBy(q => q.Numero).Select(q => new CuotaDetalle(q.Numero, q.Monto, q.FechaVencimiento)).ToList())
+        {
+            TipoCambio = c.TipoCambio,
+            TotalExportacion = c.TotalExportacion,
+            EsAnticipo = c.EsAnticipo,
+            TotalPrecioVenta = c.TotalPrecioVenta,
+            TotalAnticipos = c.TotalAnticipos,
+            Anticipos = c.Anticipos.OrderBy(a => a.Orden).Select(a => new AnticipoDetalle(a.SerieNumero, a.FechaPago, a.Total)).ToList(),
+            Detraccion = string.IsNullOrWhiteSpace(c.DetraccionCodigo)
+                ? null
+                : new DetraccionDetalle(c.DetraccionCodigo, c.DetraccionPorcentaje ?? 0m, c.DetraccionMonto ?? 0m, c.DetraccionCuenta, c.DetraccionMedioPago),
+            Percepcion = string.IsNullOrWhiteSpace(c.PercepcionCodigo)
+                ? null
+                : new PercepcionDetalle(c.PercepcionCodigo, c.PercepcionPorcentaje ?? 0m, c.PercepcionBase ?? 0m, c.PercepcionMonto ?? 0m, c.PercepcionTotal ?? 0m),
+            Retencion = c.RetencionMonto is null
+                ? null
+                : new RetencionDetalle(c.RetencionPorcentaje ?? 0m, c.RetencionBase ?? 0m, c.RetencionMonto.Value),
+            NetoPendiente = OperacionesTributarias.NetoPendiente(c)
+        };
     }
 
     /// <summary>Las observaciones del CDR se guardan en JSON en <see cref="Comprobante.SunatObservaciones"/>.</summary>

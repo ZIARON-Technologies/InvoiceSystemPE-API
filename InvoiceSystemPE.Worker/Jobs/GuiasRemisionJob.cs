@@ -1,0 +1,35 @@
+using InvoiceSystemPE.Application.GuiasRemision;
+using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+
+namespace InvoiceSystemPE.Worker.Jobs;
+
+/// <summary>Reintenta GRE pendientes de todas las empresas mediante el servicio REST de SUNAT.</summary>
+public sealed class GuiasRemisionJob(IServiceScopeFactory scopes, TimeProvider reloj, ILogger<GuiasRemisionJob> logger) : BackgroundService
+{
+    private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(30);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var temporizador = new PeriodicTimer(Intervalo);
+        do
+        {
+            try
+            {
+                using var alcance = scopes.CreateScope();
+                alcance.ServiceProvider.GetRequiredService<EmpresaActual>().QuitarFiltro();
+                var repositorio = alcance.ServiceProvider.GetRequiredService<IRepositorioGuiasRemision>();
+                var pendientes = await repositorio.ListarPorEnviarAsync(reloj.GetUtcNow().UtcDateTime, 20, stoppingToken);
+                foreach (var guia in pendientes)
+                {
+                    await alcance.ServiceProvider.GetRequiredService<IGuiasRemisionService>().EnviarAsync(guia, stoppingToken);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "GuiasRemisionJob: error al procesar GRE pendientes.");
+            }
+        }
+        while (await temporizador.WaitForNextTickAsync(stoppingToken));
+    }
+}

@@ -1,11 +1,10 @@
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.ServiceCollection;
 using InvoiceSystemPE.Documents.ServiceCollection;
+using InvoiceSystemPE.Infrastructure.Seguridad;
 using InvoiceSystemPE.Infrastructure.ServiceCollection;
 using InvoiceSystemPE.Sunat.ServiceCollection;
 using InvoiceSystemPE.Worker.Jobs;
-
-using Microsoft.AspNetCore.DataProtection;
 
 namespace InvoiceSystemPE.Worker
 {
@@ -21,8 +20,8 @@ namespace InvoiceSystemPE.Worker
         {
             var builder = Host.CreateApplicationBuilder(args);
 
-            // Mismo nombre de aplicación que la API: comparten las llaves de Data Protection (protector de datos sensibles).
-            builder.Services.AddDataProtection().SetApplicationName("InvoiceSystemPE");
+            // Mismas llaves y nombre de aplicación que la API (sección ProteccionDatos): comparten Data Protection.
+            builder.Services.AddProteccionDatos(builder.Configuration, builder.Environment);
 
             builder.Services
                 .AddApplicationServices()
@@ -36,6 +35,8 @@ namespace InvoiceSystemPE.Worker
             // Procesos en segundo plano (ver Jobs/)
             builder.Services.AddHostedService<SunatDispatchJob>();
             builder.Services.AddHostedService<AlertasCorreoJob>();
+            builder.Services.AddHostedService<WebhooksJob>();
+            builder.Services.AddHostedService<GuiasRemisionJob>();
 
             var host = builder.Build();
             await host.RunAsync();

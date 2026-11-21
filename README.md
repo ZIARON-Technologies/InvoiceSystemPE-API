@@ -20,7 +20,8 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | 4 | Productos, suscripciones y límites, credenciales de producción mediante Key Vault y API pública v1 con API keys | **Cerrada en código** (rama `feature/etapa-4`); faltan pruebas integrales, Key Vault real y despliegue |
 | 5 | Panel con datos reales, multiempresa, alertas, reporte/exportación, catálogo de planes y configuración guiada | **Cerrada en código**; pruebas integrales diferidas. Operaciones comerciales/pagos: `docs/MODELO-COMERCIAL.md` |
 | 6 | Correo, seguridad operativa y preparación Azure | **Cerrada en lo funcional** (local): confirmación y recuperación por enlace o código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos, celular de respaldo, plantillas de correo, comprobante por correo y alertas de certificado. Proveedores, Azure y validaciones externas al final (`docs/ETAPA-6-CONTEXTO.md`) |
-| 7 | Cierre funcional del MVP: guía rápida, guía de integración pública, enlaces compartibles y correcciones funcionales | En curso. Proveedores, Azure y pase a producción siguen diferidos |
+| 7 | Cierre funcional del MVP: guía rápida, guía de integración pública, enlaces compartibles y correcciones funcionales | Integrada en `develop`. Proveedores, Azure y pase a producción siguen diferidos |
+| 8 | GRE remitente y transportista, webhooks, descarga masiva, SIRE, salida y desactivación de empresas | Cerrada en lo funcional (`feature/etapa-8`, 20 nov 2026): GRE 2.0 completa (XML validado contra el XSD), detracción, percepción, retención, anticipos y exportación en la factura, y archivo SIRE (RVIE) oficial. La validación con SFS/SUNAT queda para la Etapa 9 (`docs/ETAPA-8-CONTEXTO.md`) |
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
@@ -28,7 +29,8 @@ La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
 La documentación vigente, sus rutas y los antecedentes que deben conservarse se organizan en
 [`docs/README.md`](docs/README.md). La guía para integradores está en
-[`docs/publico/v1/API-PUBLICA-V1.md`](docs/publico/v1/API-PUBLICA-V1.md).
+[`docs/publico/v1/API-PUBLICA-V1.md`](docs/publico/v1/API-PUBLICA-V1.md). Las protecciones de seguridad y su
+configuración por entorno, en [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md).
 
 ## Requisitos
 
@@ -97,7 +99,7 @@ Con sesión (token), y el permiso indicado en la empresa activa:
 
 | Endpoint | Permiso | Qué hace |
 |---|---|---|
-| `GET` / `PUT /api/perfil` | — | Mi perfil: nombres, apellidos y teléfono |
+| `GET` / `PUT /api/perfil` | — | Mi perfil: nombres, apellido paterno, apellido materno y teléfono |
 | `GET /api/perfil/seguridad` | — | Centro de seguridad: correo confirmado, verificación en dos pasos, códigos disponibles y teléfono (verificación por mensaje o llamada) |
 | `POST /api/perfil/seguridad/mfa/iniciar` · `/confirmar` | — | Activa la verificación en dos pasos (TOTP, Microsoft/Google Authenticator): QR generado en el servidor y primer código obligatorio; devuelve los códigos de recuperación una sola vez |
 | `POST /api/perfil/seguridad/mfa/codigos-recuperacion` · `/desactivar` | — | Nuevos códigos (con un código TOTP) y desactivar (contraseña + código) |
@@ -113,6 +115,11 @@ Con sesión (token), y el permiso indicado en la empresa activa:
 | `/api/seguridad/permisos`, `/perfiles`, `/usuarios` | `seguridad.administrar` | Perfiles con sus permisos y usuarios con acceso a la empresa. Quitar un acceso es una baja lógica (se conserva el historial) |
 | `POST /api/seguridad/usuarios/{id}/restablecer-acceso` | `seguridad.administrar` | Contraseña temporal nueva para quien perdió su contraseña o su teléfono (solo cuentas que administra); desactiva su verificación en dos pasos y cierra sus sesiones |
 | `POST /api/comprobantes/{id}/enviar-correo` | `comprobantes.emitir` | Envía al cliente el comprobante aceptado, con PDF y XML |
+| `/api/guias-remision` (crear, listar, detalle, `enviar`, `xml`, `cdr`, `pdf`) | `comprobantes.emitir` / `comprobantes.ver` | Guías de remisión remitente y transportista. Contrato en `docs/ETAPA-8-GRE-INTEGRACION.md` |
+| `GET /api/comprobantes/descargas-masivas` | `comprobantes.ver` | ZIP con XML, CDR y PDF de un período (hasta 12 meses) |
+| `GET /api/panel/ventas/exportar-sire` | `reportes.ver` | Archivo de reemplazo de la propuesta del RVIE (SIRE) del mes: TXT con el nombre y los 33 campos del Anexo 3 de la R.S. 112-2021/SUNAT |
+| `/api/webhooks` (listar, `eventos`, crear, editar, `{id}/entregas`, `regenerar-secreto`, eliminar) | `empresa.editar` | Avisos firmados (`X-InvoiceSystem-Signature`, HMAC-SHA256) cuando cambia el estado de un comprobante o una guía |
+| `POST /api/empresas/actual/salir` · `/desactivar` | — / `empresa.editar` | Salir de la empresa activa o desactivarla para todos, sin borrar historial (piden reautenticación) |
 
 **Acciones críticas** (perfiles, dar, cambiar, quitar o restablecer accesos, API keys y credenciales SUNAT) llevan
 `[RequiereReautenticacion]`: sin una confirmación reciente responden 403 `reautenticacion-requerida` (con
@@ -185,14 +192,15 @@ Common  ←  Domain  ←  Application
 
 ### Modelo de datos
 
-33 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
+39 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
 
-- **Plataforma:** Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, TokenRefresco, ApiKey, Auditoria,
-  CodigoRecuperacionMfa, DesafioMfa y CodigoVerificacion (seguridad de cuenta).
-- **Empresa:** Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto.
-- **Catálogos SUNAT (globales):** Catalogo, CatalogoItem, ProductoSunat.
-- **Emisión:** Comprobante, ComprobanteItem, ComprobanteCuota, ResumenDiario y su detalle,
-  ComunicacionBaja y su detalle, EnvioSunat.
+- **Plataforma:** Plan, PlanBeneficio, Cuenta, Suscripcion, Usuario, CuentaUsuario, Perfil, PerfilPermiso,
+  TokenRefresco, ApiKey, Auditoria, CodigoRecuperacionMfa, DesafioMfa y CodigoVerificacion (seguridad de cuenta).
+- **Empresa:** Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto, Webhook y WebhookEntrega.
+- **Catálogos SUNAT (globales):** Catalogo, CatalogoItem, ProductoSunat, Ubigeo.
+- **Emisión:** Comprobante, ComprobanteItem, ComprobanteCuota, ComprobanteAnticipo, EnlaceCompartirComprobante,
+  ResumenDiario y su detalle, ComunicacionBaja y su detalle, EnvioSunat, GuiaRemision, GuiaRemisionItem y
+  GuiaRemisionDocumento.
 
 Puntos clave: claves identity e `IdPublico` (Guid) para la API; aislamiento automático por empresa;
 ninguna tabla guarda certificados ni claves (solo el nombre del secreto en Key Vault); los comprobantes

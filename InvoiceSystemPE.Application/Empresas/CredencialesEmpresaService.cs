@@ -28,6 +28,14 @@ public interface ICredencialesEmpresaService
 }
 public sealed class CredencialesEmpresaService(IRepositorioCredencialesEmpresa credenciales, IAlmacenSecretos secretos) : ICredencialesEmpresaService
 {
+    /// <summary>Tamaño máximo del .pfx: un certificado digital real pesa unos pocos KB.</summary>
+    public const int BytesMaximosCertificado = 100 * 1024;
+
+    /// <summary>Largo máximo del certificado en Base64 (4 caracteres por cada 3 bytes).</summary>
+    public const int CaracteresMaximosCertificado = (BytesMaximosCertificado + 2) / 3 * 4;
+
+    /// <summary>Tamaño máximo de la solicitud que trae el certificado (Base64 en JSON más las credenciales).</summary>
+    public const int BytesMaximosSolicitud = 256 * 1024;
 
     /// <summary>
     /// Obtiene la información solicitada.
@@ -54,6 +62,11 @@ public sealed class CredencialesEmpresaService(IRepositorioCredencialesEmpresa c
         if (string.IsNullOrWhiteSpace(d.UsuarioSol) || string.IsNullOrWhiteSpace(d.ClaveSol) || string.IsNullOrWhiteSpace(d.CertificadoBase64) || string.IsNullOrWhiteSpace(d.ClaveCertificado))
         {
             return Resultado<CredencialEmpresaDetalle>.Invalido("credenciales", "Completa usuario SOL, clave SOL, certificado y contraseña.");
+        }
+
+        if (d.CertificadoBase64.Length > CaracteresMaximosCertificado)
+        {
+            return Resultado<CredencialEmpresaDetalle>.Invalido("certificadoBase64", "El certificado pesa más de 100 KB. Revisa que sea el archivo .pfx de tu certificado digital.");
         }
 
         X509Certificate2 cert;

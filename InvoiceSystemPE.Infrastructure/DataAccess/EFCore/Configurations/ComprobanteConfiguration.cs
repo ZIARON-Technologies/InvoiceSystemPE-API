@@ -30,6 +30,24 @@ public class ComprobanteConfiguration : IEntityTypeConfiguration<Comprobante>
         builder.Property(x => x.PorcentajeIgv).HasPrecision(5, 2);
         builder.Property(x => x.MontoEnLetras).HasMaxLength(300).IsRequired();
         builder.Property(x => x.Observaciones).HasMaxLength(500);
+        builder.Property(x => x.TotalPrecioVenta).HasPrecision(18, 2);
+        builder.Property(x => x.TotalAnticipos).HasPrecision(18, 2);
+        builder.Property(x => x.AnticiposGravado).HasPrecision(18, 2);
+        builder.Property(x => x.AnticiposExonerado).HasPrecision(18, 2);
+        builder.Property(x => x.AnticiposInafecto).HasPrecision(18, 2);
+        builder.Property(x => x.DetraccionCodigo).CodigoFijoOpcional(3);
+        builder.Property(x => x.DetraccionPorcentaje).HasPrecision(6, 3);
+        builder.Property(x => x.DetraccionMonto).HasPrecision(18, 2);
+        builder.Property(x => x.DetraccionCuenta).Ascii(30);
+        builder.Property(x => x.DetraccionMedioPago).CodigoFijoOpcional(3);
+        builder.Property(x => x.PercepcionCodigo).CodigoFijoOpcional(2);
+        builder.Property(x => x.PercepcionPorcentaje).HasPrecision(6, 3);
+        builder.Property(x => x.PercepcionBase).HasPrecision(18, 2);
+        builder.Property(x => x.PercepcionMonto).HasPrecision(18, 2);
+        builder.Property(x => x.PercepcionTotal).HasPrecision(18, 2);
+        builder.Property(x => x.RetencionPorcentaje).HasPrecision(6, 3);
+        builder.Property(x => x.RetencionBase).HasPrecision(18, 2);
+        builder.Property(x => x.RetencionMonto).HasPrecision(18, 2);
 
         builder.Property(x => x.DocModificadoTipo).CodigoFijoOpcional(2);
         builder.Property(x => x.DocModificadoSerie).CodigoFijoOpcional(4);

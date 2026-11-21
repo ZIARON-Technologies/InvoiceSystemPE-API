@@ -139,7 +139,8 @@ public class EmpresasYSeguridadTests
         await duena.PostAsJsonAsync("/api/auth/registro",
             new {
                 nombres = "Rosa",
-                apellidos = "Torres",
+                apellidoPaterno = "Torres",
+                apellidoMaterno = "Prado",
                 correo = "rosa@ejemplo.pe",
                 clave = Clave
             });
@@ -254,7 +255,8 @@ public class EmpresasYSeguridadTests
         var agregado = await duena.PostAsJsonAsync("/api/seguridad/usuarios", new {
             correo = "luis@ejemplo.pe",
             nombres = "Luis",
-            apellidos = "Ramos",
+            apellidoPaterno = "Ramos",
+            apellidoMaterno = "Prado",
             perfilIdPublico = idCaja
         });
         Assert.That(agregado.StatusCode, Is.EqualTo(HttpStatusCode.Created));
@@ -298,7 +300,8 @@ public class EmpresasYSeguridadTests
         // 8. Mi perfil.
         var perfil = await luis.PutAsJsonAsync("/api/perfil", new {
             nombres = "Luis Alberto",
-            apellidos = "Ramos",
+            apellidoPaterno = "Ramos",
+            apellidoMaterno = "Prado",
             telefono = "987 654 321"
         });
         Assert.That((await Json(perfil)).GetProperty("telefono").GetString(), Is.EqualTo("987 654 321"));

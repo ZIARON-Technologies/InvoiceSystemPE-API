@@ -69,6 +69,22 @@ public sealed class EmpresasRepository(AppDbContext db) : IRepositorioEmpresas
         return db.Empresas.FirstOrDefaultAsync(e => e.Id == empresaId, cancellationToken);
     }
 
+    public Task<EmpresaUsuario> ObtenerAccesoAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    {
+        return db.EmpresasUsuarios.IgnoreQueryFilters().Include(x => x.Perfil)
+            .FirstOrDefaultAsync(x => x.EmpresaId == empresaId && x.BajaEl == null && x.Usuario.IdPublico == usuarioIdPublico, cancellationToken);
+    }
+
+    public Task<bool> EsPropietarioAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    {
+        return db.Empresas.AnyAsync(x => x.Id == empresaId && x.Cuenta.Usuarios.Any(u => u.EsPropietario && u.Usuario.IdPublico == usuarioIdPublico), cancellationToken);
+    }
+
+    public Task<int> ContarAdministradoresActivosAsync(int empresaId, CancellationToken cancellationToken = default)
+    {
+        return db.EmpresasUsuarios.IgnoreQueryFilters().CountAsync(x => x.EmpresaId == empresaId && x.BajaEl == null && x.Activo && x.Perfil.EsAdministrador, cancellationToken);
+    }
+
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>

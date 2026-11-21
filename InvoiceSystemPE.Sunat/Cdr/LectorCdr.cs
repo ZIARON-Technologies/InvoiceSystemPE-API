@@ -13,7 +13,7 @@ namespace InvoiceSystemPE.Sunat.Cdr;
 /// <param name="Descripcion"><c>cbc:Description</c>, por ejemplo "La Factura numero F001-1, ha sido aceptada".</param>
 /// <param name="Observaciones">Notas del CDR (<c>cbc:Note</c>) con el formato "código - descripción".</param>
 /// <param name="Referencia">Serie y número del comprobante al que responde (<c>cbc:ReferenceID</c>).</param>
-public sealed record ContenidoCdr(int CodigoRespuesta, string Descripcion, IReadOnlyList<ObservacionSunat> Observaciones, string Referencia);
+public sealed record ContenidoCdr(int CodigoRespuesta, string Descripcion, IReadOnlyList<ObservacionSunat> Observaciones, string Referencia, string EnlaceQr = null);
 
 /// <summary>
 /// Lee el CDR (UBL <c>ApplicationResponse</c>) que devuelve SUNAT dentro de un ZIP. Estructura según el
@@ -68,7 +68,12 @@ public static partial class LectorCdr
             .Select(o => o!)
             .ToList();
 
-        return new ContenidoCdr(codigo, descripcion, observaciones, referencia);
+        // En la GRE, SUNAT devuelve el enlace de consulta para el QR en DocumentReference/DocumentDescription.
+        var enlace = documento.Descendants(Cac + "DocumentResponse").Elements(Cac + "DocumentReference")
+            .Elements(Cbc + "DocumentDescription").Select(d => d.Value.Trim())
+            .FirstOrDefault(d => d.StartsWith("http", StringComparison.OrdinalIgnoreCase));
+
+        return new ContenidoCdr(codigo, descripcion, observaciones, referencia, enlace);
     }
 
     /// <summary>

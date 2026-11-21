@@ -55,7 +55,7 @@ public class MfaTests
         _autenticacion = Fabrica.Autenticacion(_repo, new EmisorFalso(_reloj), _correo, _seguridad,
             new OpcionesCorreo { MinutosVigenciaCodigo = 15, IntentosCodigo = 3 }, opcionesMfa, seguridadCuenta, new OpcionesSesion { SesionUnica = true }, _reloj, _auditoria, _verificacion);
         _mfa = Fabrica.SeguridadCuenta(_repo, _seguridad, _correo, opcionesMfa, _reloj, _auditoria, _verificacion);
-        await _autenticacion.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", Correo, Clave));
+        await _autenticacion.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "Prado", Correo, Clave));
         _usuario = _repo.Usuarios.Single();
     }
 

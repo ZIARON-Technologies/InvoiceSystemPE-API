@@ -24,7 +24,8 @@ public sealed record PerfilResumen(Guid IdPublico, string Nombre);
 public sealed record UsuarioEmpresa(
     Guid IdPublico,
     string Nombres,
-    string Apellidos,
+    string ApellidoPaterno,
+    string ApellidoMaterno,
     string Correo,
     PerfilResumen Perfil,
     bool Activo,
@@ -44,7 +45,7 @@ public sealed record AccesoRestablecido(string ClaveTemporal, bool VerificacionD
 /// <summary>
 /// Correo de la persona; nombres y apellidos solo si todavía no tiene cuenta.
 /// </summary>
-public sealed record DatosNuevoAcceso(string Correo, string Nombres, string Apellidos, Guid PerfilIdPublico);
+public sealed record DatosNuevoAcceso(string Correo, string Nombres, string ApellidoPaterno, string ApellidoMaterno, Guid PerfilIdPublico);
 
 public sealed record DatosAcceso(Guid PerfilIdPublico, bool Activo);
 
@@ -370,17 +371,15 @@ public sealed class SeguridadService(
         {
             // Todavía no tiene cuenta: se crea con una contraseña temporal que debe cambiar al entrar.
             var nombres = Texto.Limpiar(datos.Nombres);
-            var apellidos = Texto.Limpiar(datos.Apellidos);
+            var apellidoPaterno = Texto.Limpiar(datos.ApellidoPaterno);
+            var apellidoMaterno = Texto.Limpiar(datos.ApellidoMaterno);
             var errores = new Dictionary<string, string>();
             if (nombres is null || nombres.Length > ReglasCuenta.NombreMaximo)
             {
                 errores["nombres"] = nombres is null ? "Ese correo aún no tiene cuenta: escribe sus nombres." : $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
             }
 
-            if (apellidos is null || apellidos.Length > ReglasCuenta.NombreMaximo)
-            {
-                errores["apellidos"] = apellidos is null ? "Escribe sus apellidos." : $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
-            }
+            ReglasCuenta.ValidarApellidos(errores, apellidoPaterno, apellidoMaterno, "su");
 
             if (errores.Count > 0)
             {
@@ -392,7 +391,8 @@ public sealed class SeguridadService(
             {
                 Correo = correo,
                 Nombres = nombres!,
-                Apellidos = apellidos!,
+                ApellidoPaterno = apellidoPaterno!,
+                ApellidoMaterno = apellidoMaterno!,
                 PasswordHash = hasher.Generar(claveTemporal),
                 DebeCambiarClave = true
             };
@@ -656,7 +656,7 @@ public sealed class SeguridadService(
     {
         var esUsted = a.Usuario.IdPublico == usuarioActual;
         return new(
-        a.Usuario.IdPublico, a.Usuario.Nombres, a.Usuario.Apellidos, a.Usuario.Correo,
+        a.Usuario.IdPublico, a.Usuario.Nombres, a.Usuario.ApellidoPaterno, a.Usuario.ApellidoMaterno, a.Usuario.Correo,
         new PerfilResumen(a.Perfil.IdPublico, a.Perfil.Nombre), a.Activo && a.Usuario.Activo, a.Usuario.UltimoAcceso,
         a.Usuario.DebeCambiarClave, esUsted, administrable && !esUsted);
     }

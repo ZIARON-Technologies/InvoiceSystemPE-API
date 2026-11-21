@@ -78,6 +78,16 @@ public sealed record DatosNota(Guid? DocumentoModificadoIdPublico, string Motivo
 /// días (plazo de envío de SUNAT); nunca futura.
 /// </param>
 /// <param name="Nota">Referencia, motivo y sustento; obligatorio para los tipos 07 y 08.</param>
+/// <param name="TipoOperacion">
+/// Catálogo 51. Vacío: venta interna (0101). Factura: 0200/0201 exportación, 1001 sujeta a detracción, 2001 sujeta a
+/// percepción. Las notas toman el del comprobante que modifican.
+/// </param>
+/// <param name="TipoCambio">Soles por unidad de la moneda; obligatorio si la moneda no es PEN (hasta 3 decimales).</param>
+/// <param name="Detraccion">Datos de la detracción; obligatorio con la operación 1001.</param>
+/// <param name="Percepcion">Régimen de percepción; obligatorio con la operación 2001 (solo al contado).</param>
+/// <param name="RetencionIgv">Si el cliente, agente de retención, retiene el 3 % del IGV (factura de más de S/ 700).</param>
+/// <param name="EsAnticipo">Si la factura documenta un anticipo recibido.</param>
+/// <param name="Anticipos">Facturas de anticipo aceptadas del mismo cliente y moneda que se deducen en esta factura.</param>
 public sealed record DatosEmision(
     string TipoDocumento,
     string Serie,
@@ -92,7 +102,76 @@ public sealed record DatosEmision(
     string ClaveIdempotencia,
     bool? EnviarAhora,
     DateOnly? FechaEmision = null,
-    DatosNota Nota = null);
+    DatosNota Nota = null,
+    string TipoOperacion = null,
+    decimal? TipoCambio = null,
+    DatosDetraccion Detraccion = null,
+    DatosPercepcion Percepcion = null,
+    bool RetencionIgv = false,
+    bool EsAnticipo = false,
+    IReadOnlyList<Guid> Anticipos = null);
+
+/// <summary>
+/// Detracción de una factura con tipo de operación 1001.
+/// </summary>
+/// <param name="Codigo">Catálogo 54: bien o servicio sujeto a detracción.</param>
+/// <param name="Porcentaje">Porcentaje de detracción.</param>
+/// <param name="Cuenta">Cuenta de detracciones en el Banco de la Nación (si se omite, se usa la de la empresa).</param>
+/// <param name="MedioPago">Catálogo 59 (001 depósito en cuenta por defecto).</param>
+public sealed record DatosDetraccion(string Codigo, decimal Porcentaje, string Cuenta, string MedioPago);
+
+/// <summary>
+/// Percepción de una factura con tipo de operación 2001 (solo al contado).
+/// </summary>
+/// <param name="Codigo">51 venta interna (2 %), 52 combustible (1 %) o 53 agente de percepción (0,5 %).</param>
+public sealed record DatosPercepcion(string Codigo);
+
+/// <summary>
+/// Factura de anticipo que todavía se puede descontar en una factura final.
+/// </summary>
+/// <param name="IdPublico">Identificador público de la factura de anticipo.</param>
+/// <param name="SerieNumero">Serie y número.</param>
+/// <param name="FechaEmision">Fecha de emisión.</param>
+/// <param name="Moneda">Moneda.</param>
+/// <param name="Total">Importe total (con impuestos).</param>
+/// <param name="ValorVenta">Valor de venta (sin impuestos).</param>
+public sealed record AnticipoDisponible(Guid IdPublico, string SerieNumero, DateTime FechaEmision, string Moneda, decimal Total, decimal ValorVenta);
+
+/// <summary>
+/// Anticipo descontado en una factura.
+/// </summary>
+/// <param name="SerieNumero">Serie y número de la factura de anticipo.</param>
+/// <param name="FechaPago">Fecha del anticipo.</param>
+/// <param name="Total">Importe total del anticipo.</param>
+public sealed record AnticipoDetalle(string SerieNumero, DateOnly FechaPago, decimal Total);
+
+/// <summary>
+/// Detracción informada en la factura.
+/// </summary>
+/// <param name="Codigo">Catálogo 54.</param>
+/// <param name="Porcentaje">Porcentaje.</param>
+/// <param name="Monto">Monto a depositar en soles.</param>
+/// <param name="Cuenta">Cuenta en el Banco de la Nación.</param>
+/// <param name="MedioPago">Catálogo 59.</param>
+public sealed record DetraccionDetalle(string Codigo, decimal Porcentaje, decimal Monto, string Cuenta, string MedioPago);
+
+/// <summary>
+/// Percepción informada en la factura (importes en soles).
+/// </summary>
+/// <param name="Codigo">Régimen (catálogo 53).</param>
+/// <param name="Porcentaje">Tasa.</param>
+/// <param name="Base">Base imponible.</param>
+/// <param name="Monto">Monto percibido.</param>
+/// <param name="Total">Total a cobrar con la percepción.</param>
+public sealed record PercepcionDetalle(string Codigo, decimal Porcentaje, decimal Base, decimal Monto, decimal Total);
+
+/// <summary>
+/// Retención del IGV informada en la factura (en la moneda del comprobante).
+/// </summary>
+/// <param name="Porcentaje">Tasa (3 %).</param>
+/// <param name="Base">Importe de la operación.</param>
+/// <param name="Monto">Monto retenido.</param>
+public sealed record RetencionDetalle(decimal Porcentaje, decimal Base, decimal Monto);
 
 /// <summary>
 /// Filtros de la lista de comprobantes.
@@ -259,7 +338,58 @@ public sealed record ComprobanteDetalle(
     bool TieneXml,
     bool TieneCdr,
     IReadOnlyList<ItemDetalle> Items,
-    IReadOnlyList<CuotaDetalle> Cuotas);
+    IReadOnlyList<CuotaDetalle> Cuotas)
+{
+    /// <summary>
+    /// Tipo de cambio (moneda distinta de soles).
+    /// </summary>
+    public decimal? TipoCambio { get; init; }
+
+    /// <summary>
+    /// Total valor de venta de exportación.
+    /// </summary>
+    public decimal TotalExportacion { get; init; }
+
+    /// <summary>
+    /// La factura es por un anticipo.
+    /// </summary>
+    public bool EsAnticipo { get; init; }
+
+    /// <summary>
+    /// Total precio de venta antes de descontar los anticipos.
+    /// </summary>
+    public decimal TotalPrecioVenta { get; init; }
+
+    /// <summary>
+    /// Total de anticipos descontados.
+    /// </summary>
+    public decimal TotalAnticipos { get; init; }
+
+    /// <summary>
+    /// Anticipos descontados.
+    /// </summary>
+    public IReadOnlyList<AnticipoDetalle> Anticipos { get; init; } = [];
+
+    /// <summary>
+    /// Detracción (tipo de operación 1001).
+    /// </summary>
+    public DetraccionDetalle Detraccion { get; init; }
+
+    /// <summary>
+    /// Percepción (tipo de operación 2001).
+    /// </summary>
+    public PercepcionDetalle Percepcion { get; init; }
+
+    /// <summary>
+    /// Retención del IGV.
+    /// </summary>
+    public RetencionDetalle Retencion { get; init; }
+
+    /// <summary>
+    /// Monto neto pendiente de pago (importe total menos detracción y retención).
+    /// </summary>
+    public decimal NetoPendiente { get; init; }
+}
 
 /// <summary>
 /// Archivo para descargar.

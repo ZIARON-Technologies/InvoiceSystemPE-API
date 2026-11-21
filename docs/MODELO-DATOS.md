@@ -2,7 +2,7 @@
 
 > **Estado: APROBADO (11 nov 2026) e implementado.** Entidades en `Domain/Entities`, configuración de
 > EF Core en `Infrastructure/DataAccess/EFCore` y una sola migración `ModeloInicial`. La base
-> de datos se crea desde cero con esa migración (**33 tablas**); no existe ninguna base previa.
+> de datos se crea desde cero con esa migración (**39 tablas** al cierre de la Etapa 8); no existe ninguna base previa.
 > Ejecutadas y verificadas en SQL Server local el 11 nov 2026.
 > Contexto del producto: `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (secciones 4 y 6).
 
@@ -62,6 +62,7 @@ Tres grupos de tablas:
 | D8 | Usuario ↔ cuenta | `CuentaUsuario` indica quién **administra la cuenta** (plan, empresas, API keys). El acceso a cada empresa va aparte en `EmpresaUsuario` con su rol. | Un contador puede ser invitado a empresas de **otras cuentas** sin administrar esas cuentas. |
 | D9 | Envío de boletas | El modelo soporta las dos vías: **envío individual** y **resumen diario**. Cuál se usa se decide en la Etapa 2 con la documentación vigente. | Evita rehacer el modelo. |
 | D10 | Borrado | **Nunca** se borran comprobantes. Cliente y Producto se desactivan (`Activo = false`). | Obligación de conservar lo emitido. |
+| D11 | Tipos de datos | Texto **siempre `varchar`/`char`** (convención `AreUnicode(false)` en `AppDbContext`; nunca `nvarchar`), fechas `datetime2`/`date`, importes `decimal(18,2)`, concurrencia `rowversion`. Nunca `text`, `ntext`, `image`, `datetime`, `smalldatetime` ni `money`. | Pedido del usuario. `text`, `ntext` e `image` están obsoletos en SQL Server; `datetime2` es más preciso que `datetime`; `money` redondea mal en cálculos. |
 
 ## 3. Convenciones para todas las tablas
 
@@ -78,7 +79,7 @@ Tres grupos de tablas:
 | Campo | Tipo | Nota |
 |---|---|---|
 | Codigo | varchar(20), único | `PRUEBA`, `BASICO`, `PRO`, `MULTI` |
-| Nombre | nvarchar(60) | |
+| Nombre | varchar(60) | |
 | MaxEmpresas, MaxUsuarios, MaxComprobantesMes | int, null = sin límite | Lo que cambia entre planes |
 | PermiteApi | bit | |
 | Activo | bit | |
@@ -88,8 +89,8 @@ Los precios no van aquí todavía (se definen después; el cobro automático es 
 ### Cuenta
 | Campo | Tipo | Nota |
 |---|---|---|
-| Nombre | nvarchar(150) | "Estudio Contable Pérez" |
-| CorreoContacto | nvarchar(254) | |
+| Nombre | varchar(150) | "Estudio Contable Pérez" |
+| CorreoContacto | varchar(254) | |
 | Telefono | varchar(20), null | |
 | Activo | bit | |
 
@@ -107,9 +108,9 @@ Una cuenta tiene **una suscripción vigente**; las anteriores quedan como histor
 ### Usuario
 | Campo | Tipo | Nota |
 |---|---|---|
-| Correo | nvarchar(254), único | Es el inicio de sesión |
-| Nombres, Apellidos | nvarchar(80) | |
-| PasswordHash | nvarchar(200) | Hash con sal (nunca la contraseña) |
+| Correo | varchar(254), único | Es el inicio de sesión |
+| Nombres, ApellidoPaterno, ApellidoMaterno | varchar(80) | Los tres obligatorios. `NombreCompleto` se arma en código (no es columna) |
+| PasswordHash | varchar(200) | Hash con sal (nunca la contraseña) |
 | CorreoConfirmado | bit | |
 | IntentosFallidos, BloqueadoHasta | int, datetime2 null | Protección contra fuerza bruta |
 | UltimoAcceso | datetime2, null | |
@@ -117,7 +118,7 @@ Una cuenta tiene **una suscripción vigente**; las anteriores quedan como histor
 | TelefonoVerificado | bit | El celular se verificó con un código: sirve de respaldo del segundo paso. Se pierde al cambiar el celular |
 | EnviosCorreo, EnviosCorreoDesde | int, datetime2 null | Límite de correos por cuenta y hora (`Correo:EnviosPorHora`): enlaces y códigos enviados en la ventana actual |
 | MfaHabilitado | bit | Verificación en dos pasos (TOTP) activa |
-| SecretoTotpProtegido, SecretoTotpPendienteProtegido | nvarchar, null | Semilla TOTP cifrada con Data Protection (nunca en claro); la pendiente vale hasta `TotpPendienteExpira` |
+| SecretoTotpProtegido, SecretoTotpPendienteProtegido | varchar(1000), null | Semilla TOTP cifrada con Data Protection (nunca en claro); la pendiente vale hasta `TotpPendienteExpira` |
 | TotpPendienteExpira | datetime2, null | Vencimiento del QR aún no confirmado |
 | UltimoIntervaloTotpAceptado | bigint, null | Impide reutilizar el mismo código de 30 s |
 
@@ -138,8 +139,8 @@ Perfiles de acceso **de cada cuenta**: definen lo que puede hacer un usuario en 
 | Campo | Tipo | Nota |
 |---|---|---|
 | CuentaId | FK | |
-| Nombre | nvarchar(60), único por cuenta | |
-| Descripcion | nvarchar(200), null | |
+| Nombre | varchar(60), único por cuenta | |
+| Descripcion | varchar(200), null | |
 | EsAdministrador | bit | Tiene todos los permisos (también los futuros); no se edita ni se elimina |
 | EsPredefinido | bit | Creado con la cuenta: Administrador, Emisor, Solo lectura |
 
@@ -160,14 +161,14 @@ Una fila por sesión abierta en un navegador. El token viaja en una cookie HttpO
 | Sesion | uniqueidentifier | Migración `SesionUnica`. Identifica la sesión: se conserva al renovar y al cambiar de empresa. Va en el token de acceso (claim `sid`) |
 | MotivoRevocacion | tinyint, null | Migración `SesionUnica`. `MotivoRevocacion`: 1 renovación, 2 cierre de sesión, 3 otra sesión (sesión única), 4 cambio de contraseña, 5 seguridad (reuso de un token renovado) |
 | EmpresaId | FK, null | Empresa con la que se trabajaba en la sesión |
-| Ip, Navegador | varchar(45), nvarchar(300), null | Para revisar sesiones abiertas |
+| Ip, Navegador | varchar(45), varchar(300), null | Para revisar sesiones abiertas |
 
 ### ApiKey
 | Campo | Tipo | Nota |
 |---|---|---|
 | CuentaId | FK | |
 | EmpresaId | FK, null | null = sirve para todas las empresas de la cuenta |
-| Nombre | nvarchar(80) | "Sistema de ventas tienda 1" |
+| Nombre | varchar(80) | "Sistema de ventas tienda 1" |
 | Prefijo | varchar(12) | Parte visible para identificarla (`isk_live_ab12`) |
 | HashClave | varchar(100), único | Solo el hash; la clave completa se muestra una única vez |
 | Ambiente | tinyint | `Prueba` (sandbox) o `Produccion` |
@@ -198,17 +199,18 @@ Una fila por sesión abierta en un navegador. El token viaja en una cookie HttpO
 |---|---|---|
 | CuentaId | FK | |
 | Ruc | char(11) | Único por cuenta |
-| RazonSocial | nvarchar(200) | |
-| NombreComercial | nvarchar(200), null | |
-| Direccion, Urbanizacion, Departamento, Provincia, Distrito | nvarchar | Domicilio fiscal |
+| RazonSocial | varchar(200) | |
+| NombreComercial | varchar(200), null | |
+| Direccion, Urbanizacion, Departamento, Provincia, Distrito | varchar(250), varchar(100), varchar(60) | Domicilio fiscal |
 | Ubigeo | char(6) | |
 | CodigoEstablecimiento | char(4) | `0000` = domicilio fiscal |
 | Correo, Telefono, SitioWeb | null | Salen en el PDF |
-| LogoRuta | nvarchar(300), null | Ruta en el almacenamiento |
+| LogoRuta | varchar(300), null | Ruta en el almacenamiento |
 | Ambiente | tinyint | `Beta` o `Produccion` |
 | ModoEnvio | tinyint | `Sunat` u `Ose` |
 | FormatoImpresion | tinyint | `A4` o `Ticket80` (predeterminado) |
 | ConfiguracionCompleta | bit | Para la configuración guiada |
+| CuentaDetracciones | varchar(30), null | Cuenta del Banco de la Nación; se propone en las facturas con detracción (Etapa 8) |
 | Activo | bit | |
 
 ### EmpresaCredencial (1 a 1 con Empresa)
@@ -218,8 +220,8 @@ Una fila por sesión abierta en un navegador. El token viaja en una cookie HttpO
 | SecretoClaveSol | varchar(150), null | **Nombre** del secreto en Key Vault |
 | SecretoCertificado | varchar(150), null | **Nombre** del secreto en Key Vault (.pfx y su contraseña) |
 | CertificadoVence | datetime2, null | Para la alerta "certificado por vencer" |
-| CertificadoTitular | nvarchar(200), null | |
-| OseUrl | nvarchar(300), null | Si usa OSE |
+| CertificadoTitular | varchar(200), null | |
+| OseUrl | varchar(300), null | Si usa OSE |
 
 ### EmpresaUsuario
 `EmpresaId`, `UsuarioId` (únicos juntos), `PerfilId` (perfil de la cuenta dueña de la empresa; reemplazó a la
@@ -251,7 +253,7 @@ bloqueo, para que **nunca se repita ni se salte** un correlativo.
 |---|---|---|
 | EmpresaId | FK | |
 | Codigo | varchar(30) | Código interno; único por empresa |
-| Descripcion | nvarchar(500) | |
+| Descripcion | varchar(500) | |
 | UnidadMedida | varchar(3) | Catálogo 03 (`NIU` unidad, `ZZ` servicio) |
 | PrecioUnitario | decimal(18,10) | **Con IGV** (como lo piensa el usuario) |
 | Moneda | char(3) | `PEN` / `USD` |
@@ -281,22 +283,28 @@ bloqueo, para que **nunca se repita ni se salte** un correlativo.
 | TotalIgv, TotalIcbper, TotalImpuestos | decimal(18,2) | |
 | PorcentajeIgv | decimal(5,2) | El vigente al emitir (18.00) |
 | Total | decimal(18,2) | Importe total |
-| MontoEnLetras | nvarchar(300) | |
+| MontoEnLetras | varchar(300) | |
 | FormaPago | tinyint | `Contado` / `Credito` |
-| Observaciones | nvarchar(500), null | |
+| Observaciones | varchar(500), null | |
 | DocumentoModificadoId | FK a Comprobante, null | Solo notas |
 | DocModificadoTipo, DocModificadoSerie, DocModificadoNumero | null | Copia, por si el original no está en el sistema |
-| MotivoCodigo, MotivoDescripcion | char(2), nvarchar(250), null | Catálogo 09 (crédito) / 10 (débito) |
+| MotivoCodigo, MotivoDescripcion | char(2), varchar(250), null | Catálogo 09 (crédito) / 10 (débito) |
 | Estado | tinyint | Ver abajo |
 | CodigoHash | varchar(100), null | Resumen de la firma (`ds:DigestValue` en Base64; va en el PDF y el QR) |
-| RutaXml, RutaCdr, RutaPdf | nvarchar(300), null | Archivos en el almacenamiento, no en la base de datos |
-| SunatCodigo, SunatMensaje | varchar(10), nvarchar(1000), null | Respuesta de SUNAT |
-| SunatObservaciones | nvarchar(max), null | JSON |
+| RutaXml, RutaCdr, RutaPdf | varchar(300), null | Archivos en el almacenamiento, no en la base de datos |
+| SunatCodigo, SunatMensaje | varchar(10), varchar(1000), null | Respuesta de SUNAT |
+| SunatObservaciones | varchar(max), null | JSON |
 | FechaEnvio, FechaRespuesta | datetime2, null | En UTC |
 | IntentosEnvio, ProximoIntento | int, datetime2 null | Reintentos automáticos (`ProximoIntento` en UTC; null = no se reintenta solo) |
 | Origen | tinyint | `Panel` / `Api` |
 | ApiKeyId | FK, null | |
 | ClaveIdempotencia | varchar(80), null | Único por empresa: si la API recibe dos veces el mismo pedido, no duplica |
+| TotalPrecioVenta | decimal(18,2) | Valor de venta + impuestos, antes de descontar anticipos (Etapa 8) |
+| EsAnticipo | bit | La factura documenta un anticipo recibido |
+| TotalAnticipos, AnticiposGravado, AnticiposExonerado, AnticiposInafecto | decimal(18,2) | Anticipos descontados (con IGV y por afectación) |
+| DetraccionCodigo, DetraccionPorcentaje, DetraccionMonto, DetraccionCuenta, DetraccionMedioPago | char(3), decimal(6,3), decimal(18,2), varchar(30), char(3), null | Operación 1001: catálogos 54 y 59; monto en soles sin decimales |
+| PercepcionCodigo, PercepcionPorcentaje, PercepcionBase, PercepcionMonto, PercepcionTotal | char(2), decimal(6,3), decimal(18,2) ×3, null | Operación 2001: régimen 51/52/53, importes en soles |
+| RetencionPorcentaje, RetencionBase, RetencionMonto | decimal(6,3), decimal(18,2) ×2, null | Retención del IGV (3 %) en la moneda de la factura |
 
 **Estados del comprobante**
 
@@ -340,7 +348,24 @@ cliente ni credenciales.
 | Total | decimal(18,2) | |
 
 ### ComprobanteCuota
-`ComprobanteId`, `Numero`, `Monto`, `FechaVencimiento`. Solo cuando la forma de pago es crédito.
+`ComprobanteId`, `Numero`, `Monto`, `FechaVencimiento`. Solo cuando la forma de pago es crédito. Las cuotas suman a lo
+más el **monto neto pendiente** (total menos detracción y retención).
+
+### ComprobanteAnticipo (Etapa 8)
+`ComprobanteId` (borrado en cascada), `EmpresaId`, `AnticipoId` (FK a la factura de anticipo, `Restrict`), `Orden`,
+`TipoDocumento`, `SerieNumero`, `FechaPago` (date), `Total`, `Gravado`, `Exonerado`, `Inafecto`. Copia de cada anticipo
+descontado en una factura; un anticipo se descuenta una sola vez.
+
+### GuiaRemision y GuiaRemisionDocumento (Etapa 8)
+- **GuiaRemision:** tipo (`09` remitente o `31` transportista), serie y número, `FechaEmision`, `FechaInicioTraslado`,
+  motivo (catálogo 20) y `DescripcionMotivo`, modalidad (catálogo 18), `VehiculoM1L`, `Observaciones`; partes
+  copiadas como texto (destinatario, proveedor, comprador, remitente y quien paga el flete: tipo y número de
+  documento y nombre; `PagadorFlete`); partida y llegada (dirección, ubigeo y código de establecimiento);
+  transportista (RUC, razón social, registro MTC) o vehículo (placa) y conductor (tipo y número de documento,
+  nombres, apellidos y licencia); peso bruto y unidad; estado, hash, rutas de XML/CDR/PDF, ticket y respuesta de
+  SUNAT, `EnlaceQr`, `ClaveIdempotencia` y `RowVersion`. Todos los textos en `varchar`/`char`.
+- **GuiaRemisionDocumento:** `GuiaRemisionId` (cascada), `EmpresaId`, `Orden`, `TipoDocumento` (catálogo 61),
+  `Numero`, `RucEmisor`. Hasta 10 documentos relacionados por guía.
 
 ### ResumenDiario y ResumenDiarioDetalle
 - **ResumenDiario:** `EmpresaId`, `Identificador` (`RC-AAAAMMDD-n`), `FechaReferencia` (día de las boletas),
@@ -349,7 +374,7 @@ cliente ni credenciales.
 
 ### ComunicacionBaja y ComunicacionBajaDetalle
 - **ComunicacionBaja:** igual que el resumen, con identificador `RA-AAAAMMDD-n`.
-- **ComunicacionBajaDetalle:** `ComunicacionBajaId`, `ComprobanteId`, `Motivo` (nvarchar(100)).
+- **ComunicacionBajaDetalle:** `ComunicacionBajaId`, `ComprobanteId`, `Motivo` (varchar(100)).
 
 ### EnvioSunat (bitácora de intentos)
 `EmpresaId`, `ComprobanteId` / `ResumenDiarioId` / `ComunicacionBajaId` (uno de los tres), `Operacion`

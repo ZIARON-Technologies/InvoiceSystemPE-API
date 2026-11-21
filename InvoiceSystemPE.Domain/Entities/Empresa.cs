@@ -75,6 +75,11 @@ public class Empresa : EntidadAuditable
     public string CodigoEstablecimiento { get; set; } = "0000";
 
     /// <summary>
+    /// Cuenta de detracciones en el Banco de la Nación (se propone al emitir una factura con detracción).
+    /// </summary>
+    public string CuentaDetracciones { get; set; }
+
+    /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
     public string Correo { get; set; }

@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -66,9 +67,25 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                         tabla.Cell().AlignRight().Text(item.Total.ToString("0.00", CultureInfo.InvariantCulture));
                     }
                 });
+                if (comprobante.TotalExportacion > 0)
+                {
+                    columna.Item().AlignRight().Text($"Exportación: {comprobante.Moneda} {comprobante.TotalExportacion:0.00}");
+                }
+
                 columna.Item().AlignRight().Text($"IGV: {comprobante.Moneda} {comprobante.TotalIgv:0.00}");
+                if (comprobante.TotalAnticipos > 0)
+                {
+                    columna.Item().AlignRight().Text($"Precio de venta: {comprobante.Moneda} {comprobante.TotalPrecioVenta:0.00}");
+                    columna.Item().AlignRight().Text($"Anticipos: -{comprobante.Moneda} {comprobante.TotalAnticipos:0.00}");
+                }
+
                 columna.Item().AlignRight().Text($"TOTAL: {comprobante.Moneda} {comprobante.Total:0.00}").Bold();
                 columna.Item().Text(comprobante.MontoEnLetras);
+                foreach (var linea in Operaciones(comprobante))
+                {
+                    columna.Item().Text(linea).FontSize(formato == FormatoPdfComprobante.Ticket ? 7 : 8);
+                }
+
                 columna.Item().AlignCenter().Width(formato == FormatoPdfComprobante.Ticket ? 110 : 130).Image(Qr(comprobante, empresa));
                 columna.Item().PaddingTop(4).Text($"Hash: {comprobante.CodigoHash ?? "Pendiente"}").FontSize(7);
                 columna.Item().AlignCenter().Text($"Representación impresa de la {Nombre(comprobante.TipoDocumento)}").FontSize(7);
@@ -91,6 +108,52 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             "08" => "Nota de débito electrónica",
             _ => "Comprobante electrónico"
         };
+    }
+
+    /// <summary>
+    /// Leyendas de las operaciones tributarias del comprobante: anticipo, anticipos deducidos, exportación,
+    /// detracción, percepción y retención.
+    /// </summary>
+    /// <param name="c">Comprobante.</param>
+    /// <returns>Líneas a imprimir.</returns>
+    private static IEnumerable<string> Operaciones(Comprobante c)
+    {
+        if (c.EsAnticipo)
+        {
+            yield return "Comprobante por anticipo recibido.";
+        }
+
+        foreach (var anticipo in c.Anticipos.OrderBy(a => a.Orden))
+        {
+            yield return $"Anticipo deducido: {anticipo.SerieNumero} del {anticipo.FechaPago.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} por {c.Moneda} {anticipo.Total:0.00}";
+        }
+
+        if (c.TotalExportacion > 0)
+        {
+            yield return "Exportación: operación no gravada con el IGV.";
+        }
+
+        if (c.TipoCambio is > 0 && c.Moneda != Moneda.Soles)
+        {
+            yield return $"Tipo de cambio: {c.TipoCambio.Value.ToString("0.000", CultureInfo.InvariantCulture)}";
+        }
+
+        if (c.DetraccionCodigo is not null)
+        {
+            yield return "Operación sujeta al Sistema de Pago de Obligaciones Tributarias (SPOT).";
+            yield return $"Bien o servicio: {c.DetraccionCodigo} · {c.DetraccionPorcentaje:0.##} % · Detracción S/ {c.DetraccionMonto:0.00} · Cuenta Banco de la Nación {c.DetraccionCuenta}";
+        }
+
+        if (c.PercepcionCodigo is not null)
+        {
+            yield return "Comprobante de percepción.";
+            yield return $"Percepción {c.PercepcionPorcentaje:0.##} %: S/ {c.PercepcionMonto:0.00} · Total a cobrar con percepción: S/ {c.PercepcionTotal:0.00}";
+        }
+
+        if (c.RetencionMonto is > 0)
+        {
+            yield return $"Retención del IGV {c.RetencionPorcentaje:0.##} %: {c.Moneda} {c.RetencionMonto:0.00} (base {c.Moneda} {c.RetencionBase:0.00})";
+        }
     }
 
     /// <summary>

@@ -21,7 +21,7 @@ using InvoiceSystemPE.WebAPI.Soporte;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -54,18 +54,40 @@ namespace InvoiceSystemPE.WebAPI
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-            builder.Services.AddDataProtection().SetApplicationName("InvoiceSystemPE");
+            // Sin "Server: Kestrel" en las respuestas (no revela la tecnología). Límites de tamaño en la sección Kestrel.
+            builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
+            // Llaves de Data Protection persistentes y compartidas con el Worker (sección ProteccionDatos).
+            builder.Services.AddProteccionDatos(builder.Configuration, builder.Environment);
+            builder.Services.AddHsts(o =>
+            {
+                o.MaxAge = TimeSpan.FromDays(365);
+                o.IncludeSubDomains = true;
+            });
+
+            // Detrás de un proxy: IP real del cliente y esquema, solo desde proxies conocidos (sección ProxyInverso).
+            var proxyInverso = builder.Configuration.GetSection(OpcionesProxyInverso.Seccion).Get<OpcionesProxyInverso>() ?? new OpcionesProxyInverso();
+            if (proxyInverso.Habilitado)
+            {
+                builder.Services.Configure<ForwardedHeadersOptions>(proxyInverso.Aplicar);
+            }
+
             var limites = builder.Configuration.GetSection(OpcionesRateLimit.Seccion).Get<OpcionesRateLimit>()
                 ?? throw new InvalidOperationException("Falta la sección RateLimit de configuración.");
             limites.Validar();
             builder.Services.AddSingleton(limites);
 
             // ----------------------------
-            // 🌍 CORS: orígenes permitidos desde configuración (Cors:AllowedOrigins).
+            // 🌍 CORS: orígenes permitidos desde configuración (Cors:AllowedOrigins), solo con los métodos y cabeceras
+            // que usa el frontend.
             // ----------------------------
             var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
             builder.Services.AddCors(o => o.AddPolicy(CorsPolicyName, policy =>
-                policy.WithOrigins(allowedOrigins).AllowAnyMethod().AllowAnyHeader().AllowCredentials()));
+                policy.WithOrigins(allowedOrigins)
+                    .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+                    .WithHeaders("Authorization", "Content-Type", "Accept", "X-Empresa")
+                    .WithExposedHeaders("Content-Disposition")
+                    .SetPreflightMaxAge(TimeSpan.FromMinutes(10))
+                    .AllowCredentials()));
 
             // ----------------------------
             // 🧩 Servicios de cada capa (inyección de dependencias)
@@ -211,6 +233,12 @@ namespace InvoiceSystemPE.WebAPI
             await AvisarMigracionesPendientesAsync(app);
             await CargarCatalogosAsync(app);
 
+            if (proxyInverso.Habilitado)
+            {
+                app.UseForwardedHeaders();              // IP y esquema reales (antes de los límites y la auditoría)
+            }
+
+            app.UseMiddleware<CabecerasSeguridadMiddleware>(); // Cabeceras de seguridad en toda respuesta (también Swagger)
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
@@ -222,6 +250,11 @@ namespace InvoiceSystemPE.WebAPI
             }
 
             app.UseMiddleware<ExceptionMiddleware>();   // Manejo centralizado de errores
+            if (!app.Environment.IsDevelopment())
+            {
+                app.UseHsts();                          // El navegador solo vuelve por HTTPS
+            }
+
             app.UseHttpsRedirection();                  // Forzar HTTPS
             app.UseRouting();                           // Enrutamiento
             app.UseCors(CorsPolicyName);                // CORS (antes de auth)

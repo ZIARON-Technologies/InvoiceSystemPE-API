@@ -69,6 +69,25 @@ public interface IRepositorioComprobantes
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     Task<Comprobante> ObtenerParaEnviarAsync(Guid idPublico, CancellationToken cancellationToken = default);
+    Task<List<Comprobante>> ListarArchivosAsync(DateOnly desde, DateOnly hasta, int maximo, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Facturas de anticipo aceptadas de un cliente, en una moneda, que todavía no se descontaron en otra factura
+    /// (o cuya factura final fue rechazada o anulada).
+    /// </summary>
+    /// <param name="clienteNumeroDocumento">Documento del cliente.</param>
+    /// <param name="moneda">Moneda.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Anticipos disponibles, del más antiguo al más reciente.</returns>
+    Task<List<Comprobante>> ListarAnticiposDisponiblesAsync(string clienteNumeroDocumento, string moneda, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Indica si la factura de anticipo ya se descontó en una factura vigente.
+    /// </summary>
+    /// <param name="anticipoId">Id interno de la factura de anticipo.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Verdadero si ya se usó.</returns>
+    Task<bool> AnticipoAplicadoAsync(long anticipoId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Inicia una transacción en la base de datos. Todo lo que se guarde hasta <see cref="ITransaccion.ConfirmarAsync"/>

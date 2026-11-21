@@ -25,7 +25,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Actualiza nombres, apellidos y teléfono del perfil de la persona autenticada.
+        /// Actualiza nombres, apellido paterno y materno, y teléfono del perfil de la persona autenticada.
         /// </summary>
         /// <param name="datos">Datos que se procesarán en la operación.</param>
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>

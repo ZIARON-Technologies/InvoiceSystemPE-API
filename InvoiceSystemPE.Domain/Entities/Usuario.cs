@@ -27,9 +27,19 @@ public class Usuario : EntidadAuditable
     public string Nombres { get; set; } = null!;
 
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// Apellido paterno.
     /// </summary>
-    public string Apellidos { get; set; } = null!;
+    public string ApellidoPaterno { get; set; } = null!;
+
+    /// <summary>
+    /// Apellido materno.
+    /// </summary>
+    public string ApellidoMaterno { get; set; } = null!;
+
+    /// <summary>
+    /// Nombres y apellidos para mostrar (no se guarda en la base de datos).
+    /// </summary>
+    public string NombreCompleto => $"{Nombres} {ApellidoPaterno} {ApellidoMaterno}";
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
