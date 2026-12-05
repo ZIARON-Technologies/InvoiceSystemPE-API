@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -60,7 +61,7 @@ public interface ISeriesService
 }
 
 /// <inheritdoc />
-public sealed class SeriesService(IRepositorioSeries series) : ISeriesService
+public sealed class SeriesService(IRepositorioSeries series, IRegistroAuditoria auditoria) : ISeriesService
 {
 
     /// <summary>
@@ -74,7 +75,7 @@ public sealed class SeriesService(IRepositorioSeries series) : ISeriesService
     /// <returns>El resultado de la operación.</returns>
     public async Task<IReadOnlyList<SerieDetalle>> ListarAsync(string tipoDocumento, CancellationToken cancellationToken = default)
     {
-        return (await series.ListarAsync(Texto.Limpiar(tipoDocumento), cancellationToken)).Select(Mapear).ToList();
+        return [.. (await series.ListarAsync(Texto.Limpiar(tipoDocumento), cancellationToken)).Select(Mapear)];
     }
 
     /// <inheritdoc />
@@ -121,6 +122,7 @@ public sealed class SeriesService(IRepositorioSeries series) : ISeriesService
         var serie = new Serie { EmpresaId = empresaId, TipoDocumento = tipo, Codigo = codigo, UltimoNumero = ultimo };
         series.Agregar(serie);
         await series.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.SerieCreada, empresaId, nameof(Serie), $"{tipo}-{codigo}", new { UltimoNumero = ultimo }, cancellationToken);
 
         return Resultado<SerieDetalle>.Ok(Mapear(serie));
     }
@@ -141,6 +143,7 @@ public sealed class SeriesService(IRepositorioSeries series) : ISeriesService
 
         serie.Activo = activo;
         await series.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.SerieEstadoCambiado, serie.EmpresaId, nameof(Serie), $"{serie.TipoDocumento}-{serie.Codigo}", new { Activo = activo }, cancellationToken);
 
         return Resultado<SerieDetalle>.Ok(Mapear(serie));
     }

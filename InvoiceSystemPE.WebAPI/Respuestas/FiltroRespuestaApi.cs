@@ -6,7 +6,7 @@ namespace InvoiceSystemPE.WebAPI.Respuestas;
 /// <summary>
 /// Envuelve globalmente las respuestas JSON MVC y conserva intactas las descargas y respuestas 204.
 /// </summary>
-public sealed class FiltroRespuestaApi : IResultFilter
+public sealed class FiltroRespuestaApi : IAlwaysRunResultFilter
 {
 
     /// <summary>
@@ -26,9 +26,31 @@ public sealed class FiltroRespuestaApi : IResultFilter
         var mensaje = correcto
             ? MensajeExito(context.HttpContext.Request.Method, context.HttpContext.Request.Path)
             : problema?.Title ?? "No se pudo completar la operación.";
-        var codigo = correcto ? null : problema?.Extensions.TryGetValue("codigo", out var valor) == true ? valor?.ToString() : estado.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var metadata = problema is ValidationProblemDetails validacion ? validacion.Errors : null;
+        var codigo = correcto ? null : CodigoError(problema, estado);
+        object metadata = problema is ValidationProblemDetails validacion ? validacion.Errors : null;
+        if (metadata is null && problema?.Extensions.Count > 0)
+        {
+            var extensiones = problema.Extensions.Where(x => x.Key != "codigo").ToDictionary(x => x.Key, x => x.Value);
+            metadata = extensiones.Count > 0 ? extensiones : null;
+        }
         context.Result = new ObjectResult(new ApiResponse<object>(correcto, correcto ? resultado.Value : null, mensaje, codigo, metadata)) { StatusCode = estado };
+    }
+
+    /// <summary>
+    /// Código del error para el cliente: el que trae el ProblemDetails (por ejemplo, <c>empresa-cambiada</c>) o, si no
+    /// lo trae, el código HTTP.
+    /// </summary>
+    /// <param name="problema">Detalle del error (puede ser null).</param>
+    /// <param name="estado">Código HTTP de la respuesta.</param>
+    /// <returns>El código del error.</returns>
+    private static string CodigoError(ProblemDetails problema, int estado)
+    {
+        if (problema?.Extensions.TryGetValue("codigo", out var valor) == true)
+        {
+            return valor?.ToString();
+        }
+
+        return estado.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -52,18 +74,22 @@ public sealed class FiltroRespuestaApi : IResultFilter
         {
             return "Inicio de sesión correcto.";
         }
+
         if (path.Contains("registro", StringComparison.Ordinal))
         {
             return "Cuenta registrada correctamente.";
         }
+
         if (path.Contains("renovar", StringComparison.Ordinal))
         {
             return "Sesión renovada correctamente.";
         }
+
         if (path.Contains("reenviar", StringComparison.Ordinal))
         {
             return "Comprobante enviado a SUNAT correctamente.";
         }
+
         if (path.Contains("anular", StringComparison.Ordinal))
         {
             return "Solicitud de anulación registrada correctamente.";

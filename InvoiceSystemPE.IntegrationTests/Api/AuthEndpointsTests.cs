@@ -1,18 +1,16 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Correo;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
-
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace InvoiceSystemPE.IntegrationTests.Api;
 
@@ -32,12 +30,12 @@ public class AuthEndpointsTests
     /// <summary>
     /// Almacena el estado asociado a _factory.
     /// </summary>
-    private WebApplicationFactory<WebAPI.Program> _factory = null!;
+    private WebApplicationFactory<WebAPI.Program> _factory;
 
     /// <summary>
     /// Almacena el estado asociado a _client.
     /// </summary>
-    private HttpClient _client = null!;
+    private HttpClient _client;
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -60,6 +58,53 @@ public class AuthEndpointsTests
         });
         // https: la cookie de sesión es Secure y no viajaría por http.
         _client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        SembrarCatalogo(_factory);
+    }
+
+    /// <summary>Crea el catálogo en la base aislada usada por los flujos de registro.</summary>
+    private static void SembrarCatalogo(WebApplicationFactory<WebAPI.Program> fabrica)
+    {
+        using var scope = fabrica.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+    }
+
+    /// <summary>El registro toma la duración configurada y el límite vigente del plan almacenado.</summary>
+    [Test]
+    public async Task Registro_usa_el_catalogo_y_la_duracion_configurada()
+    {
+        var baseDatos = $"registro-configurado-{Guid.NewGuid()}";
+        using var fabrica = new WebApplicationFactory<WebAPI.Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Database:CargarCatalogosAlIniciar", "false");
+            builder.UseSetting("Prueba:DuracionDias", "12");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<DbContextOptions<AppDbContext>>();
+                services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
+                services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase(baseDatos));
+            });
+        });
+        using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        SembrarCatalogo(fabrica);
+        using (var scope = fabrica.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var plan = await db.Planes.SingleAsync(p => p.Codigo == "PRUEBA");
+            plan.MaxComprobantesMes = 45;
+            await db.SaveChangesAsync();
+        }
+
+        using var respuesta = await cliente.PostAsJsonAsync("/api/auth/registro", Registro("plan-configurado@ejemplo.pe"));
+        Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        using var lectura = fabrica.Services.CreateScope();
+        var contexto = lectura.ServiceProvider.GetRequiredService<AppDbContext>();
+        var suscripcion = await contexto.Suscripciones.Include(x => x.Plan).SingleAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(suscripcion.Plan.Codigo, Is.EqualTo("PRUEBA"));
+            Assert.That(suscripcion.LimitePruebaComprobantes, Is.EqualTo(45));
+            Assert.That(suscripcion.FinPrueba, Is.EqualTo(suscripcion.FechaInicio.AddDays(12)));
+        }
     }
 
     /// <summary>
@@ -79,7 +124,8 @@ public class AuthEndpointsTests
     /// <returns>El resultado de la operación.</returns>
     private static object Registro(string correo)
     {
-        return new {
+        return new
+        {
             nombres = "Wilmer",
             apellidoPaterno = "Gomez",
             apellidoMaterno = "Prado",
@@ -96,24 +142,34 @@ public class AuthEndpointsTests
     public async Task Registro_no_abre_sesion_y_el_inicio_explicito_permite_renovar_y_cerrar()
     {
         var registro = await _client.PostAsJsonAsync("/api/auth/registro", Registro("flujo@ejemplo.pe"));
-        Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-        Assert.That(registro.Headers.Contains("Set-Cookie"), Is.False, "Crear una cuenta no debe crear una sesión.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(registro.Headers.Contains("Set-Cookie"), Is.False, "Crear una cuenta no debe crear una sesión.");
+        }
 
-        var inicio = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new {
+        var inicio = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
             correo = "flujo@ejemplo.pe",
             clave = Clave
         });
         var cookie = inicio.Headers.GetValues("Set-Cookie").Single();
         Assert.That(cookie, Does.StartWith("isp_sesion=").And.Contain("httponly").IgnoreCase.And.Contain("path=/api/auth").IgnoreCase);
         var sesion = await Json(inicio);
-        Assert.That(sesion.TryGetProperty("tokenRefresco", out _), Is.False, "El token de refresco solo va en la cookie.");
-        Assert.That(sesion.GetProperty("usuario").GetProperty("correo").GetString(), Is.EqualTo("flujo@ejemplo.pe"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sesion.TryGetProperty("tokenRefresco", out _), Is.False, "El token de refresco solo va en la cookie.");
+            Assert.That(sesion.GetProperty("usuario").GetProperty("correo").GetString(), Is.EqualTo("flujo@ejemplo.pe"));
+        }
 
         using var empresas = new HttpRequestMessage(HttpMethod.Get, "/api/empresas");
         empresas.Headers.Authorization = new AuthenticationHeaderValue("Bearer", sesion.GetProperty("accessToken").GetString());
         var listado = await _client.SendAsync(empresas);
-        Assert.That(listado.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That((await Json(listado)).GetProperty("total").GetInt32(), Is.Zero);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(listado.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((await Json(listado)).GetProperty("total").GetInt32(), Is.Zero);
+        }
 
         var renovada = await _client.PostAsync("/api/auth/renovar", null);
         Assert.That(renovada.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -125,6 +181,41 @@ public class AuthEndpointsTests
         Assert.That(sinSesion.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
+    /// <summary>El cierre revoca solo la sesión correspondiente aunque se permitan sesiones simultáneas.</summary>
+    [Test]
+    public async Task Cerrar_sesion_invalida_el_token_aun_con_sesiones_multiples()
+    {
+        using var fabrica = Fabrica(new CorreoPrueba(), ("Sesion:SesionUnica", "false"));
+        using var primero = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var segundo = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        SembrarCatalogo(fabrica);
+        Assert.That((await primero.PostAsJsonAsync("/api/auth/registro", Registro("sesiones@ejemplo.pe"))).StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var tokenPrimero = (await Json(await primero.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo = "sesiones@ejemplo.pe", clave = Clave }))).GetProperty("accessToken").GetString();
+        var tokenSegundo = (await Json(await segundo.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo = "sesiones@ejemplo.pe", clave = Clave }))).GetProperty("accessToken").GetString();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await GetConToken(primero, "/api/empresas", tokenPrimero)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((await GetConToken(segundo, "/api/empresas", tokenSegundo)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((await primero.PostAsync("/api/auth/cerrar-sesion", null)).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await GetConToken(primero, "/api/empresas", tokenPrimero)).StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That((await GetConToken(segundo, "/api/empresas", tokenSegundo)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        }
+
+        using (var scope = fabrica.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var usuario = await db.Usuarios.SingleAsync(x => x.Correo == "sesiones@ejemplo.pe");
+            usuario.Activo = false;
+            await db.SaveChangesAsync();
+        }
+
+        Assert.That((await GetConToken(segundo, "/api/empresas", tokenSegundo)).StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+    }
+
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
@@ -134,16 +225,19 @@ public class AuthEndpointsTests
     {
         await _client.PostAsJsonAsync("/api/auth/registro", Registro("login@ejemplo.pe"));
 
-        var correcto = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new {
+        var correcto = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
             correo = "LOGIN@ejemplo.pe",
             clave = Clave
         });
-        var incorrecto = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new {
+        var incorrecto = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
             correo = "login@ejemplo.pe",
             clave = "Otra2027"
         });
         var duplicado = await _client.PostAsJsonAsync("/api/auth/registro", Registro("login@ejemplo.pe"));
-        var invalido = await _client.PostAsJsonAsync("/api/auth/registro", new {
+        var invalido = await _client.PostAsJsonAsync("/api/auth/registro", new
+        {
             nombres = "W",
             apellidoPaterno = "G",
             apellidoMaterno = "Prado",
@@ -151,7 +245,7 @@ public class AuthEndpointsTests
             clave = "123"
         });
 
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(correcto.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(incorrecto.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
@@ -161,7 +255,7 @@ public class AuthEndpointsTests
             Assert.That(invalido.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             var errores = Errores(await Json(invalido));
             Assert.That(errores.TryGetProperty("correo", out _) && errores.TryGetProperty("clave", out _), Is.True);
-        });
+        }
     }
 
     /// <summary>
@@ -188,17 +282,20 @@ public class AuthEndpointsTests
         });
         using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         var correo = "enlaces@ejemplo.pe";
+        SembrarCatalogo(fabrica);
         var registro = await cliente.PostAsJsonAsync("/api/auth/registro", Registro(correo));
         var sinConfirmar = await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = Clave });
         var confirmar = await cliente.PostAsJsonAsync("/api/auth/confirmar-correo", new { token = correoPrueba.TokenConfirmacion });
         var confirmarOtraVez = await cliente.PostAsJsonAsync("/api/auth/confirmar-correo", new { token = correoPrueba.TokenConfirmacion });
         var inicio = await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = Clave });
+        var tokenAnterior = (await Json(inicio)).GetProperty("accessToken").GetString();
         var solicitar = await cliente.PostAsJsonAsync("/api/auth/recuperar-clave", new { correo });
         var cambiar = await cliente.PostAsJsonAsync("/api/auth/restablecer-clave", new { token = correoPrueba.TokenRecuperacion, claveNueva = "NuevaClave2027" });
+        var sesionRevocada = await GetConToken(cliente, "/api/empresas", tokenAnterior);
         var anterior = await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = Clave });
         var nueva = await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = "NuevaClave2027" });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
             Assert.That(correoPrueba.TokenConfirmacion, Is.Not.Empty);
@@ -209,9 +306,10 @@ public class AuthEndpointsTests
             Assert.That(solicitar.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
             Assert.That(correoPrueba.TokenRecuperacion, Is.Not.Empty);
             Assert.That(cambiar.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(sesionRevocada.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That(anterior.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That(nueva.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        });
+        }
     }
 
     /// <summary>
@@ -238,14 +336,15 @@ public class AuthEndpointsTests
         });
         using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         var correo = "mfa@ejemplo.pe";
+        SembrarCatalogo(fabrica);
         await cliente.PostAsJsonAsync("/api/auth/registro", Registro(correo));
         var token = (await Json(await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = Clave }))).GetProperty("accessToken").GetString();
 
         var iniciar = await Json(await Enviar(cliente, "/api/perfil/seguridad/mfa/iniciar", token, new { }));
-        var secreto = iniciar.GetProperty("claveManual").GetString()!.Replace(" ", "");
+        var secreto = iniciar.GetProperty("claveManual").GetString().Replace(" ", "");
         var confirmar = await Enviar(cliente, "/api/perfil/seguridad/mfa/confirmar", token,
             new { codigo = InvoiceSystemPE.Application.Autenticacion.Totp.CalcularCodigo(secreto, DateTime.UtcNow) });
-        var codigos = (await Json(confirmar)).GetProperty("codigos").EnumerateArray().Select(c => c.GetString()!).ToList();
+        var codigos = (await Json(confirmar)).GetProperty("codigos").EnumerateArray().Select(c => c.GetString()).ToList();
         using var consultaEstado = new HttpRequestMessage(HttpMethod.Get, "/api/perfil/seguridad");
         consultaEstado.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         var estado = await Json(await cliente.SendAsync(consultaEstado));
@@ -264,7 +363,7 @@ public class AuthEndpointsTests
             new { claveActual = "NuevaClave2027", codigo = codigos[2] });
         var sinMfa = await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = "NuevaClave2027" });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(iniciar.GetProperty("uriOtpauth").GetString(), Does.StartWith("otpauth://totp/"));
             Assert.That(iniciar.GetProperty("qrPng").GetString(), Does.StartWith("data:image/png;base64,iVBOR"));
@@ -284,7 +383,7 @@ public class AuthEndpointsTests
             Assert.That(conClaveNueva.GetProperty("requiereSegundoFactor").GetBoolean(), Is.True, "Recuperar la contraseña no apaga la verificación en dos pasos.");
             Assert.That(desactivar.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
             Assert.That(sinMfa.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        });
+        }
     }
 
     /// <summary>
@@ -297,6 +396,7 @@ public class AuthEndpointsTests
         using var fabrica = Fabrica(correoPrueba, ("Correo:RequiereConfirmacion", "true"));
         using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         var correo = "codigo@ejemplo.pe";
+        SembrarCatalogo(fabrica);
         await cliente.PostAsJsonAsync("/api/auth/registro", Registro(correo));
 
         var sinConfirmar = await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = Clave });
@@ -307,7 +407,7 @@ public class AuthEndpointsTests
         var token = (await Json(inicio)).GetProperty("accessToken").GetString();
         var actividad = await GetConToken(cliente, "/api/perfil/seguridad/actividad", token);
 
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sinConfirmar.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
             Assert.That(CodigoError(await Json(sinConfirmar)), Is.EqualTo("correo-sin-confirmar"));
@@ -318,7 +418,7 @@ public class AuthEndpointsTests
             Assert.That(actividad.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That((await Json(actividad)).EnumerateArray().Select(e => e.GetProperty("accion").GetString()),
                 Does.Contain("cuenta.correo-confirmado").And.Contain("cuenta.sesion-iniciada"));
-        });
+        }
     }
 
     /// <summary>Código del error: <c>errorCode</c> si la respuesta va envuelta, o la extensión <c>codigo</c> del ProblemDetails.</summary>
@@ -392,12 +492,16 @@ public class AuthEndpointsTests
 
         var primera = await cliente.PostAsJsonAsync("/api/auth/recuperar-clave", new { correo = "nadie@ejemplo.pe" });
         var segunda = await cliente.PostAsJsonAsync("/api/auth/recuperar-clave", new { correo = "nadie@ejemplo.pe" });
+        using var limite = JsonDocument.Parse(await segunda.Content.ReadAsStringAsync());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(primera.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
             Assert.That(segunda.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
-        });
+            Assert.That(limite.RootElement.GetProperty("status").GetBoolean(), Is.False);
+            Assert.That(limite.RootElement.GetProperty("errorCode").GetString(), Is.EqualTo("429"));
+            Assert.That(limite.RootElement.GetProperty("value").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        }
     }
 
     /// <summary>
@@ -412,12 +516,12 @@ public class AuthEndpointsTests
         var existente = await _client.PostAsJsonAsync("/api/auth/recuperar-clave", new { correo = correoRegistrado });
         var inexistente = await _client.PostAsJsonAsync("/api/auth/recuperar-clave", new { correo = "ausente@ejemplo.pe" });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(existente.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
             Assert.That(inexistente.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
             Assert.That(existente.Content.Headers.ContentLength, Is.EqualTo(inexistente.Content.Headers.ContentLength));
-        });
+        }
     }
 
     /// <summary>
@@ -452,7 +556,8 @@ public class AuthEndpointsTests
     public async Task Iniciar_sesion_en_otro_navegador_cierra_la_sesion_del_primero()
     {
         await _client.PostAsJsonAsync("/api/auth/registro", Registro("unica@ejemplo.pe"));
-        var primero = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new {
+        var primero = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
             correo = "unica@ejemplo.pe",
             clave = Clave
         });
@@ -460,7 +565,8 @@ public class AuthEndpointsTests
 
         // Otro navegador: otro cliente, con sus propias cookies.
         using var otroNavegador = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        var segundo = await otroNavegador.PostAsJsonAsync("/api/auth/iniciar-sesion", new {
+        var segundo = await otroNavegador.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
             correo = "unica@ejemplo.pe",
             clave = Clave
         });
@@ -470,14 +576,14 @@ public class AuthEndpointsTests
         var conElSegundo = await GetConToken("/api/empresas", tokenSegundo);
         var renovarPrimero = await _client.PostAsync("/api/auth/renovar", null);
 
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(conElPrimero.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That((await Json(conElPrimero)).GetProperty("errorCode").GetString(), Is.EqualTo("sesion-reemplazada"));
             Assert.That(conElSegundo.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(renovarPrimero.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That((await Json(renovarPrimero)).GetProperty("errorCode").GetString(), Is.EqualTo("sesion-reemplazada"));
-        });
+        }
     }
 
     /// <summary>
@@ -489,7 +595,8 @@ public class AuthEndpointsTests
     {
         using var navegador = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         await navegador.PostAsJsonAsync("/api/auth/registro", Registro("pestanas@ejemplo.pe"));
-        var inicio = await navegador.PostAsJsonAsync("/api/auth/iniciar-sesion", new {
+        var inicio = await navegador.PostAsJsonAsync("/api/auth/iniciar-sesion", new
+        {
             correo = "pestanas@ejemplo.pe",
             clave = Clave
         });
@@ -498,12 +605,12 @@ public class AuthEndpointsTests
         var sinEmpresa = await GetConToken("/api/empresas", token, empresaEnPantalla: string.Empty);
         var otraEmpresa = await GetConToken("/api/empresas", token, empresaEnPantalla: Guid.NewGuid().ToString());
 
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sinEmpresa.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(otraEmpresa.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
             Assert.That((await Json(otraEmpresa)).GetProperty("errorCode").GetString(), Is.EqualTo("empresa-cambiada"));
-        });
+        }
     }
 
     /// <summary>

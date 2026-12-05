@@ -68,6 +68,11 @@ public class ReglasCuentaTests
     }
 
     /// <summary>
+    /// Campos de los apellidos, ambos obligatorios.
+    /// </summary>
+    private static readonly string[] ApellidosObligatorios = ["apellidoPaterno", "apellidoMaterno"];
+
+    /// <summary>
     /// Ningún apellido pasa de 80 caracteres.
     /// </summary>
     [Test]
@@ -78,6 +83,6 @@ public class ReglasCuentaTests
 
         ReglasCuenta.ValidarApellidos(errores, largo, largo, "su");
 
-        Assert.That(errores.Keys, Is.EquivalentTo(new[] { "apellidoPaterno", "apellidoMaterno" }));
+        Assert.That(errores.Keys, Is.EquivalentTo(ApellidosObligatorios));
     }
 }

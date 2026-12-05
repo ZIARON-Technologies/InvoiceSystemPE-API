@@ -60,6 +60,7 @@ public class GuiaRemisionConfiguration : IEntityTypeConfiguration<GuiaRemision>
         builder.Property(x => x.SunatMensaje).Ascii(1000);
         builder.Property(x => x.TicketSunat).Ascii(50);
         builder.Property(x => x.ClaveIdempotencia).Ascii(80);
+        builder.Property(x => x.HuellaIdempotencia).Ascii(64);
         builder.Property(x => x.EnlaceQr).Ascii(500);
         builder.Property(x => x.RowVersion).IsRowVersion().IsRequired();
         builder.HasOne(x => x.Empresa).WithMany().HasForeignKey(x => x.EmpresaId);

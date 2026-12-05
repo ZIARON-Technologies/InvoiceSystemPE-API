@@ -56,9 +56,10 @@ public sealed class AlertasCorreoService(
                 continue;
             }
 
+            var unidad = dias == 1 ? "día" : "días";
             var mensaje = dias == 0
                 ? $"El certificado digital de {empresa.RazonSocial} vence hoy. Sube el nuevo para no interrumpir la emisión de comprobantes."
-                : $"El certificado digital de {empresa.RazonSocial} vence en {dias} {(dias == 1 ? "día" : "días")}. Renuévalo y súbelo para no interrumpir la emisión de comprobantes.";
+                : $"El certificado digital de {empresa.RazonSocial} vence en {dias} {unidad}. Renuévalo y súbelo para no interrumpir la emisión de comprobantes.";
             foreach (var (destino, nombre) in empresa.Administradores)
             {
                 try

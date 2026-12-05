@@ -39,34 +39,40 @@ public sealed class Resultado<T>
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public T Valor {
+    public T Valor
+    {
         get;
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public TipoError? Error {
+    public TipoError? Error
+    {
         get;
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Mensaje {
+    public string Mensaje
+    {
         get;
     }
 
     /// <summary>Errores por campo (nombre en camelCase → mensaje) cuando el error es <see cref="TipoError.Invalido"/>.</summary>
-    public IReadOnlyDictionary<string, string> Errores {
+    public IReadOnlyDictionary<string, string> Errores
+    {
         get;
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public bool Exito {
-        get {
+    public bool Exito
+    {
+        get
+        {
             return Error is null;
         }
     }

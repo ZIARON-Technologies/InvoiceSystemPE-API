@@ -11,5 +11,8 @@ public enum EstadoSuscripcion : byte
     /// Solo lectura: puede consultar y descargar, no emitir.
     /// </summary>
     Vencida = 3,
-    Cancelada = 4
+    Cancelada = 4,
+
+    /// <summary>Acceso de emisión suspendido por una incidencia de pago pendiente de revisión.</summary>
+    Suspendida = 5
 }

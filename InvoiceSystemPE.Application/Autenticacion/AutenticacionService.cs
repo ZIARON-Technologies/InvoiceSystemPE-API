@@ -1,17 +1,17 @@
 using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Application.Seguridad;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Correo;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Seguridad;
-
 using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
 
 namespace InvoiceSystemPE.Application.Autenticacion;
 
 /// <inheritdoc />
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
 public sealed class AutenticacionService(
     IRepositorioUsuarios usuarios,
     IHasherClave hasher,
@@ -25,6 +25,8 @@ public sealed class AutenticacionService(
     OpcionesMfa opcionesMfa,
     OpcionesSeguridadCuenta seguridadCuenta,
     OpcionesSesion opciones,
+    OpcionesPrueba opcionesPrueba,
+    IRepositorioSuscripciones planes,
     TimeProvider reloj,
     ILogger<AutenticacionService> logger) : IAutenticacionService
 {
@@ -32,11 +34,6 @@ public sealed class AutenticacionService(
     /// Límite máximo de empresas que se muestran durante la selección de empresa activa.
     /// </summary>
     private const int TopMaximo = 50;
-
-    /// <summary>
-    /// Almacena un hash de relleno para igualar el tiempo de respuesta cuando el correo no existe.
-    /// </summary>
-    private Lazy<string> _hashDeRelleno;
 
     /// <summary>
     /// Registra una cuenta y crea su suscripción de prueba. La persona debe iniciar sesión expresamente después.
@@ -73,12 +70,14 @@ public sealed class AutenticacionService(
             UltimoAcceso = Ahora()
         };
         // La cuenta se crea con el plan de prueba y sus límites iniciales, antes de persistirla junto con el usuario.
-        var inicioPrueba = Ahora();
-        var cuenta = new Cuenta { Nombre = usuario.NombreCompleto, CorreoContacto = correo, Perfiles = PerfilesPredefinidos.Crear(), Suscripciones = [new Suscripcion { PlanId = 1, Estado = EstadoSuscripcion.Prueba, FechaInicio = inicioPrueba, FinPrueba = inicioPrueba.AddDays(30), LimitePruebaComprobantes = 100 }] };
+        var cuenta = await CuentaEnPrueba.CrearAsync(usuario, opcionesPrueba, planes, reloj, cancellationToken);
 
         await usuarios.RegistrarAsync(usuario, cuenta, cancellationToken);
         await SolicitarConfirmacionCorreoAsync(usuario.Correo, cancellationToken);
-        logger.LogInformation("Usuario {UsuarioId} registrado", usuario.IdPublico);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Usuario {UsuarioId} registrado", usuario.IdPublico);
+        }
 
         return ResultadoAutenticacion<bool>.Ok(true);
     }
@@ -165,10 +164,11 @@ public sealed class AutenticacionService(
             return ResultadoAutenticacion<Sesion>.Bloqueada(usuario.BloqueadoHasta.Value);
         }
 
-        var valido = CodigosRecuperacion.TieneFormato(solicitud.Codigo)
-            ? await UsarCodigoRecuperacionAsync(usuario, solicitud.Codigo, ahora, cancellationToken)
-            : ValidarTotp(usuario, solicitud.Codigo, ahora);
-        if (!valido && desafio.CodigoTelefonoEnviado && Telefonos.AE164(usuario.Telefono) is { } destino)
+        var esRecuperacion = CodigosRecuperacion.TieneFormato(solicitud.Codigo);
+        var valido = esRecuperacion
+            ? await seguridad.ConsumirCodigoYDesafioAsync(desafio, CodigosRecuperacion.Hash(solicitud.Codigo), ahora, opcionesMfa.IntentosDesafio, cancellationToken)
+            : await ValidarTotpAsync(usuario, solicitud.Codigo, ahora, cancellationToken);
+        if (!valido && !esRecuperacion && desafio.CodigoTelefonoEnviado && Telefonos.AE164(usuario.Telefono) is { } destino)
         {
             // Respaldo: el código que el proveedor envió al celular verificado.
             valido = await verificacion.ComprobarCodigoAsync(destino, CodigosVerificacion.Normalizar(solicitud.Codigo), cancellationToken);
@@ -177,16 +177,18 @@ public sealed class AutenticacionService(
         if (!valido)
         {
             // Cada código incorrecto consume un intento del desafío y cuenta para el bloqueo progresivo de la cuenta.
-            desafio.Intentos++;
-            if (desafio.Intentos >= opcionesMfa.IntentosDesafio)
+            if (!await seguridad.RegistrarFalloDesafioAsync(desafio, ahora, opcionesMfa.IntentosDesafio, cancellationToken))
             {
-                desafio.ConsumidoEl = ahora;
+                return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.DesafioVencido);
             }
 
             return await RegistrarFalloAsync(usuario, ahora, ErrorAutenticacion.SegundoFactorInvalido, cancellationToken);
         }
 
-        desafio.ConsumidoEl = ahora;
+        if (!esRecuperacion && !await seguridad.ConsumirDesafioAsync(desafio, ahora, opcionesMfa.IntentosDesafio, cancellationToken))
+        {
+            return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.DesafioVencido);
+        }
         return ResultadoAutenticacion<Sesion>.Ok(await CompletarInicioAsync(usuario, ahora, cliente, cancellationToken));
     }
 
@@ -246,12 +248,31 @@ public sealed class AutenticacionService(
             return Resultado<bool>.Ok(true);
         }
 
-        if (!await ComprobarCodigoAsync(usuario, PropositoCodigoVerificacion.ConfirmacionCorreo, codigo, ahora, cancellationToken))
+        if (usuario is null)
         {
+            await ComprobarCodigoAsync(null, PropositoCodigoVerificacion.ConfirmacionCorreo, codigo, ahora, cancellationToken);
             return Resultado<bool>.Invalido("codigo", CodigoIncorrecto);
         }
 
-        await MarcarCorreoConfirmadoAsync(usuario!, ahora, cancellationToken);
+        var confirmado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        {
+            if (usuario.CorreoConfirmado)
+            {
+                return true;
+            }
+
+            if (!await ComprobarCodigoAsync(usuario, PropositoCodigoVerificacion.ConfirmacionCorreo, codigo, Ahora(), cancellationToken))
+            {
+                return false;
+            }
+
+            await MarcarCorreoConfirmadoAsync(usuario, Ahora(), cancellationToken);
+            return true;
+        }, cancellationToken);
+        if (!confirmado)
+        {
+            return Resultado<bool>.Invalido("codigo", CodigoIncorrecto);
+        }
 
         return Resultado<bool>.Ok(true);
     }
@@ -282,7 +303,7 @@ public sealed class AutenticacionService(
             var valido = !string.IsNullOrWhiteSpace(codigo)
                 && (CodigosRecuperacion.TieneFormato(codigo)
                     ? await UsarCodigoRecuperacionAsync(usuario, codigo, ahora, cancellationToken)
-                    : ValidarTotp(usuario, codigo, ahora));
+                    : await ValidarTotpAsync(usuario, codigo, ahora, cancellationToken));
             if (!valido)
             {
                 return Convertir(await RegistrarFalloAsync(usuario, ahora, ErrorAutenticacion.SegundoFactorInvalido, cancellationToken));
@@ -310,12 +331,28 @@ public sealed class AutenticacionService(
 
         var ahora = Ahora();
         var usuario = await usuarios.ObtenerPorCorreoAsync(ReglasCuenta.NormalizarCorreo(correo), cancellationToken);
-        if (!await ComprobarCodigoAsync(usuario, PropositoCodigoVerificacion.RecuperacionClave, codigo, ahora, cancellationToken))
+        if (usuario is null)
+        {
+            await ComprobarCodigoAsync(null, PropositoCodigoVerificacion.RecuperacionClave, codigo, ahora, cancellationToken);
+            return Resultado<bool>.Invalido("codigo", CodigoIncorrecto);
+        }
+
+        var cambiado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        {
+            if (!await ComprobarCodigoAsync(usuario, PropositoCodigoVerificacion.RecuperacionClave, codigo, Ahora(), cancellationToken))
+            {
+                return false;
+            }
+
+            await CambiarClaveRecuperadaAsync(usuario, claveNueva, Ahora(), cancellationToken);
+            return true;
+        }, cancellationToken);
+        if (!cambiado)
         {
             return Resultado<bool>.Invalido("codigo", CodigoIncorrecto);
         }
 
-        await CambiarClaveRecuperadaAsync(usuario!, claveNueva, ahora, cancellationToken);
+        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, Ahora(), cancellationToken);
 
         return Resultado<bool>.Ok(true);
     }
@@ -329,22 +366,24 @@ public sealed class AutenticacionService(
     /// <returns>El resultado de la operación.</returns>
     public async Task<ResultadoAutenticacion<Sesion>> RenovarAsync(string tokenRefresco, ClienteSesion cliente, CancellationToken cancellationToken = default)
     {
-        // Primero valida que el token no esté vencido, revocado o asociado a una sesión reemplazada.
-        var (anterior, error) = await ValidarTokenAsync(tokenRefresco, cancellationToken);
-        if (anterior is null)
+        if (string.IsNullOrWhiteSpace(tokenRefresco) || await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken) is not { } observado)
         {
-            return ResultadoAutenticacion<Sesion>.Falla(error);
+            return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.SesionInvalida);
         }
 
-        // La empresa de la sesión, si el usuario todavía tiene acceso a ella.
-        var empresa = anterior.EmpresaId is { } empresaId
-            ? await usuarios.ObtenerAccesoAsync(anterior.UsuarioId, empresaId, cancellationToken)
-            : null;
+        return await usuarios.EjecutarConBloqueoAsync(observado.Usuario, async () =>
+        {
+            await usuarios.RecargarTokenAsync(observado, cancellationToken);
+            var (anterior, error) = await ValidarTokenAsync(tokenRefresco, cancellationToken);
+            if (anterior is null)
+            {
+                return ResultadoAutenticacion<Sesion>.Falla(error);
+            }
 
-        // La rotación invalida el token anterior antes de emitir el nuevo para impedir su reutilización.
-        anterior.Revocar(Ahora(), MotivoRevocacion.Renovacion);
-
-        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken));
+            var empresa = anterior.EmpresaId is { } empresaId ? await usuarios.ObtenerAccesoAsync(anterior.UsuarioId, empresaId, cancellationToken) : null;
+            anterior.Revocar(Ahora(), MotivoRevocacion.Renovacion);
+            return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken));
+        }, cancellationToken);
     }
 
     /// <summary>
@@ -361,10 +400,19 @@ public sealed class AutenticacionService(
         }
 
         var token = await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken);
-        if (token is { RevocadoEl: null })
+        if (token is not null)
         {
-            token.Revocar(Ahora(), MotivoRevocacion.CierreSesion);
-            await usuarios.GuardarCambiosAsync(cancellationToken);
+            await usuarios.EjecutarConBloqueoAsync(token.Usuario, async () =>
+            {
+                await usuarios.RecargarTokenAsync(token, cancellationToken);
+                if (token.Expira > Ahora())
+                {
+                    await usuarios.RevocarSesionAsync(token.UsuarioId, token.Sesion, Ahora(), cancellationToken);
+                    await usuarios.GuardarCambiosAsync(cancellationToken);
+                }
+
+                return true;
+            }, cancellationToken);
         }
     }
 
@@ -378,22 +426,29 @@ public sealed class AutenticacionService(
     /// <returns>El resultado de la operación.</returns>
     public async Task<ResultadoAutenticacion<Sesion>> CambiarEmpresaAsync(string tokenRefresco, Guid empresaIdPublico, ClienteSesion cliente, CancellationToken cancellationToken = default)
     {
-        var (anterior, error) = await ValidarTokenAsync(tokenRefresco, cancellationToken);
-        if (anterior is null)
+        if (string.IsNullOrWhiteSpace(tokenRefresco) || await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken) is not { } observado)
         {
-            return ResultadoAutenticacion<Sesion>.Falla(error);
+            return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.SesionInvalida);
         }
 
-        // Nunca acepta la empresa solicitada sin comprobar que siga perteneciendo al usuario de la sesión.
-        var empresa = await usuarios.ObtenerAccesoAsync(anterior.UsuarioId, empresaIdPublico, cancellationToken);
-        if (empresa is null)
+        return await usuarios.EjecutarConBloqueoAsync(observado.Usuario, async () =>
         {
-            return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.EmpresaNoPermitida);
-        }
+            await usuarios.RecargarTokenAsync(observado, cancellationToken);
+            var (anterior, error) = await ValidarTokenAsync(tokenRefresco, cancellationToken);
+            if (anterior is null)
+            {
+                return ResultadoAutenticacion<Sesion>.Falla(error);
+            }
 
-        anterior.Revocar(Ahora(), MotivoRevocacion.Renovacion);
+            var empresa = await usuarios.ObtenerAccesoAsync(anterior.UsuarioId, empresaIdPublico, cancellationToken);
+            if (empresa is null)
+            {
+                return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.EmpresaNoPermitida);
+            }
 
-        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken));
+            anterior.Revocar(Ahora(), MotivoRevocacion.Renovacion);
+            return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken));
+        }, cancellationToken);
     }
 
     /// <summary>
@@ -465,7 +520,20 @@ public sealed class AutenticacionService(
             return Resultado<bool>.Invalido("token", "Este enlace de confirmación no es válido o ya venció.");
         }
 
-        await MarcarCorreoConfirmadoAsync(usuario, Ahora(), cancellationToken);
+        var confirmado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        {
+            if (!usuario.Activo || usuario.HashTokenConfirmacionCorreo != TokensUnSoloUso.Hash(token) || usuario.TokenConfirmacionCorreoExpira is not { } vence || vence <= Ahora())
+            {
+                return false;
+            }
+
+            await MarcarCorreoConfirmadoAsync(usuario, Ahora(), cancellationToken);
+            return true;
+        }, cancellationToken);
+        if (!confirmado)
+        {
+            return Resultado<bool>.Invalido("token", "Este enlace de confirmación no es válido o ya venció.");
+        }
 
         return Resultado<bool>.Ok(true);
     }
@@ -484,7 +552,22 @@ public sealed class AutenticacionService(
             return Resultado<bool>.Invalido("token", "Este enlace de recuperación no es válido o ya venció.");
         }
 
-        await CambiarClaveRecuperadaAsync(usuario, claveNueva, Ahora(), cancellationToken);
+        var cambiado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        {
+            if (!usuario.Activo || usuario.HashTokenRecuperacionClave != TokensUnSoloUso.Hash(token) || usuario.TokenRecuperacionClaveExpira is not { } vence || vence <= Ahora())
+            {
+                return false;
+            }
+
+            await CambiarClaveRecuperadaAsync(usuario, claveNueva, Ahora(), cancellationToken);
+            return true;
+        }, cancellationToken);
+        if (!cambiado)
+        {
+            return Resultado<bool>.Invalido("token", "Este enlace de recuperación no es válido o ya venció.");
+        }
+
+        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, Ahora(), cancellationToken);
 
         return Resultado<bool>.Ok(true);
     }
@@ -501,9 +584,9 @@ public sealed class AutenticacionService(
         usuario.HashTokenRecuperacionClave = null;
         usuario.TokenRecuperacionClaveExpira = null;
         await seguridad.InvalidarCodigosAsync(usuario.Id, PropositoCodigoVerificacion.RecuperacionClave, ahora, cancellationToken);
+        await seguridad.InvalidarDesafiosAsync(usuario.Id, ahora, cancellationToken);
         await usuarios.RevocarTokensAsync(usuario.Id, ahora, MotivoRevocacion.CambioClave, cancellationToken: cancellationToken);
         await usuarios.GuardarCambiosAsync(cancellationToken);
-        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, ahora, cancellationToken);
     }
 
     /// <summary>
@@ -605,7 +688,7 @@ public sealed class AutenticacionService(
     private List<CanalVerificacion> CanalesRespaldo(Usuario usuario)
     {
         return usuario.TelefonoVerificado && Telefonos.AE164(usuario.Telefono) is not null
-            ? Enum.GetValues<CanalVerificacion>().Where(verificacion.EstaDisponible).ToList()
+            ? [.. Enum.GetValues<CanalVerificacion>().Where(verificacion.EstaDisponible)]
             : [];
     }
 
@@ -614,7 +697,7 @@ public sealed class AutenticacionService(
     {
         return fallo.BloqueadoHasta is { } hasta
             ? ResultadoAutenticacion<TokenAcceso>.Bloqueada(hasta)
-            : ResultadoAutenticacion<TokenAcceso>.Falla(fallo.Error!.Value);
+            : ResultadoAutenticacion<TokenAcceso>.Falla(fallo.Error.Value);
     }
 
     /// <summary>
@@ -622,21 +705,39 @@ public sealed class AutenticacionService(
     /// </summary>
     private async Task<ResultadoAutenticacion<Sesion>> RegistrarFalloAsync(Usuario usuario, DateTime ahora, ErrorAutenticacion error, CancellationToken cancellationToken)
     {
-        ReiniciarEscaladaSiCorresponde(usuario, ahora);
-        usuario.IntentosFallidos++;
-        usuario.UltimoIntentoFallido = ahora;
-        if (usuario.IntentosFallidos >= seguridadCuenta.IntentosAntesDeBloquear)
+        var (bloqueado, nuevoBloqueo) = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
         {
-            usuario.IntentosFallidos = 0;
-            usuario.BloqueosConsecutivos++;
-            usuario.BloqueadoHasta = ahora.Add(seguridadCuenta.DuracionBloqueo(usuario.BloqueosConsecutivos));
+            if (usuario.BloqueadoHasta > ahora)
+            {
+                return (true, false);
+            }
+
+            ReiniciarEscaladaSiCorresponde(usuario, ahora);
+            usuario.IntentosFallidos++;
+            usuario.UltimoIntentoFallido = ahora;
+            var superaLimite = usuario.IntentosFallidos >= seguridadCuenta.IntentosAntesDeBloquear;
+            if (superaLimite)
+            {
+                usuario.IntentosFallidos = 0;
+                usuario.BloqueosConsecutivos++;
+                usuario.BloqueadoHasta = ahora.Add(seguridadCuenta.DuracionBloqueo(usuario.BloqueosConsecutivos));
+            }
+
             await usuarios.GuardarCambiosAsync(cancellationToken);
+            return (superaLimite, superaLimite);
+        }, cancellationToken);
+        if (bloqueado)
+        {
+            if (!nuevoBloqueo)
+            {
+                return ResultadoAutenticacion<Sesion>.Bloqueada(usuario.BloqueadoHasta.Value);
+            }
+
             logger.LogWarning("Usuario {UsuarioId} bloqueado por intentos fallidos", usuario.IdPublico);
             await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.CuentaBloqueada, ahora, cancellationToken);
             return ResultadoAutenticacion<Sesion>.Bloqueada(usuario.BloqueadoHasta.Value);
         }
 
-        await usuarios.GuardarCambiosAsync(cancellationToken);
         await avisos.RegistrarAsync(usuario, AccionesAuditoria.IntentoFallido, ahora,
             error == ErrorAutenticacion.SegundoFactorInvalido ? "{\"paso\":\"codigo\"}" : "{\"paso\":\"clave\"}", cancellationToken);
         return ResultadoAutenticacion<Sesion>.Falla(error);
@@ -670,7 +771,7 @@ public sealed class AutenticacionService(
     }
 
     /// <summary>Valida el código TOTP y guarda el intervalo usado para que no pueda repetirse.</summary>
-    private bool ValidarTotp(Usuario usuario, string codigo, DateTime ahora)
+    private async Task<bool> ValidarTotpAsync(Usuario usuario, string codigo, DateTime ahora, CancellationToken cancellationToken)
     {
         if (usuario.SecretoTotpProtegido is null)
         {
@@ -683,22 +784,22 @@ public sealed class AutenticacionService(
             return false;
         }
 
-        usuario.UltimoIntervaloTotpAceptado = intervalo;
-        return true;
+        return await usuarios.ConsumirIntervaloTotpAsync(usuario, intervalo, cancellationToken);
     }
 
     /// <summary>Consume un código de recuperación MFA del usuario si coincide con uno disponible.</summary>
     private async Task<bool> UsarCodigoRecuperacionAsync(Usuario usuario, string codigo, DateTime ahora, CancellationToken cancellationToken)
     {
         var hash = CodigosRecuperacion.Hash(codigo);
-        var encontrado = (await seguridad.ObtenerCodigosRecuperacionDisponiblesAsync(usuario.Id, cancellationToken)).FirstOrDefault(c => c.HashCodigo == hash);
-        if (encontrado is null)
+        if (!await seguridad.ConsumirCodigoRecuperacionAsync(usuario.Id, hash, ahora, cancellationToken))
         {
             return false;
         }
 
-        encontrado.UsadoEl = ahora;
-        logger.LogInformation("Usuario {UsuarioId} inició sesión con un código de recuperación", usuario.IdPublico);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Usuario {UsuarioId} inició sesión con un código de recuperación", usuario.IdPublico);
+        }
         return true;
     }
 
@@ -855,15 +956,22 @@ public sealed class AutenticacionService(
     /// <returns>El texto original, recortado o <see langword="null"/> cuando no se recibió texto.</returns>
     private static string Recortar(string texto, int maximo)
     {
-        return texto is null ? null : texto.Length <= maximo ? texto : texto[..maximo];
+        if (texto is null || texto.Length <= maximo)
+        {
+            return texto;
+        }
+
+        return texto[..maximo];
     }
 
     /// <summary>
     /// Hash de una contraseña cualquiera, para igualar el tiempo de respuesta cuando el correo no existe.
     /// </summary>
-    private Lazy<string> HashDeRelleno {
-        get {
-            return _hashDeRelleno ??= new Lazy<string>(() => hasher.Generar(Guid.NewGuid().ToString()));
+    private Lazy<string> HashDeRelleno
+    {
+        get
+        {
+            return field ??= new Lazy<string>(() => hasher.Generar(Guid.NewGuid().ToString()));
         }
     }
 }

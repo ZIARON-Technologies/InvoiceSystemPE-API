@@ -72,14 +72,12 @@ public static class DireccionesRed
         }
 
         var limpio = host.Trim().TrimEnd('.').Trim('[', ']');
-        if (IPAddress.TryParse(limpio, out var direccion))
-        {
-            return EsPublica(direccion);
-        }
 
-        return !limpio.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-            && limpio.Contains('.', StringComparison.Ordinal)
-            && !SufijosLocales.Any(s => limpio.EndsWith(s, StringComparison.OrdinalIgnoreCase));
+        return IPAddress.TryParse(limpio, out var direccion)
+            ? EsPublica(direccion)
+            : !limpio.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                && limpio.Contains('.', StringComparison.Ordinal)
+                && !SufijosLocales.Any(s => limpio.EndsWith(s, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool EsPublicaIpv4(IPAddress direccion)

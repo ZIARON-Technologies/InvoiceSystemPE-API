@@ -1,16 +1,14 @@
-using System.Diagnostics;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Security.Cryptography;
-using System.Text.Json;
-
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Sunat;
 using InvoiceSystemPE.Sunat.Cdr;
 using InvoiceSystemPE.Sunat.Packaging;
-
 using Microsoft.Extensions.Options;
+using System.Diagnostics;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace InvoiceSystemPE.Sunat;
 
@@ -50,8 +48,10 @@ public sealed class ServicioGreSunat(HttpClient http, IOptions<OpcionesGreSunat>
             using var solicitud = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(configuracion.UrlServicio), ruta));
             solicitud.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var zip = ArchivoZip.Comprimir(documento.NombreArchivo + ".xml", documento.Xml);
-            solicitud.Content = JsonContent.Create(new {
-                archivo = new {
+            solicitud.Content = JsonContent.Create(new
+            {
+                archivo = new
+                {
                     nomArchivo = documento.NombreArchivo + ".zip",
                     arcGreZip = Convert.ToBase64String(zip),
                     hashZip = Convert.ToBase64String(SHA256.HashData(zip))
@@ -69,12 +69,12 @@ public sealed class ServicioGreSunat(HttpClient http, IOptions<OpcionesGreSunat>
                     : new RespuestaSunat(ResultadoEnvio.EnProceso, ticket, "SUNAT recibió la GRE y está generando su constancia.", texto, [], null, (int)reloj.ElapsedMilliseconds);
             }
 
-            var error = LeerError(texto, (int)respuesta.StatusCode);
+            var (codigo, mensaje) = LeerError(texto, (int)respuesta.StatusCode);
             var resultado = respuesta.StatusCode is System.Net.HttpStatusCode.RequestTimeout or System.Net.HttpStatusCode.TooManyRequests or System.Net.HttpStatusCode.ServiceUnavailable
                 || (int)respuesta.StatusCode >= 500
                 ? ResultadoEnvio.ErrorTemporal
                 : ResultadoEnvio.Rechazado;
-            return new RespuestaSunat(resultado, error.Codigo, error.Mensaje, texto, [], null, (int)reloj.ElapsedMilliseconds);
+            return new RespuestaSunat(resultado, codigo, mensaje, texto, [], null, (int)reloj.ElapsedMilliseconds);
         }
         catch (HttpRequestException ex)
         {
@@ -101,12 +101,14 @@ public sealed class ServicioGreSunat(HttpClient http, IOptions<OpcionesGreSunat>
             return null;
         }
 
-        using var documento = JsonDocument.Parse(await respuesta.Content.ReadAsStreamAsync(cancellationToken));
+        using var documento = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
         return documento.RootElement.TryGetProperty("access_token", out var token) ? token.GetString() : null;
     }
 
     /// <inheritdoc />
+#pragma warning disable S3776
     public async Task<RespuestaSunat> ConsultarAsync(Empresa empresa, string ticket, CredencialesSunat credenciales, CancellationToken cancellationToken = default)
+#pragma warning restore S3776
     {
         var configuracion = opciones.Value;
         if (string.IsNullOrWhiteSpace(configuracion.UrlSeguridad) || string.IsNullOrWhiteSpace(configuracion.UrlServicio) || string.IsNullOrWhiteSpace(configuracion.RutaConsultaCdr))
@@ -130,9 +132,9 @@ public sealed class ServicioGreSunat(HttpClient http, IOptions<OpcionesGreSunat>
             var texto = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             if (!respuesta.IsSuccessStatusCode)
             {
-                var error = LeerError(texto, (int)respuesta.StatusCode);
+                var (codigoError, mensajeError) = LeerError(texto, (int)respuesta.StatusCode);
                 var resultado = respuesta.StatusCode is System.Net.HttpStatusCode.RequestTimeout or System.Net.HttpStatusCode.TooManyRequests or System.Net.HttpStatusCode.ServiceUnavailable || (int)respuesta.StatusCode >= 500 ? ResultadoEnvio.ErrorTemporal : ResultadoEnvio.Rechazado;
-                return new RespuestaSunat(resultado, error.Codigo, error.Mensaje, texto, [], null, (int)reloj.ElapsedMilliseconds);
+                return new RespuestaSunat(resultado, codigoError, mensajeError, texto, [], null, (int)reloj.ElapsedMilliseconds);
             }
 
             using var json = JsonDocument.Parse(texto);
@@ -146,11 +148,14 @@ public sealed class ServicioGreSunat(HttpClient http, IOptions<OpcionesGreSunat>
             var cdr = raiz.TryGetProperty("arcCdr", out var archivo) && !string.IsNullOrWhiteSpace(archivo.GetString()) ? Convert.FromBase64String(archivo.GetString()) : null;
             if (cdr is not null)
             {
-                var xml = ArchivoZip.ExtraerXml(cdr) ?? throw new InvalidDataException("El CDR GRE no contiene XML.");
-                var constancia = LectorCdr.Leer(xml.Contenido);
-                var resultadoCdr = constancia.CodigoRespuesta == 0
-                    ? constancia.Observaciones.Count == 0 ? ResultadoEnvio.Aceptado : ResultadoEnvio.AceptadoConObservaciones
-                    : ResultadoEnvio.Rechazado;
+                var (_, contenido) = ArchivoZip.ExtraerXml(cdr) ?? throw new InvalidDataException("El CDR GRE no contiene XML.");
+                var constancia = LectorCdr.Leer(contenido);
+                var resultadoCdr = ResultadoEnvio.Rechazado;
+                if (constancia.CodigoRespuesta == 0)
+                {
+                    resultadoCdr = constancia.Observaciones.Count == 0 ? ResultadoEnvio.Aceptado : ResultadoEnvio.AceptadoConObservaciones;
+                }
+
                 return new RespuestaSunat(resultadoCdr, constancia.CodigoRespuesta.ToString(System.Globalization.CultureInfo.InvariantCulture), constancia.Descripcion, texto, constancia.Observaciones, cdr, (int)reloj.ElapsedMilliseconds, constancia.EnlaceQr);
             }
 

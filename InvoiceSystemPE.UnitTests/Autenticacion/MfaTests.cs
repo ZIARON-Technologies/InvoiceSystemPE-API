@@ -1,8 +1,7 @@
-using System.Text;
-
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
+using System.Text;
 
 namespace InvoiceSystemPE.UnitTests.Autenticacion;
 
@@ -20,16 +19,24 @@ public class MfaTests
     /// <summary>Semilla del RFC 6238 (SHA1, "12345678901234567890") en Base32.</summary>
     private const string SemillaRfc = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
 
-    private RelojFijo _reloj = null!;
-    private RepositorioEnMemoria _repo = null!;
-    private SeguridadEnMemoria _seguridad = null!;
-    private CorreoFalso _correo = null!;
-    private ProtectorFalso _protector = null!;
-    private AutenticacionService _autenticacion = null!;
-    private SeguridadCuentaService _mfa = null!;
-    private AuditoriaEnMemoria _auditoria = null!;
-    private VerificacionSimulada _verificacion = null!;
-    private Usuario _usuario = null!;
+    private RelojFijo _reloj;
+    private RepositorioEnMemoria _repo;
+    private SeguridadEnMemoria _seguridad;
+    private CorreoFalso _correo;
+    private AutenticacionService _autenticacion;
+    private SeguridadCuentaService _mfa;
+    private AuditoriaEnMemoria _auditoria;
+    private VerificacionSimulada _verificacion;
+    private Usuario _usuario;
+    /// <summary>
+    /// Campo que falla cuando falta la contraseña actual.
+    /// </summary>
+    private static readonly string[] ErrorClaveActual = ["claveActual"];
+
+    /// <summary>
+    /// Campo que falla cuando el código falta o es incorrecto.
+    /// </summary>
+    private static readonly string[] ErrorCodigo = ["codigo"];
 
     /// <summary>Prepara una cuenta registrada, sin MFA.</summary>
     [SetUp]
@@ -39,7 +46,6 @@ public class MfaTests
         _repo = new RepositorioEnMemoria();
         _seguridad = new SeguridadEnMemoria();
         _correo = new CorreoFalso();
-        _protector = new ProtectorFalso();
         _auditoria = new AuditoriaEnMemoria();
         _verificacion = new VerificacionSimulada();
         var opcionesMfa = new OpcionesMfa { Emisor = "InvoiceSystem", MinutosDesafio = 5, IntentosDesafio = 3, MinutosConfiguracion = 15, CantidadCodigosRecuperacion = 10 };
@@ -68,11 +74,11 @@ public class MfaTests
     {
         var instante = DateTimeOffset.FromUnixTimeSeconds(segundos).UtcDateTime;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Totp.CalcularCodigo(SemillaRfc, instante), Is.EqualTo(esperado));
             Assert.That(Totp.IntentarValidar(SemillaRfc, esperado, instante, null, out _), Is.True);
-        });
+        }
     }
 
     /// <summary>Acepta un intervalo de desfase, pero no dos, y nunca el mismo intervalo dos veces.</summary>
@@ -87,7 +93,7 @@ public class MfaTests
         var primero = Totp.IntentarValidar(SemillaRfc, codigo, ahora, null, out var intervalo);
         var repetido = Totp.IntentarValidar(SemillaRfc, codigo, ahora, intervalo, out _);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(primero, Is.True);
             Assert.That(repetido, Is.False, "El mismo código no se acepta dos veces.");
@@ -95,7 +101,7 @@ public class MfaTests
             Assert.That(Totp.IntentarValidar(SemillaRfc, muyAntiguo, ahora, null, out _), Is.False);
             Assert.That(Totp.IntentarValidar(SemillaRfc, "12345", ahora, null, out _), Is.False);
             Assert.That(Totp.IntentarValidar(SemillaRfc, "abcdef", ahora, null, out _), Is.False);
-        });
+        }
     }
 
     /// <summary>La semilla es Base32 de 160 bits y la URI la entienden Microsoft y Google Authenticator.</summary>
@@ -105,13 +111,13 @@ public class MfaTests
         var secreto = Totp.CrearSecreto();
         var uri = Totp.CrearUriProvisionamiento("InvoiceSystem", "mfa@ejemplo.pe", secreto);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(secreto, Has.Length.EqualTo(32).And.Match("^[A-Z2-7]+$"));
             Assert.That(Totp.CrearSecreto(), Is.Not.EqualTo(secreto));
             Assert.That(uri, Does.StartWith("otpauth://totp/InvoiceSystem%3Amfa%40ejemplo.pe?"));
             Assert.That(uri, Does.Contain($"secret={secreto}").And.Contain("issuer=InvoiceSystem").And.Contain("digits=6").And.Contain("period=30"));
-        });
+        }
     }
 
     /// <summary>Los códigos de recuperación son únicos, legibles y se guardan solo como hash normalizado.</summary>
@@ -120,7 +126,7 @@ public class MfaTests
     {
         var codigos = CodigosRecuperacion.Generar(10);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(codigos, Has.Count.EqualTo(10).And.Unique);
             Assert.That(codigos, Has.All.Match("^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$"));
@@ -128,7 +134,7 @@ public class MfaTests
             Assert.That(CodigosRecuperacion.Hash(codigos[0]), Has.Length.EqualTo(64).And.Not.Contain(codigos[0]));
             Assert.That(CodigosRecuperacion.Hash(codigos[0].ToLowerInvariant().Replace("-", " ")), Is.EqualTo(CodigosRecuperacion.Hash(codigos[0])));
             Assert.That(CodigosRecuperacion.TieneFormato("123456"), Is.False);
-        });
+        }
     }
 
     /// <summary>Activar: QR con clave protegida, el primer código confirma y se entregan los códigos una sola vez.</summary>
@@ -142,7 +148,7 @@ public class MfaTests
         var confirmado = await _mfa.ConfirmarConfiguracionAsync(_usuario.IdPublico, new SolicitudCodigoMfa(Totp.CalcularCodigo(secreto, _reloj.Ahora)));
         var estado = (await _mfa.ObtenerEstadoAsync(_usuario.IdPublico)).Valor;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(configuracion.UriOtpauth, Does.Contain($"secret={secreto}"));
             Assert.That(configuracion.QrPng, Does.StartWith("data:image/png;base64,"));
@@ -157,7 +163,7 @@ public class MfaTests
             Assert.That(estado.MfaHabilitado, Is.True);
             Assert.That(estado.CodigosRecuperacionDisponibles, Is.EqualTo(10));
             Assert.That(estado.CanalesTelefono, Is.Empty);
-        });
+        }
     }
 
     /// <summary>El QR vence: confirmar fuera de plazo pide empezar de nuevo.</summary>
@@ -170,11 +176,11 @@ public class MfaTests
         var resultado = await _mfa.ConfirmarConfiguracionAsync(_usuario.IdPublico,
             new SolicitudCodigoMfa(Totp.CalcularCodigo(configuracion.ClaveManual.Replace(" ", ""), _reloj.Ahora)));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resultado.Error, Is.EqualTo(TipoError.Conflicto));
             Assert.That(_usuario.MfaHabilitado, Is.False);
-        });
+        }
     }
 
     /// <summary>Regenerar invalida los códigos anteriores y no acepta el mismo TOTP dos veces.</summary>
@@ -188,13 +194,13 @@ public class MfaTests
         var nuevos = await _mfa.RegenerarCodigosAsync(_usuario.IdPublico, new SolicitudCodigoMfa(codigo));
         var repetido = await _mfa.RegenerarCodigosAsync(_usuario.IdPublico, new SolicitudCodigoMfa(codigo));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(nuevos.Exito, Is.True);
             Assert.That(nuevos.Valor.Codigos, Is.Not.EquivalentTo(anteriores));
             Assert.That(_seguridad.CodigosRecuperacion.Select(c => c.HashCodigo), Is.EquivalentTo(nuevos.Valor.Codigos.Select(CodigosRecuperacion.Hash)));
             Assert.That(repetido.Error, Is.EqualTo(TipoError.Invalido));
-        });
+        }
     }
 
     /// <summary>Desactivar pide la contraseña y un código; borra la semilla y los códigos.</summary>
@@ -207,15 +213,15 @@ public class MfaTests
         var sinCodigo = await _mfa.DesactivarAsync(_usuario.IdPublico, new SolicitudDesactivarMfa(Clave, "AAAAA-AAAAA"));
         var desactivado = await _mfa.DesactivarAsync(_usuario.IdPublico, new SolicitudDesactivarMfa(Clave, codigos[0]));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(sinClave.Errores.Keys, Is.EquivalentTo(new[] { "claveActual" }));
-            Assert.That(sinCodigo.Errores.Keys, Is.EquivalentTo(new[] { "codigo" }));
+            Assert.That(sinClave.Errores.Keys, Is.EquivalentTo(ErrorClaveActual));
+            Assert.That(sinCodigo.Errores.Keys, Is.EquivalentTo(ErrorCodigo));
             Assert.That(desactivado.Exito, Is.True);
             Assert.That(_usuario.MfaHabilitado, Is.False);
             Assert.That(_usuario.SecretoTotpProtegido, Is.Null);
             Assert.That(_seguridad.CodigosRecuperacion, Is.Empty);
-        });
+        }
     }
 
     /// <summary>Con MFA, la contraseña correcta solo entrega un desafío: ni sesión ni token.</summary>
@@ -230,7 +236,7 @@ public class MfaTests
         var paso2 = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1.Desafio.Desafio, Totp.CalcularCodigo(secreto, _reloj.Ahora)), Navegador);
         var reuso = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1.Desafio.Desafio, Totp.CalcularCodigo(secreto, _reloj.Ahora)), Navegador);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(paso1.Desafio, Is.Not.Null);
             Assert.That(paso1.Valor, Is.Null);
@@ -240,7 +246,7 @@ public class MfaTests
             Assert.That(paso2.Valor.AccessToken, Is.Not.Empty);
             Assert.That(_repo.Tokens, Has.Count.EqualTo(1));
             Assert.That(reuso.Error, Is.EqualTo(ErrorAutenticacion.DesafioVencido), "El desafío se consume al usarlo.");
-        });
+        }
     }
 
     /// <summary>Un código de recuperación abre la sesión una sola vez.</summary>
@@ -254,12 +260,12 @@ public class MfaTests
         var segundo = await DesafioAsync();
         var repetido = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(segundo, codigos[3]), Navegador);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(conCodigo.Exito, Is.True);
             Assert.That(repetido.Error, Is.EqualTo(ErrorAutenticacion.SegundoFactorInvalido));
             Assert.That(_seguridad.CodigosRecuperacion.Count(c => c.UsadoEl == null), Is.EqualTo(9));
-        });
+        }
     }
 
     /// <summary>El desafío admite pocos intentos, vence y los fallos cuentan para el bloqueo progresivo.</summary>
@@ -281,7 +287,7 @@ public class MfaTests
         var tarde = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(vencido, Totp.CalcularCodigo(secreto, _reloj.Ahora)), Navegador);
         var inexistente = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(Guid.NewGuid(), "123456"), Navegador);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(fallos.Select(f => f.Error), Has.All.EqualTo(ErrorAutenticacion.SegundoFactorInvalido));
             Assert.That(_usuario.IntentosFallidos, Is.EqualTo(3));
@@ -289,7 +295,7 @@ public class MfaTests
             Assert.That(tarde.Error, Is.EqualTo(ErrorAutenticacion.DesafioVencido));
             Assert.That(inexistente.Error, Is.EqualTo(ErrorAutenticacion.DesafioVencido));
             Assert.That(_repo.Tokens, Is.Empty);
-        });
+        }
     }
 
     /// <summary>Cinco fallos del segundo factor bloquean la cuenta igual que cinco contraseñas incorrectas.</summary>
@@ -297,7 +303,7 @@ public class MfaTests
     public async Task Fallos_del_segundo_factor_bloquean_la_cuenta()
     {
         var (secreto, _) = await ActivarAsync();
-        ResultadoAutenticacion<Sesion> ultimo = null!;
+        ResultadoAutenticacion<Sesion> ultimo = null;
         for (var i = 0; i < 5; i++)
         {
             ultimo = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(await DesafioAsync(), "000000"), Navegador);
@@ -306,14 +312,14 @@ public class MfaTests
         _reloj.Ahora = _reloj.Ahora.AddSeconds(60);
         var conCodigoCorrecto = await _autenticacion.IniciarSesionAsync(new SolicitudInicioSesion(Correo, Clave), Navegador);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ultimo.Error, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
             Assert.That(_usuario.BloqueadoHasta, Is.Not.Null);
             Assert.That(conCodigoCorrecto.Error, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
             Assert.That(conCodigoCorrecto.Desafio, Is.Null);
             Assert.That(secreto, Is.Not.Empty);
-        });
+        }
     }
 
     /// <summary>Recuperar con código por correo: solo hash, intentos limitados y cambio de contraseña con MFA intacto.</summary>
@@ -329,17 +335,17 @@ public class MfaTests
         var repetido = await _autenticacion.RestablecerClaveConCodigoAsync(Correo, codigo, "OtraClave2027");
         var otroCorreo = await _autenticacion.RestablecerClaveConCodigoAsync("nadie@ejemplo.pe", codigo, "OtraClave2027");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(codigo, Has.Length.EqualTo(6).And.Match("^[0-9]{6}$"));
             Assert.That(guardado.HashCodigo, Is.Not.EqualTo(codigo));
             Assert.That(guardado.Expira, Is.EqualTo(_reloj.Ahora.AddMinutes(15)));
-            Assert.That(incorrecto.Errores.Keys, Is.EquivalentTo(new[] { "codigo" }));
+            Assert.That(incorrecto.Errores.Keys, Is.EquivalentTo(ErrorCodigo));
             Assert.That(correcto.Exito, Is.True);
             Assert.That(_usuario.PasswordHash, Is.EqualTo("hash:NuevaClave2027"));
             Assert.That(repetido.Exito, Is.False);
             Assert.That(otroCorreo.Mensaje, Is.EqualTo(repetido.Mensaje), "El mensaje no revela si el correo existe.");
-        });
+        }
     }
 
     /// <summary>Tras los intentos permitidos, el código deja de servir aunque luego se escriba bien.</summary>
@@ -358,12 +364,12 @@ public class MfaTests
         await _autenticacion.SolicitarCodigoRecuperacionAsync(Correo);
         var vigentes = _seguridad.Codigos.Count(c => c.ConsumidoEl == null);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(agotado.Exito, Is.False);
             Assert.That(vigentes, Is.EqualTo(1));
             Assert.That(_usuario.PasswordHash, Is.EqualTo("hash:" + Clave));
-        });
+        }
     }
 
     /// <summary>Sin proveedor de correo no se genera ni guarda código.</summary>

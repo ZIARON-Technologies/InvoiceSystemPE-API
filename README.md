@@ -14,14 +14,15 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | 0 | Modelo de datos: 25 tablas y migraciones | Hecho y probado en SQL Server |
 | 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras, con consulta por API | Hecho y probado |
 | 1 | Cálculo de totales y XML de factura y boleta | Hecho (en `develop`): cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/ETAPA-1-CONTEXTO.md`, sección 12) |
-| 4 (adelantado) | Usuarios y sesión, registro de empresas, perfiles y permisos, usuarios por empresa, Mi perfil, clientes, ubigeos | Hecho (en `develop`). Falta: verificación por correo y recuperación de contraseña (`docs/PENDIENTES.md`, sección E) |
+| 4 (adelantado) | Usuarios y sesión, registro de empresas, perfiles y permisos, usuarios por empresa, Mi perfil, clientes, ubigeos | Hecho (en `develop`); confirmación y recuperación de cuenta implementadas posteriormente en la etapa 6 |
 | 2 | Series, firma, envío a SUNAT, CDR, reintentos y endpoints de emisión; fecha anterior y factura al crédito | **Cerrada** (13 nov 2026, `docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real en SUNAT beta (`docs/PENDIENTES.md`, F1) |
 | 3 | Notas de crédito y débito, comunicación de baja, resumen diario, tickets en el Worker, PDF A4 y ticket con QR | **Cerrada en código** (integrada en `develop`); validación integral diferida |
 | 4 | Productos, suscripciones y límites, credenciales de producción mediante Key Vault y API pública v1 con API keys | **Cerrada en código** (rama `feature/etapa-4`); faltan pruebas integrales, Key Vault real y despliegue |
 | 5 | Panel con datos reales, multiempresa, alertas, reporte/exportación, catálogo de planes y configuración guiada | **Cerrada en código**; pruebas integrales diferidas. Operaciones comerciales/pagos: `docs/MODELO-COMERCIAL.md` |
 | 6 | Correo, seguridad operativa y preparación Azure | **Cerrada en lo funcional** (local): confirmación y recuperación por enlace o código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos, celular de respaldo, plantillas de correo, comprobante por correo y alertas de certificado. Proveedores, Azure y validaciones externas al final (`docs/ETAPA-6-CONTEXTO.md`) |
 | 7 | Cierre funcional del MVP: guía rápida, guía de integración pública, enlaces compartibles y correcciones funcionales | Integrada en `develop`. Proveedores, Azure y pase a producción siguen diferidos |
-| 8 | GRE remitente y transportista, webhooks, descarga masiva, SIRE, salida y desactivación de empresas | Cerrada en lo funcional (`feature/etapa-8`, 20 nov 2026): GRE 2.0 completa (XML validado contra el XSD), detracción, percepción, retención, anticipos y exportación en la factura, y archivo SIRE (RVIE) oficial. La validación con SFS/SUNAT queda para la Etapa 9 (`docs/ETAPA-8-CONTEXTO.md`) |
+| 8 | GRE remitente y transportista, webhooks, descarga masiva, SIRE, salida y desactivación de empresas | Cerrada en lo funcional (`feature/etapa-8`, 20 nov 2026); validación SFS/SUNAT diferida a la etapa final (`docs/ETAPA-8-CONTEXTO.md`) |
+| Mejoras funcionales | Seguridad, suscripciones y pagos por bloques | Trabajo en `feature/etapa-8`; checklist en `docs/PLAN-SEGURIDAD-COBROS.md`. Azure, despliegue y pruebas integrales quedan para la etapa final posterior |
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
@@ -34,7 +35,7 @@ configuración por entorno, en [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md).
 
 ## Requisitos
 
-- .NET SDK 10 (ver `global.json`)
+- .NET SDK 10
 - SQL Server (Developer o Express en local; Azure SQL en staging y producción)
 
 ## Ejecutar
@@ -50,13 +51,15 @@ dotnet run --project InvoiceSystemPE.Worker     # Envía a SUNAT los pendientes 
 ### Base de datos
 
 ```bash
-dotnet tool restore
+dotnet tool install --global dotnet-ef   # una sola vez, si no lo tienes
 dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=InvoiceSystemPE;Trusted_Connection=True;TrustServerCertificate=True" --project InvoiceSystemPE.WebAPI
 dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
 dotnet run --project InvoiceSystemPE.WebAPI     # la primera vez carga los catálogos SUNAT en sus tablas
 ```
 
-La cadena de conexión queda en la máquina de cada desarrollador (user-secrets), nunca en el repo.
+La cadena de conexión queda en la máquina de cada desarrollador (user-secrets), nunca en el repo. La única migración `ModeloInicial` sirve para crear una base vacía; no conserva datos de una base anterior.
+
+El registro usa `Prueba:CodigoPlan` y `Prueba:DuracionDias` desde configuración. El plan debe existir, estar activo, ser gratuito y tener un límite de comprobantes; ese límite se copia a la suscripción de prueba.
 
 ### Inicio de sesión (JWT)
 
@@ -74,7 +77,7 @@ Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en var
 
 | Endpoint | Qué hace |
 |---|---|
-| `POST /api/auth/registro` | Crea el usuario (con su propia cuenta) y abre la sesión |
+| `POST /api/auth/registro` | Crea el usuario con su propia cuenta y período de prueba; el inicio de sesión es una acción separada |
 | `POST /api/auth/iniciar-sesion` | Correo y contraseña. Bloqueo progresivo: 5 intentos fallidos bloquean 15 min, luego 1 h y hasta 24 h. Cierra la sesión que el usuario tenga en otro navegador (sesión única). Con varias empresas responde sin empresa (`totalEmpresas` > 1) para que el usuario elija. **Con verificación en dos pasos responde 202** (`requiereSegundoFactor`, `desafio`, `expiraEl`) sin cookie ni token |
 | `POST /api/auth/segundo-factor` | Segundo paso: desafío + código de 6 dígitos de la aplicación o un código de recuperación. Pocos intentos por desafío; los fallos suman al bloqueo progresivo. 401 `desafio-vencido` si venció |
 | `POST /api/auth/renovar` | Nueva sesión con la cookie `isp_sesion` (rotación del token de refresco) |
@@ -91,7 +94,7 @@ Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en var
 
 **Sesión única y varias pestañas.** El token de acceso lleva la sesión (claim `sid`); `SesionActivaMiddleware`
 responde 401 con `codigo = "sesion-reemplazada"` si esa sesión se cerró (por ejemplo, porque el usuario entró desde
-otro navegador). Se desactiva con `Sesion:SesionUnica = false`. Además, el frontend manda en cada llamada la empresa
+otro navegador). `Sesion:SesionUnica = false` permite varias sesiones, pero cada una sigue verificándose y puede revocarse. Además, el frontend manda en cada llamada la empresa
 que muestra la pantalla (`X-Empresa`); si no es la del token, `EmpresaActualMiddleware` responde 409 con
 `codigo = "empresa-cambiada"` y no ejecuta nada.
 

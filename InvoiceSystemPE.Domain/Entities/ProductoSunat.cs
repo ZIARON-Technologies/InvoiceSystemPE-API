@@ -14,12 +14,12 @@ public class ProductoSunat : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Codigo { get; set; } = null!;
+    public string Codigo { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Descripcion { get; set; } = null!;
+    public string Descripcion { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

@@ -5,6 +5,7 @@ using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Correo;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
+using System.Diagnostics.CodeAnalysis;
 
 namespace InvoiceSystemPE.Application.Comprobantes;
 
@@ -29,6 +30,7 @@ public interface ICorreoComprobantesService
 }
 
 /// <inheritdoc />
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
 public sealed class CorreoComprobantesService(
     IRepositorioComprobantes comprobantes,
     IRepositorioEmpresas empresas,

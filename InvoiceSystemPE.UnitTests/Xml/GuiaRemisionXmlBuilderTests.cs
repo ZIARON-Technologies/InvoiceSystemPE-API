@@ -1,9 +1,8 @@
-using System.Xml.Linq;
-
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Sunat.Ubl;
 using InvoiceSystemPE.UnitTests.Envio;
+using System.Xml.Linq;
 
 namespace InvoiceSystemPE.UnitTests.Xml;
 
@@ -29,7 +28,7 @@ public class GuiaRemisionXmlBuilderTests
 
         var xml = GuiaRemisionXmlBuilder.Generar(guia, DatosPrueba.Empresa());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Valor(xml, "IssueTime"), Is.EqualTo("10:30:00"));
             Assert.That(Valor(xml, "TransportModeCode"), Is.EqualTo("01"));
@@ -40,7 +39,7 @@ public class GuiaRemisionXmlBuilderTests
             Assert.That(xml.Descendants(Cac + "AdditionalDocumentReference").Elements(Cbc + "DocumentTypeCode").Single().Value, Is.EqualTo("01"));
             Assert.That(xml.Descendants(Cac + "DeliveryAddress").Elements(Cbc + "ID").Single().Value, Is.EqualTo("070101"));
             Assert.That(xml.Descendants(Cac + "DespatchAddress").Elements(Cbc + "ID").Single().Value, Is.EqualTo("150101"));
-        });
+        }
     }
 
     /// <summary>Transporte privado: vehículo, conductor con nombres y apellidos, y fecha de inicio del traslado.</summary>
@@ -59,16 +58,16 @@ public class GuiaRemisionXmlBuilderTests
         var xml = GuiaRemisionXmlBuilder.Generar(guia, DatosPrueba.Empresa());
         var conductor = xml.Descendants(Cac + "DriverPerson").Single();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(xml.Descendants(Cac + "TransitPeriod").Elements(Cbc + "StartDate").Single().Value, Is.EqualTo("2027-01-16"));
             Assert.That(xml.Descendants(Cac + "TransportEquipment").Elements(Cbc + "ID").Single().Value, Is.EqualTo("ABC123"));
-            Assert.That(conductor.Element(Cbc + "FirstName")!.Value, Is.EqualTo("JUAN"));
-            Assert.That(conductor.Element(Cbc + "FamilyName")!.Value, Is.EqualTo("PÉREZ QUISPE"));
-            Assert.That(conductor.Element(Cbc + "JobTitle")!.Value, Is.EqualTo("Principal"));
-            Assert.That(conductor.Element(Cbc + "ID")!.Attribute("schemeID")!.Value, Is.EqualTo("1"));
+            Assert.That(conductor.Element(Cbc + "FirstName").Value, Is.EqualTo("JUAN"));
+            Assert.That(conductor.Element(Cbc + "FamilyName").Value, Is.EqualTo("PÉREZ QUISPE"));
+            Assert.That(conductor.Element(Cbc + "JobTitle").Value, Is.EqualTo("Principal"));
+            Assert.That(conductor.Element(Cbc + "ID").Attribute("schemeID").Value, Is.EqualTo("1"));
             Assert.That(xml.Descendants(Cac + "CarrierParty"), Is.Empty);
-        });
+        }
     }
 
     /// <summary>Vehículo M1 o L: indicador de SUNAT y sin vehículo ni conductor.</summary>
@@ -81,12 +80,12 @@ public class GuiaRemisionXmlBuilderTests
 
         var xml = GuiaRemisionXmlBuilder.Generar(guia, DatosPrueba.Empresa());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Valor(xml, "SpecialInstructions"), Is.EqualTo("SUNAT_Envio_IndicadorTrasladoVehiculoM1L"));
             Assert.That(xml.Descendants(Cac + "TransportHandlingUnit"), Is.Empty);
             Assert.That(xml.Descendants(Cac + "DriverPerson"), Is.Empty);
-        });
+        }
     }
 
     /// <summary>Motivos 02 (proveedor), 03 (comprador), 04 (establecimientos) y 13 (descripción).</summary>
@@ -121,14 +120,14 @@ public class GuiaRemisionXmlBuilderTests
         var xmlOtros = GuiaRemisionXmlBuilder.Generar(otros, empresa);
         var codigos = xmlEstablecimientos.Descendants(Cbc + "AddressTypeCode").ToList();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(xmlCompra.Descendants(Cac + "SellerSupplierParty").Descendants(Cbc + "ID").Single().Value, Is.EqualTo("20100070970"));
             Assert.That(xmlTerceros.Descendants(Cac + "BuyerCustomerParty").Descendants(Cbc + "ID").Single().Value, Is.EqualTo("20601234565"));
-            Assert.That(codigos.Select(c => c.Value), Is.EqualTo(new[] { "0001", "0000" }));
-            Assert.That(codigos.All(c => c.Attribute("listID")!.Value == empresa.Ruc), Is.True);
+            Assert.That(codigos.Select(c => c.Value), Is.EqualTo(["0001", "0000"]));
+            Assert.That(codigos.All(c => c.Attribute("listID").Value == empresa.Ruc), Is.True);
             Assert.That(Valor(xmlOtros, "HandlingInstructions"), Is.EqualTo("Traslado a feria"));
-        });
+        }
     }
 
     /// <summary>Guía transportista: remitente, pagador del flete, registro MTC, vehículo y conductor.</summary>
@@ -158,7 +157,7 @@ public class GuiaRemisionXmlBuilderTests
 
         var xml = GuiaRemisionXmlBuilder.Generar(guia, DatosPrueba.Empresa());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Valor(xml, "DespatchAdviceTypeCode"), Is.EqualTo("31"));
             Assert.That(xml.Descendants(Cac + "DespatchParty").Descendants(Cbc + "RegistrationName").Single().Value, Is.EqualTo("SUPERMERCADOS PERUANOS S.A."));
@@ -168,7 +167,7 @@ public class GuiaRemisionXmlBuilderTests
             Assert.That(xml.Descendants(Cac + "TransitPeriod"), Is.Not.Empty);
             Assert.That(xml.Descendants(Cbc + "HandlingCode"), Is.Empty);
             Assert.That(xml.Descendants(Cac + "TransportEquipment").Elements(Cbc + "ID").Single().Value, Is.EqualTo("XYZ987"));
-        });
+        }
     }
 
     private static string Valor(XDocument xml, string nombre)
@@ -183,8 +182,8 @@ public class GuiaRemisionXmlBuilderTests
             Tipo = TipoGuiaRemision.Remitente,
             Serie = "T001",
             Numero = 12,
-            FechaEmision = new DateTime(2027, 1, 15, 10, 30, 0),
-            FechaInicioTraslado = new DateTime(2027, 1, 16),
+            FechaEmision = new DateTime(2027, 1, 15, 10, 30, 0, DateTimeKind.Unspecified),
+            FechaInicioTraslado = new DateTime(2027, 1, 16, 0, 0, 0, DateTimeKind.Unspecified),
             MotivoTraslado = "01",
             ModalidadTransporte = "01",
             DestinatarioTipoDocumento = "6",

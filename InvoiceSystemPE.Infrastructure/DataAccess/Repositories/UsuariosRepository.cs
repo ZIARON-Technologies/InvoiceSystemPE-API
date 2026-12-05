@@ -15,6 +15,81 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 /// </summary>
 public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
 {
+    /// <inheritdoc />
+    public async Task RevocarSesionAsync(int usuarioId, Guid sesion, DateTime ahora, CancellationToken cancellationToken = default)
+    {
+        var tokens = await db.TokensRefresco.Where(x => x.UsuarioId == usuarioId && x.Sesion == sesion && x.RevocadoEl == null).ToListAsync(cancellationToken);
+        foreach (var token in tokens)
+        {
+            token.Revocar(ahora, MotivoRevocacion.CierreSesion);
+        }
+    }
+
+    /// <inheritdoc />
+    public Task RecargarTokenAsync(TokenRefresco token, CancellationToken cancellationToken = default)
+    {
+        return db.Entry(token).ReloadAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ConsumirIntervaloTotpAsync(Usuario usuario, long intervalo, CancellationToken cancellationToken = default)
+    {
+        var secreto = usuario.SecretoTotpProtegido;
+        var consulta = db.Usuarios.Where(x => x.Id == usuario.Id && x.Activo && x.MfaHabilitado && x.SecretoTotpProtegido == secreto
+            && (x.UltimoIntervaloTotpAceptado == null || x.UltimoIntervaloTotpAceptado < intervalo));
+        if (db.Database.IsRelational())
+        {
+            if (await consulta.ExecuteUpdateAsync(x => x.SetProperty(u => u.UltimoIntervaloTotpAceptado, intervalo), cancellationToken) != 1)
+            {
+                return false;
+            }
+
+            var propiedad = db.Entry(usuario).Property(x => x.UltimoIntervaloTotpAceptado);
+            propiedad.CurrentValue = intervalo;
+            propiedad.OriginalValue = intervalo;
+            propiedad.IsModified = false;
+            return true;
+        }
+
+        var vigente = await consulta.FirstOrDefaultAsync(cancellationToken);
+        if (vigente is null)
+        {
+            return false;
+        }
+
+        vigente.UltimoIntervaloTotpAceptado = intervalo;
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public async Task<T> EjecutarConBloqueoAsync<T>(Usuario usuario, Func<Task<T>> operacion, CancellationToken cancellationToken = default)
+    {
+        if (db.Database.IsRelational() && !db.Database.IsSqlServer())
+        {
+            throw new InvalidOperationException("La actualización de seguridad requiere SQL Server.");
+        }
+
+        await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken) : null;
+        if (db.Database.IsSqlServer())
+        {
+            var existe = await db.Usuarios.FromSqlInterpolated($"SELECT * FROM [Usuario] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {usuario.Id}").AsNoTracking().AnyAsync(cancellationToken);
+            if (!existe)
+            {
+                throw new InvalidOperationException("El usuario ya no existe.");
+            }
+
+            await db.Entry(usuario).ReloadAsync(cancellationToken);
+        }
+
+        var resultado = await operacion();
+        if (transaccion is not null)
+        {
+            await transaccion.CommitAsync(cancellationToken);
+        }
+
+        return resultado;
+    }
     /// <summary>
     /// Intercalación sin distinción de mayúsculas ni tildes, para buscar "polleria" y hallar "Pollería".
     /// </summary>
@@ -136,7 +211,7 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     /// <returns>El resultado de la operación.</returns>
     public Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default)
     {
-        return db.TokensRefresco.AnyAsync(t => t.Sesion == sesion && t.RevocadoEl == null && t.Expira > ahora, cancellationToken);
+        return db.TokensRefresco.AnyAsync(t => t.Sesion == sesion && t.RevocadoEl == null && t.Expira > ahora && t.Usuario.Activo, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -198,10 +273,7 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     {
         var acceso = await db.EmpresasUsuarios.IgnoreQueryFilters()
             .FirstOrDefaultAsync(a => a.UsuarioId == usuarioId && a.EmpresaId == empresaId, cancellationToken);
-        if (acceso is not null)
-        {
-            acceso.UltimoUso = ahora;
-        }
+        acceso?.UltimoUso = ahora;
     }
 
     /// <summary>
@@ -225,13 +297,13 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
                 ? consulta.Where(a =>
                     EF.Functions.Like(a.Empresa.Ruc, patron)
                     || EF.Functions.Like(EF.Functions.Collate(a.Empresa.RazonSocial, SinTildes), patron))
-                : consulta.Where(a => a.Empresa.Ruc.Contains(buscado) || a.Empresa.RazonSocial.ToUpper().Contains(buscado));
+                : consulta.Where(a => a.Empresa.Ruc.Contains(buscado) || a.Empresa.RazonSocial.Contains(buscado, StringComparison.CurrentCultureIgnoreCase));
         }
 
         var total = await consulta.CountAsync(cancellationToken);
         var filas = await Proyectar(PorUso(consulta).Skip(saltar).Take(top)).ToListAsync(cancellationToken);
 
-        return new PaginaEmpresas(filas.Select(f => AComoAcceso(f)!).ToList(), total);
+        return new PaginaEmpresas([.. filas.Select(f => AComoAcceso(f))], total);
     }
 
     /// <summary>
@@ -252,7 +324,7 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     private IQueryable<EmpresaUsuario> Accesos(int usuarioId)
     {
         return db.EmpresasUsuarios.IgnoreQueryFilters()
-            .Where(a => a.UsuarioId == usuarioId && a.Activo && a.BajaEl == null && a.Empresa.Activo);
+            .Where(a => a.UsuarioId == usuarioId && a.Usuario.Activo && a.Activo && a.BajaEl == null && a.Empresa.Activo && a.Empresa.Cuenta.Activo);
     }
 
     /// <summary>
@@ -285,8 +357,14 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     /// <returns>El resultado de la operación.</returns>
     private static AccesoEmpresa AComoAcceso(FilaAcceso f)
     {
-        return f is null ? null : new AccesoEmpresa(f.EmpresaId, f.IdPublico, f.Ruc, f.RazonSocial, f.Perfil,
-            f.EsAdministrador ? Permisos.Todos : Permisos.Todos.Where(f.Permisos.Contains).ToList());
+        if (f is null)
+        {
+            return null;
+        }
+
+        IReadOnlyList<string> permisos = f.EsAdministrador ? Permisos.Todos : [.. Permisos.Todos.Where(f.Permisos.Contains)];
+
+        return new AccesoEmpresa(f.EmpresaId, f.IdPublico, f.Ruc, f.RazonSocial, f.Perfil, permisos);
     }
 
     /// <summary>

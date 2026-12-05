@@ -110,7 +110,7 @@ Las 8 prioridades de Wilmer quedaron hechas en local. Resumen técnico:
   `CorreoRestablecimientoClave`, `CorreoCodigo`, `CorreoAvisoSeguridad`, `CorreoComprobante`, `CorreoAlerta`).
   Agregar un correo nuevo = un `record` + su plantilla; la interfaz no cambia.
 - `Infrastructure/Correo`: `PlantillasCorreo` arma asunto, HTML y texto desde `Plantillas/*.html|txt` (recursos
-  incrustados; diseño común `base`; `{{campo}}` se escapa; la firma de la empresa sale de `Directory.Build.props`).
+  incrustados; diseño común `base`; `{{campo}}` se escapa; la firma de la empresa sale de `<Company>` en el `.csproj` de Infrastructure).
   `IEnvioCorreo` es el medio: `EnvioCorreoDeshabilitado` (por defecto) o `EnvioCorreoCarpetaLocal` (solo Development:
   guarda `.eml` en `Correo:CarpetaLocal`, por defecto `%LOCALAPPDATA%/InvoiceSystemPE/correos`). El proveedor real de
   la Etapa 7 será otra implementación de `IEnvioCorreo`.

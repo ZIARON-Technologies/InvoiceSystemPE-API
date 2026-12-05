@@ -1,8 +1,7 @@
-using System.Text.RegularExpressions;
-
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Validacion;
+using System.Text.RegularExpressions;
 
 namespace InvoiceSystemPE.Application.GuiasRemision;
 
@@ -150,8 +149,10 @@ public static partial class ReglasGuiaRemision
     /// <param name="datos">Datos de la guía.</param>
     /// <param name="hoyPeru">Fecha de hoy en Perú.</param>
     /// <param name="rucEmpresa">RUC de la empresa emisora.</param>
-    /// <returns>Errores por campo (vacío si todo está bien).</returns>
+    /// <returns>Errores por campo (vacío si no hay errores).</returns>
+#pragma warning disable S3776
     public static Dictionary<string, string> Validar(DatosGuiaRemision datos, DateOnly hoyPeru, string rucEmpresa = null)
+#pragma warning restore S3776
     {
         ArgumentNullException.ThrowIfNull(datos);
         var errores = new Dictionary<string, string>();

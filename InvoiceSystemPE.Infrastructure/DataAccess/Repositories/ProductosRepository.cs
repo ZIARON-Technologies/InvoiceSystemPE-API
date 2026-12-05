@@ -35,7 +35,7 @@ public sealed class ProductosRepository(AppDbContext db) : IRepositorioProductos
             var buscado = texto.Trim().ToUpperInvariant();
             consulta = db.Database.IsRelational()
                 ? consulta.Where(p => EF.Functions.Like(p.Codigo, patron) || EF.Functions.Like(p.Descripcion, patron))
-                : consulta.Where(p => p.Codigo.ToUpper().Contains(buscado) || p.Descripcion.ToUpper().Contains(buscado));
+                : consulta.Where(p => p.Codigo.Contains(buscado, StringComparison.CurrentCultureIgnoreCase) || p.Descripcion.Contains(buscado, StringComparison.CurrentCultureIgnoreCase));
         }
 
         var total = await consulta.CountAsync(cancellationToken);

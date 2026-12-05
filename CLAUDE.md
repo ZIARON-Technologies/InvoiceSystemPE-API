@@ -49,8 +49,9 @@ a producción permanecen en la última instancia.
 **Etapa 8 cerrada en lo funcional** (rama `feature/etapa-8`, 20 nov 2026): GRE remitente y transportista (XML GRE 2.0
 completo, validado contra el XSD), webhooks, descarga masiva, SIRE (RVIE oficial), salida y desactivación de empresas,
 y operaciones tributarias de la factura: detracción, percepción, retención del IGV, anticipos y exportación
-(`docs/ETAPA-8-CONTEXTO.md`). La **Etapa 9** es solo pruebas integrales, validación con SUNAT (beta/SFS) y proveedores
-(correo, SMS, Azure, Key Vault, despliegue).
+(`docs/ETAPA-8-CONTEXTO.md`). Las mejoras funcionales de seguridad, suscripciones y pagos se desarrollan en la rama
+actual `feature/etapa-8`, por indicación de Wilmer (`docs/PLAN-SEGURIDAD-COBROS.md`). Azure, despliegue, proveedores
+reales y pruebas integrales/SUNAT beta pasan a la etapa final posterior, prevista como Etapa 10.
 
 **Usuarios, empresas y seguridad** (integrado en `develop`): sesión (`AuthController`,
 `Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con
@@ -67,7 +68,12 @@ o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
 - **No hacer commit por cuenta propia.** Los cambios se dejan en el working tree o en el stage para que el
   usuario los revise en Visual Studio (Git Changes). El commit, el push y los pull requests se hacen solo
   cuando él lo confirma. Al terminar, listar qué archivos se crearon y cuáles se modificaron.
-- Archivos `.cs`: sin línea vacía al final, y con los `using` separados por grupos (como indica `.editorconfig`).
+- Archivos `.cs`: sin línea vacía al final, y con los `using` separados por grupos (System primero).
+- Nullable está deshabilitado en todos los proyectos: no usar el operador `!` (`null!`, `valor!.X`), que solo genera el
+  mensaje S8970.
+- Observabilidad: `TelemetriaSistema` para actividades y métricas propias; exportación con `AddTelemetriaExportable`
+  (sección `OpenTelemetry`, apagada por defecto). Nunca agregar a una traza cuerpos, cabeceras, texto SQL, tokens ni datos
+  de tarjeta.
 
 Qué va en cada documento: `README.md` describe el proyecto (arquitectura, cómo levantarlo, estado);
 este archivo, las reglas y convenciones para desarrollar; `docs/PENDIENTES.md`, lo pendiente y lo dudoso.
@@ -101,10 +107,10 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
 - Cada capa expone `ServiceCollection/DependencyInjection.cs` con un método
   `AddXxxServices()`; `Program.cs` de WebAPI y Worker los encadena.
 - Cada capa tiene `AssemblyReference` (escaneo por ensamblado y pruebas de arquitectura).
-- Configuración común en `Directory.Build.props` (Nullable, ImplicitUsings, LangVersion y la
-  **"firma" de la empresa**: Company/Authors/Copyright). Los proyectos y namespaces NO llevan
-  el nombre de la empresa a propósito: si cambia, se edita solo `Directory.Build.props`.
-- `TargetFramework` en cada `.csproj` (visible en Visual Studio). SDK fijado en `global.json`.
+- Cada `.csproj` lleva su configuración completa (decisión de Wilmer, 2 dic 2026: sin `Directory.Build.props`,
+  `global.json`, `.editorconfig` ni `dotnet-tools.json`): `TargetFramework`, `Nullable` (disable), `ImplicitUsings` y la
+  **firma de la empresa** (Product, Company, Authors, Copyright, Version). Los proyectos y namespaces NO llevan el nombre
+  de la empresa a propósito; si cambia, se edita la firma en cada `.csproj` (la usan las plantillas de correo).
 - JSON de la API en camelCase (estándar para APIs públicas; en peajes se usa
   `PropertyNamingPolicy = null`).
 - Errores no controlados → `ExceptionMiddleware` responde `ProblemDetails` con `traceId`
@@ -180,6 +186,36 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   Protection con `AddProteccionDatos` (sección `ProteccionDatos`).
 - WebAPI y Application generan su archivo de documentación XML: los comentarios `///` de controladores y modelos
   salen en Swagger. Documentar cada endpoint, caso de uso y modelo público.
+
+### Estilo de código (acordado con Wilmer, 2 dic 2026)
+
+Sin `.editorconfig`: Visual Studio usa sus reglas por defecto y SonarLint las suyas. Para verlas todas sin abrir cada
+archivo: Opciones → C# → Avanzado → análisis en segundo plano: "Toda la solución". Meta: **0 advertencias y 0 mensajes**.
+
+| Elemento | Estilo | Ejemplo |
+|---|---|---|
+| Clases, records, interfaces (`I`), enums, métodos, propiedades, eventos | PascalCase | `CrearAsync`, `RazonSocial`, `IEnvioWebhooks` |
+| Constantes (`const`) y campos `static readonly` | PascalCase (no MAYÚSCULAS) | `ClaveMaximo`, `OpcionesJson` |
+| Variables locales, parámetros y elementos de tuplas desarmadas | camelCase | `total`, `var (items, total) = ...` |
+| Campos privados de instancia | `_camelCase` | `_protector` |
+
+Además:
+
+- `namespace X;` de archivo (sin llaves). `sealed` en clases que no se heredan y `record` para datos de entrada y salida.
+- **Listas:** como pide Visual Studio (IDE0305), una consulta LINQ se materializa con la expresión de colección
+  `[.. consulta]` (equivale a `.ToList()` / `.ToArray()` según el tipo de destino; `..` = "todos los elementos de").
+  `.ToHashSet()` y `.ToDictionary()` se mantienen. Listas literales cortas: `["a", "b"]` o `[]`.
+- **Validaciones con `if` y llaves** (guard clauses: `if (...) { return ...; }` y luego el caso normal). El ternario solo
+  para elecciones simples de una línea; nunca encadenado ni con `throw` dentro.
+- Constructores primarios cuando la clase solo guarda dependencias (`public sealed class X(IRepo repo)`).
+- Logs con valores calculados dentro de `if (logger.IsEnabled(LogLevel.Information))`; `JsonSerializerOptions` en un campo
+  `static readonly`, nunca creado en cada llamada.
+- Pruebas: `using (Assert.EnterMultipleScope()) { ... }` para agrupar aserciones; arreglos esperados en campos
+  `static readonly` con nombre claro (`ErroresPagador`); dependencias entre pruebas con `[DependsOnTest]` (no `Order`).
+- DTO de un servicio externo: propiedades en PascalCase con `[JsonPropertyName("nombre_externo")]`.
+- Las migraciones (`Migrations/*.cs`) son código generado: no se analizan ni se editan a mano.
+- Sin archivos de supresión globales: una regla que no aplique se apaga en el propio código, en el lugar puntual, con
+  `[SuppressMessage(..., Justification = "...")]` o `#pragma warning disable` y su motivo.
 
 ## Flujo de ramas
 

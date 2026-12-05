@@ -1,11 +1,9 @@
-using System.Security.Claims;
-
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Seguridad;
-
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
 
 namespace InvoiceSystemPE.Infrastructure.Seguridad;
 
@@ -43,6 +41,10 @@ public sealed class EmisorTokensJwt(OpcionesJwt opciones, TimeProvider reloj) : 
         if (reautenticadoEl is { } reautenticado)
         {
             claims.Add(new Claim(ClaimsSesion.Reautenticado, new DateTimeOffset(reautenticado, TimeSpan.Zero).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64));
+            if (usuario.MfaHabilitado)
+            {
+                claims.Add(new Claim(ClaimsSesion.ReautenticadoConMfa, "true"));
+            }
         }
 
         if (usuario.DebeCambiarClave)

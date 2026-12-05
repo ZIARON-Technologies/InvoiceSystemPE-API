@@ -17,6 +17,9 @@ public sealed class AlmacenamientoLocal(IOptions<OpcionesAlmacenamiento> opcione
     /// </summary>
     private readonly string _raiz = Path.GetFullPath(opciones.Value.RutaEfectiva);
 
+    /// <summary>Separadores aceptados en rutas provenientes de distintos sistemas.</summary>
+    private static readonly char[] SeparadoresRuta = ['/', '\\'];
+
     /// <inheritdoc />
     /// <param name="ruta">Valor de entrada 'ruta'.</param>
     /// <param name="contenido">Valor de entrada 'contenido'.</param>
@@ -26,7 +29,7 @@ public sealed class AlmacenamientoLocal(IOptions<OpcionesAlmacenamiento> opcione
     {
         ArgumentNullException.ThrowIfNull(contenido);
         var destino = RutaCompleta(ruta);
-        Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(destino));
 
         var temporal = destino + ".tmp";
         await File.WriteAllBytesAsync(temporal, contenido, cancellationToken);
@@ -52,7 +55,7 @@ public sealed class AlmacenamientoLocal(IOptions<OpcionesAlmacenamiento> opcione
     private string RutaCompleta(string ruta)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ruta);
-        if (Path.IsPathRooted(ruta) || ruta.Split('/', '\\').Any(parte => parte is ".." or "."))
+        if (Path.IsPathRooted(ruta) || ruta.Split(SeparadoresRuta).Any(parte => parte is ".." or "."))
         {
             throw new ArgumentException($"Ruta de archivo no permitida: '{ruta}'.", nameof(ruta));
         }

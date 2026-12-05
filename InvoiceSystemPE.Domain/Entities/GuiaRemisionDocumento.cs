@@ -20,14 +20,14 @@ public class GuiaRemisionDocumento : EntidadAuditable, IPerteneceAEmpresa
     public short Orden { get; set; }
 
     /// <summary>Catálogo 61: tipo de documento relacionado.</summary>
-    public string TipoDocumento { get; set; } = null!;
+    public string TipoDocumento { get; set; }
 
     /// <summary>Serie y número (por ejemplo F001-123).</summary>
-    public string Numero { get; set; } = null!;
+    public string Numero { get; set; }
 
     /// <summary>RUC de quien emitió el documento (obligatorio para comprobantes y guías).</summary>
     public string RucEmisor { get; set; }
 
     /// <summary>Guía a la que pertenece.</summary>
-    public GuiaRemision GuiaRemision { get; set; } = null!;
+    public GuiaRemision GuiaRemision { get; set; }
 }

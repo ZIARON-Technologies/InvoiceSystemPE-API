@@ -25,8 +25,10 @@ public static class UbigeosInei
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public static IReadOnlyList<UbigeoInei> Todos {
-        get {
+    public static IReadOnlyList<UbigeoInei> Todos
+    {
+        get
+        {
             return UbigeosCargados.Value;
         }
     }
@@ -35,7 +37,7 @@ public static class UbigeosInei
     /// Ejecuta la operación correspondiente.
     /// </summary>
     /// <returns>El resultado de la operación.</returns>
-    private static IReadOnlyList<UbigeoInei> Cargar()
+    private static List<UbigeoInei> Cargar()
     {
         using var flujo = typeof(UbigeosInei).Assembly.GetManifestResourceStream(Recurso)
             ?? throw new InvalidOperationException($"No se encontró el recurso {Recurso}.");

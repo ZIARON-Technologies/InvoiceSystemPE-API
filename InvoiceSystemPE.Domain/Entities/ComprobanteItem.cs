@@ -41,7 +41,7 @@ public class ComprobanteItem : IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Descripcion { get; set; } = null!;
+    public string Descripcion { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -106,7 +106,7 @@ public class ComprobanteItem : IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Comprobante Comprobante { get; set; } = null!;
+    public Comprobante Comprobante { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

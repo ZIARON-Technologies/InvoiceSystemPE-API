@@ -30,12 +30,12 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string TipoDocumento { get; set; } = null!;
+    public string TipoDocumento { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Serie { get; set; } = null!;
+    public string Serie { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -76,17 +76,17 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string ClienteTipoDocumento { get; set; } = null!;
+    public string ClienteTipoDocumento { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string ClienteNumeroDocumento { get; set; } = null!;
+    public string ClienteNumeroDocumento { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string ClienteNombre { get; set; } = null!;
+    public string ClienteNombre { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -162,7 +162,7 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string MontoEnLetras { get; set; } = null!;
+    public string MontoEnLetras { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -377,6 +377,9 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// </summary>
     public string ClaveIdempotencia { get; set; }
 
+    /// <summary>Huella de la solicitud asociada a la clave de idempotencia.</summary>
+    public string HuellaIdempotencia { get; set; }
+
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
@@ -385,7 +388,7 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Empresa Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

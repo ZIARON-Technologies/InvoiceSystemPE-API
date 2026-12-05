@@ -26,6 +26,20 @@ public sealed class OpcionesKeyVault
 /// </summary>
 public sealed class AlmacenSecretosKeyVault(IOptions<OpcionesKeyVault> opciones) : IAlmacenSecretos
 {
+    /// <inheritdoc />
+    public async Task<string> ObtenerAsync(string nombre, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuesta = await CrearCliente(opciones.Value).GetSecretAsync(nombre, cancellationToken: cancellationToken);
+            return respuesta.Value.Value;
+        }
+        catch (Azure.RequestFailedException ex) when (ex.Status == 404)
+        {
+            return null;
+        }
+    }
+
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

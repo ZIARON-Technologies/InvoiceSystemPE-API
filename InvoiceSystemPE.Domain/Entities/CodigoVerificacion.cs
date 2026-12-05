@@ -18,7 +18,7 @@ public class CodigoVerificacion
     public PropositoCodigoVerificacion Proposito { get; set; }
 
     /// <summary>Hash con sal del código (el mismo algoritmo que las contraseñas).</summary>
-    public string HashCodigo { get; set; } = null!;
+    public string HashCodigo { get; set; }
 
     /// <summary>Fecha UTC de emisión.</summary>
     public DateTime CreadoEl { get; set; }
@@ -33,5 +33,5 @@ public class CodigoVerificacion
     public DateTime? ConsumidoEl { get; set; }
 
     /// <summary>Usuario al que se envió el código.</summary>
-    public Usuario Usuario { get; set; } = null!;
+    public Usuario Usuario { get; set; }
 }

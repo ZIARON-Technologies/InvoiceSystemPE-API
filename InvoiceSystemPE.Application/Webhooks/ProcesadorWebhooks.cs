@@ -1,10 +1,8 @@
-using System.Security.Cryptography;
-using System.Text;
-
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Interfaces;
-
 using Microsoft.Extensions.Logging;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace InvoiceSystemPE.Application.Webhooks;
 
@@ -78,6 +76,11 @@ public sealed class ProcesadorWebhooks(IRepositorioWebhooks repositorio, IProtec
 
     private static string Recortar(string texto)
     {
-        return texto is null ? null : texto.Length <= 2000 ? texto : texto[..2000];
+        if (texto is null || texto.Length <= 2000)
+        {
+            return texto;
+        }
+
+        return texto[..2000];
     }
 }

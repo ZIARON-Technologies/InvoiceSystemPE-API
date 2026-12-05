@@ -9,6 +9,14 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 /// </summary>
 public interface IRepositorioUsuarios
 {
+    /// <summary>Serializa una actualización sensible del usuario y recarga sus datos bajo bloqueo.</summary>
+    Task<T> EjecutarConBloqueoAsync<T>(Usuario usuario, Func<Task<T>> operacion, CancellationToken cancellationToken = default);
+
+    /// <summary>Recarga un token después de adquirir el bloqueo de su usuario.</summary>
+    Task RecargarTokenAsync(TokenRefresco token, CancellationToken cancellationToken = default);
+
+    /// <summary>Consume una sola vez un intervalo TOTP del secreto activo del usuario.</summary>
+    Task<bool> ConsumirIntervaloTotpAsync(Usuario usuario, long intervalo, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -79,6 +87,9 @@ public interface IRepositorioUsuarios
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     Task RevocarTokensAsync(int usuarioId, DateTime ahora, MotivoRevocacion motivo, long? excepto = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Revoca los tokens vigentes de una sola sesión del usuario.</summary>
+    Task RevocarSesionAsync(int usuarioId, Guid sesion, DateTime ahora, CancellationToken cancellationToken = default);
 
     /// <summary>Indica si la sesión (claim <c>sid</c> del token de acceso) sigue abierta.</summary>
     /// <param name="sesion">Valor de entrada 'sesion'.</param>

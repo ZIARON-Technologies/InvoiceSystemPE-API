@@ -27,8 +27,10 @@ public static class CatalogosSunat
     /// <summary>
     /// Documento de SUNAT del que se tomaron los catálogos.
     /// </summary>
-    public static string Fuente {
-        get {
+    public static string Fuente
+    {
+        get
+        {
             return DatosCargados.Value.FuenteDocumento;
         }
     }
@@ -36,8 +38,10 @@ public static class CatalogosSunat
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public static IReadOnlyCollection<CatalogoSunat> Todos {
-        get {
+    public static IReadOnlyCollection<CatalogoSunat> Todos
+    {
+        get
+        {
             return DatosCargados.Value.Catalogos.Values;
         }
     }
@@ -129,19 +133,19 @@ public static class CatalogosSunat
                 }
 
                 items.Add(new CatalogoSunatItem(
-                    i.GetProperty("codigo").GetString()!,
-                    i.GetProperty("descripcion").GetString()!,
+                    i.GetProperty("codigo").GetString(),
+                    i.GetProperty("descripcion").GetString(),
                     extras,
                     LeerFecha(i, "vigenteDesde"),
                     LeerFecha(i, "vigenteHasta")));
             }
 
-            var numero = c.GetProperty("numero").GetString()!;
-            catalogos[numero] = new CatalogoSunat(numero, c.GetProperty("nombre").GetString()!, items);
+            var numero = c.GetProperty("numero").GetString();
+            catalogos[numero] = new CatalogoSunat(numero, c.GetProperty("nombre").GetString(), items);
             indices[numero] = items.ToDictionary(x => x.Codigo, StringComparer.Ordinal);
         }
 
-        return new Datos(raiz.GetProperty("fuente").GetString()!, catalogos, indices);
+        return new Datos(raiz.GetProperty("fuente").GetString(), catalogos, indices);
     }
 
     /// <summary>
@@ -152,7 +156,7 @@ public static class CatalogosSunat
     /// <returns>El resultado de la operación.</returns>
     private static DateOnly? LeerFecha(JsonElement item, string propiedad)
     {
-        return item.TryGetProperty(propiedad, out var valor) ? DateOnly.ParseExact(valor.GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+        return item.TryGetProperty(propiedad, out var valor) ? DateOnly.ParseExact(valor.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
     }
 
     private sealed record Datos(

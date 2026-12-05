@@ -1,8 +1,6 @@
-using System.Net;
-
 using InvoiceSystemPE.Infrastructure.Webhooks;
-
 using Microsoft.Extensions.Options;
+using System.Net;
 
 namespace InvoiceSystemPE.IntegrationTests.Infraestructura;
 
@@ -14,18 +12,17 @@ public class EnvioWebhooksTests
 {
     /// <summary>Un nombre que resuelve a una IP interna (DNS rebinding) se rechaza al conectar.</summary>
     [Test]
-    public void Rechaza_un_nombre_que_resuelve_a_una_ip_interna()
+    public async Task Rechaza_un_nombre_que_resuelve_a_una_ip_interna()
     {
-        Task<IPAddress[]> Resolver(string host, CancellationToken ct) => Task.FromResult(new[] { IPAddress.Parse("8.8.8.8"), IPAddress.Parse("169.254.169.254") });
-
-        Assert.ThrowsAsync<HttpRequestException>(() => EnvioWebhooks.ResolverPublicasAsync("hooks.ejemplo.pe", Resolver));
+        static Task<IPAddress[]> Resolver(string host, CancellationToken ct) => Task.FromResult(new[] { IPAddress.Parse("8.8.8.8"), IPAddress.Parse("169.254.169.254") });
+        await Assert.ThrowsAsync<HttpRequestException>(() => EnvioWebhooks.ResolverPublicasAsync("hooks.ejemplo.pe", Resolver));
     }
 
     /// <summary>Un nombre con solo IPs públicas se acepta.</summary>
     [Test]
     public async Task Acepta_un_nombre_con_ips_publicas()
     {
-        Task<IPAddress[]> Resolver(string host, CancellationToken ct) => Task.FromResult(new[] { IPAddress.Parse("8.8.8.8") });
+        static Task<IPAddress[]> Resolver(string host, CancellationToken ct) => Task.FromResult(new[] { IPAddress.Parse("8.8.8.8") });
 
         var direcciones = await EnvioWebhooks.ResolverPublicasAsync("hooks.ejemplo.pe", Resolver);
 
@@ -38,12 +35,11 @@ public class EnvioWebhooksTests
     [TestCase("https://169.254.169.254/latest/meta-data")]
     [TestCase("https://[::1]/hook")]
     [TestCase("http://ejemplo.pe/hook")]
-    public void No_envia_a_direcciones_internas_ni_sin_https(string url)
+    public async Task No_envia_a_direcciones_internas_ni_sin_https(string url)
     {
         using var cliente = new HttpClient(EnvioWebhooks.CrearManejador());
         var envio = new EnvioWebhooks(cliente, Options.Create(new OpcionesWebhooks { SegundosEspera = 5 }));
-
-        Assert.ThrowsAsync<HttpRequestException>(() => envio.EnviarAsync(url, "{}", new Dictionary<string, string>()));
+        await Assert.ThrowsAsync<HttpRequestException>(() => envio.EnviarAsync(url, "{}", new Dictionary<string, string>()));
     }
 
     /// <summary>El manejador no sigue redirecciones ni usa proxy.</summary>
@@ -52,11 +48,11 @@ public class EnvioWebhooksTests
     {
         using var manejador = EnvioWebhooks.CrearManejador();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(manejador.AllowAutoRedirect, Is.False);
             Assert.That(manejador.UseProxy, Is.False);
             Assert.That(manejador.ConnectCallback, Is.Not.Null);
-        });
+        }
     }
 }

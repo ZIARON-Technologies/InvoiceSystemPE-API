@@ -174,7 +174,7 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         }
 
         return Resultado<ConsultaDocumento>.Ok(new ConsultaDocumento(tipo == "6" ? OrigenConsulta.Sunat : OrigenConsulta.Reniec, null, tipo, limpio,
-            Recortar(externo.Nombre, 200)!, Recortar(externo.Direccion, 250), null, Aviso(externo)));
+            Recortar(externo.Nombre, 200), Recortar(externo.Direccion, 250), null, Aviso(externo)));
     }
 
     /// <summary>
@@ -224,7 +224,7 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         tamano = Math.Clamp(tamano, 1, TamanoMaximo);
         var (items, total) = await clientes.BuscarAsync(Texto.Limpiar(texto), incluirInactivos, pagina, tamano, cancellationToken);
 
-        return new Pagina<ClienteDetalle>(items.Select(Mapear).ToList(), total, pagina, tamano);
+        return new Pagina<ClienteDetalle>([.. items.Select(Mapear)], total, pagina, tamano);
     }
 
     /// <summary>

@@ -7,7 +7,7 @@ public sealed class OpcionesMfa
     public const string Seccion = "Mfa";
 
     /// <summary>Nombre con el que la cuenta aparece en la aplicación autenticadora (parámetro <c>issuer</c>).</summary>
-    public string Emisor { get; init; } = null!;
+    public string Emisor { get; init; }
 
     /// <summary>Minutos que tiene el usuario para escribir el código después de la contraseña.</summary>
     public int MinutosDesafio { get; init; }

@@ -1,9 +1,8 @@
-using System.Globalization;
-using System.Xml.Linq;
-
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
+using System.Globalization;
+using System.Xml.Linq;
 
 namespace InvoiceSystemPE.Sunat.Ubl;
 
@@ -20,6 +19,10 @@ public static class GuiaRemisionXmlBuilder
     private const string Modalidad01 = "01";
     private const string Modalidad02 = "02";
     private const string AgenciaSunat = "PE:SUNAT";
+    private const string AtributoAgencia = "listAgencyName";
+    private const string AtributoNombreLista = "listName";
+    private const string AtributoUriLista = "listURI";
+    private const string ElementoIdentificacion = "PartyIdentification";
     private const string NombreDocumentoIdentidad = "Documento de Identidad";
     private const string UriCatalogo06 = "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo06";
 
@@ -66,9 +69,9 @@ public static class GuiaRemisionXmlBuilder
             new XElement(Cbc + "IssueDate", emision.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             new XElement(Cbc + "IssueTime", emision.ToString("HH:mm:ss", CultureInfo.InvariantCulture)),
             new XElement(Cbc + "DespatchAdviceTypeCode",
-                new XAttribute("listAgencyName", AgenciaSunat),
-                new XAttribute("listName", "Tipo de Documento"),
-                new XAttribute("listURI", "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo01"),
+                new XAttribute(AtributoAgencia, AgenciaSunat),
+                new XAttribute(AtributoNombreLista, "Tipo de Documento"),
+                new XAttribute(AtributoUriLista, "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo01"),
                 ((byte)guia.Tipo).ToString("00", CultureInfo.InvariantCulture)),
             string.IsNullOrWhiteSpace(guia.Observaciones) ? null : new XElement(Cbc + "Note", new XCData(guia.Observaciones)),
             guia.Documentos.OrderBy(d => d.Orden).Select(DocumentoRelacionado),
@@ -99,9 +102,9 @@ public static class GuiaRemisionXmlBuilder
         return new XElement(Cac + "Shipment",
             new XElement(Cbc + "ID", "SUNAT_Envio"),
             new XElement(Cbc + "HandlingCode",
-                new XAttribute("listAgencyName", AgenciaSunat),
-                new XAttribute("listName", "Motivo de traslado"),
-                new XAttribute("listURI", "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo20"),
+                new XAttribute(AtributoAgencia, AgenciaSunat),
+                new XAttribute(AtributoNombreLista, "Motivo de traslado"),
+                new XAttribute(AtributoUriLista, "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo20"),
                 guia.MotivoTraslado),
             string.IsNullOrWhiteSpace(guia.DescripcionMotivo) ? null : new XElement(Cbc + "HandlingInstructions", guia.DescripcionMotivo),
             Peso(guia),
@@ -148,9 +151,9 @@ public static class GuiaRemisionXmlBuilder
     private static XElement Modalidad(string modalidad)
     {
         return new XElement(Cbc + "TransportModeCode",
-            new XAttribute("listName", "Modalidad de traslado"),
-            new XAttribute("listAgencyName", AgenciaSunat),
-            new XAttribute("listURI", "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo18"),
+            new XAttribute(AtributoNombreLista, "Modalidad de traslado"),
+            new XAttribute(AtributoAgencia, AgenciaSunat),
+            new XAttribute(AtributoUriLista, "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo18"),
             modalidad);
     }
 
@@ -162,7 +165,7 @@ public static class GuiaRemisionXmlBuilder
     private static XElement Transportista(string ruc, string razonSocial, string registroMtc)
     {
         return new XElement(Cac + "CarrierParty",
-            new XElement(Cac + "PartyIdentification", Documento(TipoDocumentoIdentidad.Ruc, ruc)),
+            new XElement(Cac + ElementoIdentificacion, Documento(TipoDocumentoIdentidad.Ruc, ruc)),
             new XElement(Cac + "PartyLegalEntity",
                 new XElement(Cbc + "RegistrationName", new XCData(razonSocial)),
                 string.IsNullOrWhiteSpace(registroMtc) ? null : new XElement(Cbc + "CompanyID", registroMtc)));
@@ -193,8 +196,8 @@ public static class GuiaRemisionXmlBuilder
         if (!string.IsNullOrWhiteSpace(establecimiento))
         {
             yield return new XElement(Cbc + "AddressTypeCode",
-                new XAttribute("listAgencyName", AgenciaSunat),
-                new XAttribute("listName", "Establecimientos anexos"),
+                new XAttribute(AtributoAgencia, AgenciaSunat),
+                new XAttribute(AtributoNombreLista, "Establecimientos anexos"),
                 new XAttribute("listID", ruc),
                 establecimiento);
         }
@@ -213,14 +216,14 @@ public static class GuiaRemisionXmlBuilder
         return new XElement(Cac + "AdditionalDocumentReference",
             new XElement(Cbc + "ID", documento.Numero),
             new XElement(Cbc + "DocumentTypeCode",
-                new XAttribute("listAgencyName", AgenciaSunat),
-                new XAttribute("listName", "Documento relacionado al transporte"),
-                new XAttribute("listURI", "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo61"),
+                new XAttribute(AtributoAgencia, AgenciaSunat),
+                new XAttribute(AtributoNombreLista, "Documento relacionado al transporte"),
+                new XAttribute(AtributoUriLista, "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo61"),
                 documento.TipoDocumento),
             new XElement(Cbc + "DocumentType", NombreDocumento(documento.TipoDocumento)),
             string.IsNullOrWhiteSpace(documento.RucEmisor)
                 ? null
-                : new XElement(Cac + "IssuerParty", new XElement(Cac + "PartyIdentification", Documento(TipoDocumentoIdentidad.Ruc, documento.RucEmisor))));
+                : new XElement(Cac + "IssuerParty", new XElement(Cac + ElementoIdentificacion, Documento(TipoDocumentoIdentidad.Ruc, documento.RucEmisor))));
     }
 
     private static string NombreDocumento(string tipo)
@@ -262,7 +265,7 @@ public static class GuiaRemisionXmlBuilder
         return new XElement(Cac + "Signature",
             new XElement(Cbc + "ID", empresa.Ruc),
             new XElement(Cac + "SignatoryParty",
-                new XElement(Cac + "PartyIdentification", new XElement(Cbc + "ID", empresa.Ruc)),
+                new XElement(Cac + ElementoIdentificacion, new XElement(Cbc + "ID", empresa.Ruc)),
                 new XElement(Cac + "PartyName", new XElement(Cbc + "Name", new XCData(empresa.RazonSocial)))),
             new XElement(Cac + "DigitalSignatureAttachment",
                 new XElement(Cac + "ExternalReference", new XElement(Cbc + "URI", $"#{IdFirma}"))));
@@ -272,7 +275,7 @@ public static class GuiaRemisionXmlBuilder
     {
         var contenido = new object[]
         {
-            new XElement(Cac + "PartyIdentification", Documento(tipoDocumento, numeroDocumento)),
+            new XElement(Cac + ElementoIdentificacion, Documento(tipoDocumento, numeroDocumento)),
             new XElement(Cac + "PartyLegalEntity", new XElement(Cbc + "RegistrationName", new XCData(nombreLegal)))
         };
 

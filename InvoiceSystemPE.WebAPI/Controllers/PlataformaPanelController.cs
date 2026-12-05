@@ -1,0 +1,179 @@
+using InvoiceSystemPE.Application.Suscripciones;
+using InvoiceSystemPE.Common.Seguridad;
+using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.WebAPI.Seguridad;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace InvoiceSystemPE.WebAPI.Controllers;
+
+/// <summary>Indicadores operativos para el personal autorizado de plataforma.</summary>
+[Authorize]
+[Route("api/plataforma/panel")]
+[RequierePermisoPlataforma(PermisosPlataforma.PagosConsultar)]
+public sealed class PlataformaPanelController(IPanelPlataformaService panel, ConciliacionAdministrativaService conciliacion, ConciliacionTarjetasService conciliacionTarjetas) : ApiController
+{
+    /// <summary>Evita almacenar respuestas con información sensible.</summary>
+    private const string SinAlmacenamiento = "no-store";
+
+    /// <summary>Consulta en la pasarela el estado de una eliminación de tarjeta pendiente.</summary>
+    /// <param name="tarjetaId">Identificador público local.</param>
+    /// <param name="solicitud">Motivo de la revisión.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Estado observado; no confirma por sí solo la eliminación.</returns>
+    [HttpPost("tarjetas/{tarjetaId:guid}/consultar-eliminacion")]
+    [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
+    [RequiereReautenticacion]
+    public async Task<IActionResult> ConsultarEliminacionTarjeta(Guid tarjetaId, SolicitudRevisionIncidencia solicitud, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await conciliacionTarjetas.ConsultarEliminacionAsync(UsuarioActual, tarjetaId, solicitud?.Motivo, cancellationToken), Ok);
+    }
+
+    /// <summary>Verifica en la pasarela una referencia de tarjeta cuyo registro quedó incierto.</summary>
+    /// <param name="tarjetaId">Identificador público local.</param>
+    /// <param name="solicitud">Referencia de prueba y motivo de la revisión.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Resultado de la revisión sin revelar la referencia.</returns>
+    [HttpPost("tarjetas/{tarjetaId:guid}/conciliar-registro")]
+    [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
+    [RequiereReautenticacion]
+    public async Task<IActionResult> ConciliarTarjeta(Guid tarjetaId, SolicitudConciliacionTarjeta solicitud, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await conciliacionTarjetas.ConciliarRegistroAsync(UsuarioActual, tarjetaId, solicitud, cancellationToken), resultado => Ok(resultado));
+    }
+
+    /// <summary>Lista registros y eliminaciones de tarjetas que requieren seguimiento.</summary>
+    /// <param name="numeroPagina">Página desde uno.</param>
+    /// <param name="tamano">Resultados por página, entre uno y cien.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Datos mínimos sin referencias de la pasarela.</returns>
+    [HttpGet("tarjetas-pendientes")]
+    public async Task<IActionResult> ListarTarjetasPendientes([FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await panel.ListarTarjetasPendientesAsync(UsuarioActual, numeroPagina, tamano, cancellationToken), Ok);
+    }
+
+    /// <summary>Verifica una referencia de prueba con el proveedor antes de conciliar una orden.</summary>
+    /// <param name="ordenId">Identificador público de la orden.</param>
+    /// <param name="solicitud">Referencia de prueba y motivo de la revisión.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Resultado de la conciliación sin reenviar el cobro.</returns>
+    [HttpPost("ordenes/{ordenId:guid}/conciliar")]
+    [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
+    [RequiereReautenticacion]
+    public async Task<IActionResult> Conciliar(Guid ordenId, SolicitudConciliacionAdministrativa solicitud, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await conciliacion.ConciliarAsync(UsuarioActual, ordenId, solicitud, cancellationToken), resultado => Ok(resultado));
+    }
+
+    /// <summary>
+    /// Cierra sin cobro el intento vencido de una orden para que deje de bloquear nuevos pagos de la cuenta. Requiere el
+    /// plazo de gracia configurado, que el operador confirme que revisó el proveedor y, si hay referencia de Culqi, que el
+    /// proveedor no informe un cobro. No reenvía ni anula cobros; uno que llegue después queda para revisión.
+    /// </summary>
+    /// <param name="ordenId">Identificador público de la orden.</param>
+    /// <param name="solicitud">Motivo y confirmación de que no hubo cobro.</param>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>Verdadero si quedó cerrado.</returns>
+    [HttpPost("ordenes/{ordenId:guid}/cerrar-intento")]
+    [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
+    [RequiereReautenticacion]
+    public async Task<IActionResult> CerrarIntento(Guid ordenId, SolicitudCierreIntento solicitud, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await conciliacion.CerrarSinPagoAsync(UsuarioActual, ordenId, solicitud, cancellationToken), resultado => Ok(resultado));
+    }
+
+    /// <summary>Lista intentos online que aún no tienen un período aplicado.</summary>
+    /// <param name="numeroPagina">Página desde uno.</param>
+    /// <param name="tamano">Resultados por página, entre uno y cien.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Intentos para seguimiento, sin datos de tarjeta ni credenciales.</returns>
+    [HttpGet("intentos-pendientes")]
+    public async Task<IActionResult> ListarIntentosPendientes([FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await panel.ListarIntentosPendientesAsync(UsuarioActual, numeroPagina, tamano, cancellationToken), Ok);
+    }
+
+    /// <summary>Registra la revisión de una incidencia sin levantar la suspensión.</summary>
+    /// <param name="pagoId">Identificador del pago.</param>
+    /// <param name="solicitud">Motivo de la revisión.</param>
+    /// <param name="cancellationToken">Cancela la solicitud.</param>
+    /// <returns>Resultado de la revisión auditada.</returns>
+    [HttpPost("incidencias-pago/{pagoId:guid}/revisar")]
+    [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
+    public async Task<IActionResult> RevisarIncidencia(Guid pagoId, SolicitudRevisionIncidencia solicitud, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await panel.RevisarIncidenciaAsync(UsuarioActual, pagoId, solicitud, cancellationToken), resultado => Ok(resultado));
+    }
+
+    /// <summary>Lista las incidencias de pago pendientes de revisión administrativa.</summary>
+    /// <param name="numeroPagina">Página desde uno.</param>
+    /// <param name="tamano">Resultados por página, entre uno y cien.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Incidencias sin información de tarjeta.</returns>
+    [HttpGet("incidencias-pago")]
+    public async Task<IActionResult> ListarIncidencias([FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await panel.ListarIncidenciasAsync(UsuarioActual, numeroPagina, tamano, cancellationToken), Ok);
+    }
+
+    /// <summary>Consulta cuentas, planes, pagos pendientes y períodos aplicados del mes UTC.</summary>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Indicadores agregados; el importe aplicado no es ingreso conciliado.</returns>
+    [HttpGet]
+    public async Task<IActionResult> Obtener(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await panel.ObtenerAsync(UsuarioActual, cancellationToken), Ok);
+    }
+
+    /// <summary>Lista pagos verificados de una cuenta y si se aplicaron a un período.</summary>
+    /// <param name="cuentaId">Identificador público de la cuenta.</param>
+    /// <param name="numeroPagina">Página desde uno.</param>
+    /// <param name="tamano">Resultados por página, entre uno y cien.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Pagos, devoluciones e incidencias sin referencias de proveedor.</returns>
+    [HttpGet("cuentas/{cuentaId:guid}/pagos")]
+    public async Task<IActionResult> ListarPagosCuenta(Guid cuentaId, [FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await panel.ListarPagosCuentaAsync(UsuarioActual, cuentaId, numeroPagina, tamano, cancellationToken), Ok);
+    }
+
+    /// <summary>Lista el historial de períodos contratados de una cuenta.</summary>
+    /// <param name="cuentaId">Identificador público de la cuenta.</param>
+    /// <param name="numeroPagina">Página desde uno.</param>
+    /// <param name="tamano">Resultados por página, entre uno y cien.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Períodos y condiciones, sin datos de tarjeta ni referencias de pago.</returns>
+    [HttpGet("cuentas/{cuentaId:guid}/periodos")]
+    public async Task<IActionResult> ListarPeriodosCuenta(Guid cuentaId, [FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await panel.ListarPeriodosCuentaAsync(UsuarioActual, cuentaId, numeroPagina, tamano, cancellationToken), Ok);
+    }
+
+    /// <summary>Lista cuentas activas y suscripciones, con filtros de estado y próximos vencimientos.</summary>
+    /// <param name="texto">Nombre o correo de contacto opcional.</param>
+    /// <param name="estado">Estado comercial opcional.</param>
+    /// <param name="vencenEnDias">Plazo opcional de vencimiento futuro, entre uno y 365 días.</param>
+    /// <param name="numeroPagina">Página desde uno.</param>
+    /// <param name="tamano">Resultados por página, entre uno y cien.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Cuentas y datos comerciales mínimos.</returns>
+    [HttpGet("cuentas")]
+    public async Task<IActionResult> ListarCuentas([FromQuery] string texto, [FromQuery] EstadoCuentaPlataforma? estado, [FromQuery] int? vencenEnDias, [FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        return Responder(await panel.ListarCuentasAsync(UsuarioActual, texto, estado, vencenEnDias, numeroPagina, tamano, cancellationToken), Ok);
+    }
+}

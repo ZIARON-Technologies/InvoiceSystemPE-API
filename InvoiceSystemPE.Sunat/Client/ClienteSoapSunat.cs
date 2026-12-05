@@ -1,11 +1,10 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
-
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace InvoiceSystemPE.Sunat.Client;
 
@@ -21,8 +20,10 @@ public sealed record RespuestaSoap(XElement Resultado, string CodigoFalla, strin
     /// <summary>
     /// Si SUNAT respondió con una falla SOAP.
     /// </summary>
-    public bool EsFalla {
-        get {
+    public bool EsFalla
+    {
+        get
+        {
             return ErrorComunicacion is null && (CodigoFalla is not null || MensajeFalla is not null);
         }
     }
@@ -61,7 +62,9 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
     /// <summary>
     /// Almacena el estado asociado a Servicio.
     /// </summary>
+#pragma warning disable S5332
     private static readonly XNamespace Servicio = "http://service.sunat.gob.pe";
+#pragma warning restore S5332
 
     /// <summary>
     /// Almacena el estado asociado a Wsse.
@@ -130,7 +133,9 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
     /// <param name="numero">Valor de entrada 'numero'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
+#pragma warning disable S107
     public Task<RespuestaSoap> GetStatusCdrAsync(string url, string usuario, string clave, string ruc, string tipo, string serie, string numero, CancellationToken cancellationToken = default)
+#pragma warning restore S107
     {
         return LlamarAsync(url, usuario, clave, "getStatusCdr", [new XElement("rucComprobante", ruc), new XElement("tipoComprobante", tipo), new XElement("serieComprobante", serie), new XElement("numeroComprobante", numero)], cancellationToken);
     }
@@ -248,7 +253,7 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
             }
 
             var leida = LeerRespuesta(cuerpo, operacion);
-            if (leida.EsFalla)
+            if (leida.EsFalla && logger.IsEnabled(LogLevel.Information))
             {
                 logger.LogInformation("SUNAT respondió a {Operacion} con la falla {Codigo}: {Mensaje}", operacion, leida.CodigoFalla, leida.MensajeFalla);
             }
@@ -257,7 +262,10 @@ public sealed partial class ClienteSoapSunat(HttpClient http, IOptions<OpcionesS
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            // Se omite la excepción completa para evitar datos de la solicitud en el registro.
+#pragma warning disable S6667
             logger.LogWarning("SUNAT no respondió a {Operacion} en {Segundos} s.", operacion, opciones.Value.SegundosEspera);
+#pragma warning restore S6667
             return new RespuestaSoap(null, null, null, $"SUNAT no respondió en {opciones.Value.SegundosEspera} segundos.");
         }
         catch (HttpRequestException ex)

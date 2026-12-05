@@ -1,10 +1,13 @@
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Sunat;
+using System.Diagnostics.CodeAnalysis;
 
 namespace InvoiceSystemPE.Application.GuiasRemision;
 
@@ -15,6 +18,7 @@ public interface IGuiasRemisionService
     Task<Resultado<GuiaRemisionDetalle>> CrearAsync(int empresaId, DatosGuiaRemision datos, CancellationToken cancellationToken = default);
 
     /// <summary>Lista GRE de la empresa activa.</summary>
+    [SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
     Task<Pagina<GuiaRemisionResumen>> BuscarAsync(TipoGuiaRemision? tipo, EstadoGuiaRemision? estado, DateOnly? desde, DateOnly? hasta, string buscar, int pagina, int tamano, CancellationToken cancellationToken = default);
 
     /// <summary>Obtiene el detalle de una GRE.</summary>
@@ -26,10 +30,17 @@ public interface IGuiasRemisionService
 }
 
 /// <inheritdoc />
-public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepositorioSeries series, IRepositorioComprobantes comprobantes, ICredencialesSunat credenciales, IGeneradorGreXml generador, IServicioGreSunat sunat, IAlmacenamientoArchivos almacenamiento, IGeneradorPdfGuiaRemision generadorPdf, ICatalogosSunat catalogos, IUbigeos ubigeos, IRepositorioEmpresas empresas, TimeProvider reloj) : IGuiasRemisionService
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
+public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepositorioSeries series, IRepositorioComprobantes comprobantes, ICredencialesSunat credenciales, IGeneradorGreXml generador, IServicioGreSunat sunat, IAlmacenamientoArchivos almacenamiento, IGeneradorPdfGuiaRemision generadorPdf, ICatalogosSunat catalogos, IUbigeos ubigeos, IRepositorioEmpresas empresas, ISuscripcionesService suscripciones, IRegistroAuditoria auditoria, TimeProvider reloj) : IGuiasRemisionService
 {
+#pragma warning disable S1192
+    private const string Mensaje = "No encontramos la guía de remisión.";
+#pragma warning restore S1192
+
     /// <inheritdoc />
+#pragma warning disable S3776
     public async Task<Resultado<GuiaRemisionDetalle>> CrearAsync(int empresaId, DatosGuiaRemision datos, CancellationToken cancellationToken = default)
+#pragma warning restore S3776
     {
         ArgumentNullException.ThrowIfNull(datos);
         if (empresaId <= 0)
@@ -52,12 +63,18 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
         // Idempotencia: si ya se registró una guía con la misma clave (doble clic, reintento por corte de red), se
         // devuelve esa misma guía en lugar de crear otra y consumir un número de la serie.
         var clave = datos.ClaveIdempotencia?.Trim();
+        if (clave is { Length: > 80 })
+        {
+            return Resultado<GuiaRemisionDetalle>.Invalido("claveIdempotencia", "Máximo 80 caracteres.");
+        }
+
+        var huella = string.IsNullOrWhiteSpace(clave) ? null : HuellaSolicitud.Calcular(datos);
         if (!string.IsNullOrWhiteSpace(clave))
         {
             var existente = await guias.ObtenerPorClaveAsync(clave, cancellationToken);
             if (existente is not null)
             {
-                return Resultado<GuiaRemisionDetalle>.Ok(Mapear(existente));
+                return existente.HuellaIdempotencia == huella ? Resultado<GuiaRemisionDetalle>.Ok(Mapear(existente)) : Resultado<GuiaRemisionDetalle>.Conflicto("La clave de idempotencia ya corresponde a una solicitud diferente.");
             }
         }
 
@@ -65,6 +82,12 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
         if (empresa is null)
         {
             return Resultado<GuiaRemisionDetalle>.NoEncontrado("No encontramos la empresa activa.");
+        }
+
+        var permitido = await suscripciones.PuedeEmitirAsync(empresaId, cancellationToken);
+        if (!permitido.Exito)
+        {
+            return Resultado<GuiaRemisionDetalle>.Prohibido(permitido.Mensaje);
         }
 
         var ahora = HoraPeru.Ahora(reloj);
@@ -111,6 +134,30 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
         var pagaTercero = !esRemitente && datos.PagadorFlete?.Trim() == ReglasGuiaRemision.PagaTercero;
         var conductor = requiereVehiculo ? datos.Conductor : null;
 
+        string pagadorFlete;
+        if (pagaTercero)
+        {
+            pagadorFlete = esRemitente ? null : ReglasGuiaRemision.PagaTercero;
+        }
+        else
+        {
+            pagadorFlete = esRemitente ? null : ReglasGuiaRemision.PagaRemitente;
+        }
+
+        string transportistaRegistroMtc;
+        if (esRemitente)
+        {
+            transportistaRegistroMtc = requiereTransportista
+                ? Limpio(datos.Transportista.RegistroMtc)?.ToUpperInvariant()
+                : null;
+        }
+        else
+        {
+            transportistaRegistroMtc = requiereTransportista
+                ? Limpio(datos.Transportista.RegistroMtc)?.ToUpperInvariant()
+                : (Limpio(datos.RegistroMtc)?.ToUpperInvariant());
+        }
+
         var guia = new GuiaRemision
         {
             EmpresaId = empresaId,
@@ -135,7 +182,7 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
             RemitenteTipoDocumento = remitente?.TipoDocumento.Trim(),
             RemitenteNumeroDocumento = remitente?.NumeroDocumento.Trim(),
             RemitenteNombre = remitente?.Nombre.Trim(),
-            PagadorFlete = esRemitente ? null : pagaTercero ? ReglasGuiaRemision.PagaTercero : ReglasGuiaRemision.PagaRemitente,
+            PagadorFlete = pagadorFlete,
             PagadorTipoDocumento = pagaTercero ? datos.Pagador.TipoDocumento.Trim() : null,
             PagadorNumeroDocumento = pagaTercero ? datos.Pagador.NumeroDocumento.Trim() : null,
             PagadorNombre = pagaTercero ? datos.Pagador.Nombre.Trim() : null,
@@ -147,9 +194,7 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
             CodigoEstablecimientoLlegada = requiereEstablecimientos ? datos.Llegada.CodigoEstablecimiento.Trim() : null,
             TransportistaRuc = requiereTransportista ? datos.Transportista.Ruc.Trim() : null,
             TransportistaRazonSocial = requiereTransportista ? datos.Transportista.RazonSocial.Trim() : null,
-            TransportistaRegistroMtc = requiereTransportista
-                ? Limpio(datos.Transportista.RegistroMtc)?.ToUpperInvariant()
-                : esRemitente ? null : Limpio(datos.RegistroMtc)?.ToUpperInvariant(),
+            TransportistaRegistroMtc = transportistaRegistroMtc,
             VehiculoPlaca = requiereVehiculo ? ReglasGuiaRemision.NormalizarPlaca(datos.VehiculoPlaca) : null,
             ConductorTipoDocumento = conductor?.TipoDocumento.Trim(),
             ConductorNumeroDocumento = conductor?.NumeroDocumento.Trim().ToUpperInvariant(),
@@ -157,12 +202,25 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
             ConductorApellidos = conductor?.Apellidos.Trim(),
             ConductorLicencia = conductor?.Licencia.Trim().ToUpperInvariant(),
             ClaveIdempotencia = string.IsNullOrWhiteSpace(clave) ? null : clave,
+            HuellaIdempotencia = huella,
             PesoBruto = datos.PesoBruto,
-            UnidadPeso = datos.UnidadPeso.Trim().ToUpperInvariant()
+            UnidadPeso = datos.UnidadPeso.Trim().ToUpperInvariant(),
+            Items = [.. datos.Items.Select((x, i) => new GuiaRemisionItem { EmpresaId = empresaId, Orden = (short)(i + 1), Codigo = Limpio(x.Codigo), Descripcion = x.Descripcion.Trim(), UnidadMedida = Limpio(x.UnidadMedida)?.ToUpperInvariant() ?? "NIU", Cantidad = x.Cantidad })],
+            Documentos = [.. (datos.Documentos ?? []).Select((x, i) => new GuiaRemisionDocumento { EmpresaId = empresaId, Orden = (short)(i + 1), TipoDocumento = x.TipoDocumento.Trim(), Numero = x.Numero.Trim().ToUpperInvariant(), RucEmisor = Limpio(x.RucEmisor) })]
         };
-        guia.Items = datos.Items.Select((x, i) => new GuiaRemisionItem { EmpresaId = empresaId, Orden = (short)(i + 1), Codigo = Limpio(x.Codigo), Descripcion = x.Descripcion.Trim(), UnidadMedida = Limpio(x.UnidadMedida)?.ToUpperInvariant() ?? "NIU", Cantidad = x.Cantidad }).ToList();
-        guia.Documentos = (datos.Documentos ?? []).Select((x, i) => new GuiaRemisionDocumento { EmpresaId = empresaId, Orden = (short)(i + 1), TipoDocumento = x.TipoDocumento.Trim(), Numero = x.Numero.Trim().ToUpperInvariant(), RucEmisor = Limpio(x.RucEmisor) }).ToList();
         await using var transaccion = await comprobantes.IniciarTransaccionAsync(cancellationToken);
+        await comprobantes.BloquearCuentaAsync(empresa.CuentaId, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(clave) && await guias.ObtenerPorClaveAsync(clave, cancellationToken) is { } repetida)
+        {
+            return repetida.HuellaIdempotencia == huella ? Resultado<GuiaRemisionDetalle>.Ok(Mapear(repetida)) : Resultado<GuiaRemisionDetalle>.Conflicto("La clave de idempotencia ya corresponde a una solicitud diferente.");
+        }
+
+        permitido = await suscripciones.PuedeEmitirAsync(empresaId, cancellationToken);
+        if (!permitido.Exito)
+        {
+            return Resultado<GuiaRemisionDetalle>.Prohibido(permitido.Mensaje);
+        }
+
         guia.Numero = await series.TomarSiguienteNumeroAsync(serieConfigurada.Id, cancellationToken);
         guias.Agregar(guia);
         if (!await guias.GuardarCambiosAsync(cancellationToken))
@@ -170,6 +228,7 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
             return Resultado<GuiaRemisionDetalle>.Conflicto("La guía cambió mientras se registraba.");
         }
 
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.GuiaRemisionEmitida, empresaId, nameof(GuiaRemision), guia.IdPublico.ToString(), new { guia.Tipo, guia.Serie, guia.Numero }, cancellationToken);
         await transaccion.ConfirmarAsync(cancellationToken);
         return Resultado<GuiaRemisionDetalle>.Ok(Mapear(guia));
     }
@@ -180,14 +239,14 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
         pagina = Math.Max(1, pagina);
         tamano = Math.Clamp(tamano, 1, 100);
         var (items, total) = await guias.BuscarAsync(tipo, estado, desde, hasta, buscar, pagina, tamano, cancellationToken);
-        return new Pagina<GuiaRemisionResumen>(items.Select(x => new GuiaRemisionResumen(x.IdPublico, x.Tipo, x.Serie, x.Numero, x.FechaInicioTraslado, x.DestinatarioNombre, x.Estado, x.SunatMensaje)).ToList(), total, pagina, tamano);
+        return new Pagina<GuiaRemisionResumen>([.. items.Select(x => new GuiaRemisionResumen(x.IdPublico, x.Tipo, x.Serie, x.Numero, x.FechaInicioTraslado, x.DestinatarioNombre, x.Estado, x.SunatMensaje))], total, pagina, tamano);
     }
 
     /// <inheritdoc />
     public async Task<Resultado<GuiaRemisionDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         var guia = await guias.ObtenerAsync(idPublico, cancellationToken);
-        return guia is null ? Resultado<GuiaRemisionDetalle>.NoEncontrado("No encontramos la guía de remisión.") : Resultado<GuiaRemisionDetalle>.Ok(Mapear(guia));
+        return guia is null ? Resultado<GuiaRemisionDetalle>.NoEncontrado(Mensaje) : Resultado<GuiaRemisionDetalle>.Ok(Mapear(guia));
     }
 
     /// <inheritdoc />
@@ -204,7 +263,7 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
             return Resultado<GuiaRemisionDetalle>.Conflicto("La guía ya fue aceptada por SUNAT.");
         }
 
-        var acceso = await credenciales.ObtenerAsync(guia.Empresa, cancellationToken);
+        using var acceso = await credenciales.ObtenerAsync(guia.Empresa, cancellationToken);
         if (acceso is null)
         {
             return Resultado<GuiaRemisionDetalle>.Conflicto("Configura el certificado digital y usuario SOL antes de enviar la guía.");
@@ -343,8 +402,8 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
         Conductor = x.ConductorNumeroDocumento is null
             ? null
             : new ConductorGuiaRemision(x.ConductorTipoDocumento, x.ConductorNumeroDocumento, x.ConductorNombres, x.ConductorApellidos, x.ConductorLicencia),
-        Documentos = x.Documentos.OrderBy(d => d.Orden).Select(d => new DocumentoRelacionadoGuia(d.TipoDocumento, d.Numero, d.RucEmisor)).ToList(),
-        Items = x.Items.OrderBy(i => i.Orden).Select(i => new DatosItemGuiaRemision(i.Codigo, i.Descripcion, i.UnidadMedida, i.Cantidad)).ToList(),
+        Documentos = [.. x.Documentos.OrderBy(d => d.Orden).Select(d => new DocumentoRelacionadoGuia(d.TipoDocumento, d.Numero, d.RucEmisor))],
+        Items = [.. x.Items.OrderBy(i => i.Orden).Select(i => new DatosItemGuiaRemision(i.Codigo, i.Descripcion, i.UnidadMedida, i.Cantidad))],
         PesoBruto = x.PesoBruto,
         UnidadPeso = x.UnidadPeso,
         Estado = x.Estado,

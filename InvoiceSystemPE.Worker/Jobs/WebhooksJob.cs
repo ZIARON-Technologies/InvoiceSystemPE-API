@@ -1,10 +1,11 @@
 using InvoiceSystemPE.Application.Webhooks;
+using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 
 namespace InvoiceSystemPE.Worker.Jobs;
 
 /// <summary>Entrega y reintenta los webhooks pendientes de todas las empresas.</summary>
-public sealed class WebhooksJob(IServiceScopeFactory scopes, ILogger<WebhooksJob> logger) : BackgroundService
+public sealed class WebhooksJob(IServiceScopeFactory scopes, IRegistroEventosTecnicos eventos, ILogger<WebhooksJob> logger) : BackgroundService
 {
     private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(30);
 
@@ -13,6 +14,7 @@ public sealed class WebhooksJob(IServiceScopeFactory scopes, ILogger<WebhooksJob
         using var temporizador = new PeriodicTimer(Intervalo);
         do
         {
+            using var ciclo = CicloTrabajo.Iniciar("webhooks");
             try
             {
                 using var alcance = scopes.CreateScope();
@@ -21,6 +23,7 @@ public sealed class WebhooksJob(IServiceScopeFactory scopes, ILogger<WebhooksJob
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                ciclo.Fallo(eventos, ex);
                 logger.LogError(ex, "WebhooksJob: error al procesar entregas.");
             }
         }

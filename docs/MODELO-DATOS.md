@@ -398,7 +398,7 @@ El modelo no los impide: se agregan como tablas o campos nuevos.
 ## 9. Crear o actualizar la base de datos
 
 ```bash
-dotnet tool restore                      # instala dotnet-ef (versión fijada en dotnet-tools.json)
+dotnet tool install --global dotnet-ef   # una sola vez, si no lo tienes
 
 # 1. Cadena de conexión local (queda fuera del repo)
 dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=InvoiceSystemPE;Trusted_Connection=True;TrustServerCertificate=True" --project InvoiceSystemPE.WebAPI

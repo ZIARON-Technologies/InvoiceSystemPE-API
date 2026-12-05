@@ -25,7 +25,7 @@ public class Perfil : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Nombre { get; set; } = null!;
+    public string Nombre { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -45,7 +45,7 @@ public class Perfil : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Cuenta Cuenta { get; set; } = null!;
+    public Cuenta Cuenta { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

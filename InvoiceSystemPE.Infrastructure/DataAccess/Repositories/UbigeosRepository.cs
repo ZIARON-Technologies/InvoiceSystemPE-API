@@ -1,12 +1,10 @@
-using System.Globalization;
-using System.Text;
-
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using System.Globalization;
+using System.Text;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 
@@ -42,16 +40,15 @@ public sealed class UbigeosRepository(AppDbContext db, IMemoryCache cache) : IUb
         var todos = await TodosAsync(cancellationToken);
         if (buscado.All(char.IsAsciiDigit))
         {
-            return todos.Where(e => e.Ubigeo.Codigo.StartsWith(buscado, StringComparison.Ordinal)).Take(maximo).Select(e => e.Ubigeo).ToList();
+            return [.. todos.Where(e => e.Ubigeo.Codigo.StartsWith(buscado, StringComparison.Ordinal)).Take(maximo).Select(e => e.Ubigeo)];
         }
 
         // Primero los distritos cuyo nombre empieza con lo escrito, luego el resto de coincidencias.
-        return todos.Where(e => e.Completo.Contains(buscado, StringComparison.Ordinal))
+        return [.. todos.Where(e => e.Completo.Contains(buscado, StringComparison.Ordinal))
             .OrderBy(e => e.Distrito.StartsWith(buscado, StringComparison.Ordinal) ? 0 : 1)
             .ThenBy(e => e.Distrito, StringComparer.Ordinal)
             .Take(maximo)
-            .Select(e => e.Ubigeo)
-            .ToList();
+            .Select(e => e.Ubigeo)];
     }
 
     /// <summary>
@@ -77,7 +74,7 @@ public sealed class UbigeosRepository(AppDbContext db, IMemoryCache cache) : IUb
             entrada.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(6);
             var ubigeos = await db.Ubigeos.AsNoTracking().OrderBy(u => u.Codigo).ToListAsync(cancellationToken);
             return ubigeos.Select(u => new Entrada(u, Normalizar(u.Distrito), Normalizar($"{u.Distrito} {u.Provincia} {u.Departamento}"))).ToList();
-        }))!;
+        }));
     }
 
     /// <summary>

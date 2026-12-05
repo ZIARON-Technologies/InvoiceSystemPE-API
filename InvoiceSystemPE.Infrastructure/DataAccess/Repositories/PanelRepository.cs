@@ -44,12 +44,13 @@ public sealed class PanelRepository(AppDbContext db) : IRepositorioPanel
     {
         var empresas = await db.Empresas.AsNoTracking()
             .Where(e => e.Activo && e.Usuarios.Any(a => a.Activo && a.Usuario.IdPublico == usuarioIdPublico))
-            .Select(e => new {
+            .Select(e => new
+            {
                 e.Id,
                 e.IdPublico,
                 e.Ruc,
                 e.RazonSocial,
-                CertificadoVence = e.Credencial.CertificadoVence
+                e.Credencial.CertificadoVence
             })
             .ToListAsync(cancellationToken);
 
@@ -57,7 +58,8 @@ public sealed class PanelRepository(AppDbContext db) : IRepositorioPanel
         var comprobantes = await db.Comprobantes.IgnoreQueryFilters().AsNoTracking()
             .Where(c => ids.Contains(c.EmpresaId) && c.FechaEmision >= desde && c.FechaEmision < hastaExclusiva)
             .GroupBy(c => c.EmpresaId)
-            .Select(g => new {
+            .Select(g => new
+            {
                 EmpresaId = g.Key,
                 TotalVentas = g.Where(c => c.Estado == Common.Enums.EstadoComprobante.Aceptado || c.Estado == Common.Enums.EstadoComprobante.AceptadoConObservaciones).Sum(c => (decimal?)c.Total) ?? 0m,
                 Emitidos = g.Count(),
@@ -66,12 +68,12 @@ public sealed class PanelRepository(AppDbContext db) : IRepositorioPanel
             })
             .ToDictionaryAsync(x => x.EmpresaId, cancellationToken);
 
-        return empresas.Select(e =>
+        return [.. empresas.Select(e =>
         {
             var datos = comprobantes.GetValueOrDefault(e.Id);
             return new FilaResumenMultiempresa(e.IdPublico, e.Ruc, e.RazonSocial, datos?.TotalVentas ?? 0m,
                 datos?.Emitidos ?? 0, datos?.Pendientes ?? 0, datos?.Rechazados ?? 0, e.CertificadoVence);
-        }).OrderByDescending(e => e.TotalVentas).ThenBy(e => e.RazonSocial).ToList();
+        }).OrderByDescending(e => e.TotalVentas).ThenBy(e => e.RazonSocial)];
     }
 
     /// <inheritdoc />
@@ -79,11 +81,12 @@ public sealed class PanelRepository(AppDbContext db) : IRepositorioPanel
     {
         var filas = await db.Empresas.AsNoTracking()
             .Where(e => e.Activo && e.Credencial != null && e.Credencial.CertificadoVence >= desde && e.Credencial.CertificadoVence < hasta)
-            .Select(e => new {
+            .Select(e => new
+            {
                 e.Id,
                 e.CuentaId,
                 e.RazonSocial,
-                Vence = e.Credencial.CertificadoVence!.Value,
+                Vence = e.Credencial.CertificadoVence.Value,
                 Administradores = e.Usuarios
                     .Where(a => a.Activo && a.BajaEl == null && a.Usuario.Activo && a.Perfil.EsAdministrador)
                     .Select(a => new { a.Usuario.Correo, a.Usuario.Nombres })
@@ -91,7 +94,7 @@ public sealed class PanelRepository(AppDbContext db) : IRepositorioPanel
             })
             .ToListAsync(cancellationToken);
 
-        return filas.Select(f => new CertificadoPorVencer(f.Id, f.CuentaId, f.RazonSocial, f.Vence,
-            f.Administradores.Select(a => (a.Correo, a.Nombres)).ToList())).ToList();
+        return [.. filas.Select(f => new CertificadoPorVencer(f.Id, f.CuentaId, f.RazonSocial, f.Vence,
+            f.Administradores.Select(a => (a.Correo, a.Nombres)).ToList()))];
     }
 }

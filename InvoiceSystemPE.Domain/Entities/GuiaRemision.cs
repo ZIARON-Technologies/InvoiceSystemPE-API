@@ -22,7 +22,7 @@ public class GuiaRemision : EntidadAuditable, IPerteneceAEmpresa
     public TipoGuiaRemision Tipo { get; set; }
 
     /// <summary>Serie asignada por el SEE del contribuyente.</summary>
-    public string Serie { get; set; } = null!;
+    public string Serie { get; set; }
 
     /// <summary>Número correlativo de la serie.</summary>
     public int Numero { get; set; }
@@ -37,7 +37,7 @@ public class GuiaRemision : EntidadAuditable, IPerteneceAEmpresa
     public DateTime FechaInicioTraslado { get; set; }
 
     /// <summary>Catálogo 20 de SUNAT: motivo del traslado.</summary>
-    public string MotivoTraslado { get; set; } = null!;
+    public string MotivoTraslado { get; set; }
 
     /// <summary>Descripción del motivo cuando es "13 - Otros".</summary>
     public string DescripcionMotivo { get; set; }
@@ -49,25 +49,25 @@ public class GuiaRemision : EntidadAuditable, IPerteneceAEmpresa
     public bool VehiculoM1L { get; set; }
 
     /// <summary>Modalidad de transporte declarada ante SUNAT.</summary>
-    public string ModalidadTransporte { get; set; } = null!;
+    public string ModalidadTransporte { get; set; }
 
     /// <summary>Documento del destinatario o del remitente, según el tipo de guía.</summary>
-    public string DestinatarioTipoDocumento { get; set; } = null!;
+    public string DestinatarioTipoDocumento { get; set; }
 
     /// <summary>Número de documento del destinatario o remitente.</summary>
-    public string DestinatarioNumeroDocumento { get; set; } = null!;
+    public string DestinatarioNumeroDocumento { get; set; }
 
     /// <summary>Nombre o razón social del destinatario o remitente.</summary>
-    public string DestinatarioNombre { get; set; } = null!;
+    public string DestinatarioNombre { get; set; }
 
     /// <summary>Dirección del punto de partida.</summary>
-    public string DireccionPartida { get; set; } = null!;
+    public string DireccionPartida { get; set; }
 
     /// <summary>Ubigeo del punto de partida, cuando aplica.</summary>
     public string UbigeoPartida { get; set; }
 
     /// <summary>Dirección del punto de llegada.</summary>
-    public string DireccionLlegada { get; set; } = null!;
+    public string DireccionLlegada { get; set; }
 
     /// <summary>Ubigeo del punto de llegada, cuando aplica.</summary>
     public string UbigeoLlegada { get; set; }
@@ -148,7 +148,7 @@ public class GuiaRemision : EntidadAuditable, IPerteneceAEmpresa
     public decimal PesoBruto { get; set; }
 
     /// <summary>Unidad de medida del peso bruto, normalmente KGM.</summary>
-    public string UnidadPeso { get; set; } = null!;
+    public string UnidadPeso { get; set; }
 
     /// <summary>Estado de la guía ante SUNAT.</summary>
     public EstadoGuiaRemision Estado { get; set; } = EstadoGuiaRemision.Borrador;
@@ -189,6 +189,9 @@ public class GuiaRemision : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>Evita duplicar la emisión cuando un integrador reintenta la misma solicitud.</summary>
     public string ClaveIdempotencia { get; set; }
 
+    /// <summary>Huella de la solicitud asociada a la clave de idempotencia.</summary>
+    public string HuellaIdempotencia { get; set; }
+
     /// <summary>Enlace de consulta que SUNAT devuelve en el CDR; va en el QR de la representación impresa.</summary>
     public string EnlaceQr { get; set; }
 
@@ -196,7 +199,7 @@ public class GuiaRemision : EntidadAuditable, IPerteneceAEmpresa
     public byte[] RowVersion { get; set; } = [];
 
     /// <summary>Empresa emisora.</summary>
-    public Empresa Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; }
 
     /// <summary>Bienes trasladados.</summary>
     public ICollection<GuiaRemisionItem> Items { get; set; } = [];

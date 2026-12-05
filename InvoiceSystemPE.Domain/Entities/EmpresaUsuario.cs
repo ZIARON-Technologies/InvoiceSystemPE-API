@@ -49,15 +49,15 @@ public class EmpresaUsuario : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Empresa Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Usuario Usuario { get; set; } = null!;
+    public Usuario Usuario { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Perfil Perfil { get; set; } = null!;
+    public Perfil Perfil { get; set; }
 }

@@ -1,6 +1,5 @@
-using System.Globalization;
-
 using InvoiceSystemPE.Common.Catalogs;
+using System.Globalization;
 
 namespace InvoiceSystemPE.Domain.Calculo;
 
@@ -140,18 +139,20 @@ public static class MontoEnLetras
 
         var centena = Centenas[numero / 100];
         var resto = numero % 100;
-#pragma warning disable S3358
-        var decena = resto < 30
-            ? Unidades[resto]
-            : Decenas[resto / 10] + (resto % 10 > 0 ? $" Y {Unidades[resto % 10]}" : "");
-#pragma warning restore S3358
+        var unidad = resto % 10 > 0 ? $" Y {Unidades[resto % 10]}" : "";
+        var decena = resto < 30 ? Unidades[resto] : Decenas[resto / 10] + unidad;
 
         if (centena.Length == 0)
         {
             return decena;
         }
 
-        return decena.Length == 0 ? centena : $"{centena} {decena}";
+        if (decena.Length == 0)
+        {
+            return centena;
+        }
+
+        return $"{centena} {decena}";
     }
 
     /// <summary>
@@ -166,6 +167,11 @@ public static class MontoEnLetras
             return letras[..^"VEINTIUNO".Length] + "VEINTIÚN";
         }
 
-        return letras.EndsWith("UNO", StringComparison.Ordinal) ? letras[..^1] : letras;
+        if (letras.EndsWith("UNO", StringComparison.Ordinal))
+        {
+            return letras[..^1];
+        }
+
+        return letras;
     }
 }

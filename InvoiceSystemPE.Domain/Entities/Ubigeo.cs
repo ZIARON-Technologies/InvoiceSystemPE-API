@@ -8,20 +8,20 @@ public class Ubigeo
     /// <summary>
     /// Código de 6 dígitos (departamento, provincia, distrito).
     /// </summary>
-    public string Codigo { get; set; } = null!;
+    public string Codigo { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Departamento { get; set; } = null!;
+    public string Departamento { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Provincia { get; set; } = null!;
+    public string Provincia { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Distrito { get; set; } = null!;
+    public string Distrito { get; set; }
 }

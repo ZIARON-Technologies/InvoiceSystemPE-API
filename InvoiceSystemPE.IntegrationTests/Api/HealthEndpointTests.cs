@@ -1,8 +1,7 @@
+using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace InvoiceSystemPE.IntegrationTests.Api;
 
@@ -16,12 +15,12 @@ public class HealthEndpointTests
     /// <summary>
     /// Almacena el estado asociado a _factory.
     /// </summary>
-    private WebApplicationFactory<WebAPI.Program> _factory = null!;
+    private WebApplicationFactory<WebAPI.Program> _factory;
 
     /// <summary>
     /// Almacena el estado asociado a _client.
     /// </summary>
-    private HttpClient _client = null!;
+    private HttpClient _client;
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -54,8 +53,11 @@ public class HealthEndpointTests
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var envelope = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.That(envelope.GetProperty("status").GetBoolean(), Is.True);
-        Assert.That(envelope.GetProperty("value").GetProperty("status").GetString(), Is.EqualTo("OK"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(envelope.GetProperty("status").GetBoolean(), Is.True);
+            Assert.That(envelope.GetProperty("value").GetProperty("status").GetString(), Is.EqualTo("OK"));
+        }
     }
 
     /// <summary>
@@ -67,12 +69,12 @@ public class HealthEndpointTests
     {
         var documento = await _client.GetStringAsync("/swagger/v1/swagger.json");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(documento, Does.Contain("/api/comprobantes/{idPublico}/reenviar"));
             Assert.That(documento, Does.Contain("/api/series"));
             Assert.That(documento, Does.Contain("Emite una factura, boleta o nota electrónica y la envía a SUNAT"), "Incluye los comentarios /// de los controladores.");
             Assert.That(documento, Does.Contain("Serie activa del tipo de documento"), "Incluye los comentarios /// de los modelos.");
-        });
+        }
     }
 }

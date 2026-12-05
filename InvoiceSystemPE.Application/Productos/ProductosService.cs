@@ -90,7 +90,7 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
         tamano = Math.Clamp(tamano, 1, TamanoMaximo);
         var (items, total) = await productos.BuscarAsync(Texto.Limpiar(texto), incluirInactivos, pagina, tamano, cancellationToken);
 
-        return new Pagina<ProductoDetalle>(items.Select(Mapear).ToList(), total, pagina, tamano);
+        return new Pagina<ProductoDetalle>([.. items.Select(Mapear)], total, pagina, tamano);
     }
 
     /// <summary>
@@ -193,7 +193,9 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
+#pragma warning disable S3776
     private async Task<ProductoValidado> ValidarAsync(DatosProducto datos, CancellationToken cancellationToken)
+#pragma warning restore S3776
     {
         var errores = new Dictionary<string, string>();
         var codigo = Texto.Limpiar(datos.Codigo)?.ToUpperInvariant();
@@ -243,8 +245,10 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
         /// <summary>
         /// Ejecuta la operación correspondiente.
         /// </summary>
-        public bool EsValido {
-            get {
+        public bool EsValido
+        {
+            get
+            {
                 return Errores.Count == 0;
             }
         }

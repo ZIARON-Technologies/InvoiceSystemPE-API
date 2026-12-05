@@ -10,11 +10,11 @@ public class PlanBeneficio
     public short PlanId { get; set; }
 
     /// <summary>Texto claro y visible para el cliente.</summary>
-    public string Texto { get; set; } = null!;
+    public string Texto { get; set; }
 
     /// <summary>Orden dentro de la tarjeta.</summary>
     public short Orden { get; set; }
 
     /// <summary>Navegación al plan.</summary>
-    public Plan Plan { get; set; } = null!;
+    public Plan Plan { get; set; }
 }

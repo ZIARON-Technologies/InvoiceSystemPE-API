@@ -1,17 +1,14 @@
-using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
-
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Sunat;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 
 namespace InvoiceSystemPE.Infrastructure.Secrets;
 
@@ -23,16 +20,17 @@ namespace InvoiceSystemPE.Infrastructure.Secrets;
 /// <item><b>Producción u OSE:</b> el usuario SOL de <see cref="EmpresaCredencial"/> y los secretos cuyos nombres guarda:
 /// <c>SecretoClaveSol</c> (la clave SOL), <c>SecretoCertificado</c> (el .pfx en Base64) y
 /// <c>SecretoCertificado + "-clave"</c> (su contraseña). Se leen de la configuración: user-secrets en local y Key
-/// Vault en Azure (Etapa 4, con el proveedor de configuración de Key Vault).</item>
+/// Vault en Azure.</item>
 /// </list>
-/// Los certificados se guardan en memoria 30 minutos para no leerlos en cada envío.
+/// Los certificados beta se guardan temporalmente en memoria; los productivos se leen del almacén en cada operación.
 /// </summary>
 public sealed class CredencialesSunatProvider(
     AppDbContext db,
-    IConfiguration configuration,
+    IAlmacenSecretos secretos,
     IOptions<OpcionesCredencialesBeta> beta,
     IMemoryCache cache,
-    ILogger<CredencialesSunatProvider> logger) : ICredencialesSunat
+    ILogger<CredencialesSunatProvider> logger,
+    TimeProvider reloj) : ICredencialesSunat
 {
     /// <summary>
     /// Sufijo del secreto con la contraseña del certificado.
@@ -66,16 +64,31 @@ public sealed class CredencialesSunatProvider(
         // La empresa ya viene filtrada por quien llama (empresa activa o Worker): se busca su credencial por Id.
         var credencial = empresa.Credencial ?? await db.EmpresasCredenciales.IgnoreQueryFilters()
             .AsNoTracking().FirstOrDefaultAsync(c => c.EmpresaId == empresa.Id, cancellationToken);
-        if (credencial is null || string.IsNullOrWhiteSpace(credencial.UsuarioSol)
+        if (credencial is null || credencial.EmpresaId != empresa.Id || string.IsNullOrWhiteSpace(credencial.UsuarioSol)
             || string.IsNullOrWhiteSpace(credencial.SecretoClaveSol) || string.IsNullOrWhiteSpace(credencial.SecretoCertificado))
         {
             return null;
         }
 
-        var claveSol = configuration[credencial.SecretoClaveSol];
-        var certificado = CertificadoDeSecreto(credencial.SecretoCertificado);
+        var claveSol = await secretos.ObtenerAsync(credencial.SecretoClaveSol, cancellationToken);
+        var base64 = await secretos.ObtenerAsync(credencial.SecretoCertificado, cancellationToken);
+        if (string.IsNullOrWhiteSpace(claveSol) || string.IsNullOrWhiteSpace(base64))
+        {
+            return null;
+        }
 
-        return string.IsNullOrEmpty(claveSol) || certificado is null ? null : new CredencialesSunat(credencial.UsuarioSol, claveSol, certificado);
+        var claveCertificado = await secretos.ObtenerAsync(credencial.SecretoCertificado + SufijoClaveCertificado, cancellationToken);
+        var certificado = Cargar(base64, claveCertificado, credencial.SecretoCertificado);
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        using var claveRsa = certificado.GetRSAPrivateKey();
+        if (certificado.NotBefore.ToUniversalTime() > ahora || certificado.NotAfter.ToUniversalTime() <= ahora || claveRsa is null)
+        {
+            certificado.Dispose();
+            logger.LogWarning("La empresa {EmpresaId} no tiene un certificado RSA vigente para firmar.", empresa.Id);
+            return null;
+        }
+
+        return new CredencialesSunat(credencial.UsuarioSol, claveSol, certificado, LiberarCertificado: true);
     }
 
     /// <summary>
@@ -85,33 +98,20 @@ public sealed class CredencialesSunatProvider(
     /// <returns>El resultado de la operación.</returns>
     private X509Certificate2 CertificadoBeta(Empresa empresa)
     {
-        if (!string.IsNullOrWhiteSpace(beta.Value.Certificado))
-        {
-            return cache.GetOrCreate("sunat:beta:certificado", entrada =>
+        return !string.IsNullOrWhiteSpace(beta.Value.Certificado)
+            ? cache.GetOrCreate("sunat:beta:certificado", entrada =>
             {
                 entrada.AbsoluteExpirationRelativeToNow = DuracionCache;
                 return Cargar(beta.Value.Certificado, beta.Value.ClaveCertificado, "Sunat:Beta:Certificado");
-            })!;
-        }
-
-        return cache.GetOrCreate($"sunat:beta:autofirmado:{empresa.Ruc}", entrada =>
+            })
+            : cache.GetOrCreate($"sunat:beta:autofirmado:{empresa.Ruc}", entrada =>
         {
             entrada.AbsoluteExpirationRelativeToNow = DuracionCache;
-            logger.LogInformation("Se usa un certificado autofirmado para firmar en beta los comprobantes del RUC {Ruc}.", empresa.Ruc);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("Se usa un certificado autofirmado para firmar en beta los comprobantes del RUC {Ruc}.", empresa.Ruc);
+            }
             return CertificadoPrueba.Crear(empresa.Ruc, empresa.RazonSocial);
-        })!;
-    }
-
-    /// <summary>Lee el .pfx (Base64) y su contraseña de la configuración; <c>null</c> si falta el secreto.</summary>
-    /// <param name="nombreSecreto">Valor de entrada 'nombreSecreto'.</param>
-    /// <returns>El resultado de la operación.</returns>
-    private X509Certificate2 CertificadoDeSecreto(string nombreSecreto)
-    {
-        return cache.GetOrCreate($"sunat:certificado:{nombreSecreto}", entrada =>
-        {
-            entrada.AbsoluteExpirationRelativeToNow = DuracionCache;
-            var base64 = configuration[nombreSecreto];
-            return string.IsNullOrWhiteSpace(base64) ? null : Cargar(base64, configuration[nombreSecreto + SufijoClaveCertificado], nombreSecreto);
         });
     }
 
@@ -126,7 +126,7 @@ public sealed class CredencialesSunatProvider(
     {
         try
         {
-            var certificado = X509CertificateLoader.LoadPkcs12(Convert.FromBase64String(base64), clave, X509KeyStorageFlags.Exportable);
+            var certificado = X509CertificateLoader.LoadPkcs12(Convert.FromBase64String(base64), clave, X509KeyStorageFlags.EphemeralKeySet);
             if (!certificado.HasPrivateKey)
             {
                 throw new InvalidOperationException($"El certificado de '{origen}' no trae la clave privada.");

@@ -9,7 +9,23 @@ namespace InvoiceSystemPE.Domain.Sunat;
 /// <param name="UsuarioSol">Usuario SOL sin el RUC (por ejemplo <c>MODDATOS</c> en beta).</param>
 /// <param name="ClaveSol">Clave del usuario SOL. No se registra en logs ni se guarda en la base de datos.</param>
 /// <param name="Certificado">Certificado X.509 con clave privada RSA.</param>
-public sealed record CredencialesSunat(string UsuarioSol, string ClaveSol, X509Certificate2 Certificado);
+public sealed record CredencialesSunat(string UsuarioSol, string ClaveSol, X509Certificate2 Certificado, bool LiberarCertificado = false) : IDisposable
+{
+    /// <summary>Evita incluir credenciales en representaciones textuales accidentales.</summary>
+    public override string ToString()
+    {
+        return nameof(CredencialesSunat);
+    }
+
+    /// <summary>Libera el certificado cuando la instancia es propietaria de él.</summary>
+    public void Dispose()
+    {
+        if (LiberarCertificado)
+        {
+            Certificado?.Dispose();
+        }
+    }
+}
 
 /// <summary>
 /// XML ya firmado, listo para comprimir y enviar.

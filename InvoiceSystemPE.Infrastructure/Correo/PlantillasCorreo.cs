@@ -1,12 +1,11 @@
+using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Domain.Correo;
+using InvoiceSystemPE.Domain.Sunat;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.RegularExpressions;
-
-using InvoiceSystemPE.Common.Enums;
-using InvoiceSystemPE.Domain.Correo;
-using InvoiceSystemPE.Domain.Sunat;
 
 namespace InvoiceSystemPE.Infrastructure.Correo;
 
@@ -122,6 +121,22 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones)
         };
     }
 
+    /// <summary>
+    /// Marcas del agente de usuario y su navegador, en el orden en que se revisan.
+    /// </summary>
+    private static readonly (string Marca, string Nombre)[] Navegadores =
+    [
+        ("Edg/", "Edge"), ("OPR/", "Opera"), ("Chrome/", "Chrome"), ("Firefox/", "Firefox"), ("Safari/", "Safari")
+    ];
+
+    /// <summary>
+    /// Marcas del agente de usuario y su sistema operativo, en el orden en que se revisan.
+    /// </summary>
+    private static readonly (string Marca, string Nombre)[] SistemasOperativos =
+    [
+        ("Android", "Android"), ("iPhone", "iOS"), ("iPad", "iOS"), ("Windows", "Windows"), ("Mac OS", "macOS"), ("Linux", "Linux")
+    ];
+
     /// <summary>Resume el agente del navegador (por ejemplo, "Chrome en Windows") sin mostrarlo completo.</summary>
     private static string Navegador(string agente)
     {
@@ -130,18 +145,9 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones)
             return null;
         }
 
-        var navegador = agente.Contains("Edg/", StringComparison.Ordinal) ? "Edge"
-            : agente.Contains("OPR/", StringComparison.Ordinal) ? "Opera"
-            : agente.Contains("Chrome/", StringComparison.Ordinal) ? "Chrome"
-            : agente.Contains("Firefox/", StringComparison.Ordinal) ? "Firefox"
-            : agente.Contains("Safari/", StringComparison.Ordinal) ? "Safari"
-            : "Navegador";
-        var sistema = agente.Contains("Android", StringComparison.Ordinal) ? "Android"
-            : agente.Contains("iPhone", StringComparison.Ordinal) || agente.Contains("iPad", StringComparison.Ordinal) ? "iOS"
-            : agente.Contains("Windows", StringComparison.Ordinal) ? "Windows"
-            : agente.Contains("Mac OS", StringComparison.Ordinal) ? "macOS"
-            : agente.Contains("Linux", StringComparison.Ordinal) ? "Linux"
-            : null;
+        // El orden importa: Edge y Opera también dicen "Chrome/", y Chrome también dice "Safari/".
+        var navegador = Navegadores.FirstOrDefault(n => agente.Contains(n.Marca, StringComparison.Ordinal)).Nombre ?? "Navegador";
+        var sistema = SistemasOperativos.FirstOrDefault(s => agente.Contains(s.Marca, StringComparison.Ordinal)).Nombre;
 
         return sistema is null ? navegador : $"{navegador} en {sistema}";
     }
@@ -151,7 +157,7 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones)
         return campos.ToDictionary(c => c.Clave, c => c.Valor ?? string.Empty, StringComparer.Ordinal);
     }
 
-    private static string Reemplazar(string plantilla, IReadOnlyDictionary<string, string> campos, bool html)
+    private static string Reemplazar(string plantilla, Dictionary<string, string> campos, bool html)
     {
         return Marcador().Replace(plantilla, m =>
         {

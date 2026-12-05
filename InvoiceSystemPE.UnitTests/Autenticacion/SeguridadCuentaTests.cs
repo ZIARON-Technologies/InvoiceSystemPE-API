@@ -15,21 +15,26 @@ namespace InvoiceSystemPE.UnitTests.Autenticacion;
 [TestFixture]
 public class SeguridadCuentaTests
 {
+    /// <summary>
+    /// Acciones de la actividad reciente que se marcan como alerta.
+    /// </summary>
+    private static readonly string[] AccionesConAlerta = [AccionesAuditoria.IntentoFallido, AccionesAuditoria.SesionNuevoEquipo];
+
     private const string Clave = "Factura2027";
     private const string Correo = "cuenta@ejemplo.pe";
     private static readonly ClienteSesion Chrome = new("127.0.0.1", "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0");
     private static readonly ClienteSesion Firefox = new("10.0.0.9", "Mozilla/5.0 (X11; Linux) Firefox/131.0");
 
-    private RelojFijo _reloj = null!;
-    private RepositorioEnMemoria _repo = null!;
-    private SeguridadEnMemoria _seguridad = null!;
-    private CorreoFalso _correo = null!;
-    private AuditoriaEnMemoria _auditoria = null!;
-    private VerificacionSimulada _verificacion = null!;
-    private EmisorFalso _emisor = null!;
-    private AutenticacionService _autenticacion = null!;
-    private SeguridadCuentaService _cuenta = null!;
-    private Usuario _usuario = null!;
+    private RelojFijo _reloj;
+    private RepositorioEnMemoria _repo;
+    private SeguridadEnMemoria _seguridad;
+    private CorreoFalso _correo;
+    private AuditoriaEnMemoria _auditoria;
+    private VerificacionSimulada _verificacion;
+    private EmisorFalso _emisor;
+    private AutenticacionService _autenticacion;
+    private SeguridadCuentaService _cuenta;
+    private Usuario _usuario;
 
     /// <summary>Cuenta registrada con un celular en el perfil.</summary>
     [SetUp]
@@ -74,7 +79,7 @@ public class SeguridadCuentaTests
         var inexistente = await _autenticacion.ConfirmarCorreoConCodigoAsync("nadie@ejemplo.pe", codigo);
         var correcto = await _autenticacion.ConfirmarCorreoConCodigoAsync(Correo, codigo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(codigo, Does.Match("^[0-9]{6}$"));
             Assert.That(errado.Errores["codigo"], Is.EqualTo(inexistente.Errores["codigo"]), "No revela si el correo existe.");
@@ -82,7 +87,7 @@ public class SeguridadCuentaTests
             Assert.That(_usuario.CorreoConfirmado, Is.True);
             Assert.That(_seguridad.Codigos.All(c => c.ConsumidoEl != null), Is.True);
             Assert.That(_auditoria.Registros.Select(a => a.Accion), Does.Contain(AccionesAuditoria.CorreoConfirmado));
-        });
+        }
     }
 
     /// <summary>Una cuenta confirmada no recibe más códigos de confirmación.</summary>
@@ -109,11 +114,11 @@ public class SeguridadCuentaTests
         _reloj.Ahora = _reloj.Ahora.AddMinutes(61);
         await _autenticacion.SolicitarCodigoRecuperacionAsync(Correo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(dentroDeLaHora, Is.EqualTo(3));
             Assert.That(_correo.Enviados, Has.Count.EqualTo(4));
-        });
+        }
     }
 
     /// <summary>Reautenticarse entrega un token marcado; una contraseña errada no, y suma al bloqueo.</summary>
@@ -125,7 +130,7 @@ public class SeguridadCuentaTests
         var errada = await _autenticacion.ReautenticarAsync(_usuario.IdPublico, sesion, null, new SolicitudReautenticacion("otra", null));
         var correcta = await _autenticacion.ReautenticarAsync(_usuario.IdPublico, sesion, null, new SolicitudReautenticacion(Clave, null));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(errada.Error, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
             Assert.That(correcta.Exito, Is.True);
@@ -133,7 +138,7 @@ public class SeguridadCuentaTests
             Assert.That(_emisor.UltimaReautenticacion, Is.EqualTo(_reloj.Ahora));
             Assert.That(_usuario.IntentosFallidos, Is.Zero, "Al acertar se limpian los intentos.");
             Assert.That(_auditoria.Registros.Select(a => a.Accion), Does.Contain(AccionesAuditoria.Reautenticacion));
-        });
+        }
     }
 
     /// <summary>Con verificación en dos pasos, la reautenticación también pide el código.</summary>
@@ -147,11 +152,11 @@ public class SeguridadCuentaTests
         var sinCodigo = await _autenticacion.ReautenticarAsync(_usuario.IdPublico, Guid.NewGuid(), null, new SolicitudReautenticacion(Clave, null));
         var conRecuperacion = await _autenticacion.ReautenticarAsync(_usuario.IdPublico, Guid.NewGuid(), null, new SolicitudReautenticacion(Clave, codigos[0]));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sinCodigo.Error, Is.EqualTo(ErrorAutenticacion.SegundoFactorInvalido));
             Assert.That(conRecuperacion.Exito, Is.True);
-        });
+        }
     }
 
     /// <summary>Los cambios de seguridad se avisan por correo y quedan en la actividad de la cuenta.</summary>
@@ -168,14 +173,14 @@ public class SeguridadCuentaTests
         var avisos = _correo.Enviados.OfType<CorreoAvisoSeguridad>().Select(a => a.Tipo).ToList();
         var actividad = (await _cuenta.ActividadAsync(_usuario.IdPublico)).Valor;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(avisos, Is.EqualTo(new[] { TipoAvisoSeguridad.NuevoInicioSesion, TipoAvisoSeguridad.VerificacionDosPasosActivada }),
+            Assert.That(avisos, Is.EqualTo([TipoAvisoSeguridad.NuevoInicioSesion, TipoAvisoSeguridad.VerificacionDosPasosActivada]),
                 "El primer inicio no avisa; el de un navegador nuevo y la activación, sí.");
             Assert.That(actividad.Select(e => e.Descripcion), Does.Contain("Contraseña incorrecta al iniciar sesión"));
-            Assert.That(actividad.First().Accion, Is.EqualTo(AccionesAuditoria.VerificacionActivada));
-            Assert.That(actividad.Where(e => e.Alerta).Select(e => e.Accion), Is.EquivalentTo(new[] { AccionesAuditoria.IntentoFallido, AccionesAuditoria.SesionNuevoEquipo }));
-        });
+            Assert.That(actividad[0].Accion, Is.EqualTo(AccionesAuditoria.VerificacionActivada));
+            Assert.That(actividad.Where(e => e.Alerta).Select(e => e.Accion), Is.EquivalentTo(AccionesConAlerta));
+        }
     }
 
     /// <summary>El bloqueo por intentos fallidos se avisa por correo.</summary>
@@ -187,7 +192,7 @@ public class SeguridadCuentaTests
             await _autenticacion.IniciarSesionAsync(new SolicitudInicioSesion(Correo, "errada"), Chrome);
         }
 
-        Assert.That(_correo.Enviados.OfType<CorreoAvisoSeguridad>().Select(a => a.Tipo), Is.EqualTo(new[] { TipoAvisoSeguridad.CuentaBloqueada }));
+        Assert.That(_correo.Enviados.OfType<CorreoAvisoSeguridad>().Select(a => a.Tipo), Is.EqualTo([TipoAvisoSeguridad.CuentaBloqueada]));
     }
 
     /// <summary>Sin proveedor, verificar el celular no está disponible y no se envía nada.</summary>
@@ -197,13 +202,13 @@ public class SeguridadCuentaTests
         var estado = (await _cuenta.ObtenerEstadoAsync(_usuario.IdPublico)).Valor;
         var envio = await _cuenta.EnviarCodigoTelefonoAsync(_usuario.IdPublico, new SolicitudCodigoTelefono(CanalVerificacion.Sms));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(estado.CanalesTelefono, Is.Empty);
             Assert.That(estado.TelefonoEnmascarado, Is.EqualTo("••• ••• 321"));
             Assert.That(envio.Error, Is.EqualTo(TipoError.Conflicto));
             Assert.That(_verificacion.Envios, Is.Empty);
-        });
+        }
     }
 
     /// <summary>Con proveedor, el celular se verifica con el código y queda como respaldo del segundo paso.</summary>
@@ -226,9 +231,9 @@ public class SeguridadCuentaTests
         var segundoPedido = await _autenticacion.EnviarCodigoTelefonoDesafioAsync(new SolicitudCodigoTelefonoDesafio(paso1b.Desafio.Desafio, CanalVerificacion.Sms));
         var conCelular = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1b.Desafio.Desafio, VerificacionSimulada.CodigoValido), Chrome);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(canales, Is.EqualTo(new[] { CanalVerificacion.Sms, CanalVerificacion.Llamada }));
+            Assert.That(canales, Is.EqualTo([CanalVerificacion.Sms, CanalVerificacion.Llamada]));
             Assert.That(porWhatsApp.Error, Is.EqualTo(TipoError.Conflicto));
             Assert.That(envio.Valor, Is.EqualTo("••• ••• 321"));
             Assert.That(_verificacion.Envios[0], Is.EqualTo(("+51987654321", CanalVerificacion.Llamada)));
@@ -240,7 +245,7 @@ public class SeguridadCuentaTests
             Assert.That(pedido.Exito, Is.True);
             Assert.That(segundoPedido.Error, Is.EqualTo(ErrorAutenticacion.DesafioVencido), "Un solo envío por desafío.");
             Assert.That(conCelular.Exito, Is.True);
-        });
+        }
     }
 
     /// <summary>Formato E.164 de los celulares y versión enmascarada.</summary>

@@ -7,6 +7,15 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 /// </summary>
 public interface IRepositorioEmpresas
 {
+    /// <summary>Serializa por cuenta la validación y el registro de una empresa.</summary>
+    Task<T> EjecutarConBloqueoCuentaAsync<T>(int cuentaId, Func<Task<T>> operacion, CancellationToken cancellationToken = default);
+
+    /// <summary>Comprueba que la cuenta y su titular permanezcan activos.</summary>
+    Task<bool> CuentaPropiaActivaAsync(int cuentaId, int usuarioId, CancellationToken cancellationToken = default);
+
+    /// <summary>Desactiva una empresa de su propietario y revoca sus integraciones en una operación auditada.</summary>
+    Task<bool> DesactivarConAuditoriaAsync(int empresaId, Guid propietarioId, DateTime ahora, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Cuenta de la que el usuario es propietario, con sus perfiles; null si no tiene.
     /// </summary>

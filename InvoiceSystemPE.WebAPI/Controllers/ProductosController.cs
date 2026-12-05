@@ -14,7 +14,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 [Route("api/productos")]
 public sealed class ProductosController(IProductosService productos) : ApiController
 {
-    public sealed record EstadoProductoRequest(bool Activo);
+    public sealed record EstadoProductoRequest([property: System.Text.Json.Serialization.JsonRequired] bool Activo);
 
     /// <summary>
     /// Lista productos por código o descripción. Por defecto solo devuelve los activos.

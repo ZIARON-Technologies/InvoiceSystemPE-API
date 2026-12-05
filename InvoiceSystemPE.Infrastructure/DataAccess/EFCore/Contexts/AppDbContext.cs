@@ -1,38 +1,31 @@
-using System.Linq.Expressions;
-
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
-
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 
-public class AppDbContext : DbContext
+/// <param name="options">Opciones del contexto.</param>
+/// <param name="empresaActual">Empresa activa para el filtro de los datos de cada empresa.</param>
+public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual empresaActual) : DbContext(options)
 {
-
-    /// <summary>
-    /// Almacena el estado asociado a _empresaActual.
-    /// </summary>
-    private readonly IEmpresaActual _empresaActual;
-
-    public AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual empresaActual) : base(options)
-    {
-        _empresaActual = empresaActual;
-    }
-
     // Plataforma
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Plan> Planes {
-        get {
+    public DbSet<Plan> Planes
+    {
+        get
+        {
             return Set<Plan>();
         }
     }
 
     /// <summary>Beneficios comerciales de los planes.</summary>
-    public DbSet<PlanBeneficio> PlanesBeneficios {
-        get {
+    public DbSet<PlanBeneficio> PlanesBeneficios
+    {
+        get
+        {
             return Set<PlanBeneficio>();
         }
     }
@@ -40,8 +33,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Cuenta> Cuentas {
-        get {
+    public DbSet<Cuenta> Cuentas
+    {
+        get
+        {
             return Set<Cuenta>();
         }
     }
@@ -49,8 +44,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Suscripcion> Suscripciones {
-        get {
+    public DbSet<Suscripcion> Suscripciones
+    {
+        get
+        {
             return Set<Suscripcion>();
         }
     }
@@ -58,29 +55,37 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Usuario> Usuarios {
-        get {
+    public DbSet<Usuario> Usuarios
+    {
+        get
+        {
             return Set<Usuario>();
         }
     }
 
     /// <summary>Desafíos de segundo factor pendientes entre la contraseña y la sesión.</summary>
-    public DbSet<DesafioMfa> DesafiosMfa {
-        get {
+    public DbSet<DesafioMfa> DesafiosMfa
+    {
+        get
+        {
             return Set<DesafioMfa>();
         }
     }
 
     /// <summary>Hashes de los códigos de recuperación MFA.</summary>
-    public DbSet<CodigoRecuperacionMfa> CodigosRecuperacionMfa {
-        get {
+    public DbSet<CodigoRecuperacionMfa> CodigosRecuperacionMfa
+    {
+        get
+        {
             return Set<CodigoRecuperacionMfa>();
         }
     }
 
     /// <summary>Códigos de verificación de un solo uso (solo hash).</summary>
-    public DbSet<CodigoVerificacion> CodigosVerificacion {
-        get {
+    public DbSet<CodigoVerificacion> CodigosVerificacion
+    {
+        get
+        {
             return Set<CodigoVerificacion>();
         }
     }
@@ -88,8 +93,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<CuentaUsuario> CuentasUsuarios {
-        get {
+    public DbSet<CuentaUsuario> CuentasUsuarios
+    {
+        get
+        {
             return Set<CuentaUsuario>();
         }
     }
@@ -97,8 +104,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<TokenRefresco> TokensRefresco {
-        get {
+    public DbSet<TokenRefresco> TokensRefresco
+    {
+        get
+        {
             return Set<TokenRefresco>();
         }
     }
@@ -106,8 +115,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Perfil> Perfiles {
-        get {
+    public DbSet<Perfil> Perfiles
+    {
+        get
+        {
             return Set<Perfil>();
         }
     }
@@ -115,8 +126,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<PerfilPermiso> PerfilesPermisos {
-        get {
+    public DbSet<PerfilPermiso> PerfilesPermisos
+    {
+        get
+        {
             return Set<PerfilPermiso>();
         }
     }
@@ -124,8 +137,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ApiKey> ApiKeys {
-        get {
+    public DbSet<ApiKey> ApiKeys
+    {
+        get
+        {
             return Set<ApiKey>();
         }
     }
@@ -133,8 +148,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Auditoria> Auditorias {
-        get {
+    public DbSet<Auditoria> Auditorias
+    {
+        get
+        {
             return Set<Auditoria>();
         }
     }
@@ -143,8 +160,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Catalogo> Catalogos {
-        get {
+    public DbSet<Catalogo> Catalogos
+    {
+        get
+        {
             return Set<Catalogo>();
         }
     }
@@ -152,8 +171,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<CatalogoItem> CatalogosItems {
-        get {
+    public DbSet<CatalogoItem> CatalogosItems
+    {
+        get
+        {
             return Set<CatalogoItem>();
         }
     }
@@ -161,8 +182,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ProductoSunat> ProductosSunat {
-        get {
+    public DbSet<ProductoSunat> ProductosSunat
+    {
+        get
+        {
             return Set<ProductoSunat>();
         }
     }
@@ -170,8 +193,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Ubigeo> Ubigeos {
-        get {
+    public DbSet<Ubigeo> Ubigeos
+    {
+        get
+        {
             return Set<Ubigeo>();
         }
     }
@@ -180,8 +205,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Empresa> Empresas {
-        get {
+    public DbSet<Empresa> Empresas
+    {
+        get
+        {
             return Set<Empresa>();
         }
     }
@@ -189,8 +216,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<EmpresaCredencial> EmpresasCredenciales {
-        get {
+    public DbSet<EmpresaCredencial> EmpresasCredenciales
+    {
+        get
+        {
             return Set<EmpresaCredencial>();
         }
     }
@@ -198,22 +227,28 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<EmpresaUsuario> EmpresasUsuarios {
-        get {
+    public DbSet<EmpresaUsuario> EmpresasUsuarios
+    {
+        get
+        {
             return Set<EmpresaUsuario>();
         }
     }
 
     /// <summary>Suscripciones de eventos para integraciones externas de la empresa.</summary>
-    public DbSet<Webhook> Webhooks {
-        get {
+    public DbSet<Webhook> Webhooks
+    {
+        get
+        {
             return Set<Webhook>();
         }
     }
 
     /// <summary>Historial de entregas e intentos de los webhooks.</summary>
-    public DbSet<WebhookEntrega> WebhooksEntregas {
-        get {
+    public DbSet<WebhookEntrega> WebhooksEntregas
+    {
+        get
+        {
             return Set<WebhookEntrega>();
         }
     }
@@ -221,8 +256,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Serie> Series {
-        get {
+    public DbSet<Serie> Series
+    {
+        get
+        {
             return Set<Serie>();
         }
     }
@@ -230,8 +267,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Cliente> Clientes {
-        get {
+    public DbSet<Cliente> Clientes
+    {
+        get
+        {
             return Set<Cliente>();
         }
     }
@@ -239,8 +278,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Producto> Productos {
-        get {
+    public DbSet<Producto> Productos
+    {
+        get
+        {
             return Set<Producto>();
         }
     }
@@ -249,8 +290,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Comprobante> Comprobantes {
-        get {
+    public DbSet<Comprobante> Comprobantes
+    {
+        get
+        {
             return Set<Comprobante>();
         }
     }
@@ -258,8 +301,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ComprobanteItem> ComprobantesItems {
-        get {
+    public DbSet<ComprobanteItem> ComprobantesItems
+    {
+        get
+        {
             return Set<ComprobanteItem>();
         }
     }
@@ -267,43 +312,55 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ComprobanteCuota> ComprobantesCuotas {
-        get {
+    public DbSet<ComprobanteCuota> ComprobantesCuotas
+    {
+        get
+        {
             return Set<ComprobanteCuota>();
         }
     }
 
     /// <summary>Anticipos descontados en las facturas finales.</summary>
-    public DbSet<ComprobanteAnticipo> ComprobantesAnticipos {
-        get {
+    public DbSet<ComprobanteAnticipo> ComprobantesAnticipos
+    {
+        get
+        {
             return Set<ComprobanteAnticipo>();
         }
     }
 
     /// <summary>Guías de Remisión Electrónica remitente y transportista.</summary>
-    public DbSet<GuiaRemision> GuiasRemision {
-        get {
+    public DbSet<GuiaRemision> GuiasRemision
+    {
+        get
+        {
             return Set<GuiaRemision>();
         }
     }
 
     /// <summary>Bienes trasladados por las guías electrónicas.</summary>
-    public DbSet<GuiaRemisionItem> GuiasRemisionItems {
-        get {
+    public DbSet<GuiaRemisionItem> GuiasRemisionItems
+    {
+        get
+        {
             return Set<GuiaRemisionItem>();
         }
     }
 
     /// <summary>Documentos relacionados a las guías electrónicas.</summary>
-    public DbSet<GuiaRemisionDocumento> GuiasRemisionDocumentos {
-        get {
+    public DbSet<GuiaRemisionDocumento> GuiasRemisionDocumentos
+    {
+        get
+        {
             return Set<GuiaRemisionDocumento>();
         }
     }
 
     /// <summary>Enlaces públicos temporales y revocables para compartir comprobantes.</summary>
-    public DbSet<EnlaceCompartirComprobante> EnlacesCompartirComprobantes {
-        get {
+    public DbSet<EnlaceCompartirComprobante> EnlacesCompartirComprobantes
+    {
+        get
+        {
             return Set<EnlaceCompartirComprobante>();
         }
     }
@@ -311,8 +368,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ResumenDiario> ResumenesDiarios {
-        get {
+    public DbSet<ResumenDiario> ResumenesDiarios
+    {
+        get
+        {
             return Set<ResumenDiario>();
         }
     }
@@ -320,8 +379,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ResumenDiarioDetalle> ResumenesDiariosDetalles {
-        get {
+    public DbSet<ResumenDiarioDetalle> ResumenesDiariosDetalles
+    {
+        get
+        {
             return Set<ResumenDiarioDetalle>();
         }
     }
@@ -329,8 +390,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ComunicacionBaja> ComunicacionesBaja {
-        get {
+    public DbSet<ComunicacionBaja> ComunicacionesBaja
+    {
+        get
+        {
             return Set<ComunicacionBaja>();
         }
     }
@@ -338,8 +401,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ComunicacionBajaDetalle> ComunicacionesBajaDetalles {
-        get {
+    public DbSet<ComunicacionBajaDetalle> ComunicacionesBajaDetalles
+    {
+        get
+        {
             return Set<ComunicacionBajaDetalle>();
         }
     }
@@ -347,8 +412,10 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<EnvioSunat> EnviosSunat {
-        get {
+    public DbSet<EnvioSunat> EnviosSunat
+    {
+        get
+        {
             return Set<EnvioSunat>();
         }
     }
@@ -372,7 +439,7 @@ public class AppDbContext : DbContext
     /// <param name="modelBuilder">Valor de entrada 'modelBuilder'.</param>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(AssemblyReference.Assembly);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
@@ -424,18 +491,22 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public int? EmpresaActualId {
-        get {
-            return _empresaActual.EmpresaId;
+    public int? EmpresaActualId
+    {
+        get
+        {
+            return empresaActual.EmpresaId;
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public bool SinFiltroEmpresa {
-        get {
-            return _empresaActual.SinFiltro;
+    public bool SinFiltroEmpresa
+    {
+        get
+        {
+            return empresaActual.SinFiltro;
         }
     }
 

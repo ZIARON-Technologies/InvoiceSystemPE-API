@@ -1,11 +1,10 @@
-using System.Text;
-using System.Xml.Linq;
-
 using InvoiceSystemPE.Domain.Sunat;
 using InvoiceSystemPE.Sunat.Cdr;
 using InvoiceSystemPE.Sunat.Client;
 using InvoiceSystemPE.Sunat.Errores;
 using InvoiceSystemPE.Sunat.Packaging;
+using System.Text;
+using System.Xml.Linq;
 
 namespace InvoiceSystemPE.UnitTests.Envio;
 
@@ -28,11 +27,11 @@ public class RespuestasSunatTests
         var extraido = ArchivoZip.ExtraerXml(zip);
 
         Assert.That(extraido, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(extraido!.Value.Nombre, Is.EqualTo("20123456789-01-F001-1.xml"));
+            Assert.That(extraido.Value.Nombre, Is.EqualTo("20123456789-01-F001-1.xml"));
             Assert.That(extraido.Value.Contenido, Is.EqualTo(contenido));
-        });
+        }
     }
 
     /// <summary>
@@ -47,13 +46,13 @@ public class RespuestasSunatTests
         XNamespace wsse = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd";
         XNamespace ser = "http://service.sunat.gob.pe";
         var operacion = sobre.Descendants(ser + "sendBill").Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sobre.Descendants(wsse + "Username").Single().Value, Is.EqualTo("20123456789MODDATOS"));
             Assert.That(sobre.Descendants(wsse + "Password").Single().Value, Is.EqualTo("MODDATOS"));
             Assert.That(operacion.Element("fileName")?.Value, Is.EqualTo("a.zip"));
             Assert.That(operacion.Element("contentFile")?.Value, Is.EqualTo("QUJD"));
-        });
+        }
     }
 
     /// <summary>
@@ -70,12 +69,12 @@ public class RespuestasSunatTests
     {
         var respuesta = ClienteSoapSunat.LeerRespuesta(DatosPrueba.Falla(faultcode, faultstring), "sendBill");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(respuesta.EsFalla, Is.True);
             Assert.That(respuesta.CodigoFalla, Is.EqualTo(esperado));
             Assert.That(respuesta.MensajeFalla, Is.EqualTo(faultstring));
-        });
+        }
     }
 
     /// <summary>
@@ -86,12 +85,12 @@ public class RespuestasSunatTests
     {
         var respuesta = ClienteSoapSunat.LeerRespuesta(DatosPrueba.RespuestaSendBill("UEsDBA=="), "sendBill");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(respuesta.EsFalla, Is.False);
             Assert.That(respuesta.ErrorComunicacion, Is.Null);
             Assert.That(respuesta.Valor("applicationResponse"), Is.EqualTo("UEsDBA=="));
-        });
+        }
     }
 
     /// <summary>
@@ -115,14 +114,14 @@ public class RespuestasSunatTests
 
         var leido = LectorCdr.Leer(Encoding.UTF8.GetBytes(cdr));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(leido.CodigoRespuesta, Is.Zero);
             Assert.That(leido.Descripcion, Does.Contain("ha sido aceptada"));
             Assert.That(leido.Referencia, Is.EqualTo("F001-1"));
-            Assert.That(leido.Observaciones.Select(o => o.Codigo), Is.EqualTo(new[] { "4287", "4252" }));
+            Assert.That(leido.Observaciones.Select(o => o.Codigo), Is.EqualTo(["4287", "4252"]));
             Assert.That(leido.Observaciones[0].Mensaje, Does.StartWith("El precio unitario"));
-        });
+        }
     }
 
     /// <summary>
@@ -140,13 +139,13 @@ public class RespuestasSunatTests
     [Test]
     public void Tiene_la_lista_completa_de_codigos_de_retorno()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(CodigosRetornoSunat.Cantidad, Is.GreaterThan(2000));
             Assert.That(CodigosRetornoSunat.Descripcion("100"), Does.StartWith("El sistema no puede responder"));
             Assert.That(CodigosRetornoSunat.Descripcion("2800"), Does.Contain("tipo de documento de identidad"));
             Assert.That(CodigosRetornoSunat.Descripcion("9999X"), Is.Null);
-        });
+        }
     }
 
     /// <summary>
@@ -176,11 +175,11 @@ public class RespuestasSunatTests
     [Test]
     public void Los_mensajes_dicen_que_hacer()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(CodigosRetornoSunat.MensajeParaUsuario("0102", null), Does.Contain("clave SOL"));
             Assert.That(CodigosRetornoSunat.MensajeParaUsuario("3244", null), Is.EqualTo("SUNAT: Debe consignar la informacion del tipo de transaccion del comprobante (código 3244)."));
             Assert.That(CodigosRetornoSunat.MensajeParaUsuario(null, "algo pasó"), Is.EqualTo("Algo pasó"));
-        });
+        }
     }
 }

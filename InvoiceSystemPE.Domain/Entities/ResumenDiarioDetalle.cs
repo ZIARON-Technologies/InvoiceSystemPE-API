@@ -37,10 +37,10 @@ public class ResumenDiarioDetalle : IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public ResumenDiario ResumenDiario { get; set; } = null!;
+    public ResumenDiario ResumenDiario { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Comprobante Comprobante { get; set; } = null!;
+    public Comprobante Comprobante { get; set; }
 }

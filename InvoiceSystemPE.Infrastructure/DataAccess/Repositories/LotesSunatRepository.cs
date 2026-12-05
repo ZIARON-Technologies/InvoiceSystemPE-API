@@ -69,7 +69,7 @@ public sealed class LotesSunatRepository(AppDbContext db) : IRepositorioLotesSun
         var resumenes = await db.ResumenesDiarios.OrderByDescending(x => x.FechaGeneracion).Select(x => new LoteSunatResumen(x.Identificador, "RC", x.FechaReferencia, x.FechaGeneracion, x.Estado, x.Ticket, x.SunatCodigo, x.SunatMensaje)).ToListAsync(cancellationToken);
         var bajas = await db.ComunicacionesBaja.OrderByDescending(x => x.FechaGeneracion).Select(x => new LoteSunatResumen(x.Identificador, "RA", x.FechaReferencia, x.FechaGeneracion, x.Estado, x.Ticket, x.SunatCodigo, x.SunatMensaje)).ToListAsync(cancellationToken);
 
-        return resumenes.Concat(bajas).OrderByDescending(x => x.FechaGeneracion).ThenByDescending(x => x.Identificador).ToList();
+        return [.. resumenes.Concat(bajas).OrderByDescending(x => x.FechaGeneracion).ThenByDescending(x => x.Identificador)];
     }
 
     /// <summary>
@@ -83,7 +83,7 @@ public sealed class LotesSunatRepository(AppDbContext db) : IRepositorioLotesSun
         var resumen = await db.ResumenesDiarios.Include(x => x.Detalles).ThenInclude(x => x.Comprobante).FirstOrDefaultAsync(x => x.Identificador == identificador, cancellationToken);
         if (resumen is not null)
         {
-            return new(resumen.Identificador, "RC", resumen.FechaReferencia, resumen.FechaGeneracion, resumen.Estado, resumen.Ticket, resumen.SunatCodigo, resumen.SunatMensaje, resumen.Detalles.Select(x => x.Comprobante.Serie + "-" + x.Comprobante.Numero).ToList());
+            return new(resumen.Identificador, "RC", resumen.FechaReferencia, resumen.FechaGeneracion, resumen.Estado, resumen.Ticket, resumen.SunatCodigo, resumen.SunatMensaje, [.. resumen.Detalles.Select(x => x.Comprobante.Serie + "-" + x.Comprobante.Numero)]);
         }
         var baja = await db.ComunicacionesBaja.Include(x => x.Detalles).ThenInclude(x => x.Comprobante).FirstOrDefaultAsync(x => x.Identificador == identificador, cancellationToken);
 

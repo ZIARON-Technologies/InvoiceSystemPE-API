@@ -1,7 +1,6 @@
-using System.IO.Compression;
-
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Interfaces;
+using System.IO.Compression;
 
 namespace InvoiceSystemPE.Application.Comprobantes;
 
@@ -44,7 +43,7 @@ public sealed class DescargasMasivasService(IRepositorioComprobantes comprobante
         }
 
         var entrada = zip.CreateEntry(Path.GetFileName(ruta), CompressionLevel.Fastest);
-        await using var destino = entrada.Open();
+        await using var destino = await entrada.OpenAsync(cancellationToken);
         await destino.WriteAsync(contenido, cancellationToken);
     }
 }

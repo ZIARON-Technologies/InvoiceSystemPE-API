@@ -19,22 +19,22 @@ public class Usuario : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Correo { get; set; } = null!;
+    public string Correo { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Nombres { get; set; } = null!;
+    public string Nombres { get; set; }
 
     /// <summary>
     /// Apellido paterno.
     /// </summary>
-    public string ApellidoPaterno { get; set; } = null!;
+    public string ApellidoPaterno { get; set; }
 
     /// <summary>
     /// Apellido materno.
     /// </summary>
-    public string ApellidoMaterno { get; set; } = null!;
+    public string ApellidoMaterno { get; set; }
 
     /// <summary>
     /// Nombres y apellidos para mostrar (no se guarda en la base de datos).
@@ -49,7 +49,7 @@ public class Usuario : EntidadAuditable
     /// <summary>
     /// Hash con sal; nunca la contraseña.
     /// </summary>
-    public string PasswordHash { get; set; } = null!;
+    public string PasswordHash { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

@@ -1,7 +1,6 @@
-using System.Security.Cryptography.X509Certificates;
-
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Sunat;
+using System.Security.Cryptography.X509Certificates;
 
 namespace InvoiceSystemPE.Domain.Interfaces;
 

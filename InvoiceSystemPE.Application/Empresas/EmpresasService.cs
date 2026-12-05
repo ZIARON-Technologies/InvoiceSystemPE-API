@@ -6,6 +6,7 @@ using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Validacion;
+using System.Diagnostics.CodeAnalysis;
 
 namespace InvoiceSystemPE.Application.Empresas;
 
@@ -79,7 +80,8 @@ public interface IEmpresasService
 }
 
 /// <inheritdoc />
-public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioUsuarios usuarios, IUbigeos ubigeos, ISuscripcionesService suscripciones, IConsultaDocumentos consultaDocumentos, TimeProvider reloj) : IEmpresasService
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
+public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioUsuarios usuarios, IUbigeos ubigeos, ISuscripcionesService suscripciones, IConsultaDocumentos consultaDocumentos, TimeProvider reloj, OpcionesPrueba opcionesPrueba, IRepositorioSuscripciones planes, IRepositorioSeguridad seguridad, IRegistroAuditoria auditoria) : IEmpresasService
 {
 
     public async Task<Resultado<ConsultaRucEmpresa>> ConsultarRucAsync(string ruc, CancellationToken cancellationToken = default)
@@ -91,11 +93,16 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
         }
 
         var datos = await consultaDocumentos.ConsultarAsync("6", limpio, cancellationToken);
-        return datos is null
-            ? Resultado<ConsultaRucEmpresa>.NoEncontrado("No encontramos el RUC. Completa los datos manualmente.")
-            : Resultado<ConsultaRucEmpresa>.Ok(new ConsultaRucEmpresa(limpio, datos.Nombre, datos.Direccion,
-                datos.ZonaCodigo?.Equals("URB.", StringComparison.OrdinalIgnoreCase) == true ? datos.ZonaTipo : null,
-                datos.Ubigeo, datos.Distrito, datos.Provincia, datos.Departamento, datos.Estado, datos.Condicion));
+        if (datos is null)
+        {
+            return Resultado<ConsultaRucEmpresa>.NoEncontrado("No encontramos el RUC. Completa los datos manualmente.");
+        }
+
+        // Solo una zona de tipo urbanización se guarda como urbanización de la empresa.
+        var urbanizacion = datos.ZonaCodigo?.Equals("URB.", StringComparison.OrdinalIgnoreCase) == true ? datos.ZonaTipo : null;
+
+        return Resultado<ConsultaRucEmpresa>.Ok(new ConsultaRucEmpresa(limpio, datos.Nombre, datos.Direccion, urbanizacion,
+            datos.Ubigeo, datos.Distrito, datos.Provincia, datos.Departamento, datos.Estado, datos.Condicion));
     }
 
     /// <summary>
@@ -105,7 +112,9 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
+#pragma warning disable S3776
     public async Task<Resultado<EmpresaDetalle>> RegistrarAsync(Guid usuarioIdPublico, DatosEmpresa datos, CancellationToken cancellationToken = default)
+#pragma warning restore S3776
     {
         var ruc = (datos.Ruc ?? string.Empty).Trim();
         var errores = new Dictionary<string, string>();
@@ -131,20 +140,45 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
             return Resultado<EmpresaDetalle>.NoEncontrado("No encontramos tu usuario. Vuelve a iniciar sesión.");
         }
 
-        // La empresa va en la cuenta propia del usuario (se crea si la persona entró invitada y no tenía una).
+        // Las personas invitadas pueden crear una cuenta propia con la misma prueba que el registro.
         var cuenta = await empresas.ObtenerCuentaPropiaAsync(usuario.Id, cancellationToken);
-        if (cuenta is null)
+        cuenta ??= await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
         {
-            cuenta = new Cuenta { Nombre = usuario.NombreCompleto, CorreoContacto = usuario.Correo };
-            empresas.AgregarCuenta(cuenta, new CuentaUsuario { Usuario = usuario, UsuarioId = usuario.Id, EsPropietario = true });
+            if (!usuario.Activo)
+            {
+                return null;
+            }
+
+            var existente = await empresas.ObtenerCuentaPropiaAsync(usuario.Id, cancellationToken);
+            if (existente is not null)
+            {
+                return existente;
+            }
+
+            var nueva = await CuentaEnPrueba.CrearAsync(usuario, opcionesPrueba, planes, reloj, cancellationToken);
+            empresas.AgregarCuenta(nueva, new CuentaUsuario { Usuario = usuario, UsuarioId = usuario.Id, EsPropietario = true });
+            await empresas.GuardarCambiosAsync(cancellationToken);
+            return nueva;
+        }, cancellationToken);
+
+        if (cuenta is null || !cuenta.Activo || !usuario.Activo)
+        {
+            return Resultado<EmpresaDetalle>.Prohibido("La cuenta o el usuario no están disponibles.");
         }
-        else
+
+        async Task<Resultado<EmpresaDetalle>> RegistrarEmpresaAsync()
         {
-            if (await empresas.ExisteRucEnCuentaAsync(cuenta.Id, ruc, cancellationToken))
+            if (!await empresas.CuentaPropiaActivaAsync(cuenta.Id, usuario.Id, cancellationToken))
+            {
+                return Resultado<EmpresaDetalle>.Prohibido("La cuenta o el usuario no están disponibles.");
+            }
+
+            if (cuenta.Id != 0 && await empresas.ExisteRucEnCuentaAsync(cuenta.Id, ruc, cancellationToken))
             {
                 return Resultado<EmpresaDetalle>.Conflicto("Ya registraste una empresa con ese RUC. Búscala en el selector de empresas.");
             }
-            else
+
+            if (cuenta.Id != 0)
             {
                 var permitido = await suscripciones.PuedeCrearEmpresaAsync(cuenta.Id, cancellationToken);
                 if (!permitido.Exito)
@@ -152,22 +186,35 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
                     return Resultado<EmpresaDetalle>.Prohibido(permitido.Mensaje);
                 }
             }
+
+            PerfilesPredefinidos.Completar(cuenta);
+            var administrador = cuenta.Perfiles.First(p => p.EsAdministrador && p.Nombre == Permisos.PerfilAdministrador);
+
+            var empresa = new Empresa { Cuenta = cuenta, Ruc = ruc };
+            Aplicar(empresa, datos, ubigeo);
+            empresas.Agregar(empresa, new EmpresaUsuario
+            {
+                Usuario = usuario,
+                UsuarioId = usuario.Id,
+                Perfil = administrador,
+                UltimoUso = reloj.GetUtcNow().UtcDateTime
+            });
+            await empresas.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarAsync(new Domain.Entities.Auditoria
+            {
+                Accion = AccionesAuditoria.EmpresaRegistrada,
+                CuentaId = empresa.CuentaId,
+                EmpresaId = empresa.Id,
+                UsuarioId = usuario.Id,
+                Entidad = nameof(Empresa),
+                EntidadId = empresa.IdPublico.ToString(),
+                Detalle = System.Text.Json.JsonSerializer.Serialize(new { empresa.Ruc })
+            }, cancellationToken);
+
+            return Resultado<EmpresaDetalle>.Ok(Mapear(empresa));
         }
-        PerfilesPredefinidos.Completar(cuenta);
-        var administrador = cuenta.Perfiles.First(p => p.EsAdministrador && p.Nombre == Permisos.PerfilAdministrador);
 
-        var empresa = new Empresa { Cuenta = cuenta, Ruc = ruc };
-        Aplicar(empresa, datos, ubigeo!);
-        empresas.Agregar(empresa, new EmpresaUsuario
-        {
-            Usuario = usuario,
-            UsuarioId = usuario.Id,
-            Perfil = administrador,
-            UltimoUso = reloj.GetUtcNow().UtcDateTime
-        });
-        await empresas.GuardarCambiosAsync(cancellationToken);
-
-        return Resultado<EmpresaDetalle>.Ok(Mapear(empresa));
+        return await empresas.EjecutarConBloqueoCuentaAsync(cuenta.Id, RegistrarEmpresaAsync, cancellationToken);
     }
 
     /// <summary>
@@ -204,8 +251,9 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
             return Resultado<EmpresaDetalle>.NoEncontrado("No encontramos la empresa.");
         }
 
-        Aplicar(empresa, datos, ubigeo!);
+        Aplicar(empresa, datos, ubigeo);
         await empresas.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.EmpresaActualizada, empresa.Id, nameof(Empresa), empresa.IdPublico.ToString(), new { empresa.Ruc }, cancellationToken);
 
         return Resultado<EmpresaDetalle>.Ok(Mapear(empresa));
     }
@@ -213,22 +261,36 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
     /// <inheritdoc />
     public async Task<Resultado<bool>> SalirAsync(int empresaId, Guid usuarioIdPublico, CancellationToken cancellationToken = default)
     {
-        var acceso = await empresas.ObtenerAccesoAsync(empresaId, usuarioIdPublico, cancellationToken);
-        if (acceso is null)
+        var cuentaId = await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken);
+        if (cuentaId is null)
         {
             return Resultado<bool>.NoEncontrado("No encontramos tu acceso a esta empresa.");
         }
 
-        if (acceso.Perfil.EsAdministrador && await empresas.ContarAdministradoresActivosAsync(empresaId, cancellationToken) <= 1)
+        return await empresas.EjecutarConBloqueoCuentaAsync(cuentaId.Value, async () =>
         {
-            return Resultado<bool>.Conflicto("No puedes salir porque eres el último administrador activo. Da acceso de administrador a otra persona o desactiva la empresa.");
-        }
+            if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) != cuentaId)
+            {
+                return Resultado<bool>.NoEncontrado("No encontramos tu acceso a esta empresa.");
+            }
 
-        acceso.Activo = false;
-        acceso.BajaEl = reloj.GetUtcNow().UtcDateTime;
-        await empresas.GuardarCambiosAsync(cancellationToken);
+            var acceso = await empresas.ObtenerAccesoAsync(empresaId, usuarioIdPublico, cancellationToken);
+            if (acceso is null)
+            {
+                return Resultado<bool>.NoEncontrado("No encontramos tu acceso a esta empresa.");
+            }
 
-        return Resultado<bool>.Ok(true);
+            if (acceso.Perfil.EsAdministrador && await empresas.ContarAdministradoresActivosAsync(empresaId, cancellationToken) <= 1)
+            {
+                return Resultado<bool>.Conflicto("No puedes salir porque eres el último administrador activo. Da acceso de administrador a otra persona o desactiva la empresa.");
+            }
+
+            acceso.Activo = false;
+            acceso.BajaEl = reloj.GetUtcNow().UtcDateTime;
+            await empresas.GuardarCambiosAsync(cancellationToken);
+
+            return Resultado<bool>.Ok(true);
+        }, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -239,16 +301,9 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
             return Resultado<bool>.Prohibido("Solo la persona propietaria de la cuenta puede desactivar esta empresa.");
         }
 
-        var empresa = await empresas.ObtenerAsync(empresaId, cancellationToken);
-        if (empresa is null)
-        {
-            return Resultado<bool>.NoEncontrado("No encontramos la empresa.");
-        }
-
-        empresa.Activo = false;
-        await empresas.GuardarCambiosAsync(cancellationToken);
-
-        return Resultado<bool>.Ok(true);
+        return await empresas.DesactivarConAuditoriaAsync(empresaId, usuarioIdPublico, reloj.GetUtcNow().UtcDateTime, cancellationToken)
+            ? Resultado<bool>.Ok(true)
+            : Resultado<bool>.Conflicto("La empresa ya no está activa o la cuenta cambió.");
     }
 
     /// <summary>
@@ -340,9 +395,9 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
     /// <param name="ubigeo">Valor de entrada 'ubigeo'.</param>
     private static void Aplicar(Empresa empresa, DatosEmpresa datos, Ubigeo ubigeo)
     {
-        empresa.RazonSocial = Texto.Limpiar(datos.RazonSocial)!;
+        empresa.RazonSocial = Texto.Limpiar(datos.RazonSocial);
         empresa.NombreComercial = Texto.Limpiar(datos.NombreComercial);
-        empresa.Direccion = Texto.Limpiar(datos.Direccion)!;
+        empresa.Direccion = Texto.Limpiar(datos.Direccion);
         empresa.Urbanizacion = Texto.Limpiar(datos.Urbanizacion);
         empresa.Ubigeo = ubigeo.Codigo;
         empresa.Departamento = ubigeo.Departamento;

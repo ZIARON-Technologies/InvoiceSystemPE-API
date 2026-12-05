@@ -1,14 +1,11 @@
-using System.Globalization;
-
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
-
 using QRCoder;
-
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using System.Globalization;
 
 namespace InvoiceSystemPE.Documents.Comprobantes;
 
@@ -25,7 +22,9 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <param name="empresa">Valor de entrada 'empresa'.</param>
     /// <param name="formato">Valor de entrada 'formato'.</param>
     /// <returns>El resultado de la operación.</returns>
+#pragma warning disable S3776
     public byte[] Generar(Comprobante comprobante, Empresa empresa, FormatoPdfComprobante formato)
+#pragma warning restore S3776
     {
         return Document.Create(documento => documento.Page(pagina =>
         {

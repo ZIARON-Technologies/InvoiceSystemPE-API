@@ -38,7 +38,7 @@ public sealed class GuiasRemisionRepository(AppDbContext db) : IRepositorioGuias
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             var texto = buscar.Trim().ToUpperInvariant();
-            consulta = consulta.Where(x => x.Serie.Contains(texto) || x.DestinatarioNumeroDocumento.Contains(texto) || x.DestinatarioNombre.ToUpper().Contains(texto));
+            consulta = consulta.Where(x => x.Serie.Contains(texto) || x.DestinatarioNumeroDocumento.Contains(texto) || x.DestinatarioNombre.Contains(texto, StringComparison.CurrentCultureIgnoreCase));
         }
 
         var total = await consulta.CountAsync(cancellationToken);

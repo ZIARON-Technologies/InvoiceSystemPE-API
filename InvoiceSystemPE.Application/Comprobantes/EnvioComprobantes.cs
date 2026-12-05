@@ -1,12 +1,11 @@
-using System.Text.Json;
-
 using InvoiceSystemPE.Application.Webhooks;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Sunat;
-
 using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 
 namespace InvoiceSystemPE.Application.Comprobantes;
 
@@ -41,6 +40,7 @@ public interface IEnvioComprobantes
 /// (<see cref="OpcionesEmision.MinutosEntreIntentos"/>).</item>
 /// </list>
 /// </remarks>
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
 public sealed class EnvioComprobantes(
     IRepositorioComprobantes comprobantes,
     ICredencialesSunat credenciales,
@@ -91,12 +91,15 @@ public sealed class EnvioComprobantes(
         comprobante.ProximoIntento = null;
         if (!await comprobantes.GuardarCambiosAsync(cancellationToken))
         {
-            logger.LogInformation("El comprobante {Comprobante} ya lo está enviando otro proceso.", idPublico);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("El comprobante {Comprobante} ya lo está enviando otro proceso.", idPublico);
+            }
             return null;
         }
 
         // 2. Credenciales y XML firmado.
-        var acceso = await credenciales.ObtenerAsync(empresa, cancellationToken);
+        using var acceso = await credenciales.ObtenerAsync(empresa, cancellationToken);
         if (acceso is null)
         {
             var sinCredenciales = new RespuestaSunat(ResultadoEnvio.NoRecibido, null,
@@ -131,8 +134,11 @@ public sealed class EnvioComprobantes(
         }
 
         await RegistrarAsync(comprobante, respuesta, cancellationToken);
-        logger.LogInformation("Comprobante {Archivo}: {Resultado} {Codigo} en {Duracion} ms.",
-            documento.NombreArchivo, respuesta.Resultado, respuesta.Codigo, respuesta.DuracionMs);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Comprobante {Archivo}: {Resultado} {Codigo} en {Duracion} ms.",
+                documento.NombreArchivo, respuesta.Resultado, respuesta.Codigo, respuesta.DuracionMs);
+        }
 
         return respuesta;
     }

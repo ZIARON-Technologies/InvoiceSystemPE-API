@@ -1,11 +1,9 @@
-using System.Text.Json;
-
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 
@@ -36,7 +34,10 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
         var productos = await CargarProductosAsync(cancellationToken);
         var ubigeos = await CargarUbigeosAsync(cancellationToken);
 
-        logger.LogInformation("Catálogos SUNAT: se agregaron {Catalogos} catálogos, {Items} códigos, {Productos} códigos de producto y {Ubigeos} ubigeos.", catalogos, items, productos, ubigeos);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Catálogos SUNAT: se agregaron {Catalogos} catálogos, {Items} códigos, {Productos} códigos de producto y {Ubigeos} ubigeos.", catalogos, items, productos, ubigeos);
+        }
 
         return new Resultado(catalogos, items, productos, ubigeos);
     }
@@ -46,7 +47,9 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
     /// <returns>El resultado de la operación.</returns>
     private async Task<int> CargarUbigeosAsync(CancellationToken cancellationToken)
     {
-        var existentes = (await contexto.Ubigeos.Select(u => u.Codigo).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+        // SQL Server devuelve los códigos CHAR(6) rellenados con espacios; se comparan sin ese relleno.
+        var existentes = (await contexto.Ubigeos.Select(u => u.Codigo).ToListAsync(cancellationToken))
+            .Select(codigo => codigo.TrimEnd(' ')).ToHashSet(StringComparer.Ordinal);
         var faltantes = UbigeosInei.Todos.Where(u => !existentes.Contains(u.Codigo))
             .Select(u => new Ubigeo { Codigo = u.Codigo, Departamento = u.Departamento, Provincia = u.Provincia, Distrito = u.Distrito })
             .ToList();

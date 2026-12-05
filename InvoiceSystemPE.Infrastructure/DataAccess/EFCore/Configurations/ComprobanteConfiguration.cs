@@ -61,6 +61,7 @@ public class ComprobanteConfiguration : IEntityTypeConfiguration<Comprobante>
         builder.Property(x => x.SunatCodigo).Ascii(10);
         builder.Property(x => x.SunatMensaje).HasMaxLength(1000);
         builder.Property(x => x.ClaveIdempotencia).Ascii(80);
+        builder.Property(x => x.HuellaIdempotencia).Ascii(64);
         builder.Property(x => x.RowVersion).IsRowVersion().IsRequired();
 
         builder.HasOne(x => x.Empresa).WithMany().HasForeignKey(x => x.EmpresaId);

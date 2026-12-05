@@ -57,7 +57,7 @@ public interface IMiPerfilService
 }
 
 /// <inheritdoc />
-public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave hasher, IAvisosSeguridad avisos, TimeProvider reloj) : IMiPerfilService
+public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioSeguridadCuenta seguridad, IHasherClave hasher, IAvisosSeguridad avisos, TimeProvider reloj) : IMiPerfilService
 {
 
     /// <summary>
@@ -121,9 +121,9 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
             return Resultado<PerfilUsuario>.NoEncontrado(NoEncontrado);
         }
 
-        usuario.Nombres = nombres!;
-        usuario.ApellidoPaterno = apellidoPaterno!;
-        usuario.ApellidoMaterno = apellidoMaterno!;
+        usuario.Nombres = nombres;
+        usuario.ApellidoPaterno = apellidoPaterno;
+        usuario.ApellidoMaterno = apellidoMaterno;
         if (!string.Equals(Telefonos.AE164(usuario.Telefono), Telefonos.AE164(telefono), StringComparison.Ordinal))
         {
             // Un celular distinto hay que volver a verificarlo.
@@ -152,11 +152,6 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
             return Resultado<bool>.NoEncontrado(NoEncontrado);
         }
 
-        if (!hasher.Verificar(usuario.PasswordHash, cambio.ClaveActual ?? string.Empty))
-        {
-            return Resultado<bool>.Invalido("claveActual", "La contraseña actual no es correcta.");
-        }
-
         if (ReglasCuenta.ValidarClave(cambio.ClaveNueva) is { } error)
         {
             return Resultado<bool>.Invalido("claveNueva", error);
@@ -167,20 +162,39 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IHasherClave 
             return Resultado<bool>.Invalido("claveNueva", "La contraseña nueva debe ser distinta de la actual.");
         }
 
-        usuario.PasswordHash = hasher.Generar(cambio.ClaveNueva!);
-        usuario.DebeCambiarClave = false;
-        usuario.IntentosFallidos = 0;
-        usuario.BloqueosConsecutivos = 0;
-        usuario.UltimoIntentoFallido = null;
-        usuario.BloqueadoHasta = null;
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        var resultado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        {
+            if (!usuario.Activo || !hasher.Verificar(usuario.PasswordHash, cambio.ClaveActual ?? string.Empty))
+            {
+                return Resultado<bool>.Invalido("claveActual", "La contraseña actual no es correcta.");
+            }
 
-        // Cierra las sesiones de otros navegadores; la de este se mantiene.
-        var actual = string.IsNullOrWhiteSpace(tokenRefresco) ? null : await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken);
-        await usuarios.RevocarTokensAsync(usuario.Id, reloj.GetUtcNow().UtcDateTime, MotivoRevocacion.CambioClave, actual?.UsuarioId == usuario.Id ? actual.Id : null, cancellationToken);
-        await usuarios.GuardarCambiosAsync(cancellationToken);
-        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, reloj.GetUtcNow().UtcDateTime, cancellationToken);
+            usuario.PasswordHash = hasher.Generar(cambio.ClaveNueva);
+            usuario.DebeCambiarClave = false;
+            usuario.IntentosFallidos = 0;
+            usuario.BloqueosConsecutivos = 0;
+            usuario.UltimoIntentoFallido = null;
+            usuario.BloqueadoHasta = null;
+            usuario.HashTokenRecuperacionClave = null;
+            usuario.TokenRecuperacionClaveExpira = null;
+            await seguridad.InvalidarCodigosAsync(usuario.Id, PropositoCodigoVerificacion.RecuperacionClave, ahora, cancellationToken);
+            await seguridad.InvalidarDesafiosAsync(usuario.Id, ahora, cancellationToken);
 
-        return Resultado<bool>.Ok(true);
+            // Cierra las sesiones de otros navegadores; la de este se mantiene.
+            var actual = string.IsNullOrWhiteSpace(tokenRefresco) ? null : await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken);
+            await usuarios.RevocarTokensAsync(usuario.Id, ahora, MotivoRevocacion.CambioClave, actual?.UsuarioId == usuario.Id ? actual.Id : null, cancellationToken);
+            await usuarios.GuardarCambiosAsync(cancellationToken);
+
+            return Resultado<bool>.Ok(true);
+        }, cancellationToken);
+
+        if (resultado.Exito)
+        {
+            await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, ahora, cancellationToken);
+        }
+
+        return resultado;
     }
 
     /// <summary>

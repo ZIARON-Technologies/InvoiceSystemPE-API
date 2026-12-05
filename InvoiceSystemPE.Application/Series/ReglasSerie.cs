@@ -1,6 +1,5 @@
-using System.Text.RegularExpressions;
-
 using InvoiceSystemPE.Common.Catalogs;
+using System.Text.RegularExpressions;
 
 namespace InvoiceSystemPE.Application.Series;
 
@@ -18,7 +17,7 @@ public static partial class ReglasSerie
     public const int NumeroMaximo = 99_999_999;
 
     /// <summary>
-    /// Tipos de documento con serie (catálogo 01) y su nombre para la pantalla. Todo lo que emite el sistema es
+    /// Tipos de documento con serie (catálogo 01) y su nombre para la pantalla. Cada comprobante que emite el sistema es
     /// electrónico ("Factura electrónica", "Boleta de venta electrónica" en las Reglas de validación de SUNAT; la
     /// boleta se abrevia "Boleta electrónica"). El catálogo 01 guarda la descripción oficial corta ("Factura").
     /// </summary>
@@ -43,10 +42,15 @@ public static partial class ReglasSerie
         var limpio = (codigo ?? string.Empty).Trim().ToUpperInvariant();
         if (tipoDocumento is TipoDocumento.GuiaRemisionRemitente or TipoDocumento.GuiaRemisionTransportista)
         {
-            var letra = tipoDocumento == TipoDocumento.GuiaRemisionRemitente ? 'T' : 'V';
-            return FormatoGuia().IsMatch(limpio) && limpio[0] == letra
-                ? (limpio, null)
-                : (limpio, $"La serie de una {(letra == 'T' ? "guía de remisión remitente" : "guía de remisión transportista")} tiene 4 caracteres y empieza con {letra}. Ejemplo: {letra}001.");
+            var esRemitente = tipoDocumento == TipoDocumento.GuiaRemisionRemitente;
+            var letra = esRemitente ? 'T' : 'V';
+            var nombre = esRemitente ? "guía de remisión remitente" : "guía de remisión transportista";
+            if (FormatoGuia().IsMatch(limpio) && limpio[0] == letra)
+            {
+                return (limpio, null);
+            }
+
+            return (limpio, $"La serie de una {nombre} tiene 4 caracteres y empieza con {letra}. Ejemplo: {letra}001.");
         }
 
         if (!Formato().IsMatch(limpio))

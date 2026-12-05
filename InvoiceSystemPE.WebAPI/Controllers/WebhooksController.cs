@@ -16,6 +16,7 @@ public sealed class WebhooksController(IWebhooksService webhooks) : ApiControlle
     /// <summary>Eventos a los que se puede suscribir un webhook (código y descripción).</summary>
     /// <returns>La lista de eventos disponibles.</returns>
     [HttpGet("eventos")]
+    [ProducesResponseType<InvoiceSystemPE.WebAPI.Respuestas.ApiResponse<object>>(StatusCodes.Status200OK)]
     public IActionResult Eventos()
     {
         return Ok(webhooks.Eventos());

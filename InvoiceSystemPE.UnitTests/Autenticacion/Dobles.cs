@@ -6,8 +6,40 @@ using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Seguridad;
 
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Diagnostics.CodeAnalysis;
 
 namespace InvoiceSystemPE.UnitTests.Autenticacion;
+
+/// <summary>Catálogo de planes de prueba para el registro de cuentas.</summary>
+internal sealed class PlanesPruebaEnMemoria : IRepositorioSuscripciones
+{
+    public Task<bool> CreditoObservadoAsync(int cuentaId, long periodoId, CancellationToken cancellationToken = default)
+    {
+        throw new NotSupportedException();
+    }
+
+    public IReadOnlyList<Plan> Planes { get; set; } = [new Plan { Id = 9, Codigo = "PRUEBA", Activo = true, MaxComprobantesMes = 100 }];
+
+    public Task<IReadOnlyList<Plan>> ListarPlanesAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(Planes);
+    }
+
+    public Task<Suscripcion> VigenteAsync(int cuentaId, CancellationToken cancellationToken = default)
+    {
+        throw new NotSupportedException();
+    }
+
+    public Task<(int Empresas, int Usuarios, int ComprobantesMes)> ConsumosAsync(int cuentaId, DateTime desdeUtc, DateTime hastaUtc, CancellationToken cancellationToken = default)
+    {
+        throw new NotSupportedException();
+    }
+
+    public Task<bool> UsuarioUsaCupoAsync(int cuentaId, int usuarioId, CancellationToken cancellationToken = default)
+    {
+        throw new NotSupportedException();
+    }
+}
 
 /// <summary>
 /// Reloj que avanza solo cuando la prueba lo pide.
@@ -96,6 +128,35 @@ internal sealed class EmisorFalso(TimeProvider reloj) : IEmisorTokens
 /// </summary>
 internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
 {
+    public Task RevocarSesionAsync(int usuarioId, Guid sesion, DateTime ahora, CancellationToken cancellationToken = default)
+    {
+        foreach (var token in Tokens.Where(x => x.UsuarioId == usuarioId && x.Sesion == sesion && x.RevocadoEl is null))
+        {
+            token.Revocar(ahora, MotivoRevocacion.CierreSesion);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task RecargarTokenAsync(TokenRefresco token, CancellationToken cancellationToken = default)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> ConsumirIntervaloTotpAsync(Usuario usuario, long intervalo, CancellationToken cancellationToken = default)
+    {
+        if (!usuario.Activo || !usuario.MfaHabilitado || usuario.SecretoTotpProtegido is null || usuario.UltimoIntervaloTotpAceptado >= intervalo)
+        {
+            return Task.FromResult(false);
+        }
+
+        usuario.UltimoIntervaloTotpAceptado = intervalo;
+        return Task.FromResult(true);
+    }
+    public Task<T> EjecutarConBloqueoAsync<T>(Usuario usuario, Func<Task<T>> operacion, CancellationToken cancellationToken = default)
+    {
+        return operacion();
+    }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -322,7 +383,7 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
             .Where(a => string.IsNullOrEmpty(texto) || a.Ruc.Contains(texto) || a.RazonSocial.Contains(texto, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        return Task.FromResult(new PaginaEmpresas(lista.Skip(saltar).Take(top).ToList(), lista.Count));
+        return Task.FromResult(new PaginaEmpresas([.. lista.Skip(saltar).Take(top)], lista.Count));
     }
 
     /// <summary>
@@ -427,6 +488,33 @@ internal sealed class SeguridadEnMemoria : IRepositorioSeguridadCuenta
     public Task<DesafioMfa> ObtenerDesafioAsync(Guid idPublico, CancellationToken cancellationToken = default) =>
         Task.FromResult(Desafios.FirstOrDefault(x => x.IdPublico == idPublico));
 
+    public Task<bool> ConsumirDesafioAsync(DesafioMfa desafio, DateTime ahora, int maxIntentos, CancellationToken cancellationToken = default)
+    {
+        if (desafio.ConsumidoEl is not null || desafio.Expira <= ahora || desafio.Intentos >= maxIntentos || !desafio.Usuario.Activo || !desafio.Usuario.MfaHabilitado || desafio.Usuario.BloqueadoHasta > ahora)
+        {
+            return Task.FromResult(false);
+        }
+
+        desafio.ConsumidoEl = ahora;
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> RegistrarFalloDesafioAsync(DesafioMfa desafio, DateTime ahora, int maxIntentos, CancellationToken cancellationToken = default)
+    {
+        if (desafio.ConsumidoEl is not null || desafio.Expira <= ahora || desafio.Intentos >= maxIntentos)
+        {
+            return Task.FromResult(false);
+        }
+
+        desafio.Intentos++;
+        if (desafio.Intentos >= maxIntentos)
+        {
+            desafio.ConsumidoEl = ahora;
+        }
+
+        return Task.FromResult(true);
+    }
+
     /// <inheritdoc />
     public Task AgregarDesafioAsync(DesafioMfa desafio, DateTime ahora, CancellationToken cancellationToken = default)
     {
@@ -436,8 +524,42 @@ internal sealed class SeguridadEnMemoria : IRepositorioSeguridadCuenta
     }
 
     /// <inheritdoc />
+    public Task InvalidarDesafiosAsync(int usuarioId, DateTime ahora, CancellationToken cancellationToken = default)
+    {
+        foreach (var desafio in Desafios.Where(x => x.UsuarioId == usuarioId && x.ConsumidoEl is null))
+        {
+            desafio.ConsumidoEl = ahora;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<CodigoRecuperacionMfa>> ObtenerCodigosRecuperacionDisponiblesAsync(int usuarioId, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<CodigoRecuperacionMfa>>(CodigosRecuperacion.Where(x => x.UsuarioId == usuarioId && x.UsadoEl == null).ToList());
+        Task.FromResult<IReadOnlyList<CodigoRecuperacionMfa>>([.. CodigosRecuperacion.Where(x => x.UsuarioId == usuarioId && x.UsadoEl == null)]);
+
+    public Task<bool> ConsumirCodigoRecuperacionAsync(int usuarioId, string hash, DateTime ahora, CancellationToken cancellationToken = default)
+    {
+        var codigo = CodigosRecuperacion.SingleOrDefault(x => x.UsuarioId == usuarioId && x.HashCodigo == hash && x.UsadoEl is null);
+        if (codigo is null)
+        {
+            return Task.FromResult(false);
+        }
+
+        codigo.UsadoEl = ahora;
+        return Task.FromResult(true);
+    }
+
+    public async Task<bool> ConsumirCodigoYDesafioAsync(DesafioMfa desafio, string hash, DateTime ahora, int maxIntentos, CancellationToken cancellationToken = default)
+    {
+        if (!CodigosRecuperacion.Any(x => x.UsuarioId == desafio.UsuarioId && x.HashCodigo == hash && x.UsadoEl is null))
+        {
+            return false;
+        }
+
+        return await ConsumirDesafioAsync(desafio, ahora, maxIntentos, cancellationToken)
+            && await ConsumirCodigoRecuperacionAsync(desafio.UsuarioId, hash, ahora, cancellationToken);
+    }
 
     /// <inheritdoc />
     public Task ReemplazarCodigosRecuperacionAsync(int usuarioId, IEnumerable<string> hashes, CancellationToken cancellationToken = default)
@@ -490,8 +612,8 @@ internal sealed class AuditoriaEnMemoria : IRegistroAuditoria
     /// <inheritdoc />
     public Task<IReadOnlyList<Auditoria>> RecientesAsync(int usuarioId, string prefijo, int top, CancellationToken cancellationToken = default)
     {
-        return Task.FromResult<IReadOnlyList<Auditoria>>(Registros.Where(a => a.UsuarioId == usuarioId && a.Accion.StartsWith(prefijo, StringComparison.Ordinal))
-            .OrderByDescending(a => a.Fecha).Take(top).ToList());
+        return Task.FromResult<IReadOnlyList<Auditoria>>([.. Registros.Where(a => a.UsuarioId == usuarioId && a.Accion.StartsWith(prefijo, StringComparison.Ordinal))
+            .OrderByDescending(a => a.Fecha).Take(top)]);
     }
 
     /// <inheritdoc />
@@ -550,6 +672,7 @@ internal static class Fabrica
     }
 
     /// <summary>Servicio de autenticación con dobles.</summary>
+    [SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
     public static AutenticacionService Autenticacion(
         RepositorioEnMemoria repo,
         IEmisorTokens emisor,
@@ -561,11 +684,13 @@ internal static class Fabrica
         OpcionesSesion opcionesSesion,
         TimeProvider reloj,
         IRegistroAuditoria auditoria = null,
-        IServicioVerificacion verificacion = null)
+        IServicioVerificacion verificacion = null,
+        OpcionesPrueba opcionesPrueba = null,
+        IRepositorioSuscripciones planes = null)
     {
         return new AutenticacionService(repo, new HasherFalso(), emisor, correo, Avisos(auditoria ?? new AuditoriaEnMemoria(), correo),
             verificacion ?? new VerificacionFalsa(), seguridad, new ProtectorFalso(), opcionesCorreo, opcionesMfa, seguridadCuenta,
-            opcionesSesion, reloj, NullLogger<AutenticacionService>.Instance);
+            opcionesSesion, opcionesPrueba ?? new OpcionesPrueba { CodigoPlan = "PRUEBA", DuracionDias = 30 }, planes ?? new PlanesPruebaEnMemoria(), reloj, NullLogger<AutenticacionService>.Instance);
     }
 
     /// <summary>Servicio de seguridad de la cuenta con dobles.</summary>

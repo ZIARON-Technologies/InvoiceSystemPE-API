@@ -14,4 +14,7 @@ public interface IAlmacenSecretos
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     Task GuardarAsync(string nombre, string valor, CancellationToken cancellationToken = default);
+
+    /// <summary>Lee un secreto por nombre o devuelve nulo si no existe.</summary>
+    Task<string> ObtenerAsync(string nombre, CancellationToken cancellationToken = default);
 }

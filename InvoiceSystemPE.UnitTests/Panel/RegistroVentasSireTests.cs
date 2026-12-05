@@ -19,11 +19,11 @@ public class RegistroVentasSireTests
     [Test]
     public void El_nombre_sigue_la_estructura_de_SUNAT()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(RegistroVentasSire.NombreArchivo(Ruc, Enero, true), Is.EqualTo("LE2012345678620270100140400021112.txt"));
             Assert.That(RegistroVentasSire.NombreArchivo(Ruc, Enero, false), Is.EqualTo("LE2012345678620270100140400021012.txt"));
-        });
+        }
     }
 
     /// <summary>Una factura aceptada lleva 33 campos con sus importes.</summary>
@@ -33,17 +33,17 @@ public class RegistroVentasSireTests
         var linea = Lineas(Fila("01", "F001", 5, EstadoComprobante.Aceptado)).Single();
         var campos = linea.Split('|');
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(campos, Has.Length.EqualTo(34), "33 campos y la barra final.");
-            Assert.That(campos[0..9], Is.EqualTo(new[] { Ruc, "EMPRESA DE PRUEBA S.A.C.", "202701", "", "15/01/2027", "", "01", "F001", "5" }));
-            Assert.That(campos[10..13], Is.EqualTo(new[] { "6", "20987654326", "CLIENTE S.A." }));
+            Assert.That(campos[0..9], Is.EqualTo([Ruc, "EMPRESA DE PRUEBA S.A.C.", "202701", "", "15/01/2027", "", "01", "F001", "5"]));
+            Assert.That(campos[10..13], Is.EqualTo(["6", "20987654326", "CLIENTE S.A."]));
             Assert.That(campos[14], Is.EqualTo("100.00"));
             Assert.That(campos[16], Is.EqualTo("18.00"));
             Assert.That(campos[25], Is.EqualTo("118.00"));
             Assert.That(campos[26], Is.EqualTo("PEN"));
             Assert.That(campos[27], Is.Empty);
-        });
+        }
     }
 
     /// <summary>La nota de crédito va en negativo y con el comprobante que modifica.</summary>
@@ -52,16 +52,19 @@ public class RegistroVentasSireTests
     {
         var nota = Fila("07", "F001", 2, EstadoComprobante.Aceptado) with
         {
-            ModificadoTipo = "01", ModificadoSerie = "F001", ModificadoNumero = 5, ModificadoFecha = new DateTime(2027, 1, 10)
+            ModificadoTipo = "01",
+            ModificadoSerie = "F001",
+            ModificadoNumero = 5,
+            ModificadoFecha = new DateTime(2027, 1, 10, 0, 0, 0, DateTimeKind.Unspecified)
         };
         var campos = Lineas(nota).Single().Split('|');
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(campos[14], Is.EqualTo("-100.00"));
             Assert.That(campos[25], Is.EqualTo("-118.00"));
-            Assert.That(campos[28..32], Is.EqualTo(new[] { "10/01/2027", "01", "F001", "5" }));
-        });
+            Assert.That(campos[28..32], Is.EqualTo(["10/01/2027", "01", "F001", "5"]));
+        }
     }
 
     /// <summary>El anulado va con importes en cero; el rechazado y el pendiente no se anotan.</summary>
@@ -73,11 +76,11 @@ public class RegistroVentasSireTests
             Fila("01", "F001", 2, EstadoComprobante.Rechazado),
             Fila("01", "F001", 3, EstadoComprobante.PendienteEnvio));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(lineas, Has.Length.EqualTo(1));
             Assert.That(lineas[0].Split('|')[25], Is.EqualTo("0.00"));
-        });
+        }
     }
 
     /// <summary>En dólares se informa el tipo de cambio con tres decimales; la boleta sin cliente deja vacíos sus datos.</summary>
@@ -88,11 +91,11 @@ public class RegistroVentasSireTests
         var boleta = Fila("03", "B001", 9, EstadoComprobante.Aceptado) with { ClienteTipoDocumento = "0", ClienteNumeroDocumento = "-", ClienteNombre = "CLIENTES VARIOS" };
         var lineas = Lineas(dolares, boleta);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(lineas[0].Split('|')[27], Is.EqualTo("3.750"));
-            Assert.That(lineas[1].Split('|')[10..13], Is.EqualTo(new[] { "", "", "" }));
-        });
+            Assert.That(lineas[1].Split('|')[10..13], Is.EqualTo(["", "", ""]));
+        }
     }
 
     private static string[] Lineas(params FilaRegistroVentas[] filas)
@@ -103,7 +106,7 @@ public class RegistroVentasSireTests
 
     private static FilaRegistroVentas Fila(string tipo, string serie, int numero, EstadoComprobante estado)
     {
-        return new FilaRegistroVentas(tipo, serie, numero, new DateTime(2027, 1, 15, 10, 0, 0), "6", "20987654326", "CLIENTE S.A.",
+        return new FilaRegistroVentas(tipo, serie, numero, new DateTime(2027, 1, 15, 10, 0, 0, DateTimeKind.Unspecified), "6", "20987654326", "CLIENTE S.A.",
             0m, 100m, 18m, 0m, 0m, 0m, 118m, "PEN", null, estado, null, null, null, null);
     }
 }

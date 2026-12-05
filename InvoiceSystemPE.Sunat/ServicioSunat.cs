@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -8,9 +6,9 @@ using InvoiceSystemPE.Sunat.Cdr;
 using InvoiceSystemPE.Sunat.Client;
 using InvoiceSystemPE.Sunat.Errores;
 using InvoiceSystemPE.Sunat.Packaging;
-
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Diagnostics;
 
 namespace InvoiceSystemPE.Sunat;
 
@@ -217,8 +215,8 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         try
         {
             zip = Convert.FromBase64String(base64);
-            var xml = ArchivoZip.ExtraerXml(zip) ?? throw new InvalidDataException("El ZIP de respuesta no trae el XML del CDR.");
-            cdr = LectorCdr.Leer(xml.Contenido);
+            var (_, contenido) = ArchivoZip.ExtraerXml(zip) ?? throw new InvalidDataException("El ZIP de respuesta no trae el XML del CDR.");
+            cdr = LectorCdr.Leer(contenido);
         }
         catch (Exception ex) when (ex is FormatException or InvalidDataException or System.Xml.XmlException)
         {

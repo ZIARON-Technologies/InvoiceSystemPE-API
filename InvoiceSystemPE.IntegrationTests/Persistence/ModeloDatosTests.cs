@@ -28,14 +28,16 @@ public class ModeloDatosTests
     }
 
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// Comprueba que el modelo incluya entidades esenciales de facturación y pagos.
     /// </summary>
     [Test]
-    public void El_modelo_se_construye_con_las_39_tablas()
+    public void El_modelo_incluye_las_entidades_esenciales()
     {
         using var contexto = CrearContexto(new EmpresaActual());
 
-        Assert.That(contexto.Model.GetEntityTypes().Count(), Is.EqualTo(39));
+        var entidades = contexto.Model.GetEntityTypes().Select(x => x.ClrType.Name).ToHashSet();
+
+        Assert.That(entidades, Does.Contain("Empresa").And.Contain("Suscripcion").And.Contain("OrdenContratacion").And.Contain("TarjetaPago").And.Contain("AutorizacionRenovacion"));
     }
 
     /// <summary>

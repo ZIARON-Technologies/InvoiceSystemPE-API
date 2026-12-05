@@ -35,12 +35,12 @@ public class ComprobanteAnticipo : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Catálogo 12: 02 factura emitida por anticipos.
     /// </summary>
-    public string TipoDocumento { get; set; } = null!;
+    public string TipoDocumento { get; set; }
 
     /// <summary>
     /// Serie y número del anticipo (F001-12).
     /// </summary>
-    public string SerieNumero { get; set; } = null!;
+    public string SerieNumero { get; set; }
 
     /// <summary>
     /// Fecha en que se emitió (pagó) el anticipo.
@@ -70,10 +70,10 @@ public class ComprobanteAnticipo : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Factura final.
     /// </summary>
-    public Comprobante Comprobante { get; set; } = null!;
+    public Comprobante Comprobante { get; set; }
 
     /// <summary>
     /// Factura de anticipo.
     /// </summary>
-    public Comprobante Anticipo { get; set; } = null!;
+    public Comprobante Anticipo { get; set; }
 }

@@ -1,9 +1,8 @@
-using System.Globalization;
-using System.Xml.Linq;
-
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
+using System.Globalization;
+using System.Xml.Linq;
 
 namespace InvoiceSystemPE.Sunat.Ubl;
 
@@ -111,6 +110,7 @@ public static class FacturaBoletaXmlBuilder
             _ => (FacturaNs, "Invoice", "InvoiceTypeCode", "InvoiceLine", "InvoicedQuantity")
         };
 
+#pragma warning disable S1192
         var raiz = new XElement(espacioNombre + nombreRaiz,
             new XAttribute(XNamespace.Xmlns + "cac", Cac),
             new XAttribute(XNamespace.Xmlns + "cbc", Cbc),
@@ -149,20 +149,21 @@ public static class FacturaBoletaXmlBuilder
                 comprobante.TotalAnticipos > 0 ? Monto("PrepaidAmount", comprobante.TotalAnticipos, moneda) : null,
                 Monto("PayableAmount", comprobante.Total, moneda)),
             items.Select(i => Linea(i, moneda, nombreLinea, nombreCantidad)));
+#pragma warning restore S1192
 
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), raiz);
     }
 
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// Referencia de una nota al comprobante que modifica (motivo y documento). Vacío si no es una nota.
     /// </summary>
-    /// <param name="c">Valor de entrada 'c'.</param>
-    /// <returns>El resultado de la operación.</returns>
-    private static IEnumerable<XElement> ReferenciaNota(Comprobante c)
+    /// <param name="c">Comprobante que se genera.</param>
+    /// <returns>Los elementos de la referencia.</returns>
+    private static XElement[] ReferenciaNota(Comprobante c)
     {
         if (!TipoDocumento.EsNota(c.TipoDocumento))
         {
-            yield break;
+            return [];
         }
 
         if (c.DocModificadoTipo is null || c.DocModificadoSerie is null || c.DocModificadoNumero is null
@@ -171,14 +172,19 @@ public static class FacturaBoletaXmlBuilder
             throw new ArgumentException("Una nota debe tener documento modificado, motivo y sustento.", nameof(c));
         }
 
-        yield return new XElement(Cac + "DiscrepancyResponse",
-            new XElement(Cbc + "ReferenceID", $"{c.DocModificadoSerie}-{c.DocModificadoNumero.Value.ToString(CultureInfo.InvariantCulture)}"),
-            new XElement(Cbc + "ResponseCode", c.MotivoCodigo),
-            new XElement(Cbc + "Description", new XCData(c.MotivoDescripcion)));
-        yield return new XElement(Cac + "BillingReference",
-            new XElement(Cac + "InvoiceDocumentReference",
-                new XElement(Cbc + "ID", $"{c.DocModificadoSerie}-{c.DocModificadoNumero.Value.ToString(CultureInfo.InvariantCulture)}"),
-                new XElement(Cbc + "DocumentTypeCode", c.DocModificadoTipo)));
+        var documento = $"{c.DocModificadoSerie}-{c.DocModificadoNumero.Value.ToString(CultureInfo.InvariantCulture)}";
+
+        return
+        [
+            new XElement(Cac + "DiscrepancyResponse",
+                new XElement(Cbc + "ReferenceID", documento),
+                new XElement(Cbc + "ResponseCode", c.MotivoCodigo),
+                new XElement(Cbc + "Description", new XCData(c.MotivoDescripcion))),
+            new XElement(Cac + "BillingReference",
+                new XElement(Cac + "InvoiceDocumentReference",
+                    new XElement(Cbc + "ID", documento),
+                    new XElement(Cbc + "DocumentTypeCode", c.DocModificadoTipo)))
+        ];
     }
 
     /// <summary>
@@ -197,6 +203,7 @@ public static class FacturaBoletaXmlBuilder
     {
         foreach (var anticipo in c.Anticipos.OrderBy(a => a.Orden))
         {
+#pragma warning disable S1192
             yield return new XElement(Cac + "AdditionalDocumentReference",
                 new XElement(Cbc + "ID", anticipo.SerieNumero),
                 new XElement(Cbc + "DocumentTypeCode",
@@ -211,6 +218,7 @@ public static class FacturaBoletaXmlBuilder
                 new XElement(Cac + "IssuerParty",
                     new XElement(Cac + "PartyIdentification",
                         new XElement(Cbc + "ID", new XAttribute("schemeID", TipoDocumentoIdentidad.Ruc), empresa.Ruc))));
+#pragma warning restore S1192
         }
     }
 
@@ -235,6 +243,7 @@ public static class FacturaBoletaXmlBuilder
     {
         if (!string.IsNullOrWhiteSpace(c.DetraccionCodigo) && c.DetraccionMonto is { } detraccion)
         {
+#pragma warning disable S1192
             yield return new XElement(Cac + "PaymentTerms",
                 new XElement(Cbc + "ID", "Detraccion"),
                 new XElement(Cbc + "PaymentMeansID",
@@ -244,6 +253,7 @@ public static class FacturaBoletaXmlBuilder
                     c.DetraccionCodigo),
                 new XElement(Cbc + "PaymentPercent", (c.DetraccionPorcentaje ?? 0m).ToString("0.00###", CultureInfo.InvariantCulture)),
                 Monto("Amount", detraccion, Moneda.Soles));
+#pragma warning restore S1192
         }
 
         if (!string.IsNullOrWhiteSpace(c.PercepcionCodigo) && c.PercepcionTotal is { } totalPercepcion)
@@ -278,10 +288,12 @@ public static class FacturaBoletaXmlBuilder
             {
                 if (monto > 0)
                 {
+#pragma warning disable S1192
                     yield return new XElement(Cac + "AllowanceCharge",
                         new XElement(Cbc + "ChargeIndicator", "false"),
                         CodigoCargo(codigo),
                         Monto("Amount", monto, c.Moneda));
+#pragma warning restore S1192
                 }
             }
         }
@@ -422,6 +434,11 @@ public static class FacturaBoletaXmlBuilder
     /// <returns>El resultado de la operación.</returns>
     private static XElement Adquiriente(Comprobante c)
     {
+        // En una exportación el cliente está en el exterior: no se informa Perú como país.
+        var pais = TipoOperacion.EsExportacion(c.TipoOperacion)
+            ? null
+            : new XElement(Cac + "Country", new XElement(Cbc + "IdentificationCode", "PE"));
+
         return new(Cac + "AccountingCustomerParty",
             new XElement(Cac + "Party",
                 new XElement(Cac + "PartyIdentification",
@@ -432,10 +449,7 @@ public static class FacturaBoletaXmlBuilder
                         ? null
                         : new XElement(Cac + "RegistrationAddress",
                             new XElement(Cac + "AddressLine", new XElement(Cbc + "Line", new XCData(c.ClienteDireccion))),
-                            // En una exportación el cliente está en el exterior: no se informa Perú como país.
-                            TipoOperacion.EsExportacion(c.TipoOperacion)
-                                ? null
-                                : new XElement(Cac + "Country", new XElement(Cbc + "IdentificationCode", "PE"))))));
+                            pais))));
     }
 
     /// <summary>

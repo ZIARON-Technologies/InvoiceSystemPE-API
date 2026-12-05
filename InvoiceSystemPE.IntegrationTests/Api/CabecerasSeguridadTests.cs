@@ -1,15 +1,15 @@
-using System.Net;
-using System.Text.Json;
-
 using InvoiceSystemPE.Application.Empresas;
 using InvoiceSystemPE.WebAPI.Configuracion;
 using InvoiceSystemPE.WebAPI.Middleware;
 using InvoiceSystemPE.WebAPI.Seguridad;
-
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using System.Net;
+using System.Text.Json;
 
 namespace InvoiceSystemPE.IntegrationTests.Api;
 
@@ -20,10 +20,10 @@ namespace InvoiceSystemPE.IntegrationTests.Api;
 public class CabecerasSeguridadTests
 {
     /// <summary>API en memoria.</summary>
-    private WebApplicationFactory<WebAPI.Program> _factory = null!;
+    private WebApplicationFactory<WebAPI.Program> _factory = null;
 
     /// <summary>Cliente HTTP de la API en memoria.</summary>
-    private HttpClient _client = null!;
+    private HttpClient _client = null;
 
     /// <summary>
     /// Levanta la API en memoria.
@@ -54,7 +54,7 @@ public class CabecerasSeguridadTests
     {
         using var respuesta = await _client.GetAsync("/api/health");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Cabecera(respuesta, "X-Content-Type-Options"), Is.EqualTo("nosniff"));
             Assert.That(Cabecera(respuesta, "X-Frame-Options"), Is.EqualTo("DENY"));
@@ -64,7 +64,66 @@ public class CabecerasSeguridadTests
             Assert.That(Cabecera(respuesta, "Cross-Origin-Opener-Policy"), Is.EqualTo("same-origin"));
             Assert.That(respuesta.Headers.CacheControl?.NoStore, Is.True);
             Assert.That(respuesta.Headers.Contains("Server"), Is.False);
+        }
+    }
+
+    /// <summary>La política global prevalece si un endpoint intenta permitir caché.</summary>
+    [Test]
+    public async Task Api_no_permite_que_una_cabecera_de_endpoint_habilite_cache()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        await using var app = builder.Build();
+        app.UseMiddleware<CabecerasSeguridadMiddleware>();
+        app.Run(async contexto =>
+        {
+            contexto.Response.Headers.CacheControl = "public, max-age=3600";
+            await contexto.Response.WriteAsync("respuesta");
         });
+        await app.StartAsync();
+        using var cliente = app.GetTestClient();
+        using var respuesta = await cliente.GetAsync("/api/ejemplo");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.Headers.CacheControl?.NoStore, Is.True);
+            Assert.That(respuesta.Headers.CacheControl?.Public, Is.False);
+        }
+    }
+
+    /// <summary>Una solicitud anónima a una ruta protegida usa el contrato de error de la API.</summary>
+    [Test]
+    public async Task Ruta_protegida_sin_sesion_responde_con_formato_uniforme()
+    {
+        using var respuesta = await _client.GetAsync("/api/seguridad/perfiles");
+        using var cuerpo = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(cuerpo.RootElement.GetProperty("status").GetBoolean(), Is.False);
+            Assert.That(cuerpo.RootElement.GetProperty("errorCode").GetString(), Is.EqualTo("401"));
+            Assert.That(cuerpo.RootElement.GetProperty("value").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        }
+    }
+
+    /// <summary>Una clave de integración inválida no aparece en la respuesta de autorización.</summary>
+    [Test]
+    public async Task Api_publica_con_clave_invalida_responde_con_formato_uniforme()
+    {
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/comprobantes/{Guid.NewGuid()}");
+        solicitud.Headers.Add("X-Api-Key", "clave-ficticia-invalida");
+        using var respuesta = await _client.SendAsync(solicitud);
+        var texto = await respuesta.Content.ReadAsStringAsync();
+        using var cuerpo = JsonDocument.Parse(texto);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(cuerpo.RootElement.GetProperty("status").GetBoolean(), Is.False);
+            Assert.That(cuerpo.RootElement.GetProperty("errorCode").GetString(), Is.EqualTo("401"));
+            Assert.That(texto, Does.Not.Contain("clave-ficticia-invalida"));
+        }
     }
 
     /// <summary>
@@ -76,12 +135,12 @@ public class CabecerasSeguridadTests
     {
         using var respuesta = await _client.GetAsync("/swagger/v1/swagger.json");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(respuesta.Headers.Contains("Content-Security-Policy"), Is.False);
             Assert.That(Cabecera(respuesta, "X-Content-Type-Options"), Is.EqualTo("nosniff"));
-        });
+        }
     }
 
     /// <summary>
@@ -98,7 +157,7 @@ public class CabecerasSeguridadTests
 
         Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         using var cuerpo = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
-        Assert.That(cuerpo.RootElement.GetProperty("codigo").GetString(), Is.EqualTo(OrigenConfiableAttribute.Codigo));
+        Assert.That(cuerpo.RootElement.GetProperty("errorCode").GetString(), Is.EqualTo(OrigenConfiableAttribute.Codigo));
     }
 
     /// <summary>
@@ -184,12 +243,12 @@ public class CabecerasSeguridadTests
         var destino = new ForwardedHeadersOptions();
         new OpcionesProxyInverso { Habilitado = true, Proxies = ["10.0.0.4"], Redes = ["10.1.0.0/24"] }.Aplicar(destino);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(destino.KnownProxies, Has.Count.EqualTo(1));
             Assert.That(destino.KnownIPNetworks, Has.Count.EqualTo(1));
             Assert.That(destino.ForwardedHeaders, Is.EqualTo(ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto));
-        });
+        }
     }
 
     /// <summary>
@@ -199,16 +258,16 @@ public class CabecerasSeguridadTests
     [Test]
     public async Task Certificado_demasiado_grande_se_rechaza()
     {
-        var servicio = new CredencialesEmpresaService(null!, null!);
+        var servicio = new CredencialesEmpresaService(null, null, null, TimeProvider.System);
         var grande = Convert.ToBase64String(new byte[CredencialesEmpresaService.BytesMaximosCertificado + 1024]);
 
         var resultado = await servicio.GuardarAsync(1, new DatosCredencialEmpresa("USUARIO01", "clave", grande, "clave"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resultado.Exito, Is.False);
             Assert.That(resultado.Errores.ContainsKey("certificadoBase64"), Is.True);
-        });
+        }
     }
 
     /// <summary>

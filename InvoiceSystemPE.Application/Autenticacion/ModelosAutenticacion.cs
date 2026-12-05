@@ -91,26 +91,30 @@ public sealed class ResultadoAutenticacion<T>
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public T Valor {
+    public T Valor
+    {
         get;
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public ErrorAutenticacion? Error {
+    public ErrorAutenticacion? Error
+    {
         get;
     }
 
     /// <summary>Errores por campo (nombre del campo → mensaje) cuando el error es <see cref="ErrorAutenticacion.DatosInvalidos"/>.</summary>
-    public IReadOnlyDictionary<string, string> Errores {
+    public IReadOnlyDictionary<string, string> Errores
+    {
         get;
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DateTime? BloqueadoHasta {
+    public DateTime? BloqueadoHasta
+    {
         get;
     }
 
@@ -120,12 +124,15 @@ public sealed class ResultadoAutenticacion<T>
     /// <summary>
     /// Si no es nulo, la contraseña fue correcta pero falta el segundo factor: no hay sesión todavía.
     /// </summary>
-    public DesafioSegundoFactor Desafio {
+    public DesafioSegundoFactor Desafio
+    {
         get;
     }
 
-    public bool Exito {
-        get {
+    public bool Exito
+    {
+        get
+        {
             return Error is null;
         }
     }

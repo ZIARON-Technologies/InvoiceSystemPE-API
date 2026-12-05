@@ -5,6 +5,7 @@ using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 
 using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
 
 namespace InvoiceSystemPE.Application.Autenticacion;
 
@@ -93,7 +94,7 @@ public interface ISeguridadCuentaService
     Task<Resultado<IReadOnlyList<EventoSeguridad>>> ActividadAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 }
 
-/// <inheritdoc />
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
 public sealed class SeguridadCuentaService(
     IRepositorioUsuarios usuarios,
     IRepositorioSeguridadCuenta seguridad,
@@ -109,6 +110,7 @@ public sealed class SeguridadCuentaService(
     ILogger<SeguridadCuentaService> logger) : ISeguridadCuentaService
 {
     private const string NoEncontrado = "No encontramos tu usuario. Vuelve a iniciar sesión.";
+    private const string CampoCodigo = "codigo";
     private const string CodigoIncorrecto = "El código no es correcto o ya se usó. Escribe el que muestra ahora tu aplicación.";
 
     /// <summary>Eventos que muestra "Actividad reciente".</summary>
@@ -127,7 +129,7 @@ public sealed class SeguridadCuentaService(
 
         return Resultado<EstadoSeguridad>.Ok(new EstadoSeguridad(usuario.CorreoConfirmado, correo.Disponible, usuario.MfaHabilitado, codigos,
             !string.IsNullOrWhiteSpace(usuario.Telefono), usuario.TelefonoVerificado, Telefonos.Enmascarar(usuario.Telefono),
-            Enum.GetValues<CanalVerificacion>().Where(verificacion.EstaDisponible).ToList()));
+            [.. Enum.GetValues<CanalVerificacion>().Where(verificacion.EstaDisponible)]));
     }
 
     /// <inheritdoc />
@@ -180,7 +182,7 @@ public sealed class SeguridadCuentaService(
         var secreto = protector.Desproteger(usuario.SecretoTotpPendienteProtegido);
         if (!Totp.IntentarValidar(secreto, CodigosVerificacion.Normalizar(solicitud?.Codigo), ahora, null, out var intervalo))
         {
-            return Resultado<CodigosRecuperacionGenerados>.Invalido("codigo", CodigoIncorrecto + " Revisa también que la hora de tu teléfono sea automática.");
+            return Resultado<CodigosRecuperacionGenerados>.Invalido(CampoCodigo, CodigoIncorrecto + " Revisa también que la hora de tu teléfono sea automática.");
         }
 
         usuario.SecretoTotpProtegido = usuario.SecretoTotpPendienteProtegido;
@@ -189,7 +191,10 @@ public sealed class SeguridadCuentaService(
         usuario.UltimoIntervaloTotpAceptado = intervalo;
         usuario.MfaHabilitado = true;
         var codigos = await GenerarCodigosAsync(usuario, cancellationToken);
-        logger.LogInformation("Usuario {UsuarioId} activó la verificación en dos pasos", usuario.IdPublico);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Usuario {UsuarioId} activó la verificación en dos pasos", usuario.IdPublico);
+        }
         await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.VerificacionDosPasosActivada, Ahora(), cancellationToken);
 
         return Resultado<CodigosRecuperacionGenerados>.Ok(codigos);
@@ -209,13 +214,16 @@ public sealed class SeguridadCuentaService(
             return Resultado<CodigosRecuperacionGenerados>.Conflicto("Activa primero la verificación en dos pasos.");
         }
 
-        if (!ValidarTotp(usuario, solicitud?.Codigo))
+        if (!await ValidarTotpAsync(usuario, solicitud?.Codigo, cancellationToken))
         {
-            return Resultado<CodigosRecuperacionGenerados>.Invalido("codigo", CodigoIncorrecto);
+            return Resultado<CodigosRecuperacionGenerados>.Invalido(CampoCodigo, CodigoIncorrecto);
         }
 
         var codigos = await GenerarCodigosAsync(usuario, cancellationToken);
-        logger.LogInformation("Usuario {UsuarioId} generó nuevos códigos de recuperación", usuario.IdPublico);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Usuario {UsuarioId} generó nuevos códigos de recuperación", usuario.IdPublico);
+        }
         await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.CodigosRecuperacionNuevos, Ahora(), cancellationToken);
 
         return Resultado<CodigosRecuperacionGenerados>.Ok(codigos);
@@ -230,35 +238,45 @@ public sealed class SeguridadCuentaService(
             return Resultado<bool>.NoEncontrado(NoEncontrado);
         }
 
-        if (!usuario.MfaHabilitado)
+        var resultado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
         {
-            return Resultado<bool>.Conflicto("La verificación en dos pasos ya está desactivada.");
+            if (!usuario.Activo || !usuario.MfaHabilitado)
+            {
+                return Resultado<bool>.Conflicto("La verificación en dos pasos no está disponible para esta cuenta.");
+            }
+
+            if (!hasher.Verificar(usuario.PasswordHash, solicitud?.ClaveActual ?? string.Empty))
+            {
+                return Resultado<bool>.Invalido("claveActual", "La contraseña no es correcta.");
+            }
+
+            var codigoValido = CodigosRecuperacion.TieneFormato(solicitud?.Codigo)
+                ? await UsarCodigoRecuperacionAsync(usuario, solicitud.Codigo, cancellationToken)
+                : await ValidarTotpAsync(usuario, solicitud?.Codigo, cancellationToken);
+            if (!codigoValido)
+            {
+                return Resultado<bool>.Invalido(CampoCodigo, "El código no es correcto. Escribe el de tu aplicación o un código de recuperación.");
+            }
+
+            usuario.MfaHabilitado = false;
+            usuario.SecretoTotpProtegido = null;
+            usuario.SecretoTotpPendienteProtegido = null;
+            usuario.TotpPendienteExpira = null;
+            usuario.UltimoIntervaloTotpAceptado = null;
+            await seguridad.EliminarCodigosRecuperacionAsync(usuario.Id, cancellationToken);
+            await seguridad.InvalidarDesafiosAsync(usuario.Id, Ahora(), cancellationToken);
+            await usuarios.GuardarCambiosAsync(cancellationToken);
+
+            return Resultado<bool>.Ok(true);
+        }, cancellationToken);
+
+        if (resultado.Exito)
+        {
+            logger.LogWarning("Usuario {UsuarioId} desactivó la verificación en dos pasos", usuario.IdPublico);
+            await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.VerificacionDosPasosDesactivada, Ahora(), cancellationToken);
         }
 
-        if (!hasher.Verificar(usuario.PasswordHash, solicitud?.ClaveActual ?? string.Empty))
-        {
-            return Resultado<bool>.Invalido("claveActual", "La contraseña no es correcta.");
-        }
-
-        var codigoValido = CodigosRecuperacion.TieneFormato(solicitud?.Codigo)
-            ? await UsarCodigoRecuperacionAsync(usuario, solicitud.Codigo, cancellationToken)
-            : ValidarTotp(usuario, solicitud?.Codigo);
-        if (!codigoValido)
-        {
-            return Resultado<bool>.Invalido("codigo", "El código no es correcto. Escribe el de tu aplicación o un código de recuperación.");
-        }
-
-        usuario.MfaHabilitado = false;
-        usuario.SecretoTotpProtegido = null;
-        usuario.SecretoTotpPendienteProtegido = null;
-        usuario.TotpPendienteExpira = null;
-        usuario.UltimoIntervaloTotpAceptado = null;
-        await seguridad.EliminarCodigosRecuperacionAsync(usuario.Id, cancellationToken);
-        await usuarios.GuardarCambiosAsync(cancellationToken);
-        logger.LogWarning("Usuario {UsuarioId} desactivó la verificación en dos pasos", usuario.IdPublico);
-        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.VerificacionDosPasosDesactivada, Ahora(), cancellationToken);
-
-        return Resultado<bool>.Ok(true);
+        return resultado;
     }
 
     /// <inheritdoc />
@@ -311,7 +329,7 @@ public sealed class SeguridadCuentaService(
         var codigo = CodigosVerificacion.Normalizar(solicitud?.Codigo);
         if (codigo.Length != 6 || !await verificacion.ComprobarCodigoAsync(destino, codigo, cancellationToken))
         {
-            return Resultado<bool>.Invalido("codigo", "El código no es correcto o ya venció. Pide uno nuevo si lo necesitas.");
+            return Resultado<bool>.Invalido(CampoCodigo, "El código no es correcto o ya venció. Pide uno nuevo si lo necesitas.");
         }
 
         usuario.TelefonoVerificado = true;
@@ -332,7 +350,7 @@ public sealed class SeguridadCuentaService(
 
         var eventos = await auditoria.RecientesAsync(usuario.Id, AccionesAuditoria.PrefijoCuenta, CantidadActividad, cancellationToken);
 
-        return Resultado<IReadOnlyList<EventoSeguridad>>.Ok(eventos.Select(e => new EventoSeguridad(e.Accion, Describir(e), e.Fecha, e.Ip, EsAlerta(e.Accion))).ToList());
+        return Resultado<IReadOnlyList<EventoSeguridad>>.Ok([.. eventos.Select(e => new EventoSeguridad(e.Accion, Describir(e), e.Fecha, e.Ip, EsAlerta(e.Accion)))]);
     }
 
     /// <summary>Texto claro de cada evento de seguridad.</summary>
@@ -365,7 +383,7 @@ public sealed class SeguridadCuentaService(
     }
 
     /// <summary>Valida un TOTP del secreto activo y registra el intervalo para que no se pueda reutilizar.</summary>
-    private bool ValidarTotp(Usuario usuario, string codigo)
+    private async Task<bool> ValidarTotpAsync(Usuario usuario, string codigo, CancellationToken cancellationToken)
     {
         if (usuario.SecretoTotpProtegido is null)
         {
@@ -378,22 +396,14 @@ public sealed class SeguridadCuentaService(
             return false;
         }
 
-        usuario.UltimoIntervaloTotpAceptado = intervalo;
-        return true;
+        return await usuarios.ConsumirIntervaloTotpAsync(usuario, intervalo, cancellationToken);
     }
 
     /// <summary>Marca como usado un código de recuperación del usuario, si coincide.</summary>
     private async Task<bool> UsarCodigoRecuperacionAsync(Usuario usuario, string codigo, CancellationToken cancellationToken)
     {
         var hash = CodigosRecuperacion.Hash(codigo);
-        var encontrado = (await seguridad.ObtenerCodigosRecuperacionDisponiblesAsync(usuario.Id, cancellationToken)).FirstOrDefault(c => c.HashCodigo == hash);
-        if (encontrado is null)
-        {
-            return false;
-        }
-
-        encontrado.UsadoEl = Ahora();
-        return true;
+        return await seguridad.ConsumirCodigoRecuperacionAsync(usuario.Id, hash, Ahora(), cancellationToken);
     }
 
     private async Task<CodigosRecuperacionGenerados> GenerarCodigosAsync(Usuario usuario, CancellationToken cancellationToken)

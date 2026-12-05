@@ -20,12 +20,12 @@ public class CatalogosTablasTests
     /// <summary>
     /// Almacena el estado asociado a _contexto.
     /// </summary>
-    private AppDbContext _contexto = null!;
+    private AppDbContext _contexto;
 
     /// <summary>
     /// Almacena el estado asociado a _cache.
     /// </summary>
-    private MemoryCache _cache = null!;
+    private MemoryCache _cache;
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -60,14 +60,14 @@ public class CatalogosTablasTests
     [Test]
     public async Task La_carga_inicial_llena_las_cuatro_tablas()
     {
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(await _contexto.Catalogos.CountAsync(), Is.EqualTo(CatalogosSunat.Todos.Count));
             Assert.That(await _contexto.CatalogosItems.CountAsync(), Is.EqualTo(CatalogosSunat.Todos.Sum(c => c.Items.Count)));
             Assert.That(await _contexto.ProductosSunat.CountAsync(), Is.EqualTo(CodigosProductoSunat.Cantidad));
             Assert.That(await _contexto.Ubigeos.CountAsync(), Is.EqualTo(UbigeosInei.Todos.Count));
             Assert.That((await _contexto.Ubigeos.FindAsync("150122"))?.Distrito, Is.EqualTo("MIRAFLORES"));
-        });
+        }
     }
 
     /// <summary>
@@ -83,11 +83,11 @@ public class CatalogosTablasTests
 
         var resultado = await new CatalogosInitializer(_contexto, NullLogger<CatalogosInitializer>.Instance).CargarAsync();
 
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resultado, Is.EqualTo(new CatalogosInitializer.Resultado(0, 0, 0, 0)));
             Assert.That((await _contexto.CatalogosItems.FirstAsync(i => i.Id == item.Id)).Descripcion, Is.EqualTo("Factura (editado en la tabla)"));
-        });
+        }
     }
 
     /// <summary>
@@ -118,7 +118,7 @@ public class CatalogosTablasTests
         var igv = await catalogos.BuscarAsync("05", Tributo.Igv);
         var factura = await catalogos.BuscarAsync("01", TipoDocumento.Factura);
 
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(factura?.Descripcion, Is.EqualTo("Factura"));
             Assert.That(igv?.Extras["Nombre"], Is.EqualTo("IGV"));
@@ -126,7 +126,7 @@ public class CatalogosTablasTests
             Assert.That((await catalogos.ObtenerAsync("07"))?.Items, Has.Count.EqualTo(19));
             Assert.That(await catalogos.ObtenerAsync("XX"), Is.Null);
             Assert.That(await catalogos.BuscarAsync("07", "99"), Is.Null);
-        });
+        }
     }
 
     /// <summary>
@@ -140,13 +140,13 @@ public class CatalogosTablasTests
         var antes = new DateOnly(2026, 12, 31);
         var desde = new DateOnly(2027, 1, 1);
 
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(await catalogos.EsValidoAsync("10", MotivoNotaDebito.Penalidades, antes), Is.False);
             Assert.That(await catalogos.EsValidoAsync("10", MotivoNotaDebito.Penalidades, desde), Is.True);
             Assert.That(await catalogos.EsValidoAsync("11", "05", desde), Is.False);
             Assert.That(await catalogos.EsValidoAsync("07", TipoAfectacionIgv.Gravado, desde), Is.True);
-        });
+        }
     }
 
     /// <summary>
@@ -201,11 +201,11 @@ public class CatalogosTablasTests
 
         var resultados = await productos.BuscarAsync("101015");
 
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resultados, Is.Not.Empty);
             Assert.That(resultados.All(r => r.Key.StartsWith("101015", StringComparison.Ordinal)), Is.True);
             Assert.That(await productos.DescripcionAsync("10101502"), Is.EqualTo("Perros"));
-        });
+        }
     }
 }

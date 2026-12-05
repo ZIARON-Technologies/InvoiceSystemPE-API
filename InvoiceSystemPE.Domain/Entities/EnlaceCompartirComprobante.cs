@@ -18,7 +18,7 @@ public sealed class EnlaceCompartirComprobante : EntidadAuditable, IPerteneceAEm
     public long ComprobanteId { get; set; }
 
     /// <summary>Hash SHA-256 hexadecimal del token público; el token en claro nunca se guarda.</summary>
-    public string HashToken { get; set; } = null!;
+    public string HashToken { get; set; }
 
     /// <summary>Vencimiento en UTC.</summary>
     public DateTime ExpiraEl { get; set; }
@@ -36,5 +36,5 @@ public sealed class EnlaceCompartirComprobante : EntidadAuditable, IPerteneceAEm
     public int Accesos { get; set; }
 
     /// <summary>Comprobante asociado.</summary>
-    public Comprobante Comprobante { get; set; } = null!;
+    public Comprobante Comprobante { get; set; }
 }

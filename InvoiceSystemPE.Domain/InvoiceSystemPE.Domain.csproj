@@ -7,6 +7,14 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Firma de la empresa (la usan, por ejemplo, las plantillas de correo). -->
+    <Product>InvoiceSystemPE</Product>
+    <Company>ZIARON Technologies</Company>
+    <Authors>ZIARON Technologies</Authors>
+    <Copyright>© ZIARON Technologies. Todos los derechos reservados.</Copyright>
+    <Version>0.1.0</Version>
   </PropertyGroup>
 
 </Project>

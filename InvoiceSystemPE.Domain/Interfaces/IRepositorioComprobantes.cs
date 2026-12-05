@@ -90,12 +90,15 @@ public interface IRepositorioComprobantes
     Task<bool> AnticipoAplicadoAsync(long anticipoId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Inicia una transacción en la base de datos. Todo lo que se guarde hasta <see cref="ITransaccion.ConfirmarAsync"/>
+    /// Inicia una transacción en la base de datos. Cada cambio que se guarde hasta <see cref="ITransaccion.ConfirmarAsync"/>
     /// se confirma junto; si no se confirma, se deshace al liberar la transacción.
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     Task<ITransaccion> IniciarTransaccionAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Bloquea la cuenta durante la comprobación de cuota y el registro del comprobante.</summary>
+    Task BloquearCuentaAsync(int cuentaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

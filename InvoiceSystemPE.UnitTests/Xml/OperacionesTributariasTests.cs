@@ -1,11 +1,10 @@
-using System.Xml.Linq;
-
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Calculo;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Validacion;
 using InvoiceSystemPE.Sunat.Ubl;
+using System.Xml.Linq;
 
 namespace InvoiceSystemPE.UnitTests.Xml;
 
@@ -31,10 +30,10 @@ public class OperacionesTributariasTests
         OperacionesTributarias.AplicarDetraccion(factura, "037", 12m, "00-123-456789", "001");
 
         var xml = FacturaBoletaXmlBuilder.Generar(factura, Empresa());
-        var medio = xml.Root!.Element(Cac + "PaymentMeans");
+        var medio = xml.Root.Element(Cac + "PaymentMeans");
         var terminos = xml.Root.Elements(Cac + "PaymentTerms").First(t => t.Element(Cbc + "ID")?.Value == "Detraccion");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(factura.DetraccionMonto, Is.EqualTo(142m));
             Assert.That(ValidadorComprobante.Validar(factura, Empresa()), Is.Empty);
@@ -43,7 +42,7 @@ public class OperacionesTributariasTests
             Assert.That(terminos.Element(Cbc + "PaymentMeansID")?.Value, Is.EqualTo("037"));
             Assert.That(terminos.Element(Cbc + "Amount")?.Value, Is.EqualTo("142.00"));
             Assert.That(Leyendas(xml), Does.Contain(Leyenda.OperacionSujetaDetraccion));
-        });
+        }
     }
 
     /// <summary>La detracción exige la cuenta y el tipo de operación 1001.</summary>
@@ -56,11 +55,11 @@ public class OperacionesTributariasTests
         var sinTipo = Factura(1180m);
         OperacionesTributarias.AplicarDetraccion(sinTipo, "037", 12m, "00-123-456789", "001");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Campos(sinCuenta), Does.Contain("detraccion.cuenta"));
             Assert.That(Campos(sinTipo), Does.Contain("detraccion"));
-        });
+        }
     }
 
     /// <summary>Percepción del 2 %: cargo 51, importe total con percepción, leyenda 2000 y XML válido.</summary>
@@ -72,9 +71,9 @@ public class OperacionesTributariasTests
         OperacionesTributarias.AplicarPercepcion(factura, CargoDescuento.PercepcionVentaInterna);
 
         var xml = FacturaBoletaXmlBuilder.Generar(factura, Empresa());
-        var cargo = xml.Root!.Elements(Cac + "AllowanceCharge").Single(a => a.Element(Cbc + "AllowanceChargeReasonCode")?.Value == "51");
+        var cargo = xml.Root.Elements(Cac + "AllowanceCharge").Single(a => a.Element(Cbc + "AllowanceChargeReasonCode")?.Value == "51");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(factura.PercepcionMonto, Is.EqualTo(20m));
             Assert.That(factura.PercepcionTotal, Is.EqualTo(1020m));
@@ -83,7 +82,7 @@ public class OperacionesTributariasTests
             Assert.That(cargo.Element(Cbc + "ChargeIndicator")?.Value, Is.EqualTo("true"));
             Assert.That(cargo.Element(Cbc + "Amount")?.Value, Is.EqualTo("20.00"));
             Assert.That(Leyendas(xml), Does.Contain(Leyenda.ComprobantePercepcion));
-        });
+        }
     }
 
     /// <summary>La percepción solo se emite al contado.</summary>
@@ -109,9 +108,9 @@ public class OperacionesTributariasTests
         factura.Cuotas = [new ComprobanteCuota { Numero = 1, Monto = 1144.60m, FechaVencimiento = new DateOnly(2027, 2, 15) }];
 
         var xml = FacturaBoletaXmlBuilder.Generar(factura, Empresa());
-        var descuento = xml.Root!.Elements(Cac + "AllowanceCharge").Single(a => a.Element(Cbc + "AllowanceChargeReasonCode")?.Value == "62");
+        var descuento = xml.Root.Elements(Cac + "AllowanceCharge").Single(a => a.Element(Cbc + "AllowanceChargeReasonCode")?.Value == "62");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(factura.RetencionMonto, Is.EqualTo(35.40m));
             Assert.That(OperacionesTributarias.NetoPendiente(factura), Is.EqualTo(1144.60m));
@@ -119,7 +118,7 @@ public class OperacionesTributariasTests
             Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Empty);
             Assert.That(descuento.Element(Cbc + "ChargeIndicator")?.Value, Is.EqualTo("false"));
             Assert.That(descuento.Element(Cbc + "Amount")?.Value, Is.EqualTo("35.40"));
-        });
+        }
     }
 
     /// <summary>La retención no se aplica a operaciones de hasta S/ 700.</summary>
@@ -151,9 +150,9 @@ public class OperacionesTributariasTests
         OperacionesTributarias.AplicarAnticipos(factura);
 
         var xml = FacturaBoletaXmlBuilder.Generar(factura, Empresa());
-        var totales = xml.Root!.Element(Cac + "LegalMonetaryTotal");
+        var totales = xml.Root.Element(Cac + "LegalMonetaryTotal");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(factura.TotalIgv, Is.EqualTo(144m));
             Assert.That(factura.TotalPrecioVenta, Is.EqualTo(1180m));
@@ -164,7 +163,7 @@ public class OperacionesTributariasTests
             Assert.That(totales?.Element(Cbc + "PayableAmount")?.Value, Is.EqualTo("944.00"));
             Assert.That(xml.Root.Element(Cac + "PrepaidPayment")?.Element(Cbc + "PaidAmount")?.Value, Is.EqualTo("236.00"));
             Assert.That(xml.Root.Elements(Cac + "AllowanceCharge").Any(a => a.Element(Cbc + "AllowanceChargeReasonCode")?.Value == CargoDescuento.AnticipoGravado));
-        });
+        }
     }
 
     /// <summary>Un anticipo mayor que la venta no pasa.</summary>
@@ -198,13 +197,13 @@ public class OperacionesTributariasTests
 
         var xml = FacturaBoletaXmlBuilder.Generar(factura, Empresa());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(factura.TotalIgv, Is.Zero);
             Assert.That(factura.TotalExportacion, Is.EqualTo(500m));
             Assert.That(ValidadorComprobante.Validar(factura, Empresa()), Is.Empty);
             Assert.That(EsquemasSunat.ValidarFactura(xml), Is.Empty);
-        });
+        }
     }
 
     /// <summary>En una exportación todos los ítems van como exportación, y el cliente no tiene RUC.</summary>
@@ -266,11 +265,11 @@ public class OperacionesTributariasTests
 
     private static List<string> Campos(Comprobante comprobante)
     {
-        return ValidadorComprobante.Validar(comprobante, Empresa()).Select(e => e.Campo).ToList();
+        return [.. ValidadorComprobante.Validar(comprobante, Empresa()).Select(e => e.Campo)];
     }
 
     private static List<string> Leyendas(XDocument xml)
     {
-        return xml.Root!.Elements(Cbc + "Note").Select(n => (string)n.Attribute("languageLocaleID")).ToList();
+        return [.. xml.Root.Elements(Cbc + "Note").Select(n => (string)n.Attribute("languageLocaleID"))];
     }
 }

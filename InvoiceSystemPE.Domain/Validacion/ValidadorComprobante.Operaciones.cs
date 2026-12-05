@@ -1,9 +1,8 @@
-using System.Text.RegularExpressions;
-
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Calculo;
 using InvoiceSystemPE.Domain.Entities;
+using System.Text.RegularExpressions;
 
 namespace InvoiceSystemPE.Domain.Validacion;
 
@@ -13,6 +12,9 @@ namespace InvoiceSystemPE.Domain.Validacion;
 /// </summary>
 public static partial class ValidadorComprobante
 {
+    /// <summary>Campo de validación correspondiente a los anticipos.</summary>
+    private const string CampoAnticipos = "anticipos";
+
     /// <summary>
     /// Catálogo 54: bienes y servicios sujetos a detracción.
     /// </summary>
@@ -195,24 +197,24 @@ public static partial class ValidadorComprobante
 
         if (c.EsAnticipo)
         {
-            error("anticipos", "Una factura de anticipo no puede descontar otros anticipos.");
+            error(CampoAnticipos, "Una factura de anticipo no puede descontar otros anticipos.");
         }
 
         if (c.AnticiposGravado > c.TotalGravado + ToleranciaSunat
             || c.AnticiposExonerado > c.TotalExonerado + ToleranciaSunat
             || c.AnticiposInafecto > c.TotalInafecto + ToleranciaSunat)
         {
-            error("anticipos", "Los anticipos superan lo que se está facturando: descuenta solo lo que corresponde a esta venta.");
+            error(CampoAnticipos, "Los anticipos superan lo que se está facturando: descuenta solo lo que corresponde a esta venta.");
         }
 
         if (c.Total < 0)
         {
-            error("anticipos", "Los anticipos superan el importe de la factura.");
+            error(CampoAnticipos, "Los anticipos superan el importe de la factura.");
         }
 
         if (c.TotalAnticipos > 0 && c.Anticipos.Any(a => a.Total <= 0))
         {
-            error("anticipos", "Cada anticipo debe tener un importe mayor a cero.");
+            error(CampoAnticipos, "Cada anticipo debe tener un importe mayor a cero.");
         }
     }
 

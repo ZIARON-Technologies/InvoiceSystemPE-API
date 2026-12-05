@@ -1,10 +1,9 @@
-using System.Globalization;
-using System.Text;
-
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Sunat;
+using System.Globalization;
+using System.Text;
 
 namespace InvoiceSystemPE.Application.Panel;
 
@@ -89,8 +88,8 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
         var hoy = DateOnly.FromDateTime(HoraPeru.Ahora(reloj));
         var desde = new DateOnly(hoy.Year, hoy.Month, 1).ToDateTime(TimeOnly.MinValue);
         var hasta = hoy.AddDays(1).ToDateTime(TimeOnly.MinValue);
-        var empresas = await panel.ListarResumenMultiempresaAsync(usuarioIdPublico, desde, hasta, cancellationToken);
-        var resultado = empresas.Select(e => new ResumenEmpresaPanel(e.EmpresaIdPublico, e.Ruc, e.RazonSocial,
+        var resumenes = await panel.ListarResumenMultiempresaAsync(usuarioIdPublico, desde, hasta, cancellationToken);
+        var resultado = resumenes.Select(e => new ResumenEmpresaPanel(e.EmpresaIdPublico, e.Ruc, e.RazonSocial,
             e.TotalVentas, e.Emitidos, e.Pendientes, e.Rechazados, e.CertificadoVence,
             CrearAlertas([], e.CertificadoVence, hoy))).ToList();
 
@@ -127,11 +126,11 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
         }
 
         var contenido = new StringBuilder("\uFEFFFecha;Tipo;Comprobante;Cliente;Documento;Moneda;Total;Estado;Mensaje SUNAT\r\n");
-        foreach (var fila in reporte.Valor!.Comprobantes)
+        foreach (var fila in reporte.Valor.Comprobantes)
         {
-            contenido.AppendLine(string.Join(';', [Escapar(fila.Fecha), Escapar(fila.TipoDocumento), Escapar(fila.SerieNumero),
+            contenido.AppendLine(string.Join(';', Escapar(fila.Fecha), Escapar(fila.TipoDocumento), Escapar(fila.SerieNumero),
                 Escapar(fila.Cliente), Escapar(fila.DocumentoCliente), Escapar(fila.Moneda), fila.Total.ToString("0.00", CultureInfo.InvariantCulture),
-                Escapar(fila.Estado.ToString()), Escapar(fila.MensajeSunat)]));
+                Escapar(fila.Estado.ToString()), Escapar(fila.MensajeSunat)));
         }
 
         var nombre = $"registro-ventas-{desde:yyyyMMdd}-{hasta:yyyyMMdd}.csv";
@@ -168,7 +167,7 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
 
     private static FilaReporteVentas MapearFilaReporte(FilaReporteComprobante c) => new(c.FechaEmision.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), c.TipoDocumento, $"{c.Serie}-{c.Numero:00000000}", c.ClienteNombre, c.ClienteNumeroDocumento, c.Moneda, c.Total, c.Estado, c.SunatMensaje);
 
-    private static IReadOnlyList<AlertaPanel> CrearAlertas(IReadOnlyList<FilaReporteComprobante> comprobantes, DateTime? certificadoVence, DateOnly hoy)
+    private static List<AlertaPanel> CrearAlertas(IReadOnlyList<FilaReporteComprobante> comprobantes, DateTime? certificadoVence, DateOnly hoy)
     {
         var alertas = new List<AlertaPanel>();
         var rechazados = comprobantes.Count(c => c.Estado == EstadoComprobante.Rechazado);

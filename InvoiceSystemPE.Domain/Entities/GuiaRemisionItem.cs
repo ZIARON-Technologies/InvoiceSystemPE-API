@@ -23,14 +23,14 @@ public class GuiaRemisionItem : EntidadAuditable, IPerteneceAEmpresa
     public string Codigo { get; set; }
 
     /// <summary>Descripción legal del bien trasladado.</summary>
-    public string Descripcion { get; set; } = null!;
+    public string Descripcion { get; set; }
 
     /// <summary>Unidad de medida del catálogo 03.</summary>
-    public string UnidadMedida { get; set; } = null!;
+    public string UnidadMedida { get; set; }
 
     /// <summary>Cantidad trasladada.</summary>
     public decimal Cantidad { get; set; }
 
     /// <summary>Guía a la que pertenece el ítem.</summary>
-    public GuiaRemision GuiaRemision { get; set; } = null!;
+    public GuiaRemision GuiaRemision { get; set; }
 }

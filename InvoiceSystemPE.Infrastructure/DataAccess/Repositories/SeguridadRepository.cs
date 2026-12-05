@@ -21,7 +21,7 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
     /// <returns>El resultado de la operación.</returns>
     public Task<int?> CuentaDeEmpresaAsync(int empresaId, CancellationToken cancellationToken = default)
     {
-        return db.Empresas.Where(e => e.Id == empresaId).Select(e => (int?)e.CuentaId).FirstOrDefaultAsync(cancellationToken);
+        return db.Empresas.Where(e => e.Id == empresaId && e.Activo && e.Cuenta.Activo).Select(e => (int?)e.CuentaId).FirstOrDefaultAsync(cancellationToken);
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
     {
         // Solo las personas que no son dueñas ni miembros de una cuenta y cuyos accesos (vigentes o de baja) son todos
         // de empresas de esta cuenta: así un administrador nunca restablece la cuenta de alguien que trabaja para otros.
-        var ids = await db.Usuarios.AsNoTracking()
+        var ids = await db.Usuarios.IgnoreQueryFilters().AsNoTracking()
             .Where(u => usuarioIds.Contains(u.Id)
                 && !u.Cuentas.Any()
                 && u.Empresas.All(a => a.Empresa.CuentaId == cuentaId))
@@ -156,10 +156,9 @@ public sealed class SeguridadRepository(AppDbContext db) : IRepositorioSeguridad
     }
 
     /// <inheritdoc />
-    public async Task QuitarAccesosDadosDeBajaAsync(int perfilId, CancellationToken cancellationToken = default)
+    public Task<bool> TieneAccesosHistoricosAsync(int perfilId, CancellationToken cancellationToken = default)
     {
-        var filas = await db.EmpresasUsuarios.IgnoreQueryFilters().Where(a => a.PerfilId == perfilId && a.BajaEl != null).ToListAsync(cancellationToken);
-        db.EmpresasUsuarios.RemoveRange(filas);
+        return db.EmpresasUsuarios.IgnoreQueryFilters().AnyAsync(a => a.PerfilId == perfilId, cancellationToken);
     }
 
     /// <summary>

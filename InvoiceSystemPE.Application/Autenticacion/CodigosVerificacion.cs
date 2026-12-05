@@ -14,6 +14,6 @@ public static class CodigosVerificacion
     /// <summary>Quita espacios y guiones que el usuario pueda escribir.</summary>
     public static string Normalizar(string codigo)
     {
-        return new string((codigo ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
+        return new string([.. (codigo ?? string.Empty).Where(char.IsAsciiDigit)]);
     }
 }

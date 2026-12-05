@@ -19,12 +19,12 @@ public class Cuenta : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Nombre { get; set; } = null!;
+    public string Nombre { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string CorreoContacto { get; set; } = null!;
+    public string CorreoContacto { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

@@ -1,9 +1,8 @@
-using System.Text.RegularExpressions;
-
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
+using System.Text.RegularExpressions;
 namespace InvoiceSystemPE.Domain.Validacion;
 
 /// <summary>
@@ -31,24 +30,24 @@ public static partial class ValidadorComprobante
     /// <summary>
     /// Almacena el estado asociado a MotivosNotaCredito.
     /// </summary>
-    private static readonly IReadOnlySet<string> MotivosNotaCredito = new HashSet<string>
-    {
+    private static readonly HashSet<string> MotivosNotaCredito =
+    [
         MotivoNotaCredito.AnulacionOperacion, MotivoNotaCredito.AnulacionErrorRuc,
         MotivoNotaCredito.CorreccionDescripcion, MotivoNotaCredito.DescuentoGlobal,
         MotivoNotaCredito.DescuentoPorItem, MotivoNotaCredito.DevolucionTotal,
         MotivoNotaCredito.DevolucionPorItem, MotivoNotaCredito.Bonificacion,
         MotivoNotaCredito.DisminucionValor, MotivoNotaCredito.OtrosConceptos,
         MotivoNotaCredito.AjusteMontosFechasPago
-    };
+    ];
 
     /// <summary>
     /// Almacena el estado asociado a MotivosNotaDebito.
     /// </summary>
-    private static readonly IReadOnlySet<string> MotivosNotaDebito = new HashSet<string>
-    {
+    private static readonly HashSet<string> MotivosNotaDebito =
+    [
         MotivoNotaDebito.InteresesMora, MotivoNotaDebito.AumentoValor,
         MotivoNotaDebito.PenalidadesOtrosConceptos, MotivoNotaDebito.Penalidades
-    };
+    ];
 
     /// <summary>
     /// Validaciones que no necesitan la base de datos: formatos, coherencia de importes y reglas del comprobante.
@@ -187,13 +186,19 @@ public static partial class ValidadorComprobante
         var esFactura = c.TipoDocumento == TipoDocumento.Factura;
         var esNota = TipoDocumento.EsNota(c.TipoDocumento);
 
-        if (c.Serie is null || !(esNota ? SerieNota() : esFactura ? SerieFactura() : SerieBoleta()).IsMatch(c.Serie))
+        var (formatoSerie, reglaSerie) = (SerieBoleta(), "la de una boleta empieza con B y tiene 4 caracteres (por ejemplo B001)");
+        if (esNota)
         {
-            error("serie", esNota
-                ? $"La serie '{c.Serie}' no es válida: la de una nota empieza con F o B y tiene 4 caracteres (por ejemplo F001)."
-                : esFactura
-                ? $"La serie '{c.Serie}' no es válida: la de una factura empieza con F y tiene 4 caracteres (por ejemplo F001)."
-                : $"La serie '{c.Serie}' no es válida: la de una boleta empieza con B y tiene 4 caracteres (por ejemplo B001).");
+            (formatoSerie, reglaSerie) = (SerieNota(), "la de una nota empieza con F o B y tiene 4 caracteres (por ejemplo F001)");
+        }
+        else if (esFactura)
+        {
+            (formatoSerie, reglaSerie) = (SerieFactura(), "la de una factura empieza con F y tiene 4 caracteres (por ejemplo F001)");
+        }
+
+        if (c.Serie is null || !formatoSerie.IsMatch(c.Serie))
+        {
+            error("serie", $"La serie '{c.Serie}' no es válida: {reglaSerie}.");
         }
 
         if (c.Numero is < 1 or > NumeroMaximo)
@@ -223,7 +228,9 @@ public static partial class ValidadorComprobante
     /// <param name="c">Valor de entrada 'c'.</param>
     /// <param name="reglas">Valor de entrada 'reglas'.</param>
     /// <param name="error">Valor de entrada 'error'.</param>
+#pragma warning disable S3776
     private static void ValidarCliente(Comprobante c, ReglasValidacion reglas, Action<string, string> error)
+#pragma warning restore S3776
     {
         var tipo = c.ClienteTipoDocumento;
         var numero = c.ClienteNumeroDocumento ?? string.Empty;
@@ -291,7 +298,9 @@ public static partial class ValidadorComprobante
     /// </summary>
     /// <param name="c">Valor de entrada 'c'.</param>
     /// <param name="error">Valor de entrada 'error'.</param>
+#pragma warning disable S3776
     private static void ValidarItems(Comprobante c, Action<string, string> error)
+#pragma warning restore S3776
     {
         if (c.Items.Count == 0)
         {
@@ -379,7 +388,9 @@ public static partial class ValidadorComprobante
 
         if (c.Total < 0)
         {
+#pragma warning disable S1192
             error("total", "El importe total no puede ser negativo.");
+#pragma warning restore S1192
         }
 
         if (c.TotalGravado > 0 && !reglas.TasasIgv.Contains(c.PorcentajeIgv))
@@ -496,7 +507,9 @@ public static partial class ValidadorComprobante
     /// </summary>
     /// <param name="c">Valor de entrada 'c'.</param>
     /// <param name="error">Valor de entrada 'error'.</param>
+#pragma warning disable S3776
     private static void ValidarNota(Comprobante c, Action<string, string> error)
+#pragma warning restore S3776
     {
         if (!TipoDocumento.EsNota(c.TipoDocumento))
         {
@@ -513,7 +526,9 @@ public static partial class ValidadorComprobante
 
         if (string.IsNullOrWhiteSpace(c.MotivoCodigo))
         {
+#pragma warning disable S1192
             error("motivo.codigo", "Elige el motivo de la nota.");
+#pragma warning restore S1192
         }
 
         if (string.IsNullOrWhiteSpace(c.MotivoDescripcion)

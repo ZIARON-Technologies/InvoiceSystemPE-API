@@ -1,10 +1,10 @@
-using System.Globalization;
-
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
+using System.Globalization;
 
 namespace InvoiceSystemPE.Application.Lotes;
 
@@ -49,7 +49,7 @@ public interface ILotesSunatService
 /// <summary>
 /// Construye el lote que SUNAT exige para anular un comprobante aceptado.
 /// </summary>
-public sealed class LotesSunatService(IRepositorioLotesSunat lotes, TimeProvider reloj) : ILotesSunatService
+public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRegistroAuditoria auditoria, TimeProvider reloj) : ILotesSunatService
 {
 
     /// <summary>
@@ -111,6 +111,8 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, TimeProvider
             resumen.Detalles.Add(new ResumenDiarioDetalle { EmpresaId = comprobante.EmpresaId, ComprobanteId = comprobante.Id, Condicion = CondicionResumen.Anular });
             lotes.Agregar(resumen);
             await lotes.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteAnulacionSolicitada, comprobante.EmpresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
+                new { Lote = id, comprobante.Serie, comprobante.Numero }, cancellationToken);
             return Resultado<LoteCreado>.Ok(new LoteCreado("resumen", id, resumen.Estado));
         }
 
@@ -120,6 +122,8 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, TimeProvider
         baja.Detalles.Add(new ComunicacionBajaDetalle { EmpresaId = comprobante.EmpresaId, ComprobanteId = comprobante.Id, Motivo = motivo });
         lotes.Agregar(baja);
         await lotes.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteAnulacionSolicitada, comprobante.EmpresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
+            new { Lote = identificador, comprobante.Serie, comprobante.Numero, Motivo = motivo }, cancellationToken);
 
         return Resultado<LoteCreado>.Ok(new LoteCreado("baja", identificador, baja.Estado));
     }

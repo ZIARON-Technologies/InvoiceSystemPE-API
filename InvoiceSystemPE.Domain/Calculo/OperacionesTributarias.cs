@@ -50,7 +50,12 @@ public static class OperacionesTributarias
             return importe;
         }
 
-        return tipoCambio is > 0 ? Redondear(importe * tipoCambio.Value) : null;
+        if (tipoCambio is > 0)
+        {
+            return Redondear(importe * tipoCambio.Value);
+        }
+
+        return null;
     }
 
     /// <summary>

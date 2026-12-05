@@ -11,6 +11,7 @@ using InvoiceSystemPE.Application.Productos;
 using InvoiceSystemPE.Application.Seguridad;
 using InvoiceSystemPE.Application.Series;
 using InvoiceSystemPE.Application.Suscripciones;
+using InvoiceSystemPE.Application.Trazabilidad;
 using InvoiceSystemPE.Application.Webhooks;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,7 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new OpcionesSesion());
+        services.TryAddSingleton(new OpcionesPrueba());
         // Valores por defecto para procesos sin esas secciones (Worker); la API registra después las de su configuración.
         services.TryAddSingleton(new OpcionesCorreo());
         services.TryAddSingleton(new OpcionesMfa());
@@ -36,6 +38,8 @@ public static class DependencyInjection
         services.TryAddSingleton(new OpcionesEmision());
         services.TryAddSingleton(new OpcionesCompartirComprobantes());
         services.AddScoped<IAutenticacionService, AutenticacionService>();
+        services.AddScoped<IConsultaAuditoriaService, ConsultaAuditoriaService>();
+        services.AddSingleton<IErroresClienteService, ErroresClienteService>();
         services.AddScoped<IMiPerfilService, MiPerfilService>();
         services.AddScoped<ISeguridadCuentaService, SeguridadCuentaService>();
         services.AddScoped<IAvisosSeguridad, AvisosSeguridad>();
@@ -43,10 +47,41 @@ public static class DependencyInjection
         services.AddScoped<ICredencialesEmpresaService, CredencialesEmpresaService>();
         services.AddScoped<ISeguridadService, SeguridadService>();
         services.AddScoped<ISoporteCuentasService, SoporteCuentasService>();
+        services.AddScoped<IPermisosPlataformaService, PermisosPlataformaService>();
         services.AddScoped<IClientesService, ClientesService>();
         services.AddScoped<IProductosService, ProductosService>();
         services.AddScoped<IApiKeysService, ApiKeysService>();
         services.AddScoped<ISuscripcionesService, SuscripcionesService>();
+        services.AddScoped<IPlanesComercialesService, PlanesComercialesService>();
+        services.AddScoped<SolicitudesPlanPersonalizadoService>();
+        services.AddScoped<PropuestasPersonalizadasService>();
+        services.AddScoped<CotizacionPropuestaInmediataService>();
+        services.AddScoped<SolicitudesPlanPersonalizadoPlataformaService>();
+        services.AddScoped<ICuponesService, CuponesService>();
+        services.AddScoped<ICotizacionPlanesService, CotizacionPlanesService>();
+        services.AddScoped<ICotizacionCuponService, CotizacionCuponService>();
+        services.AddScoped<ICotizacionCambioService, CotizacionCambioService>();
+        services.AddScoped<ConciliacionAdministrativaService>();
+        services.AddScoped<CotizacionRenovacionPromocionalService>();
+        services.AddScoped<IOrdenesContratacionService, OrdenesContratacionService>();
+        services.AddScoped<ICheckoutService, CheckoutService>();
+        services.AddScoped<IProcesadorEventosPago, ProcesadorEventosPago>();
+        services.AddScoped<ICargosTokenizadosService, CargosTokenizadosService>();
+        services.AddScoped<ITarjetasPagoService, TarjetasPagoService>();
+        services.AddScoped<ConciliacionTarjetasService>();
+        services.AddScoped<RenovacionAutorizacionService>();
+        services.AddScoped<RenovacionProyeccionService>();
+        services.AddScoped<EnvioRenovacionService>();
+        services.AddScoped<ProcesadorRenovacionesService>();
+        services.AddScoped<IVouchersTransferenciaService, VouchersTransferenciaService>();
+        services.AddScoped<InformacionTransferenciaService>();
+        services.AddScoped<DisponibilidadPagosService>();
+        services.AddScoped<SesionIzipayService>();
+        services.AddScoped<IProcesadorNotificacionesIzipay, ProcesadorNotificacionesIzipay>();
+        services.AddScoped<DestinosTransferenciaService>();
+        services.AddScoped<IRevisionVouchersService, RevisionVouchersService>();
+        services.AddScoped<IEntidadesFinancierasService, EntidadesFinancierasService>();
+        services.AddScoped<IPanelPlataformaService, PanelPlataformaService>();
         services.AddScoped<ISeriesService, SeriesService>();
         services.AddScoped<IComprobantesService, ComprobantesService>();
         services.AddScoped<IGuiasRemisionService, GuiasRemisionService>();

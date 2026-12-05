@@ -1,3601 +1,3601 @@
 {
- "fuente": "SUNAT - Reglas de validación, actualizado al 26.08.2026 (hoja Catálogos, Anexo N.° 8)",
- "catalogos": [
-  {
-   "numero": "01",
-   "nombre": "Código de tipo de documento",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
+  "fuente": "SUNAT - Reglas de validación, actualizado al 26.08.2026 (hoja Catálogos, Anexo N.° 8)",
+  "catalogos": [
     {
-     "codigo": "01",
-     "descripcion": "Factura"
+      "numero": "01",
+      "nombre": "Código de tipo de documento",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Factura"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Boleta de venta"
+        },
+        {
+          "codigo": "04",
+          "descripcion": "Liquidación de compra"
+        },
+        {
+          "codigo": "05",
+          "descripcion": "Boletos de Transporte Aéreo que emiten las Compañías de Aviación Comercial por el servicio de transporte aéreo regular de pasajeros, emitido de manera manual, mecanizada o por medios electrónicos (BME)"
+        },
+        {
+          "codigo": "06",
+          "descripcion": "Carta de porte aéreo"
+        },
+        {
+          "codigo": "07",
+          "descripcion": "Nota de crédito"
+        },
+        {
+          "codigo": "08",
+          "descripcion": "Nota de débito"
+        },
+        {
+          "codigo": "09",
+          "descripcion": "Guía de remisión remitente"
+        },
+        {
+          "codigo": "11",
+          "descripcion": "Póliza emitida por las Bolsas de Valores"
+        },
+        {
+          "codigo": "12",
+          "descripcion": "Ticket de máquina registradora"
+        },
+        {
+          "codigo": "13",
+          "descripcion": "Documento emitido por bancos, instituciones financieras, crediticias y de seguros que se encuentren bajo el control de la Superintendencia de Banca y Seguros"
+        },
+        {
+          "codigo": "14",
+          "descripcion": "Recibo servicios públicos"
+        },
+        {
+          "codigo": "15",
+          "descripcion": "Boletos emitidos por el servicio de transporte terrestre regular urbano de pasajeros y el ferroviario público de pasajeros prestado en vía férrea local"
+        },
+        {
+          "codigo": "16",
+          "descripcion": "Boleto de viaje emitido por las empresas de transporte público interprovincial de pasajeros"
+        },
+        {
+          "codigo": "18",
+          "descripcion": "Documentos emitidos por las AFP"
+        },
+        {
+          "codigo": "19",
+          "descripcion": "Boleto por atracciones y espectáculos públicos"
+        },
+        {
+          "codigo": "20",
+          "descripcion": "Comprobante de retención"
+        },
+        {
+          "codigo": "21",
+          "descripcion": "Conocimiento de embarque por el servicio de transporte de carga marítima"
+        },
+        {
+          "codigo": "23",
+          "descripcion": "Pólizas de Adjudicación por remate o adjudicación de bienes"
+        },
+        {
+          "codigo": "24",
+          "descripcion": "Certificado de pago de regalías emitidas por PERUPETRO S.A."
+        },
+        {
+          "codigo": "25",
+          "descripcion": "Documento de atribución"
+        },
+        {
+          "codigo": "28",
+          "descripcion": "Etiquetas por el pago de la Tarifa Unificada de Uso de Aeropuerto – TUUA"
+        },
+        {
+          "codigo": "29",
+          "descripcion": "Documentos emitidos por la COFOPRI"
+        },
+        {
+          "codigo": "30",
+          "descripcion": "Documentos emitidos por las empresas que desempeñan el rol adquirente en los sistemas de pago mediante tarjetas de crédito y débito, emitidas por bancos e instituciones financieras o crediticias, domiciliados o no en el país."
+        },
+        {
+          "codigo": "31",
+          "descripcion": "Guía de remisión transportista"
+        },
+        {
+          "codigo": "32",
+          "descripcion": "Documentos emitidos por recaudadoras de la Garantía de Red Principal"
+        },
+        {
+          "codigo": "34",
+          "descripcion": "Documento del Operador"
+        },
+        {
+          "codigo": "35",
+          "descripcion": "Documento del Partícipe"
+        },
+        {
+          "codigo": "36",
+          "descripcion": "Recibo de Distribución de Gas Natural"
+        },
+        {
+          "codigo": "37",
+          "descripcion": "Documentos que emitan los concesionarios del servicio de revisiones técnicas"
+        },
+        {
+          "codigo": "40",
+          "descripcion": "Comprobante de Percepción"
+        },
+        {
+          "codigo": "41",
+          "descripcion": "Comprobante de Percepción – Venta interna ( físico - formato impreso)"
+        },
+        {
+          "codigo": "42",
+          "descripcion": "Documentos emitidos por los adq. en los sistemas de pago por tarj. de crédito emitidas por ellas mismas"
+        },
+        {
+          "codigo": "43",
+          "descripcion": "Boleto de compañías de aviación transporte aéreo no regular"
+        },
+        {
+          "codigo": "45",
+          "descripcion": "Documentos emitidos por centros educativos y culturales, universidades, asociaciones y fundaciones"
+        },
+        {
+          "codigo": "55",
+          "descripcion": "BVME para transporte ferroviario de pasajeros"
+        },
+        {
+          "codigo": "56",
+          "descripcion": "Comprobante de pago SEAE / DAE-SEAE"
+        },
+        {
+          "codigo": "71",
+          "descripcion": "Guía de remisión remitente complementaria"
+        },
+        {
+          "codigo": "72",
+          "descripcion": "Guía de remisión transportista complementaria"
+        },
+        {
+          "codigo": "87",
+          "descripcion": "Nota de crédito especial"
+        },
+        {
+          "codigo": "88",
+          "descripcion": "Nota de débito especial"
+        }
+      ]
     },
     {
-     "codigo": "03",
-     "descripcion": "Boleta de venta"
+      "numero": "05",
+      "nombre": "Código de tipos de tributos y otros conceptos",
+      "columnas": [
+        "Código",
+        "Descripción",
+        "Código internacional",
+        "Nombre"
+      ],
+      "items": [
+        {
+          "codigo": "1000",
+          "descripcion": "IGV Impuesto General a las Ventas",
+          "extras": {
+            "Código internacional": "VAT",
+            "Nombre": "IGV"
+          }
+        },
+        {
+          "codigo": "1016",
+          "descripcion": "Impuesto a la Venta Arroz Pilado",
+          "extras": {
+            "Código internacional": "VAT",
+            "Nombre": "IVAP"
+          }
+        },
+        {
+          "codigo": "2000",
+          "descripcion": "ISC Impuesto Selectivo al Consumo",
+          "extras": {
+            "Código internacional": "EXC",
+            "Nombre": "ISC"
+          }
+        },
+        {
+          "codigo": "3000",
+          "descripcion": "Impuesto a la Renta",
+          "extras": {
+            "Código internacional": "TOX",
+            "Nombre": "IR"
+          }
+        },
+        {
+          "codigo": "7152",
+          "descripcion": "Impuesto a la bolsa plastica",
+          "extras": {
+            "Código internacional": "OTH",
+            "Nombre": "ICBPER"
+          }
+        },
+        {
+          "codigo": "9995",
+          "descripcion": "Exportación",
+          "extras": {
+            "Código internacional": "FRE",
+            "Nombre": "EXP"
+          }
+        },
+        {
+          "codigo": "9996",
+          "descripcion": "Gratuito",
+          "extras": {
+            "Código internacional": "FRE",
+            "Nombre": "GRA"
+          }
+        },
+        {
+          "codigo": "9997",
+          "descripcion": "Exonerado",
+          "extras": {
+            "Código internacional": "VAT",
+            "Nombre": "EXO"
+          }
+        },
+        {
+          "codigo": "9998",
+          "descripcion": "Inafecto",
+          "extras": {
+            "Código internacional": "FRE",
+            "Nombre": "INA"
+          }
+        },
+        {
+          "codigo": "9999",
+          "descripcion": "Otros tributos",
+          "extras": {
+            "Código internacional": "OTH",
+            "Nombre": "OTROS"
+          }
+        }
+      ]
     },
     {
-     "codigo": "04",
-     "descripcion": "Liquidación de compra"
+      "numero": "06",
+      "nombre": "Código de tipo de documento de identidad",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "0",
+          "descripcion": "DOC.TRIB.NO.DOM.SIN.RUC"
+        },
+        {
+          "codigo": "1",
+          "descripcion": "Documento Nacional de Identidad"
+        },
+        {
+          "codigo": "4",
+          "descripcion": "Carnet de extranjería"
+        },
+        {
+          "codigo": "6",
+          "descripcion": "Registro Unico de Contributentes"
+        },
+        {
+          "codigo": "7",
+          "descripcion": "Pasaporte"
+        },
+        {
+          "codigo": "A",
+          "descripcion": "Cédula Diplomática de identidad"
+        },
+        {
+          "codigo": "B",
+          "descripcion": "DOC.IDENT.PAIS.RESIDENCIA-NO.D"
+        },
+        {
+          "codigo": "C",
+          "descripcion": "Tax Identification Number - TIN – Doc Trib PP.NN"
+        },
+        {
+          "codigo": "D",
+          "descripcion": "Identification Number - IN – Doc Trib PP. JJ"
+        },
+        {
+          "codigo": "E",
+          "descripcion": "TAM- Tarjeta Andina de Migración"
+        },
+        {
+          "codigo": "F",
+          "descripcion": "Permiso Temporal de Permanencia - PTP"
+        },
+        {
+          "codigo": "G",
+          "descripcion": "Salvoconducto"
+        },
+        {
+          "codigo": "H",
+          "descripcion": "Carné Permiso Temp.Perman. - CPP"
+        }
+      ]
     },
     {
-     "codigo": "05",
-     "descripcion": "Boletos de Transporte Aéreo que emiten las Compañías de Aviación Comercial por el servicio de transporte aéreo regular de pasajeros, emitido de manera manual, mecanizada o por medios electrónicos (BME)"
+      "numero": "07",
+      "nombre": "Código de tipo de afectación del IGV",
+      "columnas": [
+        "Código",
+        "Descripción",
+        "Codigo de tributo"
+      ],
+      "items": [
+        {
+          "codigo": "10",
+          "descripcion": "Gravado - Operación Onerosa",
+          "extras": {
+            "Codigo de tributo": "1000"
+          }
+        },
+        {
+          "codigo": "11",
+          "descripcion": "Gravado – Retiro por premio",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "12",
+          "descripcion": "Gravado – Retiro por donación",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "13",
+          "descripcion": "Gravado – Retiro",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "14",
+          "descripcion": "Gravado – Retiro por publicidad",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "15",
+          "descripcion": "Gravado – Bonificaciones",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "16",
+          "descripcion": "Gravado – Retiro por entrega a trabajadores",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "17",
+          "descripcion": "Gravado - IVAP",
+          "extras": {
+            "Codigo de tributo": "1016 o 9996"
+          }
+        },
+        {
+          "codigo": "20",
+          "descripcion": "Exonerado - Operación Onerosa",
+          "extras": {
+            "Codigo de tributo": "9997"
+          }
+        },
+        {
+          "codigo": "21",
+          "descripcion": "Exonerado - Transferencia gratuita",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "30",
+          "descripcion": "Inafecto - Operación Onerosa",
+          "extras": {
+            "Codigo de tributo": "9998"
+          }
+        },
+        {
+          "codigo": "31",
+          "descripcion": "Inafecto – Retiro por Bonificación",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "32",
+          "descripcion": "Inafecto – Retiro",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "33",
+          "descripcion": "Inafecto – Retiro por Muestras Médicas",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "34",
+          "descripcion": "Inafecto - Retiro por Convenio Colectivo",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "35",
+          "descripcion": "Inafecto – Retiro por premio",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "36",
+          "descripcion": "Inafecto - Retiro por publicidad",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "37",
+          "descripcion": "Inafecto - Transferencia gratuita",
+          "extras": {
+            "Codigo de tributo": "9996"
+          }
+        },
+        {
+          "codigo": "40",
+          "descripcion": "Exportación de Bienes o Servicios",
+          "extras": {
+            "Codigo de tributo": "9995 o 9996"
+          }
+        }
+      ]
     },
     {
-     "codigo": "06",
-     "descripcion": "Carta de porte aéreo"
+      "numero": "08",
+      "nombre": "Código de tipos de sistema de cálculo del ISC",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Sistema al valor (Apéndice IV, lit. A – T.U.O IGV e ISC)"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Aplicación del Monto Fijo ( Sistema específico, bienes en el apéndice III, Apéndice IV, lit. B – T.U.O IGV e ISC)"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Sistema de Precios de Venta al Público (Apéndice IV, lit. C – T.U.O IGV e ISC)"
+        }
+      ]
     },
     {
-     "codigo": "07",
-     "descripcion": "Nota de crédito"
+      "numero": "09",
+      "nombre": "Códigos de tipo de nota de crédito electrónica",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Anulación de la operación"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Anulación por error en el RUC"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Corrección por error en la descripción o atención de reclamo respecto de bienes adquiridos o servicios prestados Corrección por error en la descripción y/o código de producto SUNAT"
+        },
+        {
+          "codigo": "04",
+          "descripcion": "Descuento global"
+        },
+        {
+          "codigo": "05",
+          "descripcion": "Descuento por ítem"
+        },
+        {
+          "codigo": "06",
+          "descripcion": "Devolución total"
+        },
+        {
+          "codigo": "07",
+          "descripcion": "Devolución por ítem"
+        },
+        {
+          "codigo": "08",
+          "descripcion": "Bonificación"
+        },
+        {
+          "codigo": "09",
+          "descripcion": "Disminución en el valor"
+        },
+        {
+          "codigo": "10",
+          "descripcion": "Otros Conceptos"
+        },
+        {
+          "codigo": "11",
+          "descripcion": "Ajustes de operaciones de exportación"
+        },
+        {
+          "codigo": "12",
+          "descripcion": "Ajustes afectos al IVAP"
+        },
+        {
+          "codigo": "13",
+          "descripcion": "Corrección o modificación del monto neto pendiente de pago y/o la(s) fechas(s) de vencimiento del pago único o de las cuotas y/o los montos correspondientes a cada cuota, de ser el caso"
+        }
+      ]
     },
     {
-     "codigo": "08",
-     "descripcion": "Nota de débito"
+      "numero": "10",
+      "nombre": "Códigos de tipo de nota de débito electrónica",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Intereses por mora"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Aumento en el valor"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Penalidades/ otros conceptos"
+        },
+        {
+          "codigo": "11",
+          "descripcion": "Ajustes de operaciones de exportación"
+        },
+        {
+          "codigo": "12",
+          "descripcion": "Ajustes afectos al IVAP"
+        },
+        {
+          "codigo": "13",
+          "descripcion": "Penalidades",
+          "vigenteDesde": "2027-01-01"
+        }
+      ]
     },
     {
-     "codigo": "09",
-     "descripcion": "Guía de remisión remitente"
+      "numero": "11",
+      "nombre": "Códigos de tipo de valor de venta (Resumen diario de boletas y notas)",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Gravado"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Exonerado"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Inafecto"
+        },
+        {
+          "codigo": "04",
+          "descripcion": "Exportación"
+        },
+        {
+          "codigo": "05",
+          "descripcion": "Gratuitas",
+          "vigenteHasta": "2026-12-31"
+        },
+        {
+          "codigo": "06",
+          "descripcion": "Gratuitas-Gravada",
+          "vigenteDesde": "2027-01-01"
+        },
+        {
+          "codigo": "07",
+          "descripcion": "Gratuitas-Exoneradas",
+          "vigenteDesde": "2027-01-01"
+        },
+        {
+          "codigo": "08",
+          "descripcion": "Gratuitas-Inafectas",
+          "vigenteDesde": "2027-01-01"
+        },
+        {
+          "codigo": "09",
+          "descripcion": "Gratuitas-Exportación",
+          "vigenteDesde": "2027-01-01"
+        }
+      ]
     },
     {
-     "codigo": "11",
-     "descripcion": "Póliza emitida por las Bolsas de Valores"
+      "numero": "12",
+      "nombre": "Código de documentos relacionados tributarios",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Factura – emitida para corregir error en el RUC"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Factura – emitida por anticipos"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Boleta de Venta – emitida por anticipos"
+        },
+        {
+          "codigo": "04",
+          "descripcion": "Ticket de Salida - ENAPU"
+        },
+        {
+          "codigo": "05",
+          "descripcion": "Código SCOP"
+        },
+        {
+          "codigo": "06",
+          "descripcion": "Factura electrónica remitente"
+        },
+        {
+          "codigo": "07",
+          "descripcion": "Guia de remisión remitente"
+        },
+        {
+          "codigo": "08",
+          "descripcion": "Declaración de salida del depósito franco"
+        },
+        {
+          "codigo": "09",
+          "descripcion": "Declaración simplificada de importación"
+        },
+        {
+          "codigo": "10",
+          "descripcion": "Liquidación de compra - emitida por anticipos"
+        },
+        {
+          "codigo": "99",
+          "descripcion": "Otros"
+        }
+      ]
     },
     {
-     "codigo": "12",
-     "descripcion": "Ticket de máquina registradora"
+      "numero": "14",
+      "nombre": "Código de otros conceptos tributarios",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "1000",
+          "descripcion": "Total valor de venta - operaciones exportadas"
+        },
+        {
+          "codigo": "1001",
+          "descripcion": "Total valor de venta - operaciones gravadas"
+        },
+        {
+          "codigo": "1002",
+          "descripcion": "Total valor de venta - operaciones inafectas"
+        },
+        {
+          "codigo": "1003",
+          "descripcion": "Total valor de venta - operaciones exoneradas"
+        },
+        {
+          "codigo": "1004",
+          "descripcion": "Total valor de venta – Operaciones gratuitas"
+        },
+        {
+          "codigo": "1005",
+          "descripcion": "Sub total de venta"
+        },
+        {
+          "codigo": "2001",
+          "descripcion": "Percepciones"
+        },
+        {
+          "codigo": "2002",
+          "descripcion": "Retenciones"
+        },
+        {
+          "codigo": "2003",
+          "descripcion": "Detracciones"
+        },
+        {
+          "codigo": "2004",
+          "descripcion": "Bonificaciones"
+        },
+        {
+          "codigo": "2005",
+          "descripcion": "Total descuentos"
+        },
+        {
+          "codigo": "3001",
+          "descripcion": "FISE (Ley 29852) Fondo Inclusión Social Energético"
+        }
+      ]
     },
     {
-     "codigo": "13",
-     "descripcion": "Documento emitido por bancos, instituciones financieras, crediticias y de seguros que se encuentren bajo el control de la Superintendencia de Banca y Seguros"
+      "numero": "15",
+      "nombre": "Códigos de elementos adicionales en la factura y boleta electrónica",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "1000",
+          "descripcion": "Monto en Letras"
+        },
+        {
+          "codigo": "1002",
+          "descripcion": "Leyenda \"TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE\""
+        },
+        {
+          "codigo": "2000",
+          "descripcion": "Leyenda “COMPROBANTE DE PERCEPCIÓN”"
+        },
+        {
+          "codigo": "2001",
+          "descripcion": "Leyenda “BIENES TRANSFERIDOS EN LA AMAZONÍA REGIÓN SELVAPARA SER CONSUMIDOS EN LA MISMA\""
+        },
+        {
+          "codigo": "2002",
+          "descripcion": "Leyenda “SERVICIOS PRESTADOS EN LA AMAZONÍA REGIÓN SELVA PARA SER CONSUMIDOS EN LA MISMA”"
+        },
+        {
+          "codigo": "2003",
+          "descripcion": "Leyenda “CONTRATOS DE CONSTRUCCIÓN EJECUTADOS EN LA AMAZONÍA REGIÓN SELVA”"
+        },
+        {
+          "codigo": "2004",
+          "descripcion": "Leyenda “Agencia de Viaje - Paquete turístico”"
+        },
+        {
+          "codigo": "2005",
+          "descripcion": "Leyenda “Venta realizada por emisor itinerante”"
+        },
+        {
+          "codigo": "2006",
+          "descripcion": "Leyenda: Operación sujeta a detracción"
+        },
+        {
+          "codigo": "2007",
+          "descripcion": "Leyenda: Operación sujeta a IVAP"
+        },
+        {
+          "codigo": "2010",
+          "descripcion": "Restitución Simplificado de Derechos Arancelarios"
+        },
+        {
+          "codigo": "3000",
+          "descripcion": "Detracciones: CODIGO DE BB Y SS SUJETOS A DETRACCION"
+        },
+        {
+          "codigo": "3001",
+          "descripcion": "Detracciones: NUMERO DE CTA EN EL BN"
+        },
+        {
+          "codigo": "3002",
+          "descripcion": "Detracciones: Recursos Hidrobiológicos-Nombre y matrícula de la embarcación"
+        },
+        {
+          "codigo": "3003",
+          "descripcion": "Detracciones: Recursos Hidrobiológicos-Tipo y cantidad de especie vendida"
+        },
+        {
+          "codigo": "3004",
+          "descripcion": "Detracciones: Recursos Hidrobiológicos -Lugar de descarga"
+        },
+        {
+          "codigo": "3005",
+          "descripcion": "Detracciones: Recursos Hidrobiológicos -Fecha de descarga"
+        },
+        {
+          "codigo": "3006",
+          "descripcion": "Detracciones: Transporte Bienes vía terrestre – Numero Registro MTC"
+        },
+        {
+          "codigo": "3007",
+          "descripcion": "Detracciones: Transporte Bienes vía terrestre – configuración vehicular"
+        },
+        {
+          "codigo": "3008",
+          "descripcion": "Detracciones: Transporte Bienes vía terrestre – punto de origen"
+        },
+        {
+          "codigo": "3009",
+          "descripcion": "Detracciones: Transporte Bienes vía terrestre – punto destino"
+        },
+        {
+          "codigo": "3010",
+          "descripcion": "Detracciones: Transporte Bienes vía terrestre – valor referencial preliminar"
+        },
+        {
+          "codigo": "4000",
+          "descripcion": "Beneficio hospedajes: Código País de emisión del pasaporte"
+        },
+        {
+          "codigo": "4001",
+          "descripcion": "Beneficio hospedajes: Código País de residencia del sujeto no domiciliado"
+        },
+        {
+          "codigo": "4002",
+          "descripcion": "Beneficio Hospedajes: Fecha de ingreso al país"
+        },
+        {
+          "codigo": "4003",
+          "descripcion": "Beneficio Hospedajes: Fecha de ingreso al establecimiento"
+        },
+        {
+          "codigo": "4004",
+          "descripcion": "Beneficio Hospedajes: Fecha de salida del establecimiento"
+        },
+        {
+          "codigo": "4005",
+          "descripcion": "Beneficio Hospedajes: Número de días de permanencia"
+        },
+        {
+          "codigo": "4006",
+          "descripcion": "Beneficio Hospedajes: Fecha de consumo"
+        },
+        {
+          "codigo": "4007",
+          "descripcion": "Beneficio Hospedajes: Paquete turístico - Nombres y Apellidos del Huésped"
+        },
+        {
+          "codigo": "4008",
+          "descripcion": "Beneficio Hospedajes: Paquete turístico – Tipo documento identidad del huésped"
+        },
+        {
+          "codigo": "4009",
+          "descripcion": "Beneficio Hospedajes: Paquete turístico – Numero de documento identidad de huésped"
+        },
+        {
+          "codigo": "5000",
+          "descripcion": "Proveedores Estado: Número de Expediente"
+        },
+        {
+          "codigo": "5001",
+          "descripcion": "Proveedores Estado : Código de unidad ejecutora"
+        },
+        {
+          "codigo": "5002",
+          "descripcion": "Proveedores Estado : N° de proceso de selección"
+        },
+        {
+          "codigo": "5003",
+          "descripcion": "Proveedores Estado : N° de contrato"
+        },
+        {
+          "codigo": "6000",
+          "descripcion": "Comercialización de Oro : Código Unico Concesión Minera"
+        },
+        {
+          "codigo": "6001",
+          "descripcion": "Comercialización de Oro : N° declaración compromiso"
+        },
+        {
+          "codigo": "6002",
+          "descripcion": "Comercialización de Oro : N° Reg. Especial .Comerci. Oro"
+        },
+        {
+          "codigo": "6003",
+          "descripcion": "Comercialización de Oro : N° Resolución que autoriza Planta de Beneficio"
+        },
+        {
+          "codigo": "6004",
+          "descripcion": "Comercialización de Oro : Ley Mineral (% concent. oro)"
+        },
+        {
+          "codigo": "6005",
+          "descripcion": "Comercialización de Oro : Naturaleza del mineral"
+        },
+        {
+          "codigo": "6006",
+          "descripcion": "Comercialización de Oro : Nombre del derecho minero"
+        },
+        {
+          "codigo": "7000",
+          "descripcion": "Primera venta de mercancia identificable entre usuarios de la zona comercial"
+        },
+        {
+          "codigo": "7001",
+          "descripcion": "Venta exonerada del IGV-ISC-IPM. Prohibida la venta fuera de la zona comercial de Tacna"
+        }
+      ]
     },
     {
-     "codigo": "14",
-     "descripcion": "Recibo servicios públicos"
+      "numero": "16",
+      "nombre": "Código de tipo de precio de venta unitario",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Precio unitario (incluye el IGV)"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Valor referencial unitario en operaciones no onerosas (Gratuitas)"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Tarifas reguladas"
+        }
+      ]
     },
     {
-     "codigo": "15",
-     "descripcion": "Boletos emitidos por el servicio de transporte terrestre regular urbano de pasajeros y el ferroviario público de pasajeros prestado en vía férrea local"
+      "numero": "17",
+      "nombre": "Código de tipo de operación",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Venta lnterna"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Exportación de bienes"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "No Domiciliados"
+        },
+        {
+          "codigo": "04",
+          "descripcion": "Venta Interna – Anticipos"
+        },
+        {
+          "codigo": "05",
+          "descripcion": "Venta Itinerante"
+        },
+        {
+          "codigo": "06",
+          "descripcion": "Factura Guía"
+        },
+        {
+          "codigo": "07",
+          "descripcion": "Venta Arroz Pilado"
+        },
+        {
+          "codigo": "08",
+          "descripcion": "Factura - Comprobante de Percepción"
+        },
+        {
+          "codigo": "10",
+          "descripcion": "Factura - Guía remitente"
+        },
+        {
+          "codigo": "11",
+          "descripcion": "Factura - Guía transportista"
+        },
+        {
+          "codigo": "12",
+          "descripcion": "Boleta de venta – Comprobante de Percepción."
+        },
+        {
+          "codigo": "13",
+          "descripcion": "Gasto Deducible Persona Natural"
+        },
+        {
+          "codigo": "14",
+          "descripcion": "Exportación de servicios – prestación de servicios de hospedaje No Dom"
+        },
+        {
+          "codigo": "15",
+          "descripcion": "Exportación de servicios – Transporte de navieras"
+        },
+        {
+          "codigo": "16",
+          "descripcion": "Exportación de servicios – servicios a naves y aeronaves de bandera extranjera"
+        },
+        {
+          "codigo": "17",
+          "descripcion": "Exportación de servicios – RES"
+        },
+        {
+          "codigo": "18",
+          "descripcion": "Exportación de servicios - Servicios que conformen un Paquete Turístico"
+        },
+        {
+          "codigo": "19",
+          "descripcion": "Exportación de servicios – Servicios complementarios al transporte de carga"
+        },
+        {
+          "codigo": "20",
+          "descripcion": "Exportación de servicios – Suministro de energía eléctrica a favor de sujetos domiciliados en ZED"
+        },
+        {
+          "codigo": "21",
+          "descripcion": "Exportación de servicios – Prestación servicios realizados parcialmente en el extranjero"
+        }
+      ]
     },
     {
-     "codigo": "16",
-     "descripcion": "Boleto de viaje emitido por las empresas de transporte público interprovincial de pasajeros"
+      "numero": "18",
+      "nombre": "Código de modalidad de transporte",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Transporte público"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Transporte privado"
+        }
+      ]
     },
     {
-     "codigo": "18",
-     "descripcion": "Documentos emitidos por las AFP"
+      "numero": "19",
+      "nombre": "Código de estado del ítem (resumen diario)",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "1",
+          "descripcion": "Adicionar"
+        },
+        {
+          "codigo": "2",
+          "descripcion": "Modificar"
+        },
+        {
+          "codigo": "3",
+          "descripcion": "Anulado"
+        }
+      ]
     },
     {
-     "codigo": "19",
-     "descripcion": "Boleto por atracciones y espectáculos públicos"
+      "numero": "20",
+      "nombre": "Código de motivo de traslado",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Venta"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Compra"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Venta con entrega a terceros"
+        },
+        {
+          "codigo": "04",
+          "descripcion": "Traslado entre establecimientos de la misma empresa"
+        },
+        {
+          "codigo": "05",
+          "descripcion": "Consignación"
+        },
+        {
+          "codigo": "06",
+          "descripcion": "Devolución"
+        },
+        {
+          "codigo": "07",
+          "descripcion": "Recojo de bienes transformados"
+        },
+        {
+          "codigo": "08",
+          "descripcion": "Importación"
+        },
+        {
+          "codigo": "09",
+          "descripcion": "Exportación"
+        },
+        {
+          "codigo": "13",
+          "descripcion": "Otros"
+        },
+        {
+          "codigo": "14",
+          "descripcion": "Venta sujeta a confirmación del comprador"
+        },
+        {
+          "codigo": "17",
+          "descripcion": "Traslado de bienes para transformación"
+        },
+        {
+          "codigo": "18",
+          "descripcion": "Traslado emisor itinerante CP"
+        }
+      ]
     },
     {
-     "codigo": "20",
-     "descripcion": "Comprobante de retención"
+      "numero": "21",
+      "nombre": "Código de documentos relacionados (sólo guía de remisión electrónica)",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Numeración DAM"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Número de orden de entrega"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Número SCOP"
+        },
+        {
+          "codigo": "04",
+          "descripcion": "Número de manifiesto de carga"
+        },
+        {
+          "codigo": "05",
+          "descripcion": "Número de constancia de detracción"
+        },
+        {
+          "codigo": "06",
+          "descripcion": "Otros"
+        }
+      ]
     },
     {
-     "codigo": "21",
-     "descripcion": "Conocimiento de embarque por el servicio de transporte de carga marítima"
+      "numero": "22",
+      "nombre": "Código de regimen de percepciones",
+      "columnas": [
+        "Código",
+        "Descripción",
+        "Porcentaje %"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Percepción Venta Interna",
+          "extras": {
+            "Porcentaje %": "2"
+          }
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Percepción a la adquisición de combustible",
+          "extras": {
+            "Porcentaje %": "1"
+          }
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Percepción realizada al agente de percepción con tasa especial",
+          "extras": {
+            "Porcentaje %": "0.5"
+          }
+        }
+      ]
     },
     {
-     "codigo": "23",
-     "descripcion": "Pólizas de Adjudicación por remate o adjudicación de bienes"
+      "numero": "23",
+      "nombre": "Código de regimen de retenciones",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Tasa 3%"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Tasa 6%"
+        }
+      ]
     },
     {
-     "codigo": "24",
-     "descripcion": "Certificado de pago de regalías emitidas por PERUPETRO S.A."
+      "numero": "26",
+      "nombre": "Tipo de préstamo (créditos hipotecarios)",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "0",
+          "descripcion": "Sin información"
+        },
+        {
+          "codigo": "1",
+          "descripcion": "Si es construcción /adquisición"
+        },
+        {
+          "codigo": "2",
+          "descripcion": "Si es para refacción, remodelación, ampliación, mejoramiento o subdivisión de vivienda propia."
+        }
+      ]
     },
     {
-     "codigo": "25",
-     "descripcion": "Documento de atribución"
+      "numero": "27",
+      "nombre": "Indicador de primera vivienda",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "0",
+          "descripcion": "Sin indicador"
+        },
+        {
+          "codigo": "1",
+          "descripcion": "Calificado para crédito Mi Vivienda / Techo Propio"
+        },
+        {
+          "codigo": "2",
+          "descripcion": "Libre disposición de la AFP"
+        },
+        {
+          "codigo": "3",
+          "descripcion": "Calificado como primera vivienda de acuerdo a la información proporcionada por el cliente (para créditos otorgados a partir del 01.01.2013)"
+        }
+      ]
     },
     {
-     "codigo": "28",
-     "descripcion": "Etiquetas por el pago de la Tarifa Unificada de Uso de Aeropuerto – TUUA"
+      "numero": "51",
+      "nombre": "Código de tipo de operación",
+      "columnas": [
+        "Código",
+        "Descripción",
+        "Tipo de Comprobante asociado"
+      ],
+      "items": [
+        {
+          "codigo": "0101",
+          "descripcion": "Venta interna no sujeta a Detracción o Percepción",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0112",
+          "descripcion": "Venta Interna - Sustenta Gastos Deducibles Persona Natural",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura"
+          }
+        },
+        {
+          "codigo": "0113",
+          "descripcion": "Venta Interna-NRUS",
+          "extras": {
+            "Tipo de Comprobante asociado": "Boleta"
+          }
+        },
+        {
+          "codigo": "0200",
+          "descripcion": "Exportación de Bienes",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0201",
+          "descripcion": "Exportación de Servicios – Prestación servicios realizados íntegramente en el país",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0202",
+          "descripcion": "Exportación de Servicios – Prestación de servicios de hospedaje No Domiciliado",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura"
+          }
+        },
+        {
+          "codigo": "0203",
+          "descripcion": "Exportación de Servicios – Transporte de navieras",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0204",
+          "descripcion": "Exportación de Servicios – Servicios a naves y aeronaves de bandera extranjera",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0205",
+          "descripcion": "Exportación de Servicios - Servicios que conformen un Paquete Turístico",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura"
+          }
+        },
+        {
+          "codigo": "0206",
+          "descripcion": "Exportación de Servicios – Servicios complementarios al transporte de carga",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0207",
+          "descripcion": "Exportación de Servicios – Suministro de energía eléctrica a favor de sujetos domiciliados en ZED",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0208",
+          "descripcion": "Exportación de Servicios – Prestación servicios realizados parcialmente en el extranjero",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0301",
+          "descripcion": "Operaciones con Carta de porte aéreo (emitidas en el ámbito nacional)",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0302",
+          "descripcion": "Operaciones de Transporte ferroviario de pasajeros",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0401",
+          "descripcion": "Ventas no domiciliados que no califican como exportación",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "0501",
+          "descripcion": "Compra interna",
+          "extras": {
+            "Tipo de Comprobante asociado": "Liquidación de compra"
+          }
+        },
+        {
+          "codigo": "0502",
+          "descripcion": "Anticipos",
+          "extras": {
+            "Tipo de Comprobante asociado": "Liquidación de compra"
+          }
+        },
+        {
+          "codigo": "0503",
+          "descripcion": "Compra de oro",
+          "extras": {
+            "Tipo de Comprobante asociado": "Liquidación de compra"
+          }
+        },
+        {
+          "codigo": "1001",
+          "descripcion": "Operación Sujeta a Detracción",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "1002",
+          "descripcion": "Operación Sujeta a Detracción- Recursos Hidrobiológicos",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "1003",
+          "descripcion": "Operación Sujeta a Detracción- Servicios de Transporte Pasajeros",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "1004",
+          "descripcion": "Operación Sujeta a Detracción- Servicios de Transporte Carga",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "2001",
+          "descripcion": "Operación Sujeta a Percepción",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "2002",
+          "descripcion": "Operación sujeta a Retención de Renta de segunda categoría",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura"
+          }
+        },
+        {
+          "codigo": "2100",
+          "descripcion": "Créditos a empresas",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "2101",
+          "descripcion": "Créditos de consumo revolvente",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "2102",
+          "descripcion": "Créditos de consumo no revolvente",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "2103",
+          "descripcion": "Otras operaciones no gravadas - Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "2104",
+          "descripcion": "Otras operaciones no gravadas - Empresas del sistema de seguros",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura, Boletas"
+          }
+        },
+        {
+          "codigo": "2105",
+          "descripcion": "Comprobante emitido por AFP",
+          "extras": {
+            "Tipo de Comprobante asociado": "Boleta"
+          }
+        },
+        {
+          "codigo": "2106",
+          "descripcion": "Venta Nacional a Turistas - Tax Free",
+          "extras": {
+            "Tipo de Comprobante asociado": "Factura"
+          }
+        }
+      ]
     },
     {
-     "codigo": "29",
-     "descripcion": "Documentos emitidos por la COFOPRI"
+      "numero": "52",
+      "nombre": "Códigos de leyendas",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "1000",
+          "descripcion": "Monto en Letras"
+        },
+        {
+          "codigo": "1002",
+          "descripcion": "Leyenda \"TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE\""
+        },
+        {
+          "codigo": "2000",
+          "descripcion": "Leyenda “COMPROBANTE DE PERCEPCIÓN”"
+        },
+        {
+          "codigo": "2001",
+          "descripcion": "Leyenda “BIENES TRANSFERIDOS EN LA AMAZONÍA REGIÓN SELVA PARA SER CONSUMIDOS EN LA MISMA\""
+        },
+        {
+          "codigo": "2002",
+          "descripcion": "Leyenda “SERVICIOS PRESTADOS EN LA AMAZONÍA REGIÓN SELVA PARA SER CONSUMIDOS EN LA MISMA”"
+        },
+        {
+          "codigo": "2003",
+          "descripcion": "Leyenda “CONTRATOS DE CONSTRUCCIÓN EJECUTADOS EN LA AMAZONÍA REGIÓN SELVA”"
+        },
+        {
+          "codigo": "2004",
+          "descripcion": "Leyenda “Agencia de Viaje - Paquete turístico”"
+        },
+        {
+          "codigo": "2005",
+          "descripcion": "Leyenda “Venta realizada por emisor itinerante”"
+        },
+        {
+          "codigo": "2006",
+          "descripcion": "Leyenda \"Operación sujeta a detracción\""
+        },
+        {
+          "codigo": "2007",
+          "descripcion": "Leyenda \"Operación sujeta al IVAP\""
+        },
+        {
+          "codigo": "2008",
+          "descripcion": "Leyenda: “VENTA EXONERADA DEL IGV-ISC-IPM. PROHIBIDA LA VENTA FUERA DE LA ZONA COMERCIAL DE TACNA”"
+        },
+        {
+          "codigo": "2009",
+          "descripcion": "Leyenda: “PRIMERA VENTA DE MERCANCÍA IDENTIFICABLE ENTRE USUARIOS DE LA ZONA COMERCIAL”"
+        },
+        {
+          "codigo": "2010",
+          "descripcion": "Restitucion Simplificado de Derechos Arancelarios"
+        },
+        {
+          "codigo": "2011",
+          "descripcion": "Leyenda “EXPORTACION DE SERVICIOS - DECRETO LEGISLATIVO Nº 919”"
+        },
+        {
+          "codigo": "2012",
+          "descripcion": "Observaciones relacionadas con el traslado de mercaderías"
+        }
+      ]
     },
     {
-     "codigo": "30",
-     "descripcion": "Documentos emitidos por las empresas que desempeñan el rol adquirente en los sistemas de pago mediante tarjetas de crédito y débito, emitidas por bancos e instituciones financieras o crediticias, domiciliados o no en el país."
+      "numero": "53",
+      "nombre": "Códigos de cargos, descuentos y otras deducciones",
+      "columnas": [
+        "Código",
+        "Descripción",
+        "Nível"
+      ],
+      "items": [
+        {
+          "codigo": "00",
+          "descripcion": "Descuentos que afectan la base imponible del IGV/IVAP",
+          "extras": {
+            "Nível": "Item"
+          }
+        },
+        {
+          "codigo": "01",
+          "descripcion": "Descuentos que no afectan la base imponible del IGV/IVAP",
+          "extras": {
+            "Nível": "Item"
+          }
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Descuentos globales que afectan la base imponible del IGV/IVAP",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Descuentos globales que no afectan la base imponible del IGV/IVAP",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "04",
+          "descripcion": "Descuentos globales por anticipos gravados que afectan la base imponible del IGV/IVAP",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "05",
+          "descripcion": "Descuentos globales por anticipos exonerados",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "06",
+          "descripcion": "Descuentos globales por anticipos inafectos",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "07",
+          "descripcion": "Factor de compensación - Decreto de urgencia N. 010-2004",
+          "extras": {
+            "Nível": "Item"
+          }
+        },
+        {
+          "codigo": "20",
+          "descripcion": "Anticipo de ISC",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "45",
+          "descripcion": "FISE",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "46",
+          "descripcion": "Recargo al consumo y/o propinas",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "47",
+          "descripcion": "Cargos que afectan la base imponible del IGV/IVAP",
+          "extras": {
+            "Nível": "Item"
+          }
+        },
+        {
+          "codigo": "48",
+          "descripcion": "Cargos que no afectan la base imponible del IGV/IVAP",
+          "extras": {
+            "Nível": "Item"
+          }
+        },
+        {
+          "codigo": "49",
+          "descripcion": "Cargos globales que afectan la base imponible del IGV/IVAP",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "50",
+          "descripcion": "Cargos globales que no afectan la base imponible del IGV/IVAP",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "51",
+          "descripcion": "Percepción venta interna",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "52",
+          "descripcion": "Percepción a la adquisición de combustible",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "53",
+          "descripcion": "Percepción realizada al agente de percepción con tasa especial",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "54",
+          "descripcion": "Factor de aportación - Decreto de urgencia N. 010-2004",
+          "extras": {
+            "Nível": "Item"
+          }
+        },
+        {
+          "codigo": "61",
+          "descripcion": "Retención de renta por anticipos",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "62",
+          "descripcion": "Retención del IGV",
+          "extras": {
+            "Nível": "Global"
+          }
+        },
+        {
+          "codigo": "63",
+          "descripcion": "Rentención de renta de segunda categoría",
+          "extras": {
+            "Nível": "Global"
+          }
+        }
+      ]
     },
     {
-     "codigo": "31",
-     "descripcion": "Guía de remisión transportista"
+      "numero": "54",
+      "nombre": "Códigos de bienes y servicios sujetos a detracciones",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "001",
+          "descripcion": "Azúcar y melaza de caña"
+        },
+        {
+          "codigo": "002",
+          "descripcion": "Arroz"
+        },
+        {
+          "codigo": "003",
+          "descripcion": "Alcohol etílico"
+        },
+        {
+          "codigo": "004",
+          "descripcion": "Recursos hidrobiológicos"
+        },
+        {
+          "codigo": "005",
+          "descripcion": "Maíz amarillo duro"
+        },
+        {
+          "codigo": "007",
+          "descripcion": "Caña de azúcar"
+        },
+        {
+          "codigo": "008",
+          "descripcion": "Madera"
+        },
+        {
+          "codigo": "009",
+          "descripcion": "Arena y piedra."
+        },
+        {
+          "codigo": "010",
+          "descripcion": "Residuos, subproductos, desechos, recortes y desperdicios"
+        },
+        {
+          "codigo": "011",
+          "descripcion": "Bienes gravados con el IGV, o renuncia a la exoneración"
+        },
+        {
+          "codigo": "012",
+          "descripcion": "Intermediación laboral y tercerización"
+        },
+        {
+          "codigo": "013",
+          "descripcion": "Animales vivos"
+        },
+        {
+          "codigo": "014",
+          "descripcion": "Carnes y despojos comestibles"
+        },
+        {
+          "codigo": "015",
+          "descripcion": "Abonos, cueros y pieles de origen animal"
+        },
+        {
+          "codigo": "016",
+          "descripcion": "Aceite de pescado"
+        },
+        {
+          "codigo": "017",
+          "descripcion": "Harina, polvo y “pellets” de pescado, crustáceos, moluscos y demás invertebrados acuáticos"
+        },
+        {
+          "codigo": "019",
+          "descripcion": "Arrendamiento de bienes muebles"
+        },
+        {
+          "codigo": "020",
+          "descripcion": "Mantenimiento y reparación de bienes muebles"
+        },
+        {
+          "codigo": "021",
+          "descripcion": "Movimiento de carga"
+        },
+        {
+          "codigo": "022",
+          "descripcion": "Otros servicios empresariales"
+        },
+        {
+          "codigo": "023",
+          "descripcion": "Leche"
+        },
+        {
+          "codigo": "024",
+          "descripcion": "Comisión mercantil"
+        },
+        {
+          "codigo": "025",
+          "descripcion": "Fabricación de bienes por encargo"
+        },
+        {
+          "codigo": "026",
+          "descripcion": "Servicio de transporte de personas"
+        },
+        {
+          "codigo": "027",
+          "descripcion": "Servicio de transporte de carga"
+        },
+        {
+          "codigo": "028",
+          "descripcion": "Transporte de pasajeros"
+        },
+        {
+          "codigo": "030",
+          "descripcion": "Contratos de construcción"
+        },
+        {
+          "codigo": "031",
+          "descripcion": "Oro gravado con el IGV"
+        },
+        {
+          "codigo": "032",
+          "descripcion": "Paprika y otros frutos de los generos capsicum o pimienta"
+        },
+        {
+          "codigo": "034",
+          "descripcion": "Minerales metálicos no auríferos"
+        },
+        {
+          "codigo": "035",
+          "descripcion": "Bienes exonerados del IGV"
+        },
+        {
+          "codigo": "036",
+          "descripcion": "Oro y demás minerales metálicos exonerados del IGV"
+        },
+        {
+          "codigo": "037",
+          "descripcion": "Demás servicios gravados con el IGV"
+        },
+        {
+          "codigo": "038",
+          "descripcion": "Espectáculos públicos gravados con el IGV"
+        },
+        {
+          "codigo": "039",
+          "descripcion": "Minerales no metálicos"
+        },
+        {
+          "codigo": "040",
+          "descripcion": "Bien inmueble gravado con IGV"
+        },
+        {
+          "codigo": "041",
+          "descripcion": "Plomo"
+        },
+        {
+          "codigo": "042",
+          "descripcion": "Ladrillos de construcción, bovedillas, cubrevigas y artículos similares, de cerámica"
+        },
+        {
+          "codigo": "043",
+          "descripcion": "Estructuras metálicas para la construcción"
+        },
+        {
+          "codigo": "044",
+          "descripcion": "Servicio de beneficio de minerales metálicos gravado con el IGV"
+        },
+        {
+          "codigo": "045",
+          "descripcion": "Minerales de oro y sus concentrados gravados con el IGV"
+        },
+        {
+          "codigo": "046",
+          "descripcion": "Cobre gravado con el IGV"
+        },
+        {
+          "codigo": "047",
+          "descripcion": "Plata gravada con el IGV"
+        },
+        {
+          "codigo": "099",
+          "descripcion": "Ley 30737"
+        }
+      ]
     },
     {
-     "codigo": "32",
-     "descripcion": "Documentos emitidos por recaudadoras de la Garantía de Red Principal"
+      "numero": "55",
+      "nombre": "Código de identificación del concepto tributario",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "3001",
+          "descripcion": "Detracciones: Recursos Hidrobiológicos-Matrícula de la embarcación"
+        },
+        {
+          "codigo": "3002",
+          "descripcion": "Detracciones: Recursos Hidrobiológicos-Nombre de la embarcación"
+        },
+        {
+          "codigo": "3003",
+          "descripcion": "Detracciones: Recursos Hidrobiológicos-Tipo de especie vendida"
+        },
+        {
+          "codigo": "3004",
+          "descripcion": "Detracciones: Recursos Hidrobiológicos-Lugar de descarga"
+        },
+        {
+          "codigo": "3005",
+          "descripcion": "Detracciones: Recursos Hidrobiológicos-Fecha de descarga"
+        },
+        {
+          "codigo": "3006",
+          "descripcion": "Detracciones: Recursos Hidrobiológicos-Cantidad de especie vendida"
+        },
+        {
+          "codigo": "3050",
+          "descripcion": "Transportre Terreste - Número de asiento"
+        },
+        {
+          "codigo": "3051",
+          "descripcion": "Transporte Terrestre - Información de manifiesto de pasajeros"
+        },
+        {
+          "codigo": "3052",
+          "descripcion": "Transporte Terrestre - Número de documento de identidad del pasajero"
+        },
+        {
+          "codigo": "3053",
+          "descripcion": "Transporte Terrestre - Tipo de documento de identidad del pasajero"
+        },
+        {
+          "codigo": "3054",
+          "descripcion": "Transporte Terrestre - Nombres y apellidos del pasajero"
+        },
+        {
+          "codigo": "3055",
+          "descripcion": "Transporte Terrestre - Ciudad o lugar de destino - Ubigeo"
+        },
+        {
+          "codigo": "3056",
+          "descripcion": "Transporte Terrestre - Ciudad o lugar de destino - Dirección detallada"
+        },
+        {
+          "codigo": "3057",
+          "descripcion": "Transporte Terrestre - Ciudad o lugar de origen - Ubigeo"
+        },
+        {
+          "codigo": "3058",
+          "descripcion": "Transporte Terrestre - Ciudad o lugar de origen - Dirección detallada"
+        },
+        {
+          "codigo": "3059",
+          "descripcion": "Transporte Terrestre - Fecha de inicio programado"
+        },
+        {
+          "codigo": "3060",
+          "descripcion": "Transporte Terrestre - Hora de inicio programado"
+        },
+        {
+          "codigo": "4000",
+          "descripcion": "Beneficio Hospedajes-Paquete turístico: Código de país de emisión del pasaporte"
+        },
+        {
+          "codigo": "4001",
+          "descripcion": "Beneficio Hospedajes: Código de país de residencia del sujeto no domiciliado"
+        },
+        {
+          "codigo": "4002",
+          "descripcion": "Beneficio Hospedajes: Fecha de ingreso al país"
+        },
+        {
+          "codigo": "4003",
+          "descripcion": "Beneficio Hospedajes: Fecha de Ingreso al Establecimiento"
+        },
+        {
+          "codigo": "4004",
+          "descripcion": "Beneficio Hospedajes: Fecha de Salida del Establecimiento"
+        },
+        {
+          "codigo": "4005",
+          "descripcion": "Beneficio Hospedajes: Número de Días de Permanencia"
+        },
+        {
+          "codigo": "4006",
+          "descripcion": "Beneficio Hospedajes: Fecha de Consumo"
+        },
+        {
+          "codigo": "4007",
+          "descripcion": "Beneficio Hospedajes-Paquete turístico: Nombres y apellidos del huesped"
+        },
+        {
+          "codigo": "4008",
+          "descripcion": "Beneficio Hospedajes-Paquete turístico: Tipo de documento de identidad del huesped"
+        },
+        {
+          "codigo": "4009",
+          "descripcion": "Beneficio Hospedajes-Paquete turístico: Número de documento de identidad del huesped"
+        },
+        {
+          "codigo": "4030",
+          "descripcion": "Carta Porte Aéreo: Lugar de origen - Código de ubigeo"
+        },
+        {
+          "codigo": "4031",
+          "descripcion": "Carta Porte Aéreo: Lugar de origen - Dirección detallada"
+        },
+        {
+          "codigo": "4032",
+          "descripcion": "Carta Porte Aéreo: Lugar de destino - Código de ubigeo"
+        },
+        {
+          "codigo": "4033",
+          "descripcion": "Carta Porte Aéreo: Lugar de destino - Dirección detallada"
+        },
+        {
+          "codigo": "4040",
+          "descripcion": "BVME transporte ferroviario: Pasajero - Apellidos y Nombres"
+        },
+        {
+          "codigo": "4041",
+          "descripcion": "BVME transporte ferroviario: Pasajero - Tipo de documento de identidad"
+        },
+        {
+          "codigo": "4042",
+          "descripcion": "BVME transporte ferroviario: Servicio transporte: Ciudad o lugar de origen - Código de ubigeo"
+        },
+        {
+          "codigo": "4043",
+          "descripcion": "BVME transporte ferroviario: Servicio transporte: Ciudad o lugar de origen - Dirección detallada"
+        },
+        {
+          "codigo": "4044",
+          "descripcion": "BVME transporte ferroviario: Servicio transporte: Ciudad o lugar de destino - Código de ubigeo"
+        },
+        {
+          "codigo": "4045",
+          "descripcion": "BVME transporte ferroviario: Servicio transporte: Ciudad o lugar de destino - Dirección detallada"
+        },
+        {
+          "codigo": "4046",
+          "descripcion": "BVME transporte ferroviario: Servicio transporte:Número de asiento"
+        },
+        {
+          "codigo": "4047",
+          "descripcion": "BVME transporte ferroviario: Servicio transporte: Hora programada de inicio de viaje"
+        },
+        {
+          "codigo": "4048",
+          "descripcion": "BVME transporte ferroviario: Servicio transporte: Fecha programada de inicio de viaje"
+        },
+        {
+          "codigo": "4049",
+          "descripcion": "BVME transporte ferroviario: Pasajero - Número de documento de identidad"
+        },
+        {
+          "codigo": "4060",
+          "descripcion": "Regalía Petrolera: Decreto Supremo de aprobación del contrato"
+        },
+        {
+          "codigo": "4061",
+          "descripcion": "Regalía Petrolera: Area de contrato (Lote)"
+        },
+        {
+          "codigo": "4062",
+          "descripcion": "Regalía Petrolera: Periodo de pago - Fecha de inicio"
+        },
+        {
+          "codigo": "4063",
+          "descripcion": "Regalía Petrolera: Periodo de pago - Fecha de fin"
+        },
+        {
+          "codigo": "4064",
+          "descripcion": "Regalía Petrolera: Fecha de Pago"
+        },
+        {
+          "codigo": "5000",
+          "descripcion": "Proveedores Estado: Número de Expediente"
+        },
+        {
+          "codigo": "5001",
+          "descripcion": "Proveedores Estado: Código de Unidad Ejecutora"
+        },
+        {
+          "codigo": "5002",
+          "descripcion": "Proveedores Estado: N° de Proceso de Selección"
+        },
+        {
+          "codigo": "5003",
+          "descripcion": "Proveedores Estado: N° de Contrato"
+        },
+        {
+          "codigo": "5010",
+          "descripcion": "Numero de Placa"
+        },
+        {
+          "codigo": "5011",
+          "descripcion": "Categoria"
+        },
+        {
+          "codigo": "5012",
+          "descripcion": "Marca"
+        },
+        {
+          "codigo": "5013",
+          "descripcion": "Modelo"
+        },
+        {
+          "codigo": "5014",
+          "descripcion": "Color"
+        },
+        {
+          "codigo": "5015",
+          "descripcion": "Motor"
+        },
+        {
+          "codigo": "5016",
+          "descripcion": "Combustible"
+        },
+        {
+          "codigo": "5017",
+          "descripcion": "Form. Rodante"
+        },
+        {
+          "codigo": "5018",
+          "descripcion": "VIN"
+        },
+        {
+          "codigo": "5019",
+          "descripcion": "Serie/Chasis"
+        },
+        {
+          "codigo": "5020",
+          "descripcion": "Año fabricacion"
+        },
+        {
+          "codigo": "5021",
+          "descripcion": "Año modelo"
+        },
+        {
+          "codigo": "5022",
+          "descripcion": "Version"
+        },
+        {
+          "codigo": "5023",
+          "descripcion": "Ejes"
+        },
+        {
+          "codigo": "5024",
+          "descripcion": "Asientos"
+        },
+        {
+          "codigo": "5025",
+          "descripcion": "Pasajeros"
+        },
+        {
+          "codigo": "5026",
+          "descripcion": "Ruedas"
+        },
+        {
+          "codigo": "5027",
+          "descripcion": "Carroceria"
+        },
+        {
+          "codigo": "5028",
+          "descripcion": "Potencia"
+        },
+        {
+          "codigo": "5029",
+          "descripcion": "Cilindros"
+        },
+        {
+          "codigo": "5030",
+          "descripcion": "Ciliindrada"
+        },
+        {
+          "codigo": "5031",
+          "descripcion": "Peso Bruto"
+        },
+        {
+          "codigo": "5032",
+          "descripcion": "Peso Neto"
+        },
+        {
+          "codigo": "5033",
+          "descripcion": "Carga Util"
+        },
+        {
+          "codigo": "5034",
+          "descripcion": "Longitud"
+        },
+        {
+          "codigo": "5035",
+          "descripcion": "Altura"
+        },
+        {
+          "codigo": "5036",
+          "descripcion": "Ancho"
+        },
+        {
+          "codigo": "5060",
+          "descripcion": "Gas Natural - Lectura Anterior"
+        },
+        {
+          "codigo": "5061",
+          "descripcion": "Gas Natural - Lectura Actual"
+        },
+        {
+          "codigo": "5062",
+          "descripcion": "Gas Natural - Volumen consumido a Condiciones de lectura"
+        },
+        {
+          "codigo": "5063",
+          "descripcion": "Gas Natural - Factor de correccion del volumen"
+        },
+        {
+          "codigo": "5064",
+          "descripcion": "Gas Natural - Volumen a condiciones Estandares"
+        },
+        {
+          "codigo": "5065",
+          "descripcion": "Gas Natural - Volumen facturado"
+        },
+        {
+          "codigo": "5066",
+          "descripcion": "Gas Natural - Poder Calorifico Superior Promedio del Gas"
+        },
+        {
+          "codigo": "6000",
+          "descripcion": "Comercialización de Oro: Código Unico Concesión Minera"
+        },
+        {
+          "codigo": "6001",
+          "descripcion": "Comercialización de Oro: N° declaración compromiso"
+        },
+        {
+          "codigo": "6002",
+          "descripcion": "Comercialización de Oro: N° Reg. Especial .Comerci. Oro"
+        },
+        {
+          "codigo": "6003",
+          "descripcion": "Comercialización de Oro: N° Resolución que autoriza Planta de Beneficio"
+        },
+        {
+          "codigo": "6004",
+          "descripcion": "Comercialización de Oro: Ley Mineral (% concent. oro)"
+        },
+        {
+          "codigo": "6005",
+          "descripcion": "Comercialización de Oro : Naturaleza del mineral"
+        },
+        {
+          "codigo": "6006",
+          "descripcion": "Comercialización de Oro : Nombre del derecho minero"
+        },
+        {
+          "codigo": "7000",
+          "descripcion": "Gastos Art. 37 Renta: Número de Placa"
+        },
+        {
+          "codigo": "7001",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Tipo de préstamo"
+        },
+        {
+          "codigo": "7002",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Indicador de Primera Vivienda"
+        },
+        {
+          "codigo": "7003",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Partida Registral"
+        },
+        {
+          "codigo": "7004",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Número de contrato"
+        },
+        {
+          "codigo": "7005",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Fecha de otorgamiento del crédito"
+        },
+        {
+          "codigo": "7006",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Código de ubigeo"
+        },
+        {
+          "codigo": "7007",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Dirección completa"
+        },
+        {
+          "codigo": "7008",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Urbanización"
+        },
+        {
+          "codigo": "7009",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Provincia"
+        },
+        {
+          "codigo": "7010",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Distrito"
+        },
+        {
+          "codigo": "7011",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Departamento"
+        },
+        {
+          "codigo": "7012",
+          "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Monto del crédito otorgado (capital)"
+        },
+        {
+          "codigo": "7013",
+          "descripcion": "Empresas del sistema de seguro: Número de póliza"
+        },
+        {
+          "codigo": "7014",
+          "descripcion": "Empresas del sistema de seguro: Fecha de inicio/término de vigencia de cobertura"
+        },
+        {
+          "codigo": "7015",
+          "descripcion": "Empresas del sistema de seguro: Tipo de seguro"
+        },
+        {
+          "codigo": "7016",
+          "descripcion": "Empresas del sistema de seguro: Suma asegurada / alcance de cobertura o monto"
+        },
+        {
+          "codigo": "7017",
+          "descripcion": "AFP: CUSPP"
+        },
+        {
+          "codigo": "7018",
+          "descripcion": "AFP: Periodo"
+        },
+        {
+          "codigo": "7019",
+          "descripcion": "AFP: Monto del interes moratorio"
+        },
+        {
+          "codigo": "7020",
+          "descripcion": "Partida arancelaria"
+        },
+        {
+          "codigo": "7021",
+          "descripcion": "Numero de declaracion aduanera (DAM)"
+        },
+        {
+          "codigo": "7022",
+          "descripcion": "Indicador de bien normalizado"
+        },
+        {
+          "codigo": "7023",
+          "descripcion": "Numero de serie en la DAM o DS"
+        }
+      ]
     },
     {
-     "codigo": "34",
-     "descripcion": "Documento del Operador"
+      "numero": "56",
+      "nombre": "Código de tipo de servicio público",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "1",
+          "descripcion": "Energía eléctrica"
+        },
+        {
+          "codigo": "2",
+          "descripcion": "Agua"
+        },
+        {
+          "codigo": "3",
+          "descripcion": "Cable"
+        },
+        {
+          "codigo": "4",
+          "descripcion": "Internet"
+        },
+        {
+          "codigo": "5",
+          "descripcion": "Otros servicios regulados por OSIPTEL"
+        },
+        {
+          "codigo": "6",
+          "descripcion": "Gas natural"
+        },
+        {
+          "codigo": "7",
+          "descripcion": "Telefonía"
+        }
+      ]
     },
     {
-     "codigo": "35",
-     "descripcion": "Documento del Partícipe"
+      "numero": "57",
+      "nombre": "Código de tipo de servicio públicos - telecomunicaciones",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "1",
+          "descripcion": "Servicios Portadores"
+        },
+        {
+          "codigo": "2",
+          "descripcion": "Teleservicios o Servicios Finales"
+        },
+        {
+          "codigo": "3",
+          "descripcion": "Servicios de Difusión"
+        },
+        {
+          "codigo": "4",
+          "descripcion": "Servicios de valor añadido"
+        }
+      ]
     },
     {
-     "codigo": "36",
-     "descripcion": "Recibo de Distribución de Gas Natural"
+      "numero": "58",
+      "nombre": "Código de tipo de medidor (recibo de luz)",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "1",
+          "descripcion": "Trifásico"
+        },
+        {
+          "codigo": "2",
+          "descripcion": "Monofásico"
+        }
+      ]
     },
     {
-     "codigo": "37",
-     "descripcion": "Documentos que emitan los concesionarios del servicio de revisiones técnicas"
+      "numero": "59",
+      "nombre": "Medios de Pago",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "001",
+          "descripcion": "Depósito en cuenta"
+        },
+        {
+          "codigo": "002",
+          "descripcion": "Giro"
+        },
+        {
+          "codigo": "003",
+          "descripcion": "Transferencia de fondos"
+        },
+        {
+          "codigo": "004",
+          "descripcion": "Orden de pago"
+        },
+        {
+          "codigo": "005",
+          "descripcion": "Tarjeta de débito"
+        },
+        {
+          "codigo": "006",
+          "descripcion": "Tarjeta de crédito emitida en el país por una empresa del sistema financiero"
+        },
+        {
+          "codigo": "007",
+          "descripcion": "Cheques con la cláusula de \"NO NEGOCIABLE\", \"INTRANSFERIBLES\", \"NO A LA ORDEN\" u otra equivalente, a que se refiere el inciso g) del artículo 5° de la ley"
+        },
+        {
+          "codigo": "008",
+          "descripcion": "Efectivo, por operaciones en las que no existe obligación de utilizar medio de pago"
+        },
+        {
+          "codigo": "009",
+          "descripcion": "Efectivo, en los demás casos"
+        },
+        {
+          "codigo": "010",
+          "descripcion": "Medios de pago usados en comercio exterior"
+        },
+        {
+          "codigo": "011",
+          "descripcion": "Documentos emitidos por las EDPYMES y las cooperativas de ahorro y crédito no autorizadas a captar depósitos del público"
+        },
+        {
+          "codigo": "012",
+          "descripcion": "Tarjeta de crédito emitida en el país o en el exterior por una empresa no perteneciente al sistema financiero, cuyo objeto principal sea la emisión y administración de tarjetas de crédito"
+        },
+        {
+          "codigo": "013",
+          "descripcion": "Tarjetas de crédito emitidas en el exterior por empresas bancarias o financieras no domiciliadas"
+        },
+        {
+          "codigo": "101",
+          "descripcion": "Transferencias – Comercio exterior"
+        },
+        {
+          "codigo": "102",
+          "descripcion": "Cheques bancarios - Comercio exterior"
+        },
+        {
+          "codigo": "103",
+          "descripcion": "Orden de pago simple - Comercio exterior"
+        },
+        {
+          "codigo": "104",
+          "descripcion": "Orden de pago documentario - Comercio exterior"
+        },
+        {
+          "codigo": "105",
+          "descripcion": "Remesa simple - Comercio exterior"
+        },
+        {
+          "codigo": "106",
+          "descripcion": "Remesa documentaria - Comercio exterior"
+        },
+        {
+          "codigo": "107",
+          "descripcion": "Carta de crédito simple - Comercio exterior"
+        },
+        {
+          "codigo": "108",
+          "descripcion": "Carta de crédito documentario - Comercio exterior"
+        },
+        {
+          "codigo": "999",
+          "descripcion": "Otros medios de pago"
+        }
+      ]
     },
     {
-     "codigo": "40",
-     "descripcion": "Comprobante de Percepción"
+      "numero": "60",
+      "nombre": "Código de tipo de dirección",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Punto de venta"
+        },
+        {
+          "codigo": "02",
+          "descripcion": "Producción"
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Extracción"
+        },
+        {
+          "codigo": "04",
+          "descripcion": "Explotación"
+        },
+        {
+          "codigo": "05",
+          "descripcion": "Otros"
+        }
+      ]
     },
     {
-     "codigo": "41",
-     "descripcion": "Comprobante de Percepción – Venta interna ( físico - formato impreso)"
+      "numero": "61",
+      "nombre": "Documentos relacionados al transporte de mercancías",
+      "columnas": [
+        "Código",
+        "Nombre",
+        "GRE Aplicable"
+      ],
+      "items": [
+        {
+          "codigo": "01",
+          "descripcion": "Factura",
+          "extras": {
+            "GRE Aplicable": "remitente, transportista"
+          }
+        },
+        {
+          "codigo": "03",
+          "descripcion": "Boleta de Venta",
+          "extras": {
+            "GRE Aplicable": "remitente, transportista"
+          }
+        },
+        {
+          "codigo": "04",
+          "descripcion": "Liquidación de Compra",
+          "extras": {
+            "GRE Aplicable": "remitente, transportista"
+          }
+        },
+        {
+          "codigo": "09",
+          "descripcion": "Guía de Remisión Remitente",
+          "extras": {
+            "GRE Aplicable": "remitente, transportista"
+          }
+        },
+        {
+          "codigo": "12",
+          "descripcion": "Ticket o cinta emitido por máquina registradora",
+          "extras": {
+            "GRE Aplicable": "remitente, transportista"
+          }
+        },
+        {
+          "codigo": "31",
+          "descripcion": "Guía de Remisión Transportista",
+          "extras": {
+            "GRE Aplicable": "solo transportista"
+          }
+        },
+        {
+          "codigo": "48",
+          "descripcion": "Comprobante de Operaciones – Ley N° 29972",
+          "extras": {
+            "GRE Aplicable": "remitente, transportista"
+          }
+        },
+        {
+          "codigo": "49",
+          "descripcion": "Constancia de Depósito - IVAP (Ley 28211)",
+          "extras": {
+            "GRE Aplicable": "solo remitente"
+          }
+        },
+        {
+          "codigo": "50",
+          "descripcion": "Declaración Aduanera de Mercancías",
+          "extras": {
+            "GRE Aplicable": "remitente, transportista"
+          }
+        },
+        {
+          "codigo": "52",
+          "descripcion": "Declaración Simplificada (DS)",
+          "extras": {
+            "GRE Aplicable": "remitente, transportista"
+          }
+        },
+        {
+          "codigo": "65",
+          "descripcion": "Autorización de Circulación para transportar MATPEL – Callao",
+          "extras": {
+            "GRE Aplicable": "solo transportista"
+          }
+        },
+        {
+          "codigo": "66",
+          "descripcion": "Autorización de Circulación para transporte de carga y mercancías en Lima Metropolitana",
+          "extras": {
+            "GRE Aplicable": "solo transportista"
+          }
+        },
+        {
+          "codigo": "67",
+          "descripcion": "Permiso de Operación Especial para el servicio de transporte de MATPEL - MTC",
+          "extras": {
+            "GRE Aplicable": "solo transportista"
+          }
+        },
+        {
+          "codigo": "68",
+          "descripcion": "Habilitación Sanitaria de Transporte Terrestre de Productos Pesqueros y Acuícolas",
+          "extras": {
+            "GRE Aplicable": "solo transportista"
+          }
+        },
+        {
+          "codigo": "69",
+          "descripcion": "Permiso / Autorización de operación de transporte de mercancías",
+          "extras": {
+            "GRE Aplicable": "solo transportista"
+          }
+        },
+        {
+          "codigo": "71",
+          "descripcion": "Resolución de Adjudicación de bienes – SUNAT",
+          "extras": {
+            "GRE Aplicable": "solo remitente"
+          }
+        },
+        {
+          "codigo": "72",
+          "descripcion": "Resolución de Comiso de bienes – SUNAT",
+          "extras": {
+            "GRE Aplicable": "solo remitente"
+          }
+        },
+        {
+          "codigo": "73",
+          "descripcion": "Guía de Transporte Forestal o de Fauna - SERFOR",
+          "extras": {
+            "GRE Aplicable": "solo remitente"
+          }
+        },
+        {
+          "codigo": "74",
+          "descripcion": "Guía de Tránsito – SUCAMEC",
+          "extras": {
+            "GRE Aplicable": "solo remitente"
+          }
+        },
+        {
+          "codigo": "75",
+          "descripcion": "Autorización para operar como empresa de Saneamiento Ambiental – MINSA -",
+          "extras": {
+            "GRE Aplicable": "solo remitente"
+          }
+        },
+        {
+          "codigo": "76",
+          "descripcion": "Autorización para manejo y recojo de residuos sólidos peligrosos y no peligrosos",
+          "extras": {
+            "GRE Aplicable": "solo remitente"
+          }
+        },
+        {
+          "codigo": "77",
+          "descripcion": "Certificado fitosanitario la movilización de plantas, productos vegetales, y otros artículos reglamentados",
+          "extras": {
+            "GRE Aplicable": "solo remitente"
+          }
+        },
+        {
+          "codigo": "78",
+          "descripcion": "Registro Único de Usuarios y Transportistas de Alcohol Etílico",
+          "extras": {
+            "GRE Aplicable": "solo remitente"
+          }
+        },
+        {
+          "codigo": "80",
+          "descripcion": "Constancia de Depósito – Detracción",
+          "extras": {
+            "GRE Aplicable": "remitente, transportista"
+          }
+        },
+        {
+          "codigo": "81",
+          "descripcion": "Código de autorización emitida por el SCOP",
+          "extras": {
+            "GRE Aplicable": "solo remitente"
+          }
+        },
+        {
+          "codigo": "82",
+          "descripcion": "Declaración jurada de mudanza",
+          "extras": {
+            "GRE Aplicable": "solo transportista"
+          }
+        }
+      ]
     },
     {
-     "codigo": "42",
-     "descripcion": "Documentos emitidos por los adq. en los sistemas de pago por tarj. de crédito emitidas por ellas mismas"
+      "numero": "63",
+      "nombre": "Puertos del Perú",
+      "columnas": [
+        "Código",
+        "Nombre",
+        "Ubigeo"
+      ],
+      "items": [
+        {
+          "codigo": "PUB",
+          "descripcion": "Bayóvar",
+          "extras": {
+            "Ubigeo": "200801"
+          }
+        },
+        {
+          "codigo": "CLL",
+          "descripcion": "Callao",
+          "extras": {
+            "Ubigeo": "070101"
+          }
+        },
+        {
+          "codigo": "CON",
+          "descripcion": "Conchán",
+          "extras": {
+            "Ubigeo": "150119"
+          }
+        },
+        {
+          "codigo": "CHY",
+          "descripcion": "Chancay",
+          "extras": {
+            "Ubigeo": "150605"
+          }
+        },
+        {
+          "codigo": "CHM",
+          "descripcion": "Chimbote",
+          "extras": {
+            "Ubigeo": "021801"
+          }
+        },
+        {
+          "codigo": "EEN",
+          "descripcion": "Eten",
+          "extras": {
+            "Ubigeo": "140113"
+          }
+        },
+        {
+          "codigo": "HCO",
+          "descripcion": "Huacho",
+          "extras": {
+            "Ubigeo": "150801"
+          }
+        },
+        {
+          "codigo": "HUY",
+          "descripcion": "Huarmey",
+          "extras": {
+            "Ubigeo": "021101"
+          }
+        },
+        {
+          "codigo": "ILQ",
+          "descripcion": "Ilo",
+          "extras": {
+            "Ubigeo": "180301"
+          }
+        },
+        {
+          "codigo": "IQT",
+          "descripcion": "Iquitos",
+          "extras": {
+            "Ubigeo": "160101"
+          }
+        },
+        {
+          "codigo": "MRI",
+          "descripcion": "Matarani",
+          "extras": {
+            "Ubigeo": "040701"
+          }
+        },
+        {
+          "codigo": "PAI",
+          "descripcion": "Paita",
+          "extras": {
+            "Ubigeo": "200501"
+          }
+        },
+        {
+          "codigo": "PIO",
+          "descripcion": "Pisco",
+          "extras": {
+            "Ubigeo": "110505"
+          }
+        },
+        {
+          "codigo": "PCL",
+          "descripcion": "Pucallpa",
+          "extras": {
+            "Ubigeo": "250101"
+          }
+        },
+        {
+          "codigo": "PUN",
+          "descripcion": "Puno",
+          "extras": {
+            "Ubigeo": "210101"
+          }
+        },
+        {
+          "codigo": "SVY",
+          "descripcion": "Salaverry",
+          "extras": {
+            "Ubigeo": "130109"
+          }
+        },
+        {
+          "codigo": "SNX",
+          "descripcion": "San Nicolas",
+          "extras": {
+            "Ubigeo": "110304"
+          }
+        },
+        {
+          "codigo": "SUP",
+          "descripcion": "Supe",
+          "extras": {
+            "Ubigeo": "150204"
+          }
+        },
+        {
+          "codigo": "TYL",
+          "descripcion": "Talara",
+          "extras": {
+            "Ubigeo": "200701"
+          }
+        },
+        {
+          "codigo": "YMS",
+          "descripcion": "Yurimaguas",
+          "extras": {
+            "Ubigeo": "160201"
+          }
+        },
+        {
+          "codigo": "ZOR",
+          "descripcion": "Zorritos",
+          "extras": {
+            "Ubigeo": "240103"
+          }
+        }
+      ]
     },
     {
-     "codigo": "43",
-     "descripcion": "Boleto de compañías de aviación transporte aéreo no regular"
+      "numero": "64",
+      "nombre": "Aeropuertos del Perú",
+      "columnas": [
+        "Código",
+        "Nombre",
+        "Ubigeo"
+      ],
+      "items": [
+        {
+          "codigo": "AQP",
+          "descripcion": "Rodríguez Ballón",
+          "extras": {
+            "Ubigeo": "040104"
+          }
+        },
+        {
+          "codigo": "ANS",
+          "descripcion": "Andahuaylas",
+          "extras": {
+            "Ubigeo": "030201"
+          }
+        },
+        {
+          "codigo": "ATA",
+          "descripcion": "Comandante FAP Germán Arias Graciani",
+          "extras": {
+            "Ubigeo": "020604"
+          }
+        },
+        {
+          "codigo": "AYP",
+          "descripcion": "Coronel FAP Alfredo Mendívil Duarte",
+          "extras": {
+            "Ubigeo": "050113"
+          }
+        },
+        {
+          "codigo": "CJA",
+          "descripcion": "Mayor Gral. FAP Armando Revoredo Iglesias",
+          "extras": {
+            "Ubigeo": "060108"
+          }
+        },
+        {
+          "codigo": "CHM",
+          "descripcion": "Tnte. FAP Jaime De Montruil M.",
+          "extras": {
+            "Ubigeo": "021809"
+          }
+        },
+        {
+          "codigo": "CUZ",
+          "descripcion": "Alejandro Velazco Astete",
+          "extras": {
+            "Ubigeo": "080108"
+          }
+        },
+        {
+          "codigo": "CHH",
+          "descripcion": "Chachapoyas",
+          "extras": {
+            "Ubigeo": "010101"
+          }
+        },
+        {
+          "codigo": "CIX",
+          "descripcion": "Capitán FAP José Quiñones G.",
+          "extras": {
+            "Ubigeo": "140101"
+          }
+        },
+        {
+          "codigo": "HUU",
+          "descripcion": "Alférez FAP David Figueroa Fernandini",
+          "extras": {
+            "Ubigeo": "100101"
+          }
+        },
+        {
+          "codigo": "ILO",
+          "descripcion": "Ilo",
+          "extras": {
+            "Ubigeo": "180301"
+          }
+        },
+        {
+          "codigo": "IQT",
+          "descripcion": "Coronel FAP Francisco Secada Vignetta",
+          "extras": {
+            "Ubigeo": "160101"
+          }
+        },
+        {
+          "codigo": "JAE",
+          "descripcion": "Jaén - Shumba",
+          "extras": {
+            "Ubigeo": "060802"
+          }
+        },
+        {
+          "codigo": "JJI",
+          "descripcion": "Juanjuí",
+          "extras": {
+            "Ubigeo": "220601"
+          }
+        },
+        {
+          "codigo": "JUL",
+          "descripcion": "Manco Cápac",
+          "extras": {
+            "Ubigeo": "211101"
+          }
+        },
+        {
+          "codigo": "JAU",
+          "descripcion": "Francisco Carlé",
+          "extras": {
+            "Ubigeo": "120430"
+          }
+        },
+        {
+          "codigo": "LIM",
+          "descripcion": "Internacional Jorge Chávez",
+          "extras": {
+            "Ubigeo": "070101"
+          }
+        },
+        {
+          "codigo": "MBP",
+          "descripcion": "Moyobamba",
+          "extras": {
+            "Ubigeo": "220101"
+          }
+        },
+        {
+          "codigo": "PIO",
+          "descripcion": "Capitán FAP Renán Elías Olivera",
+          "extras": {
+            "Ubigeo": "110506"
+          }
+        },
+        {
+          "codigo": "PIU",
+          "descripcion": "Capitán FAP Carlos Concha Iberico",
+          "extras": {
+            "Ubigeo": "200104"
+          }
+        },
+        {
+          "codigo": "PCL",
+          "descripcion": "Capitán FAP David Abensur Rengifo",
+          "extras": {
+            "Ubigeo": "250105"
+          }
+        },
+        {
+          "codigo": "PEM",
+          "descripcion": "Padre Aldamiz",
+          "extras": {
+            "Ubigeo": "170101"
+          }
+        },
+        {
+          "codigo": "RIJ",
+          "descripcion": "Juan Simons Vela - Rioja",
+          "extras": {
+            "Ubigeo": "220801"
+          }
+        },
+        {
+          "codigo": "TCQ",
+          "descripcion": "Coronel FAP Carlos Ciriani Santa Rosa",
+          "extras": {
+            "Ubigeo": "230101"
+          }
+        },
+        {
+          "codigo": "TYL",
+          "descripcion": "Capitán FAP Montes Arias",
+          "extras": {
+            "Ubigeo": "200701"
+          }
+        },
+        {
+          "codigo": "TPP",
+          "descripcion": "Cadete FAP Guillermo del Castillo Paredes",
+          "extras": {
+            "Ubigeo": "220901"
+          }
+        },
+        {
+          "codigo": "TIG",
+          "descripcion": "Tingo María",
+          "extras": {
+            "Ubigeo": "100601"
+          }
+        },
+        {
+          "codigo": "TRU",
+          "descripcion": "Capitán FAP Carlos Martínez Pinillos",
+          "extras": {
+            "Ubigeo": "130104"
+          }
+        },
+        {
+          "codigo": "TBP",
+          "descripcion": "Capitán FAP Pedro Canga Rodríguez",
+          "extras": {
+            "Ubigeo": "240101"
+          }
+        },
+        {
+          "codigo": "ATG",
+          "descripcion": "Atalaya - Tnte. Gral. Gerardo Pérez Pinedo",
+          "extras": {
+            "Ubigeo": "250201"
+          }
+        },
+        {
+          "codigo": "YMS",
+          "descripcion": "Moisés Benzaquen Rengifo",
+          "extras": {
+            "Ubigeo": "160201"
+          }
+        }
+      ]
     },
     {
-     "codigo": "45",
-     "descripcion": "Documentos emitidos por centros educativos y culturales, universidades, asociaciones y fundaciones"
-    },
-    {
-     "codigo": "55",
-     "descripcion": "BVME para transporte ferroviario de pasajeros"
-    },
-    {
-     "codigo": "56",
-     "descripcion": "Comprobante de pago SEAE / DAE-SEAE"
-    },
-    {
-     "codigo": "71",
-     "descripcion": "Guía de remisión remitente complementaria"
-    },
-    {
-     "codigo": "72",
-     "descripcion": "Guía de remisión transportista complementaria"
-    },
-    {
-     "codigo": "87",
-     "descripcion": "Nota de crédito especial"
-    },
-    {
-     "codigo": "88",
-     "descripcion": "Nota de débito especial"
+      "numero": "65",
+      "nombre": "Código de unidades de medida (para uso solo para la GRE en DAM o DS)",
+      "columnas": [
+        "Código",
+        "Descripción"
+      ],
+      "items": [
+        {
+          "codigo": "126",
+          "descripcion": "DOCENA POR 10**6"
+        },
+        {
+          "codigo": "12U",
+          "descripcion": "DOCENA"
+        },
+        {
+          "codigo": "2U",
+          "descripcion": "PAR"
+        },
+        {
+          "codigo": "2U6",
+          "descripcion": "PAR POR 10**6"
+        },
+        {
+          "codigo": "AM",
+          "descripcion": "AMPOLLA"
+        },
+        {
+          "codigo": "BAL",
+          "descripcion": "BALDE"
+        },
+        {
+          "codigo": "BID",
+          "descripcion": "BIDONES"
+        },
+        {
+          "codigo": "BLS",
+          "descripcion": "BOLSA"
+        },
+        {
+          "codigo": "BOB",
+          "descripcion": "BOBINAS"
+        },
+        {
+          "codigo": "BOT",
+          "descripcion": "BOTELLAS"
+        },
+        {
+          "codigo": "BRR",
+          "descripcion": "BARRILES"
+        },
+        {
+          "codigo": "CAJ",
+          "descripcion": "CAJA"
+        },
+        {
+          "codigo": "CIL",
+          "descripcion": "CILINDRO"
+        },
+        {
+          "codigo": "CM",
+          "descripcion": "CENTIMETRO LINEAL"
+        },
+        {
+          "codigo": "CM2",
+          "descripcion": "CENTIMETRO CUADRADO"
+        },
+        {
+          "codigo": "CM3",
+          "descripcion": "CENTIMETRO CUBICO"
+        },
+        {
+          "codigo": "CON",
+          "descripcion": "CONOS"
+        },
+        {
+          "codigo": "CRT",
+          "descripcion": "CARTONES"
+        },
+        {
+          "codigo": "FDO",
+          "descripcion": "FARDO"
+        },
+        {
+          "codigo": "FRC",
+          "descripcion": "FRASCOS"
+        },
+        {
+          "codigo": "GAL",
+          "descripcion": "US GALON (3,7843 L)"
+        },
+        {
+          "codigo": "GLE",
+          "descripcion": "GALON INGLES (4,545956L)"
+        },
+        {
+          "codigo": "GR",
+          "descripcion": "GRAMO"
+        },
+        {
+          "codigo": "GRU",
+          "descripcion": "GRUESA"
+        },
+        {
+          "codigo": "HL",
+          "descripcion": "HECTOLITRO"
+        },
+        {
+          "codigo": "HOJ",
+          "descripcion": "HOJA"
+        },
+        {
+          "codigo": "JGS",
+          "descripcion": "JUEGO"
+        },
+        {
+          "codigo": "KG",
+          "descripcion": "KILOGRAMO"
+        },
+        {
+          "codigo": "KG3",
+          "descripcion": "KILOGRAMO POR 10**3 (TM)"
+        },
+        {
+          "codigo": "KG6",
+          "descripcion": "KILOGRAMO POR 10**6"
+        },
+        {
+          "codigo": "KGA",
+          "descripcion": "KILOGRAMO INGREDIENTE ACTIVO"
+        },
+        {
+          "codigo": "KI",
+          "descripcion": "QUILATE"
+        },
+        {
+          "codigo": "KI6",
+          "descripcion": "QUILATE 10**6"
+        },
+        {
+          "codigo": "KIT",
+          "descripcion": "KIT"
+        },
+        {
+          "codigo": "KL6",
+          "descripcion": "KILOS X 10 EXP - 6 (MG)"
+        },
+        {
+          "codigo": "KL9",
+          "descripcion": "KILOS X 10 EXP -9"
+        },
+        {
+          "codigo": "KM",
+          "descripcion": "KILOMETRO"
+        },
+        {
+          "codigo": "KW3",
+          "descripcion": "KILOVATIO HORA POR 10**3 (1000KWH)"
+        },
+        {
+          "codigo": "KW6",
+          "descripcion": "KILOVATIO HORA POR 10**6"
+        },
+        {
+          "codigo": "KWH",
+          "descripcion": "KILOVATIO HORA"
+        },
+        {
+          "codigo": "L",
+          "descripcion": "LITRO"
+        },
+        {
+          "codigo": "L 6",
+          "descripcion": "LITRO POR 10**6"
+        },
+        {
+          "codigo": "LAT",
+          "descripcion": "LATAS"
+        },
+        {
+          "codigo": "LB",
+          "descripcion": "LIBRAS"
+        },
+        {
+          "codigo": "M",
+          "descripcion": "METRO"
+        },
+        {
+          "codigo": "M 6",
+          "descripcion": "METRO POR 10**6"
+        },
+        {
+          "codigo": "M2",
+          "descripcion": "METRO CUADRADO"
+        },
+        {
+          "codigo": "M26",
+          "descripcion": "METRO CUADRADO POR 10**6"
+        },
+        {
+          "codigo": "M3",
+          "descripcion": "METRO CUBICO"
+        },
+        {
+          "codigo": "M36",
+          "descripcion": "METRO CUBICO POR 10**6"
+        },
+        {
+          "codigo": "MGA",
+          "descripcion": "MILIGRAMO ACTIVO"
+        },
+        {
+          "codigo": "MGR",
+          "descripcion": "MILIGRAMOS"
+        },
+        {
+          "codigo": "ML",
+          "descripcion": "MILILITRO"
+        },
+        {
+          "codigo": "MLL",
+          "descripcion": "MILLARES"
+        },
+        {
+          "codigo": "MM",
+          "descripcion": "MILIMETRO"
+        },
+        {
+          "codigo": "MM2",
+          "descripcion": "MILIMETRO CUADRADO"
+        },
+        {
+          "codigo": "MM3",
+          "descripcion": "MILIMETRO CUBICO"
+        },
+        {
+          "codigo": "MU",
+          "descripcion": "MUESTRAS"
+        },
+        {
+          "codigo": "MWH",
+          "descripcion": "MEGAWATT HORA"
+        },
+        {
+          "codigo": "OZ",
+          "descripcion": "ONZAS"
+        },
+        {
+          "codigo": "PAI",
+          "descripcion": "PAILAS"
+        },
+        {
+          "codigo": "PAL",
+          "descripcion": "PALETAS"
+        },
+        {
+          "codigo": "PAQ",
+          "descripcion": "PAQUETE"
+        },
+        {
+          "codigo": "PL",
+          "descripcion": "PLACAS"
+        },
+        {
+          "codigo": "PLC",
+          "descripcion": "PLANCHAS"
+        },
+        {
+          "codigo": "PLG",
+          "descripcion": "PLIEGO"
+        },
+        {
+          "codigo": "PS",
+          "descripcion": "PIES"
+        },
+        {
+          "codigo": "PS2",
+          "descripcion": "PIES CUADRADOS"
+        },
+        {
+          "codigo": "PS3",
+          "descripcion": "PIES CUBICOS"
+        },
+        {
+          "codigo": "PST",
+          "descripcion": "PIES TABLARES(MADERA)"
+        },
+        {
+          "codigo": "PUL",
+          "descripcion": "PULGADAS"
+        },
+        {
+          "codigo": "PZA",
+          "descripcion": "PIEZAS"
+        },
+        {
+          "codigo": "QQ",
+          "descripcion": "QUINTAL METRICO (100 KG)"
+        },
+        {
+          "codigo": "QUT",
+          "descripcion": "QUINTAL USA (100 LB)"
+        },
+        {
+          "codigo": "RAM",
+          "descripcion": "RAMOS"
+        },
+        {
+          "codigo": "RES",
+          "descripcion": "RESMA"
+        },
+        {
+          "codigo": "ROL",
+          "descripcion": "ROLLOS"
+        },
+        {
+          "codigo": "SAC",
+          "descripcion": "SACO"
+        },
+        {
+          "codigo": "SET",
+          "descripcion": "SET"
+        },
+        {
+          "codigo": "TAM",
+          "descripcion": "TAMBOR"
+        },
+        {
+          "codigo": "TC",
+          "descripcion": "TONELADA CORTA"
+        },
+        {
+          "codigo": "TCS",
+          "descripcion": "TONELADA CORTA SECA"
+        },
+        {
+          "codigo": "TIR",
+          "descripcion": "TIRAS"
+        },
+        {
+          "codigo": "TL",
+          "descripcion": "TONELADA LARGA"
+        },
+        {
+          "codigo": "TLS",
+          "descripcion": "TONELADA LARGA SECA"
+        },
+        {
+          "codigo": "TM",
+          "descripcion": "TONELADAS"
+        },
+        {
+          "codigo": "TM3",
+          "descripcion": "TONELADA CUBICA"
+        },
+        {
+          "codigo": "TMS",
+          "descripcion": "TONELADA METRICA SECA"
+        },
+        {
+          "codigo": "TUB",
+          "descripcion": "TUBOS"
+        },
+        {
+          "codigo": "U",
+          "descripcion": "UNIDAD"
+        },
+        {
+          "codigo": "U 3",
+          "descripcion": "UNIDAD POR 10**3"
+        },
+        {
+          "codigo": "U 6",
+          "descripcion": "UNIDAD PO 10**6"
+        },
+        {
+          "codigo": "U2",
+          "descripcion": "CIENTO DE UNIDADES"
+        },
+        {
+          "codigo": "U3",
+          "descripcion": "MILES DE UNIDADES"
+        },
+        {
+          "codigo": "U6",
+          "descripcion": "MILLON DE UNIDADES"
+        },
+        {
+          "codigo": "YD",
+          "descripcion": "YARDA"
+        },
+        {
+          "codigo": "YD2",
+          "descripcion": "YARDA CUADRADA"
+        }
+      ]
     }
-   ]
-  },
-  {
-   "numero": "05",
-   "nombre": "Código de tipos de tributos y otros conceptos",
-   "columnas": [
-    "Código",
-    "Descripción",
-    "Código internacional",
-    "Nombre"
-   ],
-   "items": [
-    {
-     "codigo": "1000",
-     "descripcion": "IGV Impuesto General a las Ventas",
-     "extras": {
-      "Código internacional": "VAT",
-      "Nombre": "IGV"
-     }
-    },
-    {
-     "codigo": "1016",
-     "descripcion": "Impuesto a la Venta Arroz Pilado",
-     "extras": {
-      "Código internacional": "VAT",
-      "Nombre": "IVAP"
-     }
-    },
-    {
-     "codigo": "2000",
-     "descripcion": "ISC Impuesto Selectivo al Consumo",
-     "extras": {
-      "Código internacional": "EXC",
-      "Nombre": "ISC"
-     }
-    },
-    {
-     "codigo": "3000",
-     "descripcion": "Impuesto a la Renta",
-     "extras": {
-      "Código internacional": "TOX",
-      "Nombre": "IR"
-     }
-    },
-    {
-     "codigo": "7152",
-     "descripcion": "Impuesto a la bolsa plastica",
-     "extras": {
-      "Código internacional": "OTH",
-      "Nombre": "ICBPER"
-     }
-    },
-    {
-     "codigo": "9995",
-     "descripcion": "Exportación",
-     "extras": {
-      "Código internacional": "FRE",
-      "Nombre": "EXP"
-     }
-    },
-    {
-     "codigo": "9996",
-     "descripcion": "Gratuito",
-     "extras": {
-      "Código internacional": "FRE",
-      "Nombre": "GRA"
-     }
-    },
-    {
-     "codigo": "9997",
-     "descripcion": "Exonerado",
-     "extras": {
-      "Código internacional": "VAT",
-      "Nombre": "EXO"
-     }
-    },
-    {
-     "codigo": "9998",
-     "descripcion": "Inafecto",
-     "extras": {
-      "Código internacional": "FRE",
-      "Nombre": "INA"
-     }
-    },
-    {
-     "codigo": "9999",
-     "descripcion": "Otros tributos",
-     "extras": {
-      "Código internacional": "OTH",
-      "Nombre": "OTROS"
-     }
-    }
-   ]
-  },
-  {
-   "numero": "06",
-   "nombre": "Código de tipo de documento de identidad",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "0",
-     "descripcion": "DOC.TRIB.NO.DOM.SIN.RUC"
-    },
-    {
-     "codigo": "1",
-     "descripcion": "Documento Nacional de Identidad"
-    },
-    {
-     "codigo": "4",
-     "descripcion": "Carnet de extranjería"
-    },
-    {
-     "codigo": "6",
-     "descripcion": "Registro Unico de Contributentes"
-    },
-    {
-     "codigo": "7",
-     "descripcion": "Pasaporte"
-    },
-    {
-     "codigo": "A",
-     "descripcion": "Cédula Diplomática de identidad"
-    },
-    {
-     "codigo": "B",
-     "descripcion": "DOC.IDENT.PAIS.RESIDENCIA-NO.D"
-    },
-    {
-     "codigo": "C",
-     "descripcion": "Tax Identification Number - TIN – Doc Trib PP.NN"
-    },
-    {
-     "codigo": "D",
-     "descripcion": "Identification Number - IN – Doc Trib PP. JJ"
-    },
-    {
-     "codigo": "E",
-     "descripcion": "TAM- Tarjeta Andina de Migración"
-    },
-    {
-     "codigo": "F",
-     "descripcion": "Permiso Temporal de Permanencia - PTP"
-    },
-    {
-     "codigo": "G",
-     "descripcion": "Salvoconducto"
-    },
-    {
-     "codigo": "H",
-     "descripcion": "Carné Permiso Temp.Perman. - CPP"
-    }
-   ]
-  },
-  {
-   "numero": "07",
-   "nombre": "Código de tipo de afectación del IGV",
-   "columnas": [
-    "Código",
-    "Descripción",
-    "Codigo de tributo"
-   ],
-   "items": [
-    {
-     "codigo": "10",
-     "descripcion": "Gravado - Operación Onerosa",
-     "extras": {
-      "Codigo de tributo": "1000"
-     }
-    },
-    {
-     "codigo": "11",
-     "descripcion": "Gravado – Retiro por premio",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "12",
-     "descripcion": "Gravado – Retiro por donación",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "13",
-     "descripcion": "Gravado – Retiro",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "14",
-     "descripcion": "Gravado – Retiro por publicidad",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "15",
-     "descripcion": "Gravado – Bonificaciones",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "16",
-     "descripcion": "Gravado – Retiro por entrega a trabajadores",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "17",
-     "descripcion": "Gravado - IVAP",
-     "extras": {
-      "Codigo de tributo": "1016 o 9996"
-     }
-    },
-    {
-     "codigo": "20",
-     "descripcion": "Exonerado - Operación Onerosa",
-     "extras": {
-      "Codigo de tributo": "9997"
-     }
-    },
-    {
-     "codigo": "21",
-     "descripcion": "Exonerado - Transferencia gratuita",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "30",
-     "descripcion": "Inafecto - Operación Onerosa",
-     "extras": {
-      "Codigo de tributo": "9998"
-     }
-    },
-    {
-     "codigo": "31",
-     "descripcion": "Inafecto – Retiro por Bonificación",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "32",
-     "descripcion": "Inafecto – Retiro",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "33",
-     "descripcion": "Inafecto – Retiro por Muestras Médicas",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "34",
-     "descripcion": "Inafecto - Retiro por Convenio Colectivo",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "35",
-     "descripcion": "Inafecto – Retiro por premio",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "36",
-     "descripcion": "Inafecto - Retiro por publicidad",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "37",
-     "descripcion": "Inafecto - Transferencia gratuita",
-     "extras": {
-      "Codigo de tributo": "9996"
-     }
-    },
-    {
-     "codigo": "40",
-     "descripcion": "Exportación de Bienes o Servicios",
-     "extras": {
-      "Codigo de tributo": "9995 o 9996"
-     }
-    }
-   ]
-  },
-  {
-   "numero": "08",
-   "nombre": "Código de tipos de sistema de cálculo del ISC",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Sistema al valor (Apéndice IV, lit. A – T.U.O IGV e ISC)"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Aplicación del Monto Fijo ( Sistema específico, bienes en el apéndice III, Apéndice IV, lit. B – T.U.O IGV e ISC)"
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Sistema de Precios de Venta al Público (Apéndice IV, lit. C – T.U.O IGV e ISC)"
-    }
-   ]
-  },
-  {
-   "numero": "09",
-   "nombre": "Códigos de tipo de nota de crédito electrónica",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Anulación de la operación"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Anulación por error en el RUC"
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Corrección por error en la descripción o atención de reclamo respecto de bienes adquiridos o servicios prestados Corrección por error en la descripción y/o código de producto SUNAT"
-    },
-    {
-     "codigo": "04",
-     "descripcion": "Descuento global"
-    },
-    {
-     "codigo": "05",
-     "descripcion": "Descuento por ítem"
-    },
-    {
-     "codigo": "06",
-     "descripcion": "Devolución total"
-    },
-    {
-     "codigo": "07",
-     "descripcion": "Devolución por ítem"
-    },
-    {
-     "codigo": "08",
-     "descripcion": "Bonificación"
-    },
-    {
-     "codigo": "09",
-     "descripcion": "Disminución en el valor"
-    },
-    {
-     "codigo": "10",
-     "descripcion": "Otros Conceptos"
-    },
-    {
-     "codigo": "11",
-     "descripcion": "Ajustes de operaciones de exportación"
-    },
-    {
-     "codigo": "12",
-     "descripcion": "Ajustes afectos al IVAP"
-    },
-    {
-     "codigo": "13",
-     "descripcion": "Corrección o modificación del monto neto pendiente de pago y/o la(s) fechas(s) de vencimiento del pago único o de las cuotas y/o los montos correspondientes a cada cuota, de ser el caso"
-    }
-   ]
-  },
-  {
-   "numero": "10",
-   "nombre": "Códigos de tipo de nota de débito electrónica",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Intereses por mora"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Aumento en el valor"
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Penalidades/ otros conceptos"
-    },
-    {
-     "codigo": "11",
-     "descripcion": "Ajustes de operaciones de exportación"
-    },
-    {
-     "codigo": "12",
-     "descripcion": "Ajustes afectos al IVAP"
-    },
-    {
-     "codigo": "13",
-     "descripcion": "Penalidades",
-     "vigenteDesde": "2027-01-01"
-    }
-   ]
-  },
-  {
-   "numero": "11",
-   "nombre": "Códigos de tipo de valor de venta (Resumen diario de boletas y notas)",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Gravado"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Exonerado"
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Inafecto"
-    },
-    {
-     "codigo": "04",
-     "descripcion": "Exportación"
-    },
-    {
-     "codigo": "05",
-     "descripcion": "Gratuitas",
-     "vigenteHasta": "2026-12-31"
-    },
-    {
-     "codigo": "06",
-     "descripcion": "Gratuitas-Gravada",
-     "vigenteDesde": "2027-01-01"
-    },
-    {
-     "codigo": "07",
-     "descripcion": "Gratuitas-Exoneradas",
-     "vigenteDesde": "2027-01-01"
-    },
-    {
-     "codigo": "08",
-     "descripcion": "Gratuitas-Inafectas",
-     "vigenteDesde": "2027-01-01"
-    },
-    {
-     "codigo": "09",
-     "descripcion": "Gratuitas-Exportación",
-     "vigenteDesde": "2027-01-01"
-    }
-   ]
-  },
-  {
-   "numero": "12",
-   "nombre": "Código de documentos relacionados tributarios",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Factura – emitida para corregir error en el RUC"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Factura – emitida por anticipos"
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Boleta de Venta – emitida por anticipos"
-    },
-    {
-     "codigo": "04",
-     "descripcion": "Ticket de Salida - ENAPU"
-    },
-    {
-     "codigo": "05",
-     "descripcion": "Código SCOP"
-    },
-    {
-     "codigo": "06",
-     "descripcion": "Factura electrónica remitente"
-    },
-    {
-     "codigo": "07",
-     "descripcion": "Guia de remisión remitente"
-    },
-    {
-     "codigo": "08",
-     "descripcion": "Declaración de salida del depósito franco"
-    },
-    {
-     "codigo": "09",
-     "descripcion": "Declaración simplificada de importación"
-    },
-    {
-     "codigo": "10",
-     "descripcion": "Liquidación de compra - emitida por anticipos"
-    },
-    {
-     "codigo": "99",
-     "descripcion": "Otros"
-    }
-   ]
-  },
-  {
-   "numero": "14",
-   "nombre": "Código de otros conceptos tributarios",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "1000",
-     "descripcion": "Total valor de venta - operaciones exportadas"
-    },
-    {
-     "codigo": "1001",
-     "descripcion": "Total valor de venta - operaciones gravadas"
-    },
-    {
-     "codigo": "1002",
-     "descripcion": "Total valor de venta - operaciones inafectas"
-    },
-    {
-     "codigo": "1003",
-     "descripcion": "Total valor de venta - operaciones exoneradas"
-    },
-    {
-     "codigo": "1004",
-     "descripcion": "Total valor de venta – Operaciones gratuitas"
-    },
-    {
-     "codigo": "1005",
-     "descripcion": "Sub total de venta"
-    },
-    {
-     "codigo": "2001",
-     "descripcion": "Percepciones"
-    },
-    {
-     "codigo": "2002",
-     "descripcion": "Retenciones"
-    },
-    {
-     "codigo": "2003",
-     "descripcion": "Detracciones"
-    },
-    {
-     "codigo": "2004",
-     "descripcion": "Bonificaciones"
-    },
-    {
-     "codigo": "2005",
-     "descripcion": "Total descuentos"
-    },
-    {
-     "codigo": "3001",
-     "descripcion": "FISE (Ley 29852) Fondo Inclusión Social Energético"
-    }
-   ]
-  },
-  {
-   "numero": "15",
-   "nombre": "Códigos de elementos adicionales en la factura y boleta electrónica",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "1000",
-     "descripcion": "Monto en Letras"
-    },
-    {
-     "codigo": "1002",
-     "descripcion": "Leyenda \"TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE\""
-    },
-    {
-     "codigo": "2000",
-     "descripcion": "Leyenda “COMPROBANTE DE PERCEPCIÓN”"
-    },
-    {
-     "codigo": "2001",
-     "descripcion": "Leyenda “BIENES TRANSFERIDOS EN LA AMAZONÍA REGIÓN SELVAPARA SER CONSUMIDOS EN LA MISMA\""
-    },
-    {
-     "codigo": "2002",
-     "descripcion": "Leyenda “SERVICIOS PRESTADOS EN LA AMAZONÍA REGIÓN SELVA PARA SER CONSUMIDOS EN LA MISMA”"
-    },
-    {
-     "codigo": "2003",
-     "descripcion": "Leyenda “CONTRATOS DE CONSTRUCCIÓN EJECUTADOS EN LA AMAZONÍA REGIÓN SELVA”"
-    },
-    {
-     "codigo": "2004",
-     "descripcion": "Leyenda “Agencia de Viaje - Paquete turístico”"
-    },
-    {
-     "codigo": "2005",
-     "descripcion": "Leyenda “Venta realizada por emisor itinerante”"
-    },
-    {
-     "codigo": "2006",
-     "descripcion": "Leyenda: Operación sujeta a detracción"
-    },
-    {
-     "codigo": "2007",
-     "descripcion": "Leyenda: Operación sujeta a IVAP"
-    },
-    {
-     "codigo": "2010",
-     "descripcion": "Restitución Simplificado de Derechos Arancelarios"
-    },
-    {
-     "codigo": "3000",
-     "descripcion": "Detracciones: CODIGO DE BB Y SS SUJETOS A DETRACCION"
-    },
-    {
-     "codigo": "3001",
-     "descripcion": "Detracciones: NUMERO DE CTA EN EL BN"
-    },
-    {
-     "codigo": "3002",
-     "descripcion": "Detracciones: Recursos Hidrobiológicos-Nombre y matrícula de la embarcación"
-    },
-    {
-     "codigo": "3003",
-     "descripcion": "Detracciones: Recursos Hidrobiológicos-Tipo y cantidad de especie vendida"
-    },
-    {
-     "codigo": "3004",
-     "descripcion": "Detracciones: Recursos Hidrobiológicos -Lugar de descarga"
-    },
-    {
-     "codigo": "3005",
-     "descripcion": "Detracciones: Recursos Hidrobiológicos -Fecha de descarga"
-    },
-    {
-     "codigo": "3006",
-     "descripcion": "Detracciones: Transporte Bienes vía terrestre – Numero Registro MTC"
-    },
-    {
-     "codigo": "3007",
-     "descripcion": "Detracciones: Transporte Bienes vía terrestre – configuración vehicular"
-    },
-    {
-     "codigo": "3008",
-     "descripcion": "Detracciones: Transporte Bienes vía terrestre – punto de origen"
-    },
-    {
-     "codigo": "3009",
-     "descripcion": "Detracciones: Transporte Bienes vía terrestre – punto destino"
-    },
-    {
-     "codigo": "3010",
-     "descripcion": "Detracciones: Transporte Bienes vía terrestre – valor referencial preliminar"
-    },
-    {
-     "codigo": "4000",
-     "descripcion": "Beneficio hospedajes: Código País de emisión del pasaporte"
-    },
-    {
-     "codigo": "4001",
-     "descripcion": "Beneficio hospedajes: Código País de residencia del sujeto no domiciliado"
-    },
-    {
-     "codigo": "4002",
-     "descripcion": "Beneficio Hospedajes: Fecha de ingreso al país"
-    },
-    {
-     "codigo": "4003",
-     "descripcion": "Beneficio Hospedajes: Fecha de ingreso al establecimiento"
-    },
-    {
-     "codigo": "4004",
-     "descripcion": "Beneficio Hospedajes: Fecha de salida del establecimiento"
-    },
-    {
-     "codigo": "4005",
-     "descripcion": "Beneficio Hospedajes: Número de días de permanencia"
-    },
-    {
-     "codigo": "4006",
-     "descripcion": "Beneficio Hospedajes: Fecha de consumo"
-    },
-    {
-     "codigo": "4007",
-     "descripcion": "Beneficio Hospedajes: Paquete turístico - Nombres y Apellidos del Huésped"
-    },
-    {
-     "codigo": "4008",
-     "descripcion": "Beneficio Hospedajes: Paquete turístico – Tipo documento identidad del huésped"
-    },
-    {
-     "codigo": "4009",
-     "descripcion": "Beneficio Hospedajes: Paquete turístico – Numero de documento identidad de huésped"
-    },
-    {
-     "codigo": "5000",
-     "descripcion": "Proveedores Estado: Número de Expediente"
-    },
-    {
-     "codigo": "5001",
-     "descripcion": "Proveedores Estado : Código de unidad ejecutora"
-    },
-    {
-     "codigo": "5002",
-     "descripcion": "Proveedores Estado : N° de proceso de selección"
-    },
-    {
-     "codigo": "5003",
-     "descripcion": "Proveedores Estado : N° de contrato"
-    },
-    {
-     "codigo": "6000",
-     "descripcion": "Comercialización de Oro : Código Unico Concesión Minera"
-    },
-    {
-     "codigo": "6001",
-     "descripcion": "Comercialización de Oro : N° declaración compromiso"
-    },
-    {
-     "codigo": "6002",
-     "descripcion": "Comercialización de Oro : N° Reg. Especial .Comerci. Oro"
-    },
-    {
-     "codigo": "6003",
-     "descripcion": "Comercialización de Oro : N° Resolución que autoriza Planta de Beneficio"
-    },
-    {
-     "codigo": "6004",
-     "descripcion": "Comercialización de Oro : Ley Mineral (% concent. oro)"
-    },
-    {
-     "codigo": "6005",
-     "descripcion": "Comercialización de Oro : Naturaleza del mineral"
-    },
-    {
-     "codigo": "6006",
-     "descripcion": "Comercialización de Oro : Nombre del derecho minero"
-    },
-    {
-     "codigo": "7000",
-     "descripcion": "Primera venta de mercancia identificable entre usuarios de la zona comercial"
-    },
-    {
-     "codigo": "7001",
-     "descripcion": "Venta exonerada del IGV-ISC-IPM. Prohibida la venta fuera de la zona comercial de Tacna"
-    }
-   ]
-  },
-  {
-   "numero": "16",
-   "nombre": "Código de tipo de precio de venta unitario",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Precio unitario (incluye el IGV)"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Valor referencial unitario en operaciones no onerosas (Gratuitas)"
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Tarifas reguladas"
-    }
-   ]
-  },
-  {
-   "numero": "17",
-   "nombre": "Código de tipo de operación",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Venta lnterna"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Exportación de bienes"
-    },
-    {
-     "codigo": "03",
-     "descripcion": "No Domiciliados"
-    },
-    {
-     "codigo": "04",
-     "descripcion": "Venta Interna – Anticipos"
-    },
-    {
-     "codigo": "05",
-     "descripcion": "Venta Itinerante"
-    },
-    {
-     "codigo": "06",
-     "descripcion": "Factura Guía"
-    },
-    {
-     "codigo": "07",
-     "descripcion": "Venta Arroz Pilado"
-    },
-    {
-     "codigo": "08",
-     "descripcion": "Factura - Comprobante de Percepción"
-    },
-    {
-     "codigo": "10",
-     "descripcion": "Factura - Guía remitente"
-    },
-    {
-     "codigo": "11",
-     "descripcion": "Factura - Guía transportista"
-    },
-    {
-     "codigo": "12",
-     "descripcion": "Boleta de venta – Comprobante de Percepción."
-    },
-    {
-     "codigo": "13",
-     "descripcion": "Gasto Deducible Persona Natural"
-    },
-    {
-     "codigo": "14",
-     "descripcion": "Exportación de servicios – prestación de servicios de hospedaje No Dom"
-    },
-    {
-     "codigo": "15",
-     "descripcion": "Exportación de servicios – Transporte de navieras"
-    },
-    {
-     "codigo": "16",
-     "descripcion": "Exportación de servicios – servicios a naves y aeronaves de bandera extranjera"
-    },
-    {
-     "codigo": "17",
-     "descripcion": "Exportación de servicios – RES"
-    },
-    {
-     "codigo": "18",
-     "descripcion": "Exportación de servicios - Servicios que conformen un Paquete Turístico"
-    },
-    {
-     "codigo": "19",
-     "descripcion": "Exportación de servicios – Servicios complementarios al transporte de carga"
-    },
-    {
-     "codigo": "20",
-     "descripcion": "Exportación de servicios – Suministro de energía eléctrica a favor de sujetos domiciliados en ZED"
-    },
-    {
-     "codigo": "21",
-     "descripcion": "Exportación de servicios – Prestación servicios realizados parcialmente en el extranjero"
-    }
-   ]
-  },
-  {
-   "numero": "18",
-   "nombre": "Código de modalidad de transporte",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Transporte público"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Transporte privado"
-    }
-   ]
-  },
-  {
-   "numero": "19",
-   "nombre": "Código de estado del ítem (resumen diario)",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "1",
-     "descripcion": "Adicionar"
-    },
-    {
-     "codigo": "2",
-     "descripcion": "Modificar"
-    },
-    {
-     "codigo": "3",
-     "descripcion": "Anulado"
-    }
-   ]
-  },
-  {
-   "numero": "20",
-   "nombre": "Código de motivo de traslado",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Venta"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Compra"
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Venta con entrega a terceros"
-    },
-    {
-     "codigo": "04",
-     "descripcion": "Traslado entre establecimientos de la misma empresa"
-    },
-    {
-     "codigo": "05",
-     "descripcion": "Consignación"
-    },
-    {
-     "codigo": "06",
-     "descripcion": "Devolución"
-    },
-    {
-     "codigo": "07",
-     "descripcion": "Recojo de bienes transformados"
-    },
-    {
-     "codigo": "08",
-     "descripcion": "Importación"
-    },
-    {
-     "codigo": "09",
-     "descripcion": "Exportación"
-    },
-    {
-     "codigo": "13",
-     "descripcion": "Otros"
-    },
-    {
-     "codigo": "14",
-     "descripcion": "Venta sujeta a confirmación del comprador"
-    },
-    {
-     "codigo": "17",
-     "descripcion": "Traslado de bienes para transformación"
-    },
-    {
-     "codigo": "18",
-     "descripcion": "Traslado emisor itinerante CP"
-    }
-   ]
-  },
-  {
-   "numero": "21",
-   "nombre": "Código de documentos relacionados (sólo guía de remisión electrónica)",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Numeración DAM"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Número de orden de entrega"
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Número SCOP"
-    },
-    {
-     "codigo": "04",
-     "descripcion": "Número de manifiesto de carga"
-    },
-    {
-     "codigo": "05",
-     "descripcion": "Número de constancia de detracción"
-    },
-    {
-     "codigo": "06",
-     "descripcion": "Otros"
-    }
-   ]
-  },
-  {
-   "numero": "22",
-   "nombre": "Código de regimen de percepciones",
-   "columnas": [
-    "Código",
-    "Descripción",
-    "Porcentaje %"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Percepción Venta Interna",
-     "extras": {
-      "Porcentaje %": "2"
-     }
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Percepción a la adquisición de combustible",
-     "extras": {
-      "Porcentaje %": "1"
-     }
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Percepción realizada al agente de percepción con tasa especial",
-     "extras": {
-      "Porcentaje %": "0.5"
-     }
-    }
-   ]
-  },
-  {
-   "numero": "23",
-   "nombre": "Código de regimen de retenciones",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Tasa 3%"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Tasa 6%"
-    }
-   ]
-  },
-  {
-   "numero": "26",
-   "nombre": "Tipo de préstamo (créditos hipotecarios)",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "0",
-     "descripcion": "Sin información"
-    },
-    {
-     "codigo": "1",
-     "descripcion": "Si es construcción /adquisición"
-    },
-    {
-     "codigo": "2",
-     "descripcion": "Si es para refacción, remodelación, ampliación, mejoramiento o subdivisión de vivienda propia."
-    }
-   ]
-  },
-  {
-   "numero": "27",
-   "nombre": "Indicador de primera vivienda",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "0",
-     "descripcion": "Sin indicador"
-    },
-    {
-     "codigo": "1",
-     "descripcion": "Calificado para crédito Mi Vivienda / Techo Propio"
-    },
-    {
-     "codigo": "2",
-     "descripcion": "Libre disposición de la AFP"
-    },
-    {
-     "codigo": "3",
-     "descripcion": "Calificado como primera vivienda de acuerdo a la información proporcionada por el cliente (para créditos otorgados a partir del 01.01.2013)"
-    }
-   ]
-  },
-  {
-   "numero": "51",
-   "nombre": "Código de tipo de operación",
-   "columnas": [
-    "Código",
-    "Descripción",
-    "Tipo de Comprobante asociado"
-   ],
-   "items": [
-    {
-     "codigo": "0101",
-     "descripcion": "Venta interna no sujeta a Detracción o Percepción",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0112",
-     "descripcion": "Venta Interna - Sustenta Gastos Deducibles Persona Natural",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura"
-     }
-    },
-    {
-     "codigo": "0113",
-     "descripcion": "Venta Interna-NRUS",
-     "extras": {
-      "Tipo de Comprobante asociado": "Boleta"
-     }
-    },
-    {
-     "codigo": "0200",
-     "descripcion": "Exportación de Bienes",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0201",
-     "descripcion": "Exportación de Servicios – Prestación servicios realizados íntegramente en el país",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0202",
-     "descripcion": "Exportación de Servicios – Prestación de servicios de hospedaje No Domiciliado",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura"
-     }
-    },
-    {
-     "codigo": "0203",
-     "descripcion": "Exportación de Servicios – Transporte de navieras",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0204",
-     "descripcion": "Exportación de Servicios – Servicios a naves y aeronaves de bandera extranjera",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0205",
-     "descripcion": "Exportación de Servicios - Servicios que conformen un Paquete Turístico",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura"
-     }
-    },
-    {
-     "codigo": "0206",
-     "descripcion": "Exportación de Servicios – Servicios complementarios al transporte de carga",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0207",
-     "descripcion": "Exportación de Servicios – Suministro de energía eléctrica a favor de sujetos domiciliados en ZED",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0208",
-     "descripcion": "Exportación de Servicios – Prestación servicios realizados parcialmente en el extranjero",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0301",
-     "descripcion": "Operaciones con Carta de porte aéreo (emitidas en el ámbito nacional)",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0302",
-     "descripcion": "Operaciones de Transporte ferroviario de pasajeros",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0401",
-     "descripcion": "Ventas no domiciliados que no califican como exportación",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "0501",
-     "descripcion": "Compra interna",
-     "extras": {
-      "Tipo de Comprobante asociado": "Liquidación de compra"
-     }
-    },
-    {
-     "codigo": "0502",
-     "descripcion": "Anticipos",
-     "extras": {
-      "Tipo de Comprobante asociado": "Liquidación de compra"
-     }
-    },
-    {
-     "codigo": "0503",
-     "descripcion": "Compra de oro",
-     "extras": {
-      "Tipo de Comprobante asociado": "Liquidación de compra"
-     }
-    },
-    {
-     "codigo": "1001",
-     "descripcion": "Operación Sujeta a Detracción",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "1002",
-     "descripcion": "Operación Sujeta a Detracción- Recursos Hidrobiológicos",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "1003",
-     "descripcion": "Operación Sujeta a Detracción- Servicios de Transporte Pasajeros",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "1004",
-     "descripcion": "Operación Sujeta a Detracción- Servicios de Transporte Carga",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "2001",
-     "descripcion": "Operación Sujeta a Percepción",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "2002",
-     "descripcion": "Operación sujeta a Retención de Renta de segunda categoría",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura"
-     }
-    },
-    {
-     "codigo": "2100",
-     "descripcion": "Créditos a empresas",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "2101",
-     "descripcion": "Créditos de consumo revolvente",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "2102",
-     "descripcion": "Créditos de consumo no revolvente",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "2103",
-     "descripcion": "Otras operaciones no gravadas - Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "2104",
-     "descripcion": "Otras operaciones no gravadas - Empresas del sistema de seguros",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura, Boletas"
-     }
-    },
-    {
-     "codigo": "2105",
-     "descripcion": "Comprobante emitido por AFP",
-     "extras": {
-      "Tipo de Comprobante asociado": "Boleta"
-     }
-    },
-    {
-     "codigo": "2106",
-     "descripcion": "Venta Nacional a Turistas - Tax Free",
-     "extras": {
-      "Tipo de Comprobante asociado": "Factura"
-     }
-    }
-   ]
-  },
-  {
-   "numero": "52",
-   "nombre": "Códigos de leyendas",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "1000",
-     "descripcion": "Monto en Letras"
-    },
-    {
-     "codigo": "1002",
-     "descripcion": "Leyenda \"TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE\""
-    },
-    {
-     "codigo": "2000",
-     "descripcion": "Leyenda “COMPROBANTE DE PERCEPCIÓN”"
-    },
-    {
-     "codigo": "2001",
-     "descripcion": "Leyenda “BIENES TRANSFERIDOS EN LA AMAZONÍA REGIÓN SELVA PARA SER CONSUMIDOS EN LA MISMA\""
-    },
-    {
-     "codigo": "2002",
-     "descripcion": "Leyenda “SERVICIOS PRESTADOS EN LA AMAZONÍA REGIÓN SELVA PARA SER CONSUMIDOS EN LA MISMA”"
-    },
-    {
-     "codigo": "2003",
-     "descripcion": "Leyenda “CONTRATOS DE CONSTRUCCIÓN EJECUTADOS EN LA AMAZONÍA REGIÓN SELVA”"
-    },
-    {
-     "codigo": "2004",
-     "descripcion": "Leyenda “Agencia de Viaje - Paquete turístico”"
-    },
-    {
-     "codigo": "2005",
-     "descripcion": "Leyenda “Venta realizada por emisor itinerante”"
-    },
-    {
-     "codigo": "2006",
-     "descripcion": "Leyenda \"Operación sujeta a detracción\""
-    },
-    {
-     "codigo": "2007",
-     "descripcion": "Leyenda \"Operación sujeta al IVAP\""
-    },
-    {
-     "codigo": "2008",
-     "descripcion": "Leyenda: “VENTA EXONERADA DEL IGV-ISC-IPM. PROHIBIDA LA VENTA FUERA DE LA ZONA COMERCIAL DE TACNA”"
-    },
-    {
-     "codigo": "2009",
-     "descripcion": "Leyenda: “PRIMERA VENTA DE MERCANCÍA IDENTIFICABLE ENTRE USUARIOS DE LA ZONA COMERCIAL”"
-    },
-    {
-     "codigo": "2010",
-     "descripcion": "Restitucion Simplificado de Derechos Arancelarios"
-    },
-    {
-     "codigo": "2011",
-     "descripcion": "Leyenda “EXPORTACION DE SERVICIOS - DECRETO LEGISLATIVO Nº 919”"
-    },
-    {
-     "codigo": "2012",
-     "descripcion": "Observaciones relacionadas con el traslado de mercaderías"
-    }
-   ]
-  },
-  {
-   "numero": "53",
-   "nombre": "Códigos de cargos, descuentos y otras deducciones",
-   "columnas": [
-    "Código",
-    "Descripción",
-    "Nível"
-   ],
-   "items": [
-    {
-     "codigo": "00",
-     "descripcion": "Descuentos que afectan la base imponible del IGV/IVAP",
-     "extras": {
-      "Nível": "Item"
-     }
-    },
-    {
-     "codigo": "01",
-     "descripcion": "Descuentos que no afectan la base imponible del IGV/IVAP",
-     "extras": {
-      "Nível": "Item"
-     }
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Descuentos globales que afectan la base imponible del IGV/IVAP",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Descuentos globales que no afectan la base imponible del IGV/IVAP",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "04",
-     "descripcion": "Descuentos globales por anticipos gravados que afectan la base imponible del IGV/IVAP",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "05",
-     "descripcion": "Descuentos globales por anticipos exonerados",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "06",
-     "descripcion": "Descuentos globales por anticipos inafectos",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "07",
-     "descripcion": "Factor de compensación - Decreto de urgencia N. 010-2004",
-     "extras": {
-      "Nível": "Item"
-     }
-    },
-    {
-     "codigo": "20",
-     "descripcion": "Anticipo de ISC",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "45",
-     "descripcion": "FISE",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "46",
-     "descripcion": "Recargo al consumo y/o propinas",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "47",
-     "descripcion": "Cargos que afectan la base imponible del IGV/IVAP",
-     "extras": {
-      "Nível": "Item"
-     }
-    },
-    {
-     "codigo": "48",
-     "descripcion": "Cargos que no afectan la base imponible del IGV/IVAP",
-     "extras": {
-      "Nível": "Item"
-     }
-    },
-    {
-     "codigo": "49",
-     "descripcion": "Cargos globales que afectan la base imponible del IGV/IVAP",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "50",
-     "descripcion": "Cargos globales que no afectan la base imponible del IGV/IVAP",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "51",
-     "descripcion": "Percepción venta interna",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "52",
-     "descripcion": "Percepción a la adquisición de combustible",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "53",
-     "descripcion": "Percepción realizada al agente de percepción con tasa especial",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "54",
-     "descripcion": "Factor de aportación - Decreto de urgencia N. 010-2004",
-     "extras": {
-      "Nível": "Item"
-     }
-    },
-    {
-     "codigo": "61",
-     "descripcion": "Retención de renta por anticipos",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "62",
-     "descripcion": "Retención del IGV",
-     "extras": {
-      "Nível": "Global"
-     }
-    },
-    {
-     "codigo": "63",
-     "descripcion": "Rentención de renta de segunda categoría",
-     "extras": {
-      "Nível": "Global"
-     }
-    }
-   ]
-  },
-  {
-   "numero": "54",
-   "nombre": "Códigos de bienes y servicios sujetos a detracciones",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "001",
-     "descripcion": "Azúcar y melaza de caña"
-    },
-    {
-     "codigo": "002",
-     "descripcion": "Arroz"
-    },
-    {
-     "codigo": "003",
-     "descripcion": "Alcohol etílico"
-    },
-    {
-     "codigo": "004",
-     "descripcion": "Recursos hidrobiológicos"
-    },
-    {
-     "codigo": "005",
-     "descripcion": "Maíz amarillo duro"
-    },
-    {
-     "codigo": "007",
-     "descripcion": "Caña de azúcar"
-    },
-    {
-     "codigo": "008",
-     "descripcion": "Madera"
-    },
-    {
-     "codigo": "009",
-     "descripcion": "Arena y piedra."
-    },
-    {
-     "codigo": "010",
-     "descripcion": "Residuos, subproductos, desechos, recortes y desperdicios"
-    },
-    {
-     "codigo": "011",
-     "descripcion": "Bienes gravados con el IGV, o renuncia a la exoneración"
-    },
-    {
-     "codigo": "012",
-     "descripcion": "Intermediación laboral y tercerización"
-    },
-    {
-     "codigo": "013",
-     "descripcion": "Animales vivos"
-    },
-    {
-     "codigo": "014",
-     "descripcion": "Carnes y despojos comestibles"
-    },
-    {
-     "codigo": "015",
-     "descripcion": "Abonos, cueros y pieles de origen animal"
-    },
-    {
-     "codigo": "016",
-     "descripcion": "Aceite de pescado"
-    },
-    {
-     "codigo": "017",
-     "descripcion": "Harina, polvo y “pellets” de pescado, crustáceos, moluscos y demás invertebrados acuáticos"
-    },
-    {
-     "codigo": "019",
-     "descripcion": "Arrendamiento de bienes muebles"
-    },
-    {
-     "codigo": "020",
-     "descripcion": "Mantenimiento y reparación de bienes muebles"
-    },
-    {
-     "codigo": "021",
-     "descripcion": "Movimiento de carga"
-    },
-    {
-     "codigo": "022",
-     "descripcion": "Otros servicios empresariales"
-    },
-    {
-     "codigo": "023",
-     "descripcion": "Leche"
-    },
-    {
-     "codigo": "024",
-     "descripcion": "Comisión mercantil"
-    },
-    {
-     "codigo": "025",
-     "descripcion": "Fabricación de bienes por encargo"
-    },
-    {
-     "codigo": "026",
-     "descripcion": "Servicio de transporte de personas"
-    },
-    {
-     "codigo": "027",
-     "descripcion": "Servicio de transporte de carga"
-    },
-    {
-     "codigo": "028",
-     "descripcion": "Transporte de pasajeros"
-    },
-    {
-     "codigo": "030",
-     "descripcion": "Contratos de construcción"
-    },
-    {
-     "codigo": "031",
-     "descripcion": "Oro gravado con el IGV"
-    },
-    {
-     "codigo": "032",
-     "descripcion": "Paprika y otros frutos de los generos capsicum o pimienta"
-    },
-    {
-     "codigo": "034",
-     "descripcion": "Minerales metálicos no auríferos"
-    },
-    {
-     "codigo": "035",
-     "descripcion": "Bienes exonerados del IGV"
-    },
-    {
-     "codigo": "036",
-     "descripcion": "Oro y demás minerales metálicos exonerados del IGV"
-    },
-    {
-     "codigo": "037",
-     "descripcion": "Demás servicios gravados con el IGV"
-    },
-    {
-     "codigo": "038",
-     "descripcion": "Espectáculos públicos gravados con el IGV"
-    },
-    {
-     "codigo": "039",
-     "descripcion": "Minerales no metálicos"
-    },
-    {
-     "codigo": "040",
-     "descripcion": "Bien inmueble gravado con IGV"
-    },
-    {
-     "codigo": "041",
-     "descripcion": "Plomo"
-    },
-    {
-     "codigo": "042",
-     "descripcion": "Ladrillos de construcción, bovedillas, cubrevigas y artículos similares, de cerámica"
-    },
-    {
-     "codigo": "043",
-     "descripcion": "Estructuras metálicas para la construcción"
-    },
-    {
-     "codigo": "044",
-     "descripcion": "Servicio de beneficio de minerales metálicos gravado con el IGV"
-    },
-    {
-     "codigo": "045",
-     "descripcion": "Minerales de oro y sus concentrados gravados con el IGV"
-    },
-    {
-     "codigo": "046",
-     "descripcion": "Cobre gravado con el IGV"
-    },
-    {
-     "codigo": "047",
-     "descripcion": "Plata gravada con el IGV"
-    },
-    {
-     "codigo": "099",
-     "descripcion": "Ley 30737"
-    }
-   ]
-  },
-  {
-   "numero": "55",
-   "nombre": "Código de identificación del concepto tributario",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "3001",
-     "descripcion": "Detracciones: Recursos Hidrobiológicos-Matrícula de la embarcación"
-    },
-    {
-     "codigo": "3002",
-     "descripcion": "Detracciones: Recursos Hidrobiológicos-Nombre de la embarcación"
-    },
-    {
-     "codigo": "3003",
-     "descripcion": "Detracciones: Recursos Hidrobiológicos-Tipo de especie vendida"
-    },
-    {
-     "codigo": "3004",
-     "descripcion": "Detracciones: Recursos Hidrobiológicos-Lugar de descarga"
-    },
-    {
-     "codigo": "3005",
-     "descripcion": "Detracciones: Recursos Hidrobiológicos-Fecha de descarga"
-    },
-    {
-     "codigo": "3006",
-     "descripcion": "Detracciones: Recursos Hidrobiológicos-Cantidad de especie vendida"
-    },
-    {
-     "codigo": "3050",
-     "descripcion": "Transportre Terreste - Número de asiento"
-    },
-    {
-     "codigo": "3051",
-     "descripcion": "Transporte Terrestre - Información de manifiesto de pasajeros"
-    },
-    {
-     "codigo": "3052",
-     "descripcion": "Transporte Terrestre - Número de documento de identidad del pasajero"
-    },
-    {
-     "codigo": "3053",
-     "descripcion": "Transporte Terrestre - Tipo de documento de identidad del pasajero"
-    },
-    {
-     "codigo": "3054",
-     "descripcion": "Transporte Terrestre - Nombres y apellidos del pasajero"
-    },
-    {
-     "codigo": "3055",
-     "descripcion": "Transporte Terrestre - Ciudad o lugar de destino - Ubigeo"
-    },
-    {
-     "codigo": "3056",
-     "descripcion": "Transporte Terrestre - Ciudad o lugar de destino - Dirección detallada"
-    },
-    {
-     "codigo": "3057",
-     "descripcion": "Transporte Terrestre - Ciudad o lugar de origen - Ubigeo"
-    },
-    {
-     "codigo": "3058",
-     "descripcion": "Transporte Terrestre - Ciudad o lugar de origen - Dirección detallada"
-    },
-    {
-     "codigo": "3059",
-     "descripcion": "Transporte Terrestre - Fecha de inicio programado"
-    },
-    {
-     "codigo": "3060",
-     "descripcion": "Transporte Terrestre - Hora de inicio programado"
-    },
-    {
-     "codigo": "4000",
-     "descripcion": "Beneficio Hospedajes-Paquete turístico: Código de país de emisión del pasaporte"
-    },
-    {
-     "codigo": "4001",
-     "descripcion": "Beneficio Hospedajes: Código de país de residencia del sujeto no domiciliado"
-    },
-    {
-     "codigo": "4002",
-     "descripcion": "Beneficio Hospedajes: Fecha de ingreso al país"
-    },
-    {
-     "codigo": "4003",
-     "descripcion": "Beneficio Hospedajes: Fecha de Ingreso al Establecimiento"
-    },
-    {
-     "codigo": "4004",
-     "descripcion": "Beneficio Hospedajes: Fecha de Salida del Establecimiento"
-    },
-    {
-     "codigo": "4005",
-     "descripcion": "Beneficio Hospedajes: Número de Días de Permanencia"
-    },
-    {
-     "codigo": "4006",
-     "descripcion": "Beneficio Hospedajes: Fecha de Consumo"
-    },
-    {
-     "codigo": "4007",
-     "descripcion": "Beneficio Hospedajes-Paquete turístico: Nombres y apellidos del huesped"
-    },
-    {
-     "codigo": "4008",
-     "descripcion": "Beneficio Hospedajes-Paquete turístico: Tipo de documento de identidad del huesped"
-    },
-    {
-     "codigo": "4009",
-     "descripcion": "Beneficio Hospedajes-Paquete turístico: Número de documento de identidad del huesped"
-    },
-    {
-     "codigo": "4030",
-     "descripcion": "Carta Porte Aéreo: Lugar de origen - Código de ubigeo"
-    },
-    {
-     "codigo": "4031",
-     "descripcion": "Carta Porte Aéreo: Lugar de origen - Dirección detallada"
-    },
-    {
-     "codigo": "4032",
-     "descripcion": "Carta Porte Aéreo: Lugar de destino - Código de ubigeo"
-    },
-    {
-     "codigo": "4033",
-     "descripcion": "Carta Porte Aéreo: Lugar de destino - Dirección detallada"
-    },
-    {
-     "codigo": "4040",
-     "descripcion": "BVME transporte ferroviario: Pasajero - Apellidos y Nombres"
-    },
-    {
-     "codigo": "4041",
-     "descripcion": "BVME transporte ferroviario: Pasajero - Tipo de documento de identidad"
-    },
-    {
-     "codigo": "4042",
-     "descripcion": "BVME transporte ferroviario: Servicio transporte: Ciudad o lugar de origen - Código de ubigeo"
-    },
-    {
-     "codigo": "4043",
-     "descripcion": "BVME transporte ferroviario: Servicio transporte: Ciudad o lugar de origen - Dirección detallada"
-    },
-    {
-     "codigo": "4044",
-     "descripcion": "BVME transporte ferroviario: Servicio transporte: Ciudad o lugar de destino - Código de ubigeo"
-    },
-    {
-     "codigo": "4045",
-     "descripcion": "BVME transporte ferroviario: Servicio transporte: Ciudad o lugar de destino - Dirección detallada"
-    },
-    {
-     "codigo": "4046",
-     "descripcion": "BVME transporte ferroviario: Servicio transporte:Número de asiento"
-    },
-    {
-     "codigo": "4047",
-     "descripcion": "BVME transporte ferroviario: Servicio transporte: Hora programada de inicio de viaje"
-    },
-    {
-     "codigo": "4048",
-     "descripcion": "BVME transporte ferroviario: Servicio transporte: Fecha programada de inicio de viaje"
-    },
-    {
-     "codigo": "4049",
-     "descripcion": "BVME transporte ferroviario: Pasajero - Número de documento de identidad"
-    },
-    {
-     "codigo": "4060",
-     "descripcion": "Regalía Petrolera: Decreto Supremo de aprobación del contrato"
-    },
-    {
-     "codigo": "4061",
-     "descripcion": "Regalía Petrolera: Area de contrato (Lote)"
-    },
-    {
-     "codigo": "4062",
-     "descripcion": "Regalía Petrolera: Periodo de pago - Fecha de inicio"
-    },
-    {
-     "codigo": "4063",
-     "descripcion": "Regalía Petrolera: Periodo de pago - Fecha de fin"
-    },
-    {
-     "codigo": "4064",
-     "descripcion": "Regalía Petrolera: Fecha de Pago"
-    },
-    {
-     "codigo": "5000",
-     "descripcion": "Proveedores Estado: Número de Expediente"
-    },
-    {
-     "codigo": "5001",
-     "descripcion": "Proveedores Estado: Código de Unidad Ejecutora"
-    },
-    {
-     "codigo": "5002",
-     "descripcion": "Proveedores Estado: N° de Proceso de Selección"
-    },
-    {
-     "codigo": "5003",
-     "descripcion": "Proveedores Estado: N° de Contrato"
-    },
-    {
-     "codigo": "5010",
-     "descripcion": "Numero de Placa"
-    },
-    {
-     "codigo": "5011",
-     "descripcion": "Categoria"
-    },
-    {
-     "codigo": "5012",
-     "descripcion": "Marca"
-    },
-    {
-     "codigo": "5013",
-     "descripcion": "Modelo"
-    },
-    {
-     "codigo": "5014",
-     "descripcion": "Color"
-    },
-    {
-     "codigo": "5015",
-     "descripcion": "Motor"
-    },
-    {
-     "codigo": "5016",
-     "descripcion": "Combustible"
-    },
-    {
-     "codigo": "5017",
-     "descripcion": "Form. Rodante"
-    },
-    {
-     "codigo": "5018",
-     "descripcion": "VIN"
-    },
-    {
-     "codigo": "5019",
-     "descripcion": "Serie/Chasis"
-    },
-    {
-     "codigo": "5020",
-     "descripcion": "Año fabricacion"
-    },
-    {
-     "codigo": "5021",
-     "descripcion": "Año modelo"
-    },
-    {
-     "codigo": "5022",
-     "descripcion": "Version"
-    },
-    {
-     "codigo": "5023",
-     "descripcion": "Ejes"
-    },
-    {
-     "codigo": "5024",
-     "descripcion": "Asientos"
-    },
-    {
-     "codigo": "5025",
-     "descripcion": "Pasajeros"
-    },
-    {
-     "codigo": "5026",
-     "descripcion": "Ruedas"
-    },
-    {
-     "codigo": "5027",
-     "descripcion": "Carroceria"
-    },
-    {
-     "codigo": "5028",
-     "descripcion": "Potencia"
-    },
-    {
-     "codigo": "5029",
-     "descripcion": "Cilindros"
-    },
-    {
-     "codigo": "5030",
-     "descripcion": "Ciliindrada"
-    },
-    {
-     "codigo": "5031",
-     "descripcion": "Peso Bruto"
-    },
-    {
-     "codigo": "5032",
-     "descripcion": "Peso Neto"
-    },
-    {
-     "codigo": "5033",
-     "descripcion": "Carga Util"
-    },
-    {
-     "codigo": "5034",
-     "descripcion": "Longitud"
-    },
-    {
-     "codigo": "5035",
-     "descripcion": "Altura"
-    },
-    {
-     "codigo": "5036",
-     "descripcion": "Ancho"
-    },
-    {
-     "codigo": "5060",
-     "descripcion": "Gas Natural - Lectura Anterior"
-    },
-    {
-     "codigo": "5061",
-     "descripcion": "Gas Natural - Lectura Actual"
-    },
-    {
-     "codigo": "5062",
-     "descripcion": "Gas Natural - Volumen consumido a Condiciones de lectura"
-    },
-    {
-     "codigo": "5063",
-     "descripcion": "Gas Natural - Factor de correccion del volumen"
-    },
-    {
-     "codigo": "5064",
-     "descripcion": "Gas Natural - Volumen a condiciones Estandares"
-    },
-    {
-     "codigo": "5065",
-     "descripcion": "Gas Natural - Volumen facturado"
-    },
-    {
-     "codigo": "5066",
-     "descripcion": "Gas Natural - Poder Calorifico Superior Promedio del Gas"
-    },
-    {
-     "codigo": "6000",
-     "descripcion": "Comercialización de Oro: Código Unico Concesión Minera"
-    },
-    {
-     "codigo": "6001",
-     "descripcion": "Comercialización de Oro: N° declaración compromiso"
-    },
-    {
-     "codigo": "6002",
-     "descripcion": "Comercialización de Oro: N° Reg. Especial .Comerci. Oro"
-    },
-    {
-     "codigo": "6003",
-     "descripcion": "Comercialización de Oro: N° Resolución que autoriza Planta de Beneficio"
-    },
-    {
-     "codigo": "6004",
-     "descripcion": "Comercialización de Oro: Ley Mineral (% concent. oro)"
-    },
-    {
-     "codigo": "6005",
-     "descripcion": "Comercialización de Oro : Naturaleza del mineral"
-    },
-    {
-     "codigo": "6006",
-     "descripcion": "Comercialización de Oro : Nombre del derecho minero"
-    },
-    {
-     "codigo": "7000",
-     "descripcion": "Gastos Art. 37 Renta: Número de Placa"
-    },
-    {
-     "codigo": "7001",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Tipo de préstamo"
-    },
-    {
-     "codigo": "7002",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Indicador de Primera Vivienda"
-    },
-    {
-     "codigo": "7003",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Partida Registral"
-    },
-    {
-     "codigo": "7004",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Número de contrato"
-    },
-    {
-     "codigo": "7005",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Fecha de otorgamiento del crédito"
-    },
-    {
-     "codigo": "7006",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Código de ubigeo"
-    },
-    {
-     "codigo": "7007",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Dirección completa"
-    },
-    {
-     "codigo": "7008",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Urbanización"
-    },
-    {
-     "codigo": "7009",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Provincia"
-    },
-    {
-     "codigo": "7010",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Distrito"
-    },
-    {
-     "codigo": "7011",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Dirección del predio - Departamento"
-    },
-    {
-     "codigo": "7012",
-     "descripcion": "Empresas del sistema financiero y cooperativas de ahorro y crédito no autorizadas a captar recursos del público: Monto del crédito otorgado (capital)"
-    },
-    {
-     "codigo": "7013",
-     "descripcion": "Empresas del sistema de seguro: Número de póliza"
-    },
-    {
-     "codigo": "7014",
-     "descripcion": "Empresas del sistema de seguro: Fecha de inicio/término de vigencia de cobertura"
-    },
-    {
-     "codigo": "7015",
-     "descripcion": "Empresas del sistema de seguro: Tipo de seguro"
-    },
-    {
-     "codigo": "7016",
-     "descripcion": "Empresas del sistema de seguro: Suma asegurada / alcance de cobertura o monto"
-    },
-    {
-     "codigo": "7017",
-     "descripcion": "AFP: CUSPP"
-    },
-    {
-     "codigo": "7018",
-     "descripcion": "AFP: Periodo"
-    },
-    {
-     "codigo": "7019",
-     "descripcion": "AFP: Monto del interes moratorio"
-    },
-    {
-     "codigo": "7020",
-     "descripcion": "Partida arancelaria"
-    },
-    {
-     "codigo": "7021",
-     "descripcion": "Numero de declaracion aduanera (DAM)"
-    },
-    {
-     "codigo": "7022",
-     "descripcion": "Indicador de bien normalizado"
-    },
-    {
-     "codigo": "7023",
-     "descripcion": "Numero de serie en la DAM o DS"
-    }
-   ]
-  },
-  {
-   "numero": "56",
-   "nombre": "Código de tipo de servicio público",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "1",
-     "descripcion": "Energía eléctrica"
-    },
-    {
-     "codigo": "2",
-     "descripcion": "Agua"
-    },
-    {
-     "codigo": "3",
-     "descripcion": "Cable"
-    },
-    {
-     "codigo": "4",
-     "descripcion": "Internet"
-    },
-    {
-     "codigo": "5",
-     "descripcion": "Otros servicios regulados por OSIPTEL"
-    },
-    {
-     "codigo": "6",
-     "descripcion": "Gas natural"
-    },
-    {
-     "codigo": "7",
-     "descripcion": "Telefonía"
-    }
-   ]
-  },
-  {
-   "numero": "57",
-   "nombre": "Código de tipo de servicio públicos - telecomunicaciones",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "1",
-     "descripcion": "Servicios Portadores"
-    },
-    {
-     "codigo": "2",
-     "descripcion": "Teleservicios o Servicios Finales"
-    },
-    {
-     "codigo": "3",
-     "descripcion": "Servicios de Difusión"
-    },
-    {
-     "codigo": "4",
-     "descripcion": "Servicios de valor añadido"
-    }
-   ]
-  },
-  {
-   "numero": "58",
-   "nombre": "Código de tipo de medidor (recibo de luz)",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "1",
-     "descripcion": "Trifásico"
-    },
-    {
-     "codigo": "2",
-     "descripcion": "Monofásico"
-    }
-   ]
-  },
-  {
-   "numero": "59",
-   "nombre": "Medios de Pago",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "001",
-     "descripcion": "Depósito en cuenta"
-    },
-    {
-     "codigo": "002",
-     "descripcion": "Giro"
-    },
-    {
-     "codigo": "003",
-     "descripcion": "Transferencia de fondos"
-    },
-    {
-     "codigo": "004",
-     "descripcion": "Orden de pago"
-    },
-    {
-     "codigo": "005",
-     "descripcion": "Tarjeta de débito"
-    },
-    {
-     "codigo": "006",
-     "descripcion": "Tarjeta de crédito emitida en el país por una empresa del sistema financiero"
-    },
-    {
-     "codigo": "007",
-     "descripcion": "Cheques con la cláusula de \"NO NEGOCIABLE\", \"INTRANSFERIBLES\", \"NO A LA ORDEN\" u otra equivalente, a que se refiere el inciso g) del artículo 5° de la ley"
-    },
-    {
-     "codigo": "008",
-     "descripcion": "Efectivo, por operaciones en las que no existe obligación de utilizar medio de pago"
-    },
-    {
-     "codigo": "009",
-     "descripcion": "Efectivo, en los demás casos"
-    },
-    {
-     "codigo": "010",
-     "descripcion": "Medios de pago usados en comercio exterior"
-    },
-    {
-     "codigo": "011",
-     "descripcion": "Documentos emitidos por las EDPYMES y las cooperativas de ahorro y crédito no autorizadas a captar depósitos del público"
-    },
-    {
-     "codigo": "012",
-     "descripcion": "Tarjeta de crédito emitida en el país o en el exterior por una empresa no perteneciente al sistema financiero, cuyo objeto principal sea la emisión y administración de tarjetas de crédito"
-    },
-    {
-     "codigo": "013",
-     "descripcion": "Tarjetas de crédito emitidas en el exterior por empresas bancarias o financieras no domiciliadas"
-    },
-    {
-     "codigo": "101",
-     "descripcion": "Transferencias – Comercio exterior"
-    },
-    {
-     "codigo": "102",
-     "descripcion": "Cheques bancarios - Comercio exterior"
-    },
-    {
-     "codigo": "103",
-     "descripcion": "Orden de pago simple - Comercio exterior"
-    },
-    {
-     "codigo": "104",
-     "descripcion": "Orden de pago documentario - Comercio exterior"
-    },
-    {
-     "codigo": "105",
-     "descripcion": "Remesa simple - Comercio exterior"
-    },
-    {
-     "codigo": "106",
-     "descripcion": "Remesa documentaria - Comercio exterior"
-    },
-    {
-     "codigo": "107",
-     "descripcion": "Carta de crédito simple - Comercio exterior"
-    },
-    {
-     "codigo": "108",
-     "descripcion": "Carta de crédito documentario - Comercio exterior"
-    },
-    {
-     "codigo": "999",
-     "descripcion": "Otros medios de pago"
-    }
-   ]
-  },
-  {
-   "numero": "60",
-   "nombre": "Código de tipo de dirección",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Punto de venta"
-    },
-    {
-     "codigo": "02",
-     "descripcion": "Producción"
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Extracción"
-    },
-    {
-     "codigo": "04",
-     "descripcion": "Explotación"
-    },
-    {
-     "codigo": "05",
-     "descripcion": "Otros"
-    }
-   ]
-  },
-  {
-   "numero": "61",
-   "nombre": "Documentos relacionados al transporte de mercancías",
-   "columnas": [
-    "Código",
-    "Nombre",
-    "GRE Aplicable"
-   ],
-   "items": [
-    {
-     "codigo": "01",
-     "descripcion": "Factura",
-     "extras": {
-      "GRE Aplicable": "remitente, transportista"
-     }
-    },
-    {
-     "codigo": "03",
-     "descripcion": "Boleta de Venta",
-     "extras": {
-      "GRE Aplicable": "remitente, transportista"
-     }
-    },
-    {
-     "codigo": "04",
-     "descripcion": "Liquidación de Compra",
-     "extras": {
-      "GRE Aplicable": "remitente, transportista"
-     }
-    },
-    {
-     "codigo": "09",
-     "descripcion": "Guía de Remisión Remitente",
-     "extras": {
-      "GRE Aplicable": "remitente, transportista"
-     }
-    },
-    {
-     "codigo": "12",
-     "descripcion": "Ticket o cinta emitido por máquina registradora",
-     "extras": {
-      "GRE Aplicable": "remitente, transportista"
-     }
-    },
-    {
-     "codigo": "31",
-     "descripcion": "Guía de Remisión Transportista",
-     "extras": {
-      "GRE Aplicable": "solo transportista"
-     }
-    },
-    {
-     "codigo": "48",
-     "descripcion": "Comprobante de Operaciones – Ley N° 29972",
-     "extras": {
-      "GRE Aplicable": "remitente, transportista"
-     }
-    },
-    {
-     "codigo": "49",
-     "descripcion": "Constancia de Depósito - IVAP (Ley 28211)",
-     "extras": {
-      "GRE Aplicable": "solo remitente"
-     }
-    },
-    {
-     "codigo": "50",
-     "descripcion": "Declaración Aduanera de Mercancías",
-     "extras": {
-      "GRE Aplicable": "remitente, transportista"
-     }
-    },
-    {
-     "codigo": "52",
-     "descripcion": "Declaración Simplificada (DS)",
-     "extras": {
-      "GRE Aplicable": "remitente, transportista"
-     }
-    },
-    {
-     "codigo": "65",
-     "descripcion": "Autorización de Circulación para transportar MATPEL – Callao",
-     "extras": {
-      "GRE Aplicable": "solo transportista"
-     }
-    },
-    {
-     "codigo": "66",
-     "descripcion": "Autorización de Circulación para transporte de carga y mercancías en Lima Metropolitana",
-     "extras": {
-      "GRE Aplicable": "solo transportista"
-     }
-    },
-    {
-     "codigo": "67",
-     "descripcion": "Permiso de Operación Especial para el servicio de transporte de MATPEL - MTC",
-     "extras": {
-      "GRE Aplicable": "solo transportista"
-     }
-    },
-    {
-     "codigo": "68",
-     "descripcion": "Habilitación Sanitaria de Transporte Terrestre de Productos Pesqueros y Acuícolas",
-     "extras": {
-      "GRE Aplicable": "solo transportista"
-     }
-    },
-    {
-     "codigo": "69",
-     "descripcion": "Permiso / Autorización de operación de transporte de mercancías",
-     "extras": {
-      "GRE Aplicable": "solo transportista"
-     }
-    },
-    {
-     "codigo": "71",
-     "descripcion": "Resolución de Adjudicación de bienes – SUNAT",
-     "extras": {
-      "GRE Aplicable": "solo remitente"
-     }
-    },
-    {
-     "codigo": "72",
-     "descripcion": "Resolución de Comiso de bienes – SUNAT",
-     "extras": {
-      "GRE Aplicable": "solo remitente"
-     }
-    },
-    {
-     "codigo": "73",
-     "descripcion": "Guía de Transporte Forestal o de Fauna - SERFOR",
-     "extras": {
-      "GRE Aplicable": "solo remitente"
-     }
-    },
-    {
-     "codigo": "74",
-     "descripcion": "Guía de Tránsito – SUCAMEC",
-     "extras": {
-      "GRE Aplicable": "solo remitente"
-     }
-    },
-    {
-     "codigo": "75",
-     "descripcion": "Autorización para operar como empresa de Saneamiento Ambiental – MINSA -",
-     "extras": {
-      "GRE Aplicable": "solo remitente"
-     }
-    },
-    {
-     "codigo": "76",
-     "descripcion": "Autorización para manejo y recojo de residuos sólidos peligrosos y no peligrosos",
-     "extras": {
-      "GRE Aplicable": "solo remitente"
-     }
-    },
-    {
-     "codigo": "77",
-     "descripcion": "Certificado fitosanitario la movilización de plantas, productos vegetales, y otros artículos reglamentados",
-     "extras": {
-      "GRE Aplicable": "solo remitente"
-     }
-    },
-    {
-     "codigo": "78",
-     "descripcion": "Registro Único de Usuarios y Transportistas de Alcohol Etílico",
-     "extras": {
-      "GRE Aplicable": "solo remitente"
-     }
-    },
-    {
-     "codigo": "80",
-     "descripcion": "Constancia de Depósito – Detracción",
-     "extras": {
-      "GRE Aplicable": "remitente, transportista"
-     }
-    },
-    {
-     "codigo": "81",
-     "descripcion": "Código de autorización emitida por el SCOP",
-     "extras": {
-      "GRE Aplicable": "solo remitente"
-     }
-    },
-    {
-     "codigo": "82",
-     "descripcion": "Declaración jurada de mudanza",
-     "extras": {
-      "GRE Aplicable": "solo transportista"
-     }
-    }
-   ]
-  },
-  {
-   "numero": "63",
-   "nombre": "Puertos del Perú",
-   "columnas": [
-    "Código",
-    "Nombre",
-    "Ubigeo"
-   ],
-   "items": [
-    {
-     "codigo": "PUB",
-     "descripcion": "Bayóvar",
-     "extras": {
-      "Ubigeo": "200801"
-     }
-    },
-    {
-     "codigo": "CLL",
-     "descripcion": "Callao",
-     "extras": {
-      "Ubigeo": "070101"
-     }
-    },
-    {
-     "codigo": "CON",
-     "descripcion": "Conchán",
-     "extras": {
-      "Ubigeo": "150119"
-     }
-    },
-    {
-     "codigo": "CHY",
-     "descripcion": "Chancay",
-     "extras": {
-      "Ubigeo": "150605"
-     }
-    },
-    {
-     "codigo": "CHM",
-     "descripcion": "Chimbote",
-     "extras": {
-      "Ubigeo": "021801"
-     }
-    },
-    {
-     "codigo": "EEN",
-     "descripcion": "Eten",
-     "extras": {
-      "Ubigeo": "140113"
-     }
-    },
-    {
-     "codigo": "HCO",
-     "descripcion": "Huacho",
-     "extras": {
-      "Ubigeo": "150801"
-     }
-    },
-    {
-     "codigo": "HUY",
-     "descripcion": "Huarmey",
-     "extras": {
-      "Ubigeo": "021101"
-     }
-    },
-    {
-     "codigo": "ILQ",
-     "descripcion": "Ilo",
-     "extras": {
-      "Ubigeo": "180301"
-     }
-    },
-    {
-     "codigo": "IQT",
-     "descripcion": "Iquitos",
-     "extras": {
-      "Ubigeo": "160101"
-     }
-    },
-    {
-     "codigo": "MRI",
-     "descripcion": "Matarani",
-     "extras": {
-      "Ubigeo": "040701"
-     }
-    },
-    {
-     "codigo": "PAI",
-     "descripcion": "Paita",
-     "extras": {
-      "Ubigeo": "200501"
-     }
-    },
-    {
-     "codigo": "PIO",
-     "descripcion": "Pisco",
-     "extras": {
-      "Ubigeo": "110505"
-     }
-    },
-    {
-     "codigo": "PCL",
-     "descripcion": "Pucallpa",
-     "extras": {
-      "Ubigeo": "250101"
-     }
-    },
-    {
-     "codigo": "PUN",
-     "descripcion": "Puno",
-     "extras": {
-      "Ubigeo": "210101"
-     }
-    },
-    {
-     "codigo": "SVY",
-     "descripcion": "Salaverry",
-     "extras": {
-      "Ubigeo": "130109"
-     }
-    },
-    {
-     "codigo": "SNX",
-     "descripcion": "San Nicolas",
-     "extras": {
-      "Ubigeo": "110304"
-     }
-    },
-    {
-     "codigo": "SUP",
-     "descripcion": "Supe",
-     "extras": {
-      "Ubigeo": "150204"
-     }
-    },
-    {
-     "codigo": "TYL",
-     "descripcion": "Talara",
-     "extras": {
-      "Ubigeo": "200701"
-     }
-    },
-    {
-     "codigo": "YMS",
-     "descripcion": "Yurimaguas",
-     "extras": {
-      "Ubigeo": "160201"
-     }
-    },
-    {
-     "codigo": "ZOR",
-     "descripcion": "Zorritos",
-     "extras": {
-      "Ubigeo": "240103"
-     }
-    }
-   ]
-  },
-  {
-   "numero": "64",
-   "nombre": "Aeropuertos del Perú",
-   "columnas": [
-    "Código",
-    "Nombre",
-    "Ubigeo"
-   ],
-   "items": [
-    {
-     "codigo": "AQP",
-     "descripcion": "Rodríguez Ballón",
-     "extras": {
-      "Ubigeo": "040104"
-     }
-    },
-    {
-     "codigo": "ANS",
-     "descripcion": "Andahuaylas",
-     "extras": {
-      "Ubigeo": "030201"
-     }
-    },
-    {
-     "codigo": "ATA",
-     "descripcion": "Comandante FAP Germán Arias Graciani",
-     "extras": {
-      "Ubigeo": "020604"
-     }
-    },
-    {
-     "codigo": "AYP",
-     "descripcion": "Coronel FAP Alfredo Mendívil Duarte",
-     "extras": {
-      "Ubigeo": "050113"
-     }
-    },
-    {
-     "codigo": "CJA",
-     "descripcion": "Mayor Gral. FAP Armando Revoredo Iglesias",
-     "extras": {
-      "Ubigeo": "060108"
-     }
-    },
-    {
-     "codigo": "CHM",
-     "descripcion": "Tnte. FAP Jaime De Montruil M.",
-     "extras": {
-      "Ubigeo": "021809"
-     }
-    },
-    {
-     "codigo": "CUZ",
-     "descripcion": "Alejandro Velazco Astete",
-     "extras": {
-      "Ubigeo": "080108"
-     }
-    },
-    {
-     "codigo": "CHH",
-     "descripcion": "Chachapoyas",
-     "extras": {
-      "Ubigeo": "010101"
-     }
-    },
-    {
-     "codigo": "CIX",
-     "descripcion": "Capitán FAP José Quiñones G.",
-     "extras": {
-      "Ubigeo": "140101"
-     }
-    },
-    {
-     "codigo": "HUU",
-     "descripcion": "Alférez FAP David Figueroa Fernandini",
-     "extras": {
-      "Ubigeo": "100101"
-     }
-    },
-    {
-     "codigo": "ILO",
-     "descripcion": "Ilo",
-     "extras": {
-      "Ubigeo": "180301"
-     }
-    },
-    {
-     "codigo": "IQT",
-     "descripcion": "Coronel FAP Francisco Secada Vignetta",
-     "extras": {
-      "Ubigeo": "160101"
-     }
-    },
-    {
-     "codigo": "JAE",
-     "descripcion": "Jaén - Shumba",
-     "extras": {
-      "Ubigeo": "060802"
-     }
-    },
-    {
-     "codigo": "JJI",
-     "descripcion": "Juanjuí",
-     "extras": {
-      "Ubigeo": "220601"
-     }
-    },
-    {
-     "codigo": "JUL",
-     "descripcion": "Manco Cápac",
-     "extras": {
-      "Ubigeo": "211101"
-     }
-    },
-    {
-     "codigo": "JAU",
-     "descripcion": "Francisco Carlé",
-     "extras": {
-      "Ubigeo": "120430"
-     }
-    },
-    {
-     "codigo": "LIM",
-     "descripcion": "Internacional Jorge Chávez",
-     "extras": {
-      "Ubigeo": "070101"
-     }
-    },
-    {
-     "codigo": "MBP",
-     "descripcion": "Moyobamba",
-     "extras": {
-      "Ubigeo": "220101"
-     }
-    },
-    {
-     "codigo": "PIO",
-     "descripcion": "Capitán FAP Renán Elías Olivera",
-     "extras": {
-      "Ubigeo": "110506"
-     }
-    },
-    {
-     "codigo": "PIU",
-     "descripcion": "Capitán FAP Carlos Concha Iberico",
-     "extras": {
-      "Ubigeo": "200104"
-     }
-    },
-    {
-     "codigo": "PCL",
-     "descripcion": "Capitán FAP David Abensur Rengifo",
-     "extras": {
-      "Ubigeo": "250105"
-     }
-    },
-    {
-     "codigo": "PEM",
-     "descripcion": "Padre Aldamiz",
-     "extras": {
-      "Ubigeo": "170101"
-     }
-    },
-    {
-     "codigo": "RIJ",
-     "descripcion": "Juan Simons Vela - Rioja",
-     "extras": {
-      "Ubigeo": "220801"
-     }
-    },
-    {
-     "codigo": "TCQ",
-     "descripcion": "Coronel FAP Carlos Ciriani Santa Rosa",
-     "extras": {
-      "Ubigeo": "230101"
-     }
-    },
-    {
-     "codigo": "TYL",
-     "descripcion": "Capitán FAP Montes Arias",
-     "extras": {
-      "Ubigeo": "200701"
-     }
-    },
-    {
-     "codigo": "TPP",
-     "descripcion": "Cadete FAP Guillermo del Castillo Paredes",
-     "extras": {
-      "Ubigeo": "220901"
-     }
-    },
-    {
-     "codigo": "TIG",
-     "descripcion": "Tingo María",
-     "extras": {
-      "Ubigeo": "100601"
-     }
-    },
-    {
-     "codigo": "TRU",
-     "descripcion": "Capitán FAP Carlos Martínez Pinillos",
-     "extras": {
-      "Ubigeo": "130104"
-     }
-    },
-    {
-     "codigo": "TBP",
-     "descripcion": "Capitán FAP Pedro Canga Rodríguez",
-     "extras": {
-      "Ubigeo": "240101"
-     }
-    },
-    {
-     "codigo": "ATG",
-     "descripcion": "Atalaya - Tnte. Gral. Gerardo Pérez Pinedo",
-     "extras": {
-      "Ubigeo": "250201"
-     }
-    },
-    {
-     "codigo": "YMS",
-     "descripcion": "Moisés Benzaquen Rengifo",
-     "extras": {
-      "Ubigeo": "160201"
-     }
-    }
-   ]
-  },
-  {
-   "numero": "65",
-   "nombre": "Código de unidades de medida (para uso solo para la GRE en DAM o DS)",
-   "columnas": [
-    "Código",
-    "Descripción"
-   ],
-   "items": [
-    {
-     "codigo": "126",
-     "descripcion": "DOCENA POR 10**6"
-    },
-    {
-     "codigo": "12U",
-     "descripcion": "DOCENA"
-    },
-    {
-     "codigo": "2U",
-     "descripcion": "PAR"
-    },
-    {
-     "codigo": "2U6",
-     "descripcion": "PAR POR 10**6"
-    },
-    {
-     "codigo": "AM",
-     "descripcion": "AMPOLLA"
-    },
-    {
-     "codigo": "BAL",
-     "descripcion": "BALDE"
-    },
-    {
-     "codigo": "BID",
-     "descripcion": "BIDONES"
-    },
-    {
-     "codigo": "BLS",
-     "descripcion": "BOLSA"
-    },
-    {
-     "codigo": "BOB",
-     "descripcion": "BOBINAS"
-    },
-    {
-     "codigo": "BOT",
-     "descripcion": "BOTELLAS"
-    },
-    {
-     "codigo": "BRR",
-     "descripcion": "BARRILES"
-    },
-    {
-     "codigo": "CAJ",
-     "descripcion": "CAJA"
-    },
-    {
-     "codigo": "CIL",
-     "descripcion": "CILINDRO"
-    },
-    {
-     "codigo": "CM",
-     "descripcion": "CENTIMETRO LINEAL"
-    },
-    {
-     "codigo": "CM2",
-     "descripcion": "CENTIMETRO CUADRADO"
-    },
-    {
-     "codigo": "CM3",
-     "descripcion": "CENTIMETRO CUBICO"
-    },
-    {
-     "codigo": "CON",
-     "descripcion": "CONOS"
-    },
-    {
-     "codigo": "CRT",
-     "descripcion": "CARTONES"
-    },
-    {
-     "codigo": "FDO",
-     "descripcion": "FARDO"
-    },
-    {
-     "codigo": "FRC",
-     "descripcion": "FRASCOS"
-    },
-    {
-     "codigo": "GAL",
-     "descripcion": "US GALON (3,7843 L)"
-    },
-    {
-     "codigo": "GLE",
-     "descripcion": "GALON INGLES (4,545956L)"
-    },
-    {
-     "codigo": "GR",
-     "descripcion": "GRAMO"
-    },
-    {
-     "codigo": "GRU",
-     "descripcion": "GRUESA"
-    },
-    {
-     "codigo": "HL",
-     "descripcion": "HECTOLITRO"
-    },
-    {
-     "codigo": "HOJ",
-     "descripcion": "HOJA"
-    },
-    {
-     "codigo": "JGS",
-     "descripcion": "JUEGO"
-    },
-    {
-     "codigo": "KG",
-     "descripcion": "KILOGRAMO"
-    },
-    {
-     "codigo": "KG3",
-     "descripcion": "KILOGRAMO POR 10**3 (TM)"
-    },
-    {
-     "codigo": "KG6",
-     "descripcion": "KILOGRAMO POR 10**6"
-    },
-    {
-     "codigo": "KGA",
-     "descripcion": "KILOGRAMO INGREDIENTE ACTIVO"
-    },
-    {
-     "codigo": "KI",
-     "descripcion": "QUILATE"
-    },
-    {
-     "codigo": "KI6",
-     "descripcion": "QUILATE 10**6"
-    },
-    {
-     "codigo": "KIT",
-     "descripcion": "KIT"
-    },
-    {
-     "codigo": "KL6",
-     "descripcion": "KILOS X 10 EXP - 6 (MG)"
-    },
-    {
-     "codigo": "KL9",
-     "descripcion": "KILOS X 10 EXP -9"
-    },
-    {
-     "codigo": "KM",
-     "descripcion": "KILOMETRO"
-    },
-    {
-     "codigo": "KW3",
-     "descripcion": "KILOVATIO HORA POR 10**3 (1000KWH)"
-    },
-    {
-     "codigo": "KW6",
-     "descripcion": "KILOVATIO HORA POR 10**6"
-    },
-    {
-     "codigo": "KWH",
-     "descripcion": "KILOVATIO HORA"
-    },
-    {
-     "codigo": "L",
-     "descripcion": "LITRO"
-    },
-    {
-     "codigo": "L 6",
-     "descripcion": "LITRO POR 10**6"
-    },
-    {
-     "codigo": "LAT",
-     "descripcion": "LATAS"
-    },
-    {
-     "codigo": "LB",
-     "descripcion": "LIBRAS"
-    },
-    {
-     "codigo": "M",
-     "descripcion": "METRO"
-    },
-    {
-     "codigo": "M 6",
-     "descripcion": "METRO POR 10**6"
-    },
-    {
-     "codigo": "M2",
-     "descripcion": "METRO CUADRADO"
-    },
-    {
-     "codigo": "M26",
-     "descripcion": "METRO CUADRADO POR 10**6"
-    },
-    {
-     "codigo": "M3",
-     "descripcion": "METRO CUBICO"
-    },
-    {
-     "codigo": "M36",
-     "descripcion": "METRO CUBICO POR 10**6"
-    },
-    {
-     "codigo": "MGA",
-     "descripcion": "MILIGRAMO ACTIVO"
-    },
-    {
-     "codigo": "MGR",
-     "descripcion": "MILIGRAMOS"
-    },
-    {
-     "codigo": "ML",
-     "descripcion": "MILILITRO"
-    },
-    {
-     "codigo": "MLL",
-     "descripcion": "MILLARES"
-    },
-    {
-     "codigo": "MM",
-     "descripcion": "MILIMETRO"
-    },
-    {
-     "codigo": "MM2",
-     "descripcion": "MILIMETRO CUADRADO"
-    },
-    {
-     "codigo": "MM3",
-     "descripcion": "MILIMETRO CUBICO"
-    },
-    {
-     "codigo": "MU",
-     "descripcion": "MUESTRAS"
-    },
-    {
-     "codigo": "MWH",
-     "descripcion": "MEGAWATT HORA"
-    },
-    {
-     "codigo": "OZ",
-     "descripcion": "ONZAS"
-    },
-    {
-     "codigo": "PAI",
-     "descripcion": "PAILAS"
-    },
-    {
-     "codigo": "PAL",
-     "descripcion": "PALETAS"
-    },
-    {
-     "codigo": "PAQ",
-     "descripcion": "PAQUETE"
-    },
-    {
-     "codigo": "PL",
-     "descripcion": "PLACAS"
-    },
-    {
-     "codigo": "PLC",
-     "descripcion": "PLANCHAS"
-    },
-    {
-     "codigo": "PLG",
-     "descripcion": "PLIEGO"
-    },
-    {
-     "codigo": "PS",
-     "descripcion": "PIES"
-    },
-    {
-     "codigo": "PS2",
-     "descripcion": "PIES CUADRADOS"
-    },
-    {
-     "codigo": "PS3",
-     "descripcion": "PIES CUBICOS"
-    },
-    {
-     "codigo": "PST",
-     "descripcion": "PIES TABLARES(MADERA)"
-    },
-    {
-     "codigo": "PUL",
-     "descripcion": "PULGADAS"
-    },
-    {
-     "codigo": "PZA",
-     "descripcion": "PIEZAS"
-    },
-    {
-     "codigo": "QQ",
-     "descripcion": "QUINTAL METRICO (100 KG)"
-    },
-    {
-     "codigo": "QUT",
-     "descripcion": "QUINTAL USA (100 LB)"
-    },
-    {
-     "codigo": "RAM",
-     "descripcion": "RAMOS"
-    },
-    {
-     "codigo": "RES",
-     "descripcion": "RESMA"
-    },
-    {
-     "codigo": "ROL",
-     "descripcion": "ROLLOS"
-    },
-    {
-     "codigo": "SAC",
-     "descripcion": "SACO"
-    },
-    {
-     "codigo": "SET",
-     "descripcion": "SET"
-    },
-    {
-     "codigo": "TAM",
-     "descripcion": "TAMBOR"
-    },
-    {
-     "codigo": "TC",
-     "descripcion": "TONELADA CORTA"
-    },
-    {
-     "codigo": "TCS",
-     "descripcion": "TONELADA CORTA SECA"
-    },
-    {
-     "codigo": "TIR",
-     "descripcion": "TIRAS"
-    },
-    {
-     "codigo": "TL",
-     "descripcion": "TONELADA LARGA"
-    },
-    {
-     "codigo": "TLS",
-     "descripcion": "TONELADA LARGA SECA"
-    },
-    {
-     "codigo": "TM",
-     "descripcion": "TONELADAS"
-    },
-    {
-     "codigo": "TM3",
-     "descripcion": "TONELADA CUBICA"
-    },
-    {
-     "codigo": "TMS",
-     "descripcion": "TONELADA METRICA SECA"
-    },
-    {
-     "codigo": "TUB",
-     "descripcion": "TUBOS"
-    },
-    {
-     "codigo": "U",
-     "descripcion": "UNIDAD"
-    },
-    {
-     "codigo": "U 3",
-     "descripcion": "UNIDAD POR 10**3"
-    },
-    {
-     "codigo": "U 6",
-     "descripcion": "UNIDAD PO 10**6"
-    },
-    {
-     "codigo": "U2",
-     "descripcion": "CIENTO DE UNIDADES"
-    },
-    {
-     "codigo": "U3",
-     "descripcion": "MILES DE UNIDADES"
-    },
-    {
-     "codigo": "U6",
-     "descripcion": "MILLON DE UNIDADES"
-    },
-    {
-     "codigo": "YD",
-     "descripcion": "YARDA"
-    },
-    {
-     "codigo": "YD2",
-     "descripcion": "YARDA CUADRADA"
-    }
-   ]
-  }
- ]
+  ]
 }

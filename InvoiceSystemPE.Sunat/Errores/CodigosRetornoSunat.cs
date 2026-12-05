@@ -1,7 +1,6 @@
+using InvoiceSystemPE.Domain.Sunat;
 using System.Collections.Frozen;
 using System.Globalization;
-
-using InvoiceSystemPE.Domain.Sunat;
 
 namespace InvoiceSystemPE.Sunat.Errores;
 
@@ -64,8 +63,10 @@ public static class CodigosRetornoSunat
     /// <summary>
     /// Cantidad de códigos cargados (para las pruebas).
     /// </summary>
-    public static int Cantidad {
-        get {
+    public static int Cantidad
+    {
+        get
+        {
             return Descripciones.Value.Count;
         }
     }

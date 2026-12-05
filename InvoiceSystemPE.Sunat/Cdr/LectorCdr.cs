@@ -1,8 +1,7 @@
+using InvoiceSystemPE.Domain.Sunat;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
-
-using InvoiceSystemPE.Domain.Sunat;
 
 namespace InvoiceSystemPE.Sunat.Cdr;
 
@@ -62,10 +61,10 @@ public static partial class LectorCdr
         var referencia = respuesta.Element(Cbc + "ReferenceID")?.Value.Trim();
 
         // Las notas son hijas directas de ApplicationResponse.
-        var observaciones = documento.Root!.Elements(Cbc + "Note")
+        var observaciones = documento.Root.Elements(Cbc + "Note")
             .Select(n => LeerObservacion(n.Value))
             .Where(o => o is not null)
-            .Select(o => o!)
+            .Select(o => o)
             .ToList();
 
         // En la GRE, SUNAT devuelve el enlace de consulta para el QR en DocumentReference/DocumentDescription.

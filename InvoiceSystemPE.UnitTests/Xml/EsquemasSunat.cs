@@ -68,7 +68,7 @@ internal static class EsquemasSunat
     /// <param name="xml">Valor de entrada 'xml'.</param>
     /// <param name="esquema">Valor de entrada 'esquema'.</param>
     /// <returns>El resultado de la operación.</returns>
-    private static IReadOnlyList<string> Validar(XDocument xml, XmlSchemaSet esquema)
+    private static List<string> Validar(XDocument xml, XmlSchemaSet esquema)
     {
         // El XML aún no lleva firma; el esquema exige que ExtensionContent tenga contenido,
         // así que se valida una copia con un marcador en el lugar de la firma.

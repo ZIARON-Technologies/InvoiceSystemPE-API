@@ -41,7 +41,7 @@ public sealed class ClientesRepository(AppDbContext db) : IRepositorioClientes
                 ? consulta.Where(c =>
                     EF.Functions.Like(c.NumeroDocumento, patron)
                     || EF.Functions.Like(EF.Functions.Collate(c.Nombre, SinTildes), patron))
-                : consulta.Where(c => c.NumeroDocumento.Contains(buscado) || c.Nombre.ToUpper().Contains(buscado));
+                : consulta.Where(c => c.NumeroDocumento.Contains(buscado) || c.Nombre.Contains(buscado, StringComparison.CurrentCultureIgnoreCase));
         }
 
         var total = await consulta.CountAsync(cancellationToken);

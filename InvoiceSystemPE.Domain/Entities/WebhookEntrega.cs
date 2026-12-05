@@ -10,14 +10,14 @@ public class WebhookEntrega : IPerteneceAEmpresa
     public Guid IdPublico { get; set; } = Guid.NewGuid();
     public int EmpresaId { get; set; }
     public long WebhookId { get; set; }
-    public string Evento { get; set; } = null!;
-    public string IdEvento { get; set; } = null!;
-    public string Carga { get; set; } = null!;
+    public string Evento { get; set; }
+    public string IdEvento { get; set; }
+    public string Carga { get; set; }
     public EstadoEntregaWebhook Estado { get; set; } = EstadoEntregaWebhook.Pendiente;
     public int Intentos { get; set; }
     public DateTime? ProximoIntento { get; set; }
     public DateTime? EntregadaEl { get; set; }
     public int? CodigoRespuesta { get; set; }
     public string Respuesta { get; set; }
-    public Webhook Webhook { get; set; } = null!;
+    public Webhook Webhook { get; set; }
 }

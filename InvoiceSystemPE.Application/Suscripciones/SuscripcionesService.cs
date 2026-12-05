@@ -1,10 +1,11 @@
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Domain.Sunat;
 
 namespace InvoiceSystemPE.Application.Suscripciones;
 
-public sealed record EstadoPlan(string Codigo, string Nombre, EstadoSuscripcion Estado, DateTime? FinPrueba, DateTime? FechaFin, int? MaxEmpresas, int? MaxUsuarios, int? MaxComprobantesMes, bool PermiteApi, int EmpresasUsadas, int UsuariosUsados, int ComprobantesMesUsados);
+public sealed record EstadoPlan(string Codigo, string Nombre, EstadoSuscripcion Estado, DateTime? FinPrueba, DateTime? FechaFin, int? MaxEmpresas, int? MaxUsuarios, int? MaxComprobantesMes, bool PermiteApi, int EmpresasUsadas, int UsuariosUsados, int ComprobantesMesUsados, int? LimitePruebaComprobantes, int? ComprobantesPruebaUsados);
 public sealed record PlanDisponible(string Codigo, string Nombre, string Descripcion, decimal PrecioMensual, decimal PrecioAnual, bool Recomendado, int? MaxEmpresas, int? MaxUsuarios, int? MaxComprobantesMes, bool PermiteApi, IReadOnlyList<string> Beneficios);
 public interface ISuscripcionesService
 {
@@ -79,7 +80,7 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     public async Task<IReadOnlyList<PlanDisponible>> ListarPlanesAsync(CancellationToken cancellationToken = default)
     {
         var planes = await suscripciones.ListarPlanesAsync(cancellationToken);
-        return planes.Select(p => new PlanDisponible(p.Codigo, p.Nombre, p.Descripcion, p.PrecioMensual, p.PrecioAnual, p.Recomendado, p.MaxEmpresas, p.MaxUsuarios, p.MaxComprobantesMes, p.PermiteApi, p.Beneficios.OrderBy(b => b.Orden).Select(b => b.Texto).ToList())).ToList();
+        return [.. planes.Select(p => new PlanDisponible(p.Codigo, p.Nombre, p.Descripcion, p.PrecioMensual, p.PrecioAnual, p.Recomendado, p.MaxEmpresas, p.MaxUsuarios, p.MaxComprobantesMes, p.PermiteApi, [.. p.Beneficios.OrderBy(b => b.Orden).Select(b => b.Texto)]))];
     }
 
 
@@ -120,12 +121,9 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     /// <returns>El resultado de la operación.</returns>
     public async Task<Resultado<bool>> PuedeAgregarUsuarioAsync(int cuentaId, int? usuarioId, CancellationToken cancellationToken = default)
     {
-        if (usuarioId is { } id && await suscripciones.UsuarioUsaCupoAsync(cuentaId, id, cancellationToken))
-        {
-            return Resultado<bool>.Ok(true);
-        }
+        var yaUsaCupo = usuarioId is { } id && await suscripciones.UsuarioUsaCupoAsync(cuentaId, id, cancellationToken);
 
-        return await ValidarAsync(cuentaId, AccionUsuarios, cancellationToken);
+        return await ValidarAsync(cuentaId, AccionUsuarios, cancellationToken, yaUsaCupo);
     }
 
     /// <summary>
@@ -168,29 +166,39 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     /// <param name="cuentaId">Valor de entrada 'cuentaId'.</param>
     /// <param name="accion">Valor de entrada 'accion'.</param>
     /// <param name="ct">Valor de entrada 'ct'.</param>
+    /// <param name="usuarioYaIncluido">Indica si el usuario ya consume un cupo de la cuenta.</param>
     /// <returns>El resultado de la operación.</returns>
-    private async Task<Resultado<bool>> ValidarAsync(int cuentaId, string accion, CancellationToken ct)
+    private async Task<Resultado<bool>> ValidarAsync(int cuentaId, string accion, CancellationToken ct, bool usuarioYaIncluido = false)
     {
         var estado = await EstadoAsync(cuentaId, ct);
-        if (estado is null || estado.Estado is EstadoSuscripcion.Vencida or EstadoSuscripcion.Cancelada)
+        if (estado is null || estado.Estado is not (EstadoSuscripcion.Prueba or EstadoSuscripcion.Activa))
         {
-            return Resultado<bool>.Prohibido("Tu plan está vencido o cancelado. Puedes consultar tus comprobantes, pero no realizar esta operación.");
+            return Resultado<bool>.Prohibido("Tu plan está vencido, cancelado o suspendido. Puedes consultar tus comprobantes, pero no realizar esta operación.");
         }
-        if (accion == AccionApi && !estado.PermiteApi)
+
+        if (accion == AccionApi && (estado.Estado == EstadoSuscripcion.Prueba || !estado.PermiteApi))
         {
             return Resultado<bool>.Prohibido("Tu plan actual no incluye acceso a la API pública.");
         }
+
         if (accion == AccionEmpresas && estado.MaxEmpresas is { } empresas && estado.EmpresasUsadas >= empresas)
         {
             return Resultado<bool>.Prohibido("Alcanzaste el límite de empresas de tu plan.");
         }
-        if (accion == AccionUsuarios && estado.MaxUsuarios is { } usuarios && estado.UsuariosUsados >= usuarios)
+
+        if (accion == AccionUsuarios && !usuarioYaIncluido && estado.MaxUsuarios is { } usuarios && estado.UsuariosUsados >= usuarios)
         {
             return Resultado<bool>.Prohibido("Alcanzaste el límite de usuarios de tu plan.");
         }
+
         if (accion == AccionComprobantes && estado.MaxComprobantesMes is { } comprobantes && estado.ComprobantesMesUsados >= comprobantes)
         {
             return Resultado<bool>.Prohibido("Alcanzaste el límite mensual de comprobantes de tu plan.");
+        }
+
+        if (accion == AccionComprobantes && estado.Estado == EstadoSuscripcion.Prueba && estado.LimitePruebaComprobantes is { } limitePrueba && estado.ComprobantesPruebaUsados >= limitePrueba)
+        {
+            return Resultado<bool>.Prohibido("Alcanzaste el límite de comprobantes de tu período de prueba.");
         }
 
         return Resultado<bool>.Ok(true);
@@ -210,11 +218,36 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
             return null;
         }
         var ahora = reloj.GetUtcNow().UtcDateTime;
-        var estado = suscripcion.Estado == EstadoSuscripcion.Prueba && suscripcion.FinPrueba is { } fin && fin < ahora ? EstadoSuscripcion.Vencida : suscripcion.Estado;
-        var desde = new DateTime(ahora.Year, ahora.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var uso = await suscripciones.ConsumosAsync(cuentaId, desde, ct);
+        var vencida = suscripcion.Estado switch
+        {
+            EstadoSuscripcion.Prueba => suscripcion.FinPrueba is not { } finPrueba || finPrueba <= ahora,
+            EstadoSuscripcion.Activa => suscripcion.FechaFin is { } fin && fin <= ahora,
+            _ => false
+        };
+        var estado = suscripcion.Estado;
+        if (suscripcion.PeriodoContratado?.BloqueadoPorPago == true)
+        {
+            estado = EstadoSuscripcion.Suspendida;
+        }
+        else if (vencida)
+        {
+            estado = EstadoSuscripcion.Vencida;
+        }
+
+        var (desde, hasta) = HoraPeru.MesActualUtc(reloj);
+        var uso = await suscripciones.ConsumosAsync(cuentaId, desde, hasta, ct);
+        int? usadosEnPrueba = null;
+        if (suscripcion.Estado == EstadoSuscripcion.Prueba && suscripcion.LimitePruebaComprobantes is not null)
+        {
+            var consumoPrueba = await suscripciones.ConsumosAsync(cuentaId, suscripcion.FechaInicio, ahora.AddTicks(1), ct);
+            usadosEnPrueba = consumoPrueba.ComprobantesMes;
+        }
         var plan = suscripcion.Plan;
 
-        return new EstadoPlan(plan.Codigo, plan.Nombre, estado, suscripcion.FinPrueba, suscripcion.FechaFin, plan.MaxEmpresas, plan.MaxUsuarios, plan.MaxComprobantesMes, plan.PermiteApi, uso.Empresas, uso.Usuarios, uso.ComprobantesMes);
+        var periodo = suscripcion.PeriodoContratado;
+
+        return periodo is null
+            ? new EstadoPlan(plan.Codigo, plan.Nombre, estado, suscripcion.FinPrueba, suscripcion.FechaFin, plan.MaxEmpresas, plan.MaxUsuarios, plan.MaxComprobantesMes, suscripcion.Estado != EstadoSuscripcion.Prueba && plan.PermiteApi, uso.Empresas, uso.Usuarios, uso.ComprobantesMes, suscripcion.LimitePruebaComprobantes, usadosEnPrueba)
+            : new EstadoPlan(periodo.CodigoPlan, periodo.NombrePlan, estado, suscripcion.FinPrueba, suscripcion.FechaFin, periodo.MaxEmpresas, periodo.MaxUsuarios, periodo.MaxComprobantesMes, suscripcion.Estado != EstadoSuscripcion.Prueba && periodo.PermiteApi, uso.Empresas, uso.Usuarios, uso.ComprobantesMes, suscripcion.LimitePruebaComprobantes, usadosEnPrueba);
     }
 }

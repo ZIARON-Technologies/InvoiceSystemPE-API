@@ -29,7 +29,9 @@ public class GuiasRemisionController(IGuiasRemisionService guias) : ApiControlle
     /// <summary>Lista las guías de remisión de la empresa activa.</summary>
     [HttpGet]
     [RequierePermiso(Permisos.ComprobantesVer)]
+#pragma warning disable S107
     public async Task<IActionResult> Buscar([FromQuery] TipoGuiaRemision? tipo, [FromQuery] EstadoGuiaRemision? estado, [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta, [FromQuery] string buscar, [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
+#pragma warning restore S107
     {
         return Ok(await guias.BuscarAsync(tipo, estado, desde, hasta, buscar, pagina, tamano, cancellationToken));
     }

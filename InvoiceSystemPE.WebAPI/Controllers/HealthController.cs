@@ -1,27 +1,28 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace InvoiceSystemPE.WebAPI.Controllers
+namespace InvoiceSystemPE.WebAPI.Controllers;
+
+/// <summary>
+/// Estado del servicio (monitoreo y despliegues). No requiere autenticación.
+/// </summary>
+[ApiController]
+[AllowAnonymous]
+[Route("api/[controller]")]
+public class HealthController : ControllerBase
 {
     /// <summary>
-    /// Estado del servicio (monitoreo y despliegues). No requiere autenticación.
+    /// Indica si la API está disponible y devuelve la hora UTC del servidor.
     /// </summary>
-    [ApiController]
-    [AllowAnonymous]
-    [Route("api/[controller]")]
-    public class HealthController : ControllerBase
+    /// <returns>El resultado de la operación.</returns>
+    [HttpGet]
+    [ProducesResponseType<InvoiceSystemPE.WebAPI.Respuestas.ApiResponse<object>>(StatusCodes.Status200OK)]
+    public IActionResult Get()
     {
-        /// <summary>
-        /// Indica si la API está disponible y devuelve la hora UTC del servidor.
-        /// </summary>
-        /// <returns>El resultado de la operación.</returns>
-        [HttpGet]
-        public IActionResult Get()
+        return Ok(new
         {
-            return Ok(new {
-                Status = "OK",
-                TimestampUtc = DateTime.UtcNow
-            });
-        }
+            Status = "OK",
+            TimestampUtc = DateTime.UtcNow
+        });
     }
 }

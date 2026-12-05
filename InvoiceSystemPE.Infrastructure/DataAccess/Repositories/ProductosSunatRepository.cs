@@ -84,7 +84,7 @@ public class ProductosSunatRepository(AppDbContext contexto) : IProductosSunat
             .Select(p => new { p.Codigo, p.Descripcion })
             .ToListAsync(cancellationToken);
 
-        return filas.Select(p => new KeyValuePair<string, string>(p.Codigo, p.Descripcion)).ToList();
+        return [.. filas.Select(p => new KeyValuePair<string, string>(p.Codigo, p.Descripcion))];
     }
 
     /// <summary>

@@ -37,7 +37,7 @@ public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
     [RequierePermiso(Permisos.EmpresaEditar)]
     public async Task<IActionResult> Crear(SolicitudApiKey solicitud, CancellationToken cancellationToken)
     {
-        return Responder(await apiKeys.CrearAsync(EmpresaActual, solicitud, cancellationToken), r => StatusCode(StatusCodes.Status201Created, r));
+        return Responder(await apiKeys.CrearAsync(EmpresaActual, UsuarioActual, solicitud, cancellationToken), r => StatusCode(StatusCodes.Status201Created, r));
     }
 
     /// <summary>
@@ -51,6 +51,6 @@ public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
     [RequierePermiso(Permisos.EmpresaEditar)]
     public async Task<IActionResult> Revocar(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await apiKeys.RevocarAsync(EmpresaActual, idPublico, cancellationToken), Ok);
+        return Responder(await apiKeys.RevocarAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken), Ok);
     }
 }

@@ -28,5 +28,5 @@ public class DesafioMfa
     public DateTime? ConsumidoEl { get; set; }
 
     /// <summary>Usuario que inició el desafío.</summary>
-    public Usuario Usuario { get; set; } = null!;
+    public Usuario Usuario { get; set; }
 }

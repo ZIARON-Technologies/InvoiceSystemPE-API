@@ -1,14 +1,11 @@
-using System.Globalization;
-
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
-
 using QRCoder;
-
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using System.Globalization;
 
 namespace InvoiceSystemPE.Documents.GuiasRemision;
 
@@ -18,7 +15,7 @@ namespace InvoiceSystemPE.Documents.GuiasRemision;
 /// </summary>
 public sealed class GeneradorPdfGuiaRemision : IGeneradorPdfGuiaRemision
 {
-    private static readonly IReadOnlyDictionary<string, string> Motivos = new Dictionary<string, string>
+    private static readonly Dictionary<string, string> Motivos = new()
     {
         ["01"] = "Venta",
         ["02"] = "Compra",
@@ -33,7 +30,7 @@ public sealed class GeneradorPdfGuiaRemision : IGeneradorPdfGuiaRemision
         ["18"] = "Traslado emisor itinerante CP"
     };
 
-    private static readonly IReadOnlyDictionary<string, string> Documentos = new Dictionary<string, string>
+    private static readonly Dictionary<string, string> Documentos = new()
     {
         ["0"] = "Doc. no domiciliado",
         ["1"] = "DNI",
@@ -43,7 +40,9 @@ public sealed class GeneradorPdfGuiaRemision : IGeneradorPdfGuiaRemision
     };
 
     /// <inheritdoc />
+#pragma warning disable S3776
     public byte[] Generar(GuiaRemision guia, Empresa empresa, FormatoPdfComprobante formato)
+#pragma warning restore S3776
     {
         ArgumentNullException.ThrowIfNull(guia);
         ArgumentNullException.ThrowIfNull(empresa);

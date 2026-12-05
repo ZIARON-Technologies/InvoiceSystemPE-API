@@ -33,7 +33,7 @@ public class LayerDependencyTests
     [Test]
     public void Domain_solo_depende_de_Common()
     {
-        var refs = ReferencedProjects(Domain.AssemblyReference.Assembly);
+        var refs = ReferencedProjects(typeof(Domain.Entities.Comprobante).Assembly);
         Assert.That(refs, Is.SubsetOf(SoloCommon));
     }
 
@@ -43,7 +43,7 @@ public class LayerDependencyTests
     [Test]
     public void Common_no_depende_de_ningun_otro_proyecto()
     {
-        var refs = ReferencedProjects(Common.AssemblyReference.Assembly);
+        var refs = ReferencedProjects(typeof(Common.Catalogs.TipoDocumento).Assembly);
         Assert.That(refs, Is.Empty);
     }
 
@@ -58,7 +58,7 @@ public class LayerDependencyTests
     [TestCase("InvoiceSystemPE.Worker")]
     public void Application_no_depende_de_capas_externas(string forbidden)
     {
-        var refs = ReferencedProjects(Application.AssemblyReference.Assembly);
+        var refs = ReferencedProjects(typeof(Application.Panel.PanelService).Assembly);
         Assert.That(refs, Does.Not.Contain(forbidden));
     }
 
@@ -71,7 +71,7 @@ public class LayerDependencyTests
     [TestCase("InvoiceSystemPE.Application")]
     public void Sunat_no_depende_de_otras_capas_externas(string forbidden)
     {
-        var refs = ReferencedProjects(Sunat.AssemblyReference.Assembly);
+        var refs = ReferencedProjects(typeof(Sunat.Errores.CodigosRetornoSunat).Assembly);
         Assert.That(refs, Does.Not.Contain(forbidden));
     }
 }

@@ -95,7 +95,7 @@ public class ValidadorComprobanteTests
     /// <returns>El resultado de la operación.</returns>
     private static List<string> Campos(Comprobante comprobante, Empresa empresa = null)
     {
-        return ValidadorComprobante.Validar(comprobante, empresa ?? EmpresaValida()).Select(e => e.Campo).ToList();
+        return [.. ValidadorComprobante.Validar(comprobante, empresa ?? EmpresaValida()).Select(e => e.Campo)];
     }
 
     /// <summary>
@@ -109,12 +109,12 @@ public class ValidadorComprobanteTests
             Linea(1, 50.00m, TipoAfectacionIgv.Exonerado),
             Linea(1, 10.00m, "15"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ValidadorComprobante.Validar(Factura(), EmpresaValida()), Is.Empty);
             Assert.That(ValidadorComprobante.Validar(mixta, EmpresaValida()), Is.Empty);
             Assert.That(ValidadorComprobante.Validar(Boleta(), EmpresaValida()), Is.Empty);
-        });
+        }
     }
 
     /// <summary>
@@ -130,11 +130,11 @@ public class ValidadorComprobanteTests
 
         var errores = ValidadorComprobante.Validar(comprobante, EmpresaValida());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(errores.Select(e => e.Campo), Is.EquivalentTo(["serie", "numero", "moneda"]));
             Assert.That(errores.First(e => e.Campo == "serie").Mensaje, Does.Contain("empieza con F"));
-        });
+        }
     }
 
     /// <summary>
@@ -182,11 +182,11 @@ public class ValidadorComprobanteTests
         var rucInvalido = Factura();
         rucInvalido.ClienteNumeroDocumento = "20987654321";
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Campos(conDni), Is.EqualTo(["cliente.tipoDocumento"]));
             Assert.That(Campos(rucInvalido), Is.EqualTo(["cliente.numeroDocumento"]));
-        });
+        }
     }
 
     /// <summary>
@@ -205,12 +205,12 @@ public class ValidadorComprobanteTests
         dniCorrecto.ClienteTipoDocumento = TipoDocumentoIdentidad.Dni;
         dniCorrecto.ClienteNumeroDocumento = "12345678";
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Campos(dniCorto), Is.EqualTo(["cliente.numeroDocumento"]));
             Assert.That(Campos(pasaporte), Is.EqualTo(["cliente.numeroDocumento"]));
             Assert.That(Campos(dniCorrecto), Is.Empty);
-        });
+        }
     }
 
     /// <summary>
@@ -226,14 +226,14 @@ public class ValidadorComprobanteTests
         identificada.ClienteNumeroDocumento = "12345678";
         identificada.ClienteNombre = "JUAN PÉREZ";
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Campos(anonima), Is.EqualTo(["cliente.tipoDocumento"]));
             Assert.That(Campos(enElLimite), Is.Empty);
             Assert.That(Campos(identificada), Is.Empty);
             // El monto es un parámetro: la norma puede cambiarlo.
             Assert.That(ValidadorComprobante.Validar(anonima, EmpresaValida(), new ReglasValidacion(MontoBoletaRequiereCliente: 1000m)), Is.Empty);
-        });
+        }
     }
 
     /// <summary>
@@ -265,13 +265,13 @@ public class ValidadorComprobanteTests
         var exoneradoConIgv = Factura(Linea(1, 50.00m, TipoAfectacionIgv.Exonerado));
         exoneradoConIgv.Items.First().Igv = 9.00m;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Campos(igvMalCalculado), Is.EqualTo(["items[1].igv"]));
             Assert.That(Campos(totalAlterado), Is.EqualTo(["total"]));
             Assert.That(Campos(tasaNoPermitida), Does.Contain("porcentajeIgv"));
             Assert.That(Campos(exoneradoConIgv), Is.EqualTo(["items[1].igv"]));
-        });
+        }
     }
 
     /// <summary>
@@ -301,9 +301,7 @@ public class ValidadorComprobanteTests
         {
             var comprobante = Factura(Linea(1, 300.00m));
             comprobante.FormaPago = FormaPago.Credito;
-            comprobante.Cuotas = cuotas
-                .Select(q => new ComprobanteCuota { Numero = q.Numero, Monto = q.Monto, FechaVencimiento = new DateOnly(2027, 2, q.Dia) })
-                .ToList();
+            comprobante.Cuotas = [.. cuotas.Select(q => new ComprobanteCuota { Numero = q.Numero, Monto = q.Monto, FechaVencimiento = new DateOnly(2027, 2, q.Dia) })];
 
             return comprobante;
         }
@@ -313,7 +311,7 @@ public class ValidadorComprobanteTests
         var vencida = AlCredito((1, 300.00m, 15));
         vencida.Cuotas.First().FechaVencimiento = new DateOnly(2027, 1, 15);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Campos(AlCredito((1, 150.00m, 15), (2, 150.00m, 28))), Is.Empty);
             Assert.That(Campos(AlCredito()), Is.EqualTo(["cuotas"]), "Sin cuotas");
@@ -322,7 +320,7 @@ public class ValidadorComprobanteTests
             Assert.That(Campos(AlCredito((1, 0m, 15))), Is.EqualTo(["cuotas"]), "Monto en cero");
             Assert.That(Campos(vencida), Is.EqualTo(["cuotas"]), "Vence el mismo día de la emisión");
             Assert.That(Campos(alContadoConCuotas), Is.EqualTo(["cuotas"]), "Al contado con cuotas");
-        });
+        }
     }
 
     /// <summary>
@@ -363,11 +361,11 @@ public class ValidadorComprobanteTests
         invalida.MotivoCodigo = MotivoNotaDebito.Penalidades;
         invalida.MotivoDescripcion = "Penalidad contractual";
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Campos(valida), Is.Empty);
             Assert.That(Campos(invalida), Is.EqualTo(["motivo.codigo"]));
-        });
+        }
     }
 
     /// <summary>
@@ -385,11 +383,11 @@ public class ValidadorComprobanteTests
         var sinErrores = await ValidadorComprobante.ValidarCatalogosAsync(correcto, catalogos, catalogos);
         var errores = await ValidadorComprobante.ValidarCatalogosAsync(conProblemas, catalogos, catalogos);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sinErrores, Is.Empty);
             Assert.That(errores.Select(e => e.Campo), Is.EquivalentTo(["tipoOperacion", "items[1].codigoProductoSunat"]));
-        });
+        }
     }
 
     /// <summary>

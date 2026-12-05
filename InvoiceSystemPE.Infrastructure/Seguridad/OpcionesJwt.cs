@@ -1,8 +1,7 @@
-using System.Security.Cryptography;
-using System.Text;
-
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace InvoiceSystemPE.Infrastructure.Seguridad;
 
@@ -23,15 +22,18 @@ public sealed class OpcionesJwt
     /// </summary>
     private const int LargoMinimoClave = 32;
 
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    public string Emisor { get; init; } = "InvoiceSystemPE";
+    /// <summary>Nombre predeterminado del emisor y la audiencia.</summary>
+    private const string NombrePredeterminado = "InvoiceSystemPE";
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Audiencia { get; init; } = "InvoiceSystemPE";
+    public string Emisor { get; init; } = NombrePredeterminado;
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    public string Audiencia { get; init; } = NombrePredeterminado;
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -41,7 +43,7 @@ public sealed class OpcionesJwt
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public SymmetricSecurityKey ClaveFirma { get; init; } = null!;
+    public SymmetricSecurityKey ClaveFirma { get; init; }
 
     /// <summary>
     /// true si la clave se generó al arrancar (solo en desarrollo): las sesiones no sobreviven a un reinicio.
@@ -79,8 +81,8 @@ public sealed class OpcionesJwt
 
         return new OpcionesJwt
         {
-            Emisor = seccion["Emisor"] ?? "InvoiceSystemPE",
-            Audiencia = seccion["Audiencia"] ?? "InvoiceSystemPE",
+            Emisor = seccion["Emisor"] ?? NombrePredeterminado,
+            Audiencia = seccion["Audiencia"] ?? NombrePredeterminado,
             MinutosAcceso = int.TryParse(seccion["MinutosAcceso"], out var minutos) && minutos > 0 ? minutos : 15,
             ClaveFirma = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(clave)),
             ClaveTemporal = temporal

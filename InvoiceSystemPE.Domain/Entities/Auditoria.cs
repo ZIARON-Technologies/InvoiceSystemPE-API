@@ -34,7 +34,7 @@ public class Auditoria
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Accion { get; set; } = null!;
+    public string Accion { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -60,4 +60,15 @@ public class Auditoria
     /// Ejecuta la operación correspondiente.
     /// </summary>
     public DateTime Fecha { get; set; }
+
+    /// <summary>
+    /// Resultado de la acción (<c>exito</c>, <c>denegado</c> o <c>fallido</c>; ver <c>ResultadosAuditoria</c>).
+    /// </summary>
+    public string Resultado { get; set; } = Common.Seguridad.ResultadosAuditoria.Exito;
+
+    /// <summary>
+    /// Identificador de seguimiento de la solicitud o del ciclo que originó el registro, para relacionarlo con los
+    /// eventos técnicos y con el código que ve el usuario en un error.
+    /// </summary>
+    public string Correlacion { get; set; }
 }

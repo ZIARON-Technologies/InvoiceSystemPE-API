@@ -1,13 +1,11 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
-
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 
@@ -83,7 +81,7 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
                 consulta = db.Database.IsRelational()
                     ? consulta.Where(c => EF.Functions.Like(c.ClienteNumeroDocumento, patron)
                         || EF.Functions.Like(EF.Functions.Collate(c.ClienteNombre, SinTildes), patron))
-                    : consulta.Where(c => c.ClienteNumeroDocumento.Contains(texto) || c.ClienteNombre.ToUpper().Contains(texto));
+                    : consulta.Where(c => c.ClienteNumeroDocumento.Contains(texto) || c.ClienteNombre.Contains(texto, StringComparison.CurrentCultureIgnoreCase));
             }
         }
 
@@ -213,6 +211,29 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
         return db.Database.IsRelational()
             ? new Transaccion(await db.Database.BeginTransactionAsync(cancellationToken))
             : new Transaccion(null);
+    }
+
+    /// <inheritdoc />
+    public async Task BloquearCuentaAsync(int cuentaId, CancellationToken cancellationToken = default)
+    {
+        if (db.Database.IsRelational() && !db.Database.IsSqlServer())
+        {
+            throw new InvalidOperationException("El control de emisión requiere SQL Server.");
+        }
+
+        if (db.Database.IsSqlServer())
+        {
+            if (db.Database.CurrentTransaction is null)
+            {
+                throw new InvalidOperationException("El bloqueo requiere una transacción activa.");
+            }
+
+            var existe = await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").AsNoTracking().AnyAsync(cancellationToken);
+            if (!existe)
+            {
+                throw new InvalidOperationException("La cuenta ya no existe.");
+            }
+        }
     }
 
     /// <inheritdoc />

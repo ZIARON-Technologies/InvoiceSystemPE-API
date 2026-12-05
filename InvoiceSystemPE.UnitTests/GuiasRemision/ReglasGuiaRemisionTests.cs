@@ -14,6 +14,66 @@ public class ReglasGuiaRemisionTests
 
     private static readonly DateOnly Hoy = new(2027, 1, 15);
 
+    /// <summary>
+    /// Campos que faltan del transportista en el transporte público.
+    /// </summary>
+    private static readonly string[] ErroresTransportistaPublico = ["transportista.ruc", "transportista.razonSocial"];
+
+    /// <summary>
+    /// Campos que faltan en el transporte privado.
+    /// </summary>
+    private static readonly string[] ErroresTransportePrivado = ["vehiculoPlaca", "conductor.licencia"];
+
+    /// <summary>
+    /// Campo que falla cuando el RUC del transportista no es válido.
+    /// </summary>
+    private static readonly string[] ErroresRucTransportista = ["transportista.ruc"];
+
+    /// <summary>
+    /// Campos que faltan del pagador del flete.
+    /// </summary>
+    private static readonly string[] ErroresPagador = ["pagador.tipoDocumento", "pagador.nombre"];
+
+    /// <summary>
+    /// Campos que faltan del proveedor en una compra.
+    /// </summary>
+    private static readonly string[] ErroresProveedor = ["proveedor.tipoDocumento", "proveedor.nombre"];
+
+    /// <summary>
+    /// Campos que faltan del comprador en una venta con entrega a terceros.
+    /// </summary>
+    private static readonly string[] ErroresComprador = ["comprador.tipoDocumento", "comprador.nombre"];
+
+    /// <summary>
+    /// Campos que faltan en un traslado entre establecimientos.
+    /// </summary>
+    private static readonly string[] ErroresEstablecimientos = ["partida.codigoEstablecimiento", "llegada.codigoEstablecimiento"];
+
+    /// <summary>
+    /// Campo que falta cuando el motivo es "otros".
+    /// </summary>
+    private static readonly string[] ErroresOtrosMotivos = ["descripcionMotivo"];
+
+    /// <summary>
+    /// Campo que falla con un motivo no disponible (exportación).
+    /// </summary>
+    private static readonly string[] ErroresMotivoNoDisponible = ["motivoTraslado"];
+
+    /// <summary>
+    /// Errores esperados en los documentos relacionados.
+    /// </summary>
+    private static readonly string[] ErroresDocumentosRelacionados = ["documentos[1].numero", "documentos[2].numero", "documentos[3].rucEmisor", "documentos[4].tipoDocumento"];
+
+    /// <summary>
+    /// Errores esperados en fecha, destinatario, puntos, bienes y peso.
+    /// </summary>
+    private static readonly string[] ErroresDatosGenerales = ["fechaInicioTraslado", "destinatario.numeroDocumento", "destinatario.nombre", "partida.direccion", "llegada.ubigeo", "items[0].cantidad", "pesoBruto", "unidadPeso"];
+
+    /// <summary>
+    /// Campos que faltan en una guía de transportista sin remitente ni apellidos del conductor.
+    /// </summary>
+    private static readonly string[] ErroresRemitenteYConductor = ["remitente.tipoDocumento", "remitente.nombre", "conductor.apellidos"];
+
     /// <summary>Una GRE remitente con transporte público completa no tiene errores.</summary>
     [Test]
     public void Remitente_con_transporte_publico_valida()
@@ -29,12 +89,12 @@ public class ReglasGuiaRemisionTests
         var privado = ReglasGuiaRemision.Validar(Remitente("02") with { VehiculoPlaca = null, Conductor = Conductor() with { Licencia = "X" } }, Hoy, RucEmpresa);
         var privadoCompleto = ReglasGuiaRemision.Validar(Remitente("02") with { Transportista = null }, Hoy, RucEmpresa);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(publico.Keys, Is.EquivalentTo(new[] { "transportista.ruc", "transportista.razonSocial" }));
-            Assert.That(privado.Keys, Is.EquivalentTo(new[] { "vehiculoPlaca", "conductor.licencia" }));
+            Assert.That(publico.Keys, Is.EquivalentTo(ErroresTransportistaPublico));
+            Assert.That(privado.Keys, Is.EquivalentTo(ErroresTransportePrivado));
             Assert.That(privadoCompleto, Is.Empty, "En transporte privado no se pide el transportista.");
-        });
+        }
     }
 
     /// <summary>Con un vehículo M1 o L no se piden vehículo, conductor ni transportista.</summary>
@@ -44,11 +104,11 @@ public class ReglasGuiaRemisionTests
         var privado = Remitente("02") with { VehiculoM1L = true, VehiculoPlaca = null, Conductor = null };
         var publico = Remitente("01") with { VehiculoM1L = true, Transportista = null };
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ReglasGuiaRemision.Validar(privado, Hoy, RucEmpresa), Is.Empty);
             Assert.That(ReglasGuiaRemision.Validar(publico, Hoy, RucEmpresa), Is.Empty);
-        });
+        }
     }
 
     /// <summary>El transportista no puede ser la propia empresa: eso es transporte privado.</summary>
@@ -57,7 +117,7 @@ public class ReglasGuiaRemisionTests
     {
         var guia = Remitente("01") with { Transportista = new TransportistaGuiaRemision(RucEmpresa, "Mi empresa", null) };
 
-        Assert.That(ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa).Keys, Is.EquivalentTo(new[] { "transportista.ruc" }));
+        Assert.That(ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa).Keys, Is.EquivalentTo(ErroresRucTransportista));
     }
 
     /// <summary>La GRE transportista no lleva motivo ni modalidad, pero sí remitente, vehículo y conductor.</summary>
@@ -66,14 +126,11 @@ public class ReglasGuiaRemisionTests
     {
         var guia = Transportista() with { Remitente = null, Conductor = Conductor() with { Apellidos = " " } };
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ReglasGuiaRemision.Validar(Transportista(), Hoy, RucEmpresa), Is.Empty);
-            Assert.That(ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa).Keys, Is.EquivalentTo(new[]
-            {
-                "remitente.tipoDocumento", "remitente.nombre", "conductor.apellidos"
-            }));
-        });
+            Assert.That(ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa).Keys, Is.EquivalentTo(ErroresRemitenteYConductor));
+        }
     }
 
     /// <summary>Si el flete lo paga un tercero, se piden sus datos.</summary>
@@ -82,7 +139,7 @@ public class ReglasGuiaRemisionTests
     {
         var guia = Transportista() with { PagadorFlete = ReglasGuiaRemision.PagaTercero };
 
-        Assert.That(ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa).Keys, Is.EquivalentTo(new[] { "pagador.tipoDocumento", "pagador.nombre" }));
+        Assert.That(ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa).Keys, Is.EquivalentTo(ErroresPagador));
     }
 
     /// <summary>Cada motivo pide sus datos: proveedor (02, 07), comprador (03), establecimientos (04) y descripción (13).</summary>
@@ -101,15 +158,15 @@ public class ReglasGuiaRemisionTests
         var otros = ReglasGuiaRemision.Validar(Remitente("01") with { MotivoTraslado = "13" }, Hoy, RucEmpresa);
         var exportacion = ReglasGuiaRemision.Validar(Remitente("01") with { MotivoTraslado = "09" }, Hoy, RucEmpresa);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(compra.Keys, Is.EquivalentTo(new[] { "proveedor.tipoDocumento", "proveedor.nombre" }), "En una compra el destinatario es la empresa: no se pide.");
-            Assert.That(terceros.Keys, Is.EquivalentTo(new[] { "comprador.tipoDocumento", "comprador.nombre" }));
-            Assert.That(establecimientos.Keys, Is.EquivalentTo(new[] { "partida.codigoEstablecimiento", "llegada.codigoEstablecimiento" }));
+            Assert.That(compra.Keys, Is.EquivalentTo(ErroresProveedor), "En una compra el destinatario es la empresa: no se pide.");
+            Assert.That(terceros.Keys, Is.EquivalentTo(ErroresComprador));
+            Assert.That(establecimientos.Keys, Is.EquivalentTo(ErroresEstablecimientos));
             Assert.That(establecimientosCompletos, Is.Empty);
-            Assert.That(otros.Keys, Is.EquivalentTo(new[] { "descripcionMotivo" }));
-            Assert.That(exportacion.Keys, Is.EquivalentTo(new[] { "motivoTraslado" }));
-        });
+            Assert.That(otros.Keys, Is.EquivalentTo(ErroresOtrosMotivos));
+            Assert.That(exportacion.Keys, Is.EquivalentTo(ErroresMotivoNoDisponible));
+        }
     }
 
     /// <summary>Documentos relacionados: tipo admitido, serie y número, RUC del emisor y sin repetir.</summary>
@@ -128,10 +185,7 @@ public class ReglasGuiaRemisionTests
             ]
         };
 
-        Assert.That(ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa).Keys, Is.EquivalentTo(new[]
-        {
-            "documentos[1].numero", "documentos[2].numero", "documentos[3].rucEmisor", "documentos[4].tipoDocumento"
-        }));
+        Assert.That(ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa).Keys, Is.EquivalentTo(ErroresDocumentosRelacionados));
     }
 
     /// <summary>Fecha, destinatario, puntos, bienes y peso.</summary>
@@ -140,7 +194,7 @@ public class ReglasGuiaRemisionTests
     {
         var guia = Remitente("01") with
         {
-            FechaInicioTraslado = new DateTime(2027, 1, 14),
+            FechaInicioTraslado = new DateTime(2027, 1, 14, 0, 0, 0, DateTimeKind.Unspecified),
             Destinatario = new ParteGuiaRemision("6", "20123456788", ""),
             Llegada = new PuntoGuiaRemision("1501", "Av. Grau 456, Callao"),
             Partida = new PuntoGuiaRemision("150101", " "),
@@ -149,10 +203,7 @@ public class ReglasGuiaRemisionTests
             UnidadPeso = "LBR"
         };
 
-        Assert.That(ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa).Keys, Is.EquivalentTo(new[]
-        {
-            "fechaInicioTraslado", "destinatario.numeroDocumento", "destinatario.nombre", "partida.direccion", "llegada.ubigeo", "items[0].cantidad", "pesoBruto", "unidadPeso"
-        }));
+        Assert.That(ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa).Keys, Is.EquivalentTo(ErroresDatosGenerales));
     }
 
     /// <summary>Series de guía: T### para remitente y V### para transportista.</summary>
@@ -173,13 +224,13 @@ public class ReglasGuiaRemisionTests
     /// <summary>Guía remitente completa (venta) con la modalidad indicada.</summary>
     /// <param name="modalidad">01 público o 02 privado.</param>
     /// <returns>Datos de la guía.</returns>
-    internal static DatosGuiaRemision Remitente(string modalidad)
+    private static DatosGuiaRemision Remitente(string modalidad)
     {
         return new DatosGuiaRemision
         {
             Tipo = TipoGuiaRemision.Remitente,
             Serie = "T001",
-            FechaInicioTraslado = new DateTime(2027, 1, 15),
+            FechaInicioTraslado = new DateTime(2027, 1, 15, 0, 0, 0, DateTimeKind.Unspecified),
             MotivoTraslado = "01",
             ModalidadTransporte = modalidad,
             Destinatario = new ParteGuiaRemision("6", "20100070970", "Supermercados Peruanos S.A."),
@@ -196,13 +247,13 @@ public class ReglasGuiaRemisionTests
 
     /// <summary>Guía transportista completa.</summary>
     /// <returns>Datos de la guía.</returns>
-    internal static DatosGuiaRemision Transportista()
+    private static DatosGuiaRemision Transportista()
     {
         return new DatosGuiaRemision
         {
             Tipo = TipoGuiaRemision.Transportista,
             Serie = "V001",
-            FechaInicioTraslado = new DateTime(2027, 1, 15),
+            FechaInicioTraslado = new DateTime(2027, 1, 15, 0, 0, 0, DateTimeKind.Unspecified),
             Remitente = new ParteGuiaRemision("6", "20100070970", "Supermercados Peruanos S.A."),
             Destinatario = new ParteGuiaRemision("6", "20601234565", "Distribuidora Norte S.A.C."),
             PagadorFlete = ReglasGuiaRemision.PagaRemitente,

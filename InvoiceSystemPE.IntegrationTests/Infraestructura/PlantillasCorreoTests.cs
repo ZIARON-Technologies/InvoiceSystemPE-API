@@ -38,14 +38,14 @@ public class PlantillasCorreoTests
         foreach (var mensaje in mensajes)
         {
             var correo = _plantillas.Armar(mensaje);
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(correo.Asunto, Is.Not.Empty, mensaje.GetType().Name);
                 Assert.That(correo.Html, Does.Not.Contain("{{"), mensaje.GetType().Name);
                 Assert.That(correo.Texto, Does.Not.Contain("{{"), mensaje.GetType().Name);
                 Assert.That(correo.Html, Does.Contain("Ana").Or.Contain("Cliente SAC"), mensaje.GetType().Name);
                 Assert.That(correo.Texto, Does.Contain("soporte@ejemplo.pe"), mensaje.GetType().Name);
-            });
+            }
         }
     }
 
@@ -56,12 +56,12 @@ public class PlantillasCorreoTests
         var confirmacion = _plantillas.Armar(new CorreoConfirmacion("a@ejemplo.pe", "Ana", "abc123", 1440));
         var restablecimiento = _plantillas.Armar(new CorreoRestablecimientoClave("a@ejemplo.pe", "Ana", "xyz789", 30));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(confirmacion.Texto, Does.Contain("https://app.ejemplo.pe/auth/confirm-email#token=abc123"));
             Assert.That(restablecimiento.Texto, Does.Contain("https://app.ejemplo.pe/auth/reset-password#token=xyz789"));
             Assert.That(confirmacion.Html + restablecimiento.Html, Does.Not.Contain("?token="));
-        });
+        }
     }
 
     /// <summary>El texto que escribe el usuario (nombre, razón social) se escapa en el HTML.</summary>
@@ -70,12 +70,12 @@ public class PlantillasCorreoTests
     {
         var correo = _plantillas.Armar(new CorreoCodigo("a@ejemplo.pe", "<script>alert(1)</script>", PropositoCodigoVerificacion.RecuperacionClave, "654321", 15));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(correo.Html, Does.Not.Contain("<script>"));
             Assert.That(correo.Html, Does.Contain("&lt;script&gt;"));
             Assert.That(correo.Html, Does.Contain("654321"));
-        });
+        }
     }
 
     /// <summary>El comprobante va con sus adjuntos y la alerta con el botón a la aplicación.</summary>
@@ -86,11 +86,11 @@ public class PlantillasCorreoTests
             "F001-00000122", new DateOnly(2027, 1, 15), "PEN", 1180m, [new AdjuntoCorreo("F001-122.pdf", "application/pdf", [1])]));
         var alerta = _plantillas.Armar(new CorreoAlerta("a@ejemplo.pe", "Ana", "Certificado por vencer", "Vence pronto.", "/configuracion/certificado"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(comprobante.Adjuntos, Has.Count.EqualTo(1));
             Assert.That(comprobante.Asunto, Does.Contain("F001-00000122"));
             Assert.That(alerta.Html, Does.Contain("https://app.ejemplo.pe/configuracion/certificado"));
-        });
+        }
     }
 }

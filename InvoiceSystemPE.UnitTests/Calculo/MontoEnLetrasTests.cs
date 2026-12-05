@@ -44,12 +44,12 @@ public class MontoEnLetrasTests
     [Test]
     public void Usa_el_nombre_de_la_moneda()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(MontoEnLetras.Convertir(250.75m, "USD"), Is.EqualTo("DOSCIENTOS CINCUENTA CON 75/100 DÓLARES AMERICANOS"));
             Assert.That(MontoEnLetras.Convertir(1m, "USD"), Is.EqualTo("UNO CON 00/100 DÓLARES AMERICANOS"));
             Assert.That(MontoEnLetras.Convertir(80m, "EUR"), Is.EqualTo("OCHENTA CON 00/100 EUROS"));
-        });
+        }
     }
 
     /// <summary>
@@ -58,12 +58,12 @@ public class MontoEnLetrasTests
     [Test]
     public void Redondea_a_dos_decimales_sin_perder_centimos()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(MontoEnLetras.Convertir(10.999m, "PEN"), Is.EqualTo("ONCE CON 00/100 SOLES"));
             Assert.That(MontoEnLetras.Convertir(0.29m, "PEN"), Is.EqualTo("CERO CON 29/100 SOLES"));
             Assert.That(MontoEnLetras.Convertir(1.57m, "PEN"), Is.EqualTo("UNO CON 57/100 SOLES"));
-        });
+        }
     }
 
     /// <summary>
@@ -72,11 +72,11 @@ public class MontoEnLetrasTests
     [Test]
     public void Rechaza_importes_fuera_de_rango_y_monedas_desconocidas()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(() => MontoEnLetras.Convertir(-1m, "PEN"), Throws.TypeOf<ArgumentOutOfRangeException>());
             Assert.That(() => MontoEnLetras.Convertir(1_000_000_000_000m, "PEN"), Throws.TypeOf<ArgumentOutOfRangeException>());
             Assert.That(() => MontoEnLetras.Convertir(10m, "XYZ"), Throws.ArgumentException);
-        });
+        }
     }
 }

@@ -38,7 +38,7 @@ public class CalculadoraComprobanteTests
         var resultado = CalculadoraComprobante.Calcular([Gravado(1, 118.00m)], Igv18);
 
         var item = resultado.Items[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(item.ValorUnitario, Is.EqualTo(100m));
             Assert.That(item.PrecioUnitario, Is.EqualTo(118.00m));
@@ -48,7 +48,7 @@ public class CalculadoraComprobanteTests
             Assert.That(resultado.Totales.TotalGravado, Is.EqualTo(100.00m));
             Assert.That(resultado.Totales.TotalIgv, Is.EqualTo(18.00m));
             Assert.That(resultado.Totales.Total, Is.EqualTo(118.00m));
-        });
+        }
     }
 
     /// <summary>
@@ -62,13 +62,13 @@ public class CalculadoraComprobanteTests
             [Gravado(1, 9.90m), Gravado(3, 3.50m), Gravado(1, 0.10m), Gravado(7, 1.99m)], Igv18);
 
         var totales = resultado.Totales;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resultado.Items.Select(i => i.Total), Is.EqualTo(TotalesEsperadosPorItem));
             Assert.That(totales.Total, Is.EqualTo(34.43m));
             Assert.That(totales.TotalGravado + totales.TotalIgv, Is.EqualTo(34.43m));
             Assert.That(totales.TotalGravado, Is.EqualTo(resultado.Items.Sum(i => i.ValorVenta)));
-        });
+        }
     }
 
     /// <summary>
@@ -81,7 +81,7 @@ public class CalculadoraComprobanteTests
 
         var resultado = CalculadoraComprobante.Calcular(items, Igv18);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var (venta, item) in items.Zip(resultado.Items))
             {
@@ -92,7 +92,7 @@ public class CalculadoraComprobanteTests
 
             // ERR-3291: IGV total = base gravada × tasa (± 1).
             Assert.That(resultado.Totales.TotalIgv, Is.EqualTo(resultado.Totales.TotalGravado * 0.18m).Within(1m));
-        });
+        }
     }
 
     /// <summary>
@@ -107,7 +107,7 @@ public class CalculadoraComprobanteTests
             new ItemVenta(1, 30.00m, TipoAfectacionIgv.Inafecto)
         ], Igv18);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resultado.Items.All(i => i.Igv == 0m), Is.True);
             Assert.That(resultado.Items[0].ValorUnitario, Is.EqualTo(50.00m));
@@ -116,7 +116,7 @@ public class CalculadoraComprobanteTests
             Assert.That(resultado.Totales.TotalGravado, Is.Zero);
             Assert.That(resultado.Totales.TotalIgv, Is.Zero);
             Assert.That(resultado.Totales.Total, Is.EqualTo(130.00m));
-        });
+        }
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ public class CalculadoraComprobanteTests
         ], Igv18);
 
         var totales = resultado.Totales;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(totales.TotalGravado, Is.EqualTo(100.00m));
             Assert.That(totales.TotalExonerado, Is.EqualTo(50.00m));
@@ -142,7 +142,7 @@ public class CalculadoraComprobanteTests
             Assert.That(totales.TotalIgv, Is.EqualTo(18.00m));
             Assert.That(totales.TotalPrecioVenta, Is.EqualTo(188.00m));
             Assert.That(totales.Total, Is.EqualTo(188.00m));
-        });
+        }
     }
 
     /// <summary>
@@ -154,7 +154,7 @@ public class CalculadoraComprobanteTests
         var resultado = CalculadoraComprobante.Calcular([Gravado(2, 118.00m, descuento: 10m)], Igv18);
 
         var item = resultado.Items[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(item.ValorUnitario, Is.EqualTo(100m));
             Assert.That(item.BaseDescuento, Is.EqualTo(200.00m));
@@ -164,7 +164,7 @@ public class CalculadoraComprobanteTests
             Assert.That(item.Total, Is.EqualTo(212.40m));
             Assert.That(item.PrecioUnitario, Is.EqualTo(106.20m));
             Assert.That(resultado.Totales.TotalDescuentos, Is.EqualTo(20.00m));
-        });
+        }
     }
 
     /// <summary>
@@ -181,7 +181,7 @@ public class CalculadoraComprobanteTests
             });
 
         var totales = resultado.Totales;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(totales.BaseDescuentoGlobal, Is.EqualTo(200.00m));
             Assert.That(totales.DescuentoGlobal, Is.EqualTo(20.00m));
@@ -189,7 +189,7 @@ public class CalculadoraComprobanteTests
             Assert.That(totales.TotalExonerado, Is.EqualTo(90.00m));
             Assert.That(totales.TotalIgv, Is.EqualTo(16.20m));
             Assert.That(totales.Total, Is.EqualTo(196.20m));
-        });
+        }
     }
 
     /// <summary>
@@ -203,7 +203,7 @@ public class CalculadoraComprobanteTests
 
         var gratuito = resultado.Items[1];
         var totales = resultado.Totales;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(gratuito.ValorUnitario, Is.Zero);
             Assert.That(gratuito.ValorReferencialUnitario, Is.EqualTo(10.00m));
@@ -215,7 +215,7 @@ public class CalculadoraComprobanteTests
             Assert.That(totales.TotalGravado, Is.EqualTo(100.00m));
             Assert.That(totales.TotalIgv, Is.EqualTo(18.00m));
             Assert.That(totales.Total, Is.EqualTo(118.00m));
-        });
+        }
     }
 
     /// <summary>
@@ -226,13 +226,13 @@ public class CalculadoraComprobanteTests
     {
         var resultado = CalculadoraComprobante.Calcular([Gravado(1, 11.80m), new ItemVenta(1, 25.00m, "32")], Igv18);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resultado.Items[1].Igv, Is.Zero);
             Assert.That(resultado.Totales.TotalGratuito, Is.EqualTo(25.00m));
             Assert.That(resultado.Totales.IgvGratuito, Is.Zero);
             Assert.That(resultado.Totales.Total, Is.EqualTo(11.80m));
-        });
+        }
     }
 
     /// <summary>
@@ -246,14 +246,14 @@ public class CalculadoraComprobanteTests
 
         var bolsas = resultado.Items[1];
         var totales = resultado.Totales;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(bolsas.Icbper, Is.EqualTo(1.50m));
             Assert.That(bolsas.Total, Is.EqualTo(1.80m));
             Assert.That(totales.TotalIcbper, Is.EqualTo(1.50m));
             Assert.That(totales.TotalImpuestos, Is.EqualTo(totales.TotalIgv + 1.50m));
             Assert.That(totales.Total, Is.EqualTo(60.80m));
-        });
+        }
     }
 
     /// <summary>
@@ -264,12 +264,12 @@ public class CalculadoraComprobanteTests
     {
         var resultado = CalculadoraComprobante.Calcular([Gravado(1, 110.50m)], new ParametrosCalculo(PorcentajeIgv: 10.5m));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resultado.Items[0].ValorVenta, Is.EqualTo(100.00m));
             Assert.That(resultado.Items[0].Igv, Is.EqualTo(10.50m));
             Assert.That(resultado.Totales.Total, Is.EqualTo(110.50m));
-        });
+        }
     }
 
     /// <summary>
@@ -280,11 +280,11 @@ public class CalculadoraComprobanteTests
     {
         var resultado = CalculadoraComprobante.Calcular([Gravado(0.375m, 23.90m)], Igv18);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resultado.Items[0].Total, Is.EqualTo(8.96m));
             Assert.That(resultado.Items[0].ValorVenta + resultado.Items[0].Igv, Is.EqualTo(8.96m));
-        });
+        }
     }
 
     /// <summary>
@@ -293,7 +293,7 @@ public class CalculadoraComprobanteTests
     [Test]
     public void Rechaza_datos_invalidos_con_un_mensaje_claro()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(() => CalculadoraComprobante.Calcular([], Igv18),
                 Throws.ArgumentException.With.Message.Contains("al menos un ítem"));
@@ -309,6 +309,6 @@ public class CalculadoraComprobanteTests
                 Throws.ArgumentException.With.Message.Contains("no está soportado"));
             Assert.That(() => CalculadoraComprobante.Calcular([new ItemVenta(1, 10m, "15", DescuentoPorcentaje: 5m)], Igv18),
                 Throws.ArgumentException.With.Message.Contains("gratuita"));
-        });
+        }
     }
 }

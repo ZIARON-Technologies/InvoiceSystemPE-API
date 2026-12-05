@@ -5,7 +5,7 @@ using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 namespace InvoiceSystemPE.Worker.Jobs;
 
 /// <summary>Reintenta GRE pendientes de todas las empresas mediante el servicio REST de SUNAT.</summary>
-public sealed class GuiasRemisionJob(IServiceScopeFactory scopes, TimeProvider reloj, ILogger<GuiasRemisionJob> logger) : BackgroundService
+public sealed class GuiasRemisionJob(IServiceScopeFactory scopes, TimeProvider reloj, IRegistroEventosTecnicos eventos, ILogger<GuiasRemisionJob> logger) : BackgroundService
 {
     private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(30);
 
@@ -14,6 +14,7 @@ public sealed class GuiasRemisionJob(IServiceScopeFactory scopes, TimeProvider r
         using var temporizador = new PeriodicTimer(Intervalo);
         do
         {
+            using var ciclo = CicloTrabajo.Iniciar("gre");
             try
             {
                 using var alcance = scopes.CreateScope();
@@ -27,6 +28,7 @@ public sealed class GuiasRemisionJob(IServiceScopeFactory scopes, TimeProvider r
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                ciclo.Fallo(eventos, ex);
                 logger.LogError(ex, "GuiasRemisionJob: error al procesar GRE pendientes.");
             }
         }

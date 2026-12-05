@@ -34,7 +34,7 @@ public static class ComprobanteCalculado
         ArgumentNullException.ThrowIfNull(comprobante);
         ArgumentNullException.ThrowIfNull(lineas);
 
-        var resultado = CalculadoraComprobante.Calcular(lineas.Select(l => l.Venta).ToList(), parametros);
+        var resultado = CalculadoraComprobante.Calcular([.. lineas.Select(l => l.Venta)], parametros);
 
         comprobante.Items.Clear();
         for (var i = 0; i < lineas.Count; i++)

@@ -46,6 +46,6 @@ public static class CodigosRecuperacion
 
     private static string Normalizar(string codigo)
     {
-        return new string((codigo ?? string.Empty).Where(c => !char.IsWhiteSpace(c) && c != '-').Select(char.ToUpperInvariant).ToArray());
+        return new string([.. (codigo ?? string.Empty).Where(c => !char.IsWhiteSpace(c) && c != '-').Select(char.ToUpperInvariant)]);
     }
 }

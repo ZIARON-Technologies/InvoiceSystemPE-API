@@ -26,7 +26,7 @@ public sealed class OpcionesCompartirComprobantes
             throw new InvalidOperationException("CompartirComprobantes:UrlAplicacion debe ser una URL absoluta sin barra final.");
         }
 
-        if (!RutaComprobante.Contains("{token}", StringComparison.Ordinal) || !RutaComprobante.StartsWith("/", StringComparison.Ordinal))
+        if (!RutaComprobante.Contains("{token}", StringComparison.Ordinal) || !RutaComprobante.StartsWith('/'))
         {
             throw new InvalidOperationException("CompartirComprobantes:RutaComprobante debe empezar con / e incluir {token}.");
         }

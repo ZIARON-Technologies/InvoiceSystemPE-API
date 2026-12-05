@@ -29,7 +29,7 @@ public class TokenRefresco : EntidadAuditable
     /// <summary>
     /// SHA-256 del token en hexadecimal; nunca el token.
     /// </summary>
-    public string HashToken { get; set; } = null!;
+    public string HashToken { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -64,7 +64,7 @@ public class TokenRefresco : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Usuario Usuario { get; set; } = null!;
+    public Usuario Usuario { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

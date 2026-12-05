@@ -118,11 +118,11 @@ public interface IRepositorioSeguridad
     /// <returns>Los identificadores administrables.</returns>
     Task<HashSet<int>> AdministrablesAsync(int cuentaId, IReadOnlyCollection<int> usuarioIds, CancellationToken cancellationToken = default);
 
-    /// <summary>Elimina los accesos dados de baja que usan un perfil (antes de eliminar ese perfil).</summary>
+    /// <summary>Comprueba si existen accesos históricos o vigentes que usan el perfil.</summary>
     /// <param name="perfilId">Perfil.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
-    /// <returns>Una tarea que termina al marcarlos para eliminar.</returns>
-    Task QuitarAccesosDadosDeBajaAsync(int perfilId, CancellationToken cancellationToken = default);
+    /// <returns>Indica si existe algún acceso vinculado.</returns>
+    Task<bool> TieneAccesosHistoricosAsync(int perfilId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

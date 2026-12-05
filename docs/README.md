@@ -10,6 +10,7 @@ fuentes SUNAT ni los contextos por etapa: son evidencia técnica para auditoría
 | `PENDIENTES.md` | Única lista de decisiones abiertas, hallazgos y trabajo diferido. |
 | `MODELO-DATOS.md` | Modelo actual, migración base y convenciones de persistencia. |
 | `MODELO-COMERCIAL.md` | Planes, límites, promociones y decisiones comerciales. |
+| `PLAN-SEGURIDAD-COBROS.md` | Checklist funcional de etapa 9 para seguridad, credenciales, suscripciones y pagos; despliegue y pruebas integrales al final. |
 | `CATALOGOS-SUNAT.md` | Catálogos y cambios regulatorios vigentes desde 2027. |
 | `PLANTILLAS-CORREO.md` | Recursos de correo, marcadores permitidos y seguridad de las plantillas. |
 | `GUIA-RAPIDA.md` | Contenido de orientación inicial para una cuenta y empresa nuevas. |

@@ -1,15 +1,13 @@
-using System.Security.Claims;
-using System.Text.Encodings.Web;
-using System.Text.RegularExpressions;
-
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
-
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
 
 namespace InvoiceSystemPE.WebAPI.Publico.Seguridad;
 
@@ -28,11 +26,17 @@ public sealed partial class AutenticacionApiKeyHandler(IOptionsMonitor<Authentic
     /// Ejecuta la operación correspondiente.
     /// </summary>
     /// <returns>El resultado de la operación.</returns>
+#pragma warning disable S3776
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
+#pragma warning restore S3776
     {
         if (!Request.Headers.TryGetValue("X-Api-Key", out var valores) || string.IsNullOrWhiteSpace(valores))
         {
             return AuthenticateResult.NoResult();
+        }
+        if (valores.Count != 1 || valores[0].Length > 256)
+        {
+            return AuthenticateResult.Fail("La API key no tiene un formato válido.");
         }
         var clave = valores.ToString().Trim();
         var partes = clave.Split('_', 4, StringSplitOptions.RemoveEmptyEntries);
@@ -51,15 +55,57 @@ public sealed partial class AutenticacionApiKeyHandler(IOptionsMonitor<Authentic
         {
             return AuthenticateResult.Fail("La API key debe estar limitada a una empresa.");
         }
+
+        // Una clave de prueba nunca debe alcanzar el ambiente de producción de la empresa, ni viceversa.
+        var empresa = await db.Empresas.IgnoreQueryFilters().AsNoTracking()
+            .Where(e => e.Id == empresaId && e.CuentaId == apiKey.CuentaId)
+            .Select(e => new { e.Activo, CuentaActiva = e.Cuenta.Activo, e.Ambiente })
+            .FirstOrDefaultAsync(Context.RequestAborted);
+        if (empresa is null || !empresa.Activo || !empresa.CuentaActiva
+            || (ambiente == AmbienteApiKey.Prueba && empresa.Ambiente != AmbienteSunat.Beta)
+            || (ambiente == AmbienteApiKey.Produccion && empresa.Ambiente != AmbienteSunat.Produccion))
+        {
+            return AuthenticateResult.Fail("La integración no está habilitada para la empresa o su ambiente actual.");
+        }
+
         var permitido = await suscripciones.PuedeUsarApiAsync(empresaId, Context.RequestAborted);
         if (!permitido.Exito)
         {
             return AuthenticateResult.Fail(permitido.Mensaje);
         }
-        apiKey.UltimoUso = DateTime.UtcNow;
-        await db.SaveChangesAsync(Context.RequestAborted);
+        var instanteUso = DateTime.UtcNow;
+        var ambienteSunat = ambiente == AmbienteApiKey.Prueba ? AmbienteSunat.Beta : AmbienteSunat.Produccion;
+        var vigente = db.ApiKeys.Where(k => k.Id == apiKey.Id && !k.Revocada && k.HashClave == apiKey.HashClave && k.Ambiente == ambiente
+            && k.CuentaId == apiKey.CuentaId && k.EmpresaId == empresaId && k.PermiteConsulta == apiKey.PermiteConsulta && k.PermiteEmision == apiKey.PermiteEmision
+            && (k.Expira == null || k.Expira > instanteUso) && k.Empresa.Activo && k.Empresa.Cuenta.Activo && k.Empresa.Ambiente == ambienteSunat);
+        if (db.Database.IsRelational())
+        {
+            if (await vigente.ExecuteUpdateAsync(x => x.SetProperty(k => k.UltimoUso, instanteUso), Context.RequestAborted) != 1)
+            {
+                return AuthenticateResult.Fail("La integración dejó de estar disponible.");
+            }
+        }
+        else
+        {
+            if (!await vigente.AnyAsync(Context.RequestAborted))
+            {
+                return AuthenticateResult.Fail("La integración dejó de estar disponible.");
+            }
+
+            apiKey.UltimoUso = instanteUso;
+            await db.SaveChangesAsync(Context.RequestAborted);
+        }
         empresaActual.Establecer(empresaId);
         var identidad = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, $"apikey:{apiKey.Id}"), new Claim("empresa", empresaId.ToString())], Esquema);
+        if (apiKey.PermiteConsulta)
+        {
+            identidad.AddClaim(new Claim(PermisosApiPublica.Claim, PermisosApiPublica.Consulta));
+        }
+
+        if (apiKey.PermiteEmision)
+        {
+            identidad.AddClaim(new Claim(PermisosApiPublica.Claim, PermisosApiPublica.Emision));
+        }
 
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identidad), Esquema));
     }

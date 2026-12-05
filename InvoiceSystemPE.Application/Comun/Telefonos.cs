@@ -20,7 +20,7 @@ public static class Telefonos
         }
 
         var internacional = telefono.TrimStart().StartsWith('+');
-        var digitos = new string(telefono.Where(char.IsAsciiDigit).ToArray());
+        var digitos = new string([.. telefono.Where(char.IsAsciiDigit)]);
         if (!internacional && digitos.Length == 9 && digitos[0] == '9')
         {
             return $"+{PrefijoPeru}{digitos}";
@@ -31,7 +31,12 @@ public static class Telefonos
             return $"+{digitos}";
         }
 
-        return internacional && digitos.Length is >= 8 and <= 15 && digitos[0] != '0' ? $"+{digitos}" : null;
+        if (internacional && digitos.Length is >= 8 and <= 15 && digitos[0] != '0')
+        {
+            return $"+{digitos}";
+        }
+
+        return null;
     }
 
     /// <summary>Muestra solo los tres últimos dígitos (••• ••• 321). Null si no hay teléfono.</summary>
@@ -39,7 +44,7 @@ public static class Telefonos
     /// <returns>El teléfono enmascarado, o null.</returns>
     public static string Enmascarar(string telefono)
     {
-        var digitos = telefono is null ? string.Empty : new string(telefono.Where(char.IsAsciiDigit).ToArray());
+        var digitos = telefono is null ? string.Empty : new string([.. telefono.Where(char.IsAsciiDigit)]);
         return digitos.Length < 3 ? null : $"••• ••• {digitos[^3..]}";
     }
 }

@@ -52,23 +52,33 @@ public sealed class SoporteCuentasService(
             return Resultado<AccesoRestablecido>.NoEncontrado("No existe una cuenta con ese correo.");
         }
 
-        if (!usuario.Activo)
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        var resultado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
         {
-            return Resultado<AccesoRestablecido>.Conflicto("La cuenta está desactivada: reactívala antes de restablecer el acceso.");
+            if (!usuario.Activo)
+            {
+                return Resultado<AccesoRestablecido>.Conflicto("La cuenta está desactivada: reactívala antes de restablecer el acceso.");
+            }
+
+            var claveTemporal = ClavesTemporales.Generar();
+            var teniaVerificacion = usuario.MfaHabilitado;
+            Restablecer(usuario, hasher.Generar(claveTemporal));
+            await seguridadCuenta.EliminarCodigosRecuperacionAsync(usuario.Id, cancellationToken);
+            await seguridadCuenta.InvalidarDesafiosAsync(usuario.Id, ahora, cancellationToken);
+            await seguridadCuenta.InvalidarCodigosAsync(usuario.Id, PropositoCodigoVerificacion.RecuperacionClave, ahora, cancellationToken);
+            await usuarios.RevocarTokensAsync(usuario.Id, ahora, MotivoRevocacion.Seguridad, cancellationToken: cancellationToken);
+            await usuarios.GuardarCambiosAsync(cancellationToken);
+            await avisos.RegistrarAsync(usuario, AccionesAuditoria.AccesoRestablecido, ahora, $"{{\"origen\":\"soporte\",\"ticket\":\"{referencia}\"}}", cancellationToken);
+
+            return Resultado<AccesoRestablecido>.Ok(new AccesoRestablecido(claveTemporal, teniaVerificacion));
+        }, cancellationToken);
+
+        if (resultado.Exito)
+        {
+            await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.AccesoRestablecido, ahora, cancellationToken);
         }
 
-        var ahora = reloj.GetUtcNow().UtcDateTime;
-        var claveTemporal = ClavesTemporales.Generar();
-        var teniaVerificacion = usuario.MfaHabilitado;
-        Restablecer(usuario, hasher.Generar(claveTemporal));
-        await seguridadCuenta.EliminarCodigosRecuperacionAsync(usuario.Id, cancellationToken);
-        await usuarios.RevocarTokensAsync(usuario.Id, ahora, MotivoRevocacion.Seguridad, cancellationToken: cancellationToken);
-        await usuarios.GuardarCambiosAsync(cancellationToken);
-
-        await avisos.RegistrarAsync(usuario, AccionesAuditoria.AccesoRestablecido, ahora, $"{{\"origen\":\"soporte\",\"ticket\":\"{referencia}\"}}", cancellationToken);
-        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.AccesoRestablecido, ahora, cancellationToken);
-
-        return Resultado<AccesoRestablecido>.Ok(new AccesoRestablecido(claveTemporal, teniaVerificacion));
+        return resultado;
     }
 
     /// <summary>Contraseña temporal nueva, sin verificación en dos pasos ni bloqueos.</summary>
