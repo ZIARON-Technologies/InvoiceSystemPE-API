@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -92,8 +93,8 @@ public sealed class ProcesadorLotesSunat(IRepositorioLotesSunat lotes, ICredenci
         using var acceso = await credenciales.ObtenerAsync(empresa, cancellationToken);
         if (acceso is null)
         {
-            logger.LogWarning("Lote de empresa {Empresa} sin credenciales SUNAT.", empresa.Id);
-            return (new RespuestaLoteSunat(ResultadoEnvio.NoRecibido, ticket, null, "Falta configurar el certificado digital y el usuario SOL de la empresa.", null, 0), false);
+            logger.LogWarning(AppResponseMessages.TechnicalLogs.Message016, empresa.Id);
+            return (new RespuestaLoteSunat(ResultadoEnvio.NoRecibido, ticket, null, AppResponseMessages.Availability.SunatCredentialsRequired, null, 0), false);
         }
 
         return estado == EstadoEnvioLote.Enviado && !string.IsNullOrWhiteSpace(ticket)

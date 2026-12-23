@@ -1,3 +1,7 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -20,10 +24,20 @@ public sealed class RenovacionAutorizacionController(RenovacionAutorizacionServi
     /// <returns>Versión, enlace, texto, huella SHA-256 y disponibilidad de cobro automático.</returns>
     [HttpGet("condiciones")]
     [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<CondicionesRenovacionPublicadas>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Condiciones(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await renovacion.CondicionesAsync(EmpresaActual, UsuarioActual, cancellationToken), Ok);
+        var operationResponse = await renovacion.CondicionesAsync(EmpresaActual, UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Simula la siguiente renovación y compara el importe con el límite aceptado.</summary>
@@ -31,10 +45,20 @@ public sealed class RenovacionAutorizacionController(RenovacionAutorizacionServi
     /// <returns>Cálculo informativo que no reserva ni ejecuta cobros.</returns>
     [HttpGet("proyeccion")]
     [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<ProyeccionRenovacion>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Proyectar(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await proyeccion.ConsultarAsync(EmpresaActual, UsuarioActual, cancellationToken), Ok);
+        var operationResponse = await proyeccion.ConsultarAsync(EmpresaActual, UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Consulta la autorización vigente del propietario.</summary>
@@ -42,10 +66,20 @@ public sealed class RenovacionAutorizacionController(RenovacionAutorizacionServi
     /// <returns>Condiciones registradas, si existen.</returns>
     [HttpGet]
     [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<AutorizacionRenovacionDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Obtener(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await renovacion.ObtenerAsync(EmpresaActual, UsuarioActual, cancellationToken), Ok);
+        var operationResponse = await renovacion.ObtenerAsync(EmpresaActual, UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Registra condiciones aceptadas; no activa ni programa cobros automáticos.</summary>
@@ -55,10 +89,20 @@ public sealed class RenovacionAutorizacionController(RenovacionAutorizacionServi
     [HttpPost]
     [RequierePermiso(Permisos.EmpresaEditar)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<AutorizacionRenovacionDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Autorizar(SolicitudAutorizacionRenovacion solicitud, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await renovacion.AutorizarAsync(EmpresaActual, UsuarioActual, solicitud, cancellationToken), Ok);
+        var operationResponse = await renovacion.AutorizarAsync(EmpresaActual, UsuarioActual, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Revoca la autorización para nuevos cobros.</summary>
@@ -67,9 +111,19 @@ public sealed class RenovacionAutorizacionController(RenovacionAutorizacionServi
     [HttpPost("revocar")]
     [RequierePermiso(Permisos.EmpresaEditar)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<ResultadoRevocacionRenovacion>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Revocar(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await renovacion.RevocarAsync(EmpresaActual, UsuarioActual, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await renovacion.RevocarAsync(EmpresaActual, UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

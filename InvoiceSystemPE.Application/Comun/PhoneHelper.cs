@@ -1,7 +1,7 @@
 namespace InvoiceSystemPE.Application.Comun;
 
 /// <summary>Teléfonos: formato internacional E.164 para el proveedor y versión enmascarada para mostrar.</summary>
-public static class Telefonos
+public static class PhoneHelper
 {
     /// <summary>Código de país por defecto (Perú) para los números escritos sin él.</summary>
     private const string PrefijoPeru = "51";
@@ -12,7 +12,7 @@ public static class Telefonos
     /// </summary>
     /// <param name="telefono">Teléfono como lo escribió el usuario.</param>
     /// <returns>El número en E.164, o null.</returns>
-    public static string AE164(string telefono)
+    public static string ToE164(string telefono)
     {
         if (string.IsNullOrWhiteSpace(telefono))
         {
@@ -42,7 +42,7 @@ public static class Telefonos
     /// <summary>Muestra solo los tres últimos dígitos (••• ••• 321). Null si no hay teléfono.</summary>
     /// <param name="telefono">Teléfono del perfil.</param>
     /// <returns>El teléfono enmascarado, o null.</returns>
-    public static string Enmascarar(string telefono)
+    public static string Mask(string telefono)
     {
         var digitos = telefono is null ? string.Empty : new string([.. telefono.Where(char.IsAsciiDigit)]);
         return digitos.Length < 3 ? null : $"••• ••• {digitos[^3..]}";

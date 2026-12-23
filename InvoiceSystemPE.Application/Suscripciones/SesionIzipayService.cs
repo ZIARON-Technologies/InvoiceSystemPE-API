@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
@@ -23,30 +24,30 @@ public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IReposito
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>El token efímero y la correlación; nunca se guarda el token.</returns>
 #pragma warning disable S3776 // Las comprobaciones replican las del checkout, una tras otra.
-    public async Task<Resultado<SesionCheckoutIzipay>> PrepararAsync(int empresaId, Guid usuarioId, Guid ordenId, SolicitudSesionIzipay solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<SesionCheckoutIzipay>> PrepararAsync(int empresaId, Guid usuarioId, Guid ordenId, SolicitudSesionIzipay solicitud, CancellationToken cancellationToken = default)
 #pragma warning restore S3776
     {
         if (ordenId == Guid.Empty || solicitud is not { AceptaCondiciones: true, Condiciones: not null })
         {
-            return Resultado<SesionCheckoutIzipay>.Invalido("condiciones", "Revisa y acepta las condiciones de la orden.");
+            return ApiResponse<SesionCheckoutIzipay>.Invalid("condiciones", AppResponseMessages.BusinessErrors.Validation122, AppResponseCodes.Messages.BusinessErrors.Validation122);
         }
 
         if (!await empresas.EsPropietarioAsync(empresaId, usuarioId, cancellationToken))
         {
-            return Resultado<SesionCheckoutIzipay>.Prohibido("Solo el propietario de la cuenta puede preparar el pago.");
+            return ApiResponse<SesionCheckoutIzipay>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden046, AppResponseCodes.Messages.BusinessErrors.Forbidden046);
         }
 
         var cuentaId = await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken);
         var orden = cuentaId is null ? null : await intentos.ObtenerOrdenAsync(cuentaId.Value, ordenId, cancellationToken);
         if (orden is null)
         {
-            return Resultado<SesionCheckoutIzipay>.NoEncontrado("No encontramos la orden de contratación.");
+            return ApiResponse<SesionCheckoutIzipay>.NotFound(AppResponseMessages.BusinessErrors.NotFound018, AppResponseCodes.Messages.BusinessErrors.NotFound018);
         }
 
         var ahora = reloj.GetUtcNow().UtcDateTime;
         if (orden.PropuestaPersonalizadaId is not null && !ValidadorOrdenPersonalizada.Coincide(orden, usuarioId, ahora))
         {
-            return Resultado<SesionCheckoutIzipay>.Conflicto("La propuesta personalizada ya no está vigente o sus condiciones cambiaron.");
+            return ApiResponse<SesionCheckoutIzipay>.Conflict(AppResponseMessages.BusinessErrors.Conflict030, AppResponseCodes.Messages.BusinessErrors.Conflict030);
         }
 
         var reservaCupon = await cupones.ObtenerReservaAsync(cuentaId.Value, orden.Id, cancellationToken);
@@ -55,24 +56,24 @@ public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IReposito
             || condiciones.Importe != orden.Importe || condiciones.MaxEmpresas != orden.MaxEmpresas || condiciones.MaxUsuarios != orden.MaxUsuarios
             || condiciones.MaxComprobantesMes != orden.MaxComprobantesMes || condiciones.PermiteApi != orden.PermiteApi || !ValidadorCondicionesCupon.Coincide(orden, reservaCupon, condiciones.Cupon))
         {
-            return Resultado<SesionCheckoutIzipay>.Conflicto("Las condiciones de la orden cambiaron. Revísalas nuevamente.");
+            return ApiResponse<SesionCheckoutIzipay>.Conflict(AppResponseMessages.BusinessErrors.Conflict153, AppResponseCodes.Messages.BusinessErrors.Conflict153);
         }
 
         if (reservaCupon is not null && (reservaCupon.Estado != EstadoRedencionCupon.Reservada || !reservaCupon.Cupon.Activo))
         {
-            return Resultado<SesionCheckoutIzipay>.Conflicto("La reserva del cupón ya no está disponible.");
+            return ApiResponse<SesionCheckoutIzipay>.Conflict(AppResponseMessages.BusinessErrors.Conflict034, AppResponseCodes.Messages.BusinessErrors.Conflict034);
         }
 
         var datosPublicos = pasarela.Disponible() ? pasarela.DatosPublicos() : null;
         if (opcionesOrden.MinutosVigencia is <= 0 or > 525600 || opcionesSesion.MinutosSesion is <= 0 or > 15 || string.IsNullOrWhiteSpace(datosPublicos?.CodigoComercio))
         {
-            return Resultado<SesionCheckoutIzipay>.Conflicto("La sesión de prueba todavía no está configurada.");
+            return ApiResponse<SesionCheckoutIzipay>.Conflict(AppResponseMessages.BusinessErrors.Conflict154, AppResponseCodes.Messages.BusinessErrors.Conflict154);
         }
 
         var venceOrden = VencimientoOrden(orden, reservaCupon, opcionesOrden.MinutosVigencia);
         if (venceOrden is null || venceOrden <= ahora || orden.Importe <= 0)
         {
-            return Resultado<SesionCheckoutIzipay>.Conflicto("La solicitud venció. Consulta el plan nuevamente.");
+            return ApiResponse<SesionCheckoutIzipay>.Conflict(AppResponseMessages.BusinessErrors.Conflict155, AppResponseCodes.Messages.BusinessErrors.Conflict155);
         }
 
         if (orden.PeriodoOrigenId is not null)
@@ -80,22 +81,22 @@ public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IReposito
             // Cambio de plan: debe estar aceptado por el mismo titular y seguir vigente (período, precio y crédito).
             if (orden.CambioAceptadoPor != usuarioId || orden.CambioAceptadoEl is null)
             {
-                return Resultado<SesionCheckoutIzipay>.Conflicto("Acepta primero las condiciones completas del cambio de plan.");
+                return ApiResponse<SesionCheckoutIzipay>.Conflict(AppResponseMessages.BusinessErrors.Conflict035, AppResponseCodes.Messages.BusinessErrors.Conflict035);
             }
 
             var detalle = new OrdenContratacionDetalle(orden.IdPublico, orden.CodigoPlan, orden.NombrePlan, ciclo, orden.Importe, orden.CreadoEl, orden.MaxEmpresas, orden.MaxUsuarios, orden.MaxComprobantesMes, orden.PermiteApi, orden.CambioAlFinalizar, orden.InicioPropuesto, orden.FinPropuesto, orden.CreditoPropuesto, orden.CostoPropuesto, orden.CotizacionVenceEl, orden.PrecioPeriodoPropuesto, orden.DescuentoPromocional);
             var vigente = await ordenes.AceptarCambioAsync(empresaId, usuarioId, ordenId, new SolicitudAceptacionCambio(true, detalle), cancellationToken);
-            if (!vigente.Exito)
+            if (!vigente.Status)
             {
-                return Resultado<SesionCheckoutIzipay>.Conflicto(vigente.Mensaje);
+                return ApiResponse<SesionCheckoutIzipay>.Conflict(vigente.Message, vigente.MessageCode);
             }
         }
         else if (orden.PropuestaPersonalizadaId is null)
         {
             var cotizacion = await cotizaciones.ConsultarAsync(empresaId, usuarioId, new SolicitudCotizacionPlan(orden.CodigoPlan, ciclo), cancellationToken);
-            if (!cotizacion.Exito || cotizacion.Valor.ImporteReferencial != orden.Importe + (reservaCupon?.Descuento ?? 0))
+            if (!cotizacion.Status || cotizacion.Value.ImporteReferencial != orden.Importe + (reservaCupon?.Descuento ?? 0))
             {
-                return Resultado<SesionCheckoutIzipay>.Conflicto("El plan, su precio o la vigencia cambiaron. Consulta nuevamente.");
+                return ApiResponse<SesionCheckoutIzipay>.Conflict(AppResponseMessages.BusinessErrors.Conflict156, AppResponseCodes.Messages.BusinessErrors.Conflict156);
             }
         }
 
@@ -106,7 +107,7 @@ public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IReposito
         var reserva = await intentos.ReservarAsync(cuentaId.Value, intento, cancellationToken);
         if (reserva != ResultadoReservaPago.Creada)
         {
-            return Resultado<SesionCheckoutIzipay>.Conflicto("Ya existe un intento o las condiciones cambiaron. Consulta el estado antes de continuar.");
+            return ApiResponse<SesionCheckoutIzipay>.Conflict(AppResponseMessages.BusinessErrors.Conflict157, AppResponseCodes.Messages.BusinessErrors.Conflict157);
         }
 
         string token = null;
@@ -123,7 +124,7 @@ public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IReposito
         var finalizada = await intentos.FinalizarSesionIzipayAsync(intento.Id, transaccion, recibida, CancellationToken.None);
         if (!recibida || !finalizada)
         {
-            return Resultado<SesionCheckoutIzipay>.Conflicto("No se pudo confirmar la preparación. Consulta el intento antes de volver a pagar.");
+            return ApiResponse<SesionCheckoutIzipay>.Conflict(AppResponseMessages.BusinessErrors.Conflict158, AppResponseCodes.Messages.BusinessErrors.Conflict158);
         }
 
         if (auditoria is not null)
@@ -131,7 +132,7 @@ public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IReposito
             await auditoria.RegistrarAsync(new Auditoria { CuentaId = cuentaId, EmpresaId = empresaId, Accion = Common.Seguridad.AccionesAuditoria.SesionIzipayPreparada, Entidad = nameof(SesionIzipay), EntidadId = transaccion, Detalle = System.Text.Json.JsonSerializer.Serialize(new { Orden = orden.IdPublico, orden.Importe }) }, CancellationToken.None);
         }
 
-        return Resultado<SesionCheckoutIzipay>.Ok(new SesionCheckoutIzipay
+        return ApiResponse<SesionCheckoutIzipay>.Ok(new SesionCheckoutIzipay
         {
             Token = token,
             Transaccion = transaccion,
@@ -142,7 +143,7 @@ public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IReposito
             Moneda = "PEN",
             ClaveRsa = datosPublicos.ClaveRsa,
             UrlNotificacion = datosPublicos.UrlNotificacion
-        });
+        }, AppResponseMessages.EndpointOperations.SuscripcionPrepararSesionIzipay, AppResponseCodes.Messages.EndpointOperations.SuscripcionPrepararSesionIzipay);
     }
 
     /// <summary>Consulta el intento Izipay de una orden propia. No consulta al proveedor ni entrega el token.</summary>
@@ -151,11 +152,11 @@ public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IReposito
     /// <param name="ordenId">Orden de contratación.</param>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>El estado del intento.</returns>
-    public async Task<Resultado<EstadoSesionIzipay>> ObtenerAsync(int empresaId, Guid usuarioId, Guid ordenId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<EstadoSesionIzipay>> ObtenerAsync(int empresaId, Guid usuarioId, Guid ordenId, CancellationToken cancellationToken = default)
     {
         if (!await empresas.EsPropietarioAsync(empresaId, usuarioId, cancellationToken))
         {
-            return Resultado<EstadoSesionIzipay>.Prohibido("Solo el propietario de la cuenta puede consultar el pago.");
+            return ApiResponse<EstadoSesionIzipay>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden018, AppResponseCodes.Messages.BusinessErrors.Forbidden018);
         }
 
         var cuentaId = await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken);
@@ -164,7 +165,7 @@ public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IReposito
         var sesion = intento?.SesionIzipay?.Transaccion is null ? null : (await intentos.ObtenerPorTransaccionIzipayAsync(intento.SesionIzipay.Transaccion, cancellationToken))?.SesionIzipay;
         if (intento is null || intento.Medio != MedioIntentoPago.Izipay || sesion is null)
         {
-            return Resultado<EstadoSesionIzipay>.NoEncontrado("No encontramos un pago con Izipay para esta orden.");
+            return ApiResponse<EstadoSesionIzipay>.NotFound(AppResponseMessages.BusinessErrors.NotFound038, AppResponseCodes.Messages.BusinessErrors.NotFound038);
         }
 
         var pago = pagos is null ? null : await pagos.ObtenerAsync(intento.Id, cancellationToken);
@@ -181,7 +182,7 @@ public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IReposito
             }
         };
 
-        return Resultado<EstadoSesionIzipay>.Ok(new EstadoSesionIzipay(estado, sesion.Transaccion, sesion.NumeroOrden, sesion.ExpiraEl, pago is not null, pago?.RevisionRequerida == true));
+        return ApiResponse<EstadoSesionIzipay>.Ok(new EstadoSesionIzipay(estado, sesion.Transaccion, sesion.NumeroOrden, sesion.ExpiraEl, pago is not null, pago?.RevisionRequerida == true), AppResponseMessages.EndpointOperations.SuscripcionConsultarIzipay, AppResponseCodes.Messages.EndpointOperations.SuscripcionConsultarIzipay);
     }
 
     /// <summary>

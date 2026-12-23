@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Observabilidad;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.WebAPI.Respuestas;
@@ -37,13 +39,13 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
 
             context.Response.Clear();
             context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
-            await context.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, "La solicitud supera el tamaño permitido.", "413"), context.RequestAborted);
+            await context.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, AppResponseMessages.Error.RequestTooLarge, AppResponseCodes.PayloadTooLarge, messageCode: AppResponseCodes.Messages.Error.RequestTooLarge), context.RequestAborted);
         }
         catch (Exception ex)
         {
             // La excepción puede contener tokens o datos del proveedor; se registra solo su tipo y el identificador de seguimiento.
 #pragma warning disable S6667
-            logger.LogError("Error no controlado {Tipo} en solicitud {Method}. Seguimiento: {TraceId}", ex.GetType().Name, context.Request.Method, context.TraceIdentifier);
+            logger.LogError(AppResponseMessages.TechnicalLogs.Message037, ex.GetType().Name, context.Request.Method, context.TraceIdentifier);
 #pragma warning restore S6667
             var tipo = ex is TimeoutException or OperationCanceledException ? EventosTecnicos.TiempoAgotado : EventosTecnicos.ErrorNoControlado;
             var evento = TrazabilidadSolicitudMiddleware.Evento(context, tipo, TrazabilidadSolicitudMiddleware.Plantilla(context), null, ex.GetType().Name);
@@ -57,7 +59,7 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
 
             context.Response.Clear();
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            await context.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, "Ocurrió un error inesperado. Comunícate con soporte indicando el código de seguimiento.", "500", new { traceId = context.TraceIdentifier }), context.RequestAborted);
+            await context.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, AppResponseMessages.Error.UnexpectedError, AppResponseCodes.InternalError, new { traceId = context.TraceIdentifier }, messageCode: AppResponseCodes.Messages.Error.UnexpectedError), context.RequestAborted);
         }
     }
 }

@@ -6,5 +6,5 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public interface IProcesadorEventosPago
 {
     /// <summary>Consulta el evento y el pago al proveedor antes de aplicar cambios.</summary>
-    Task<Resultado<bool>> ProcesarAsync(string eventoId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> ProcesarAsync(string eventoId, CancellationToken cancellationToken = default);
 }

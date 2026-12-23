@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
@@ -64,7 +65,7 @@ public sealed class ConsultaDocumentosDecolecta(
 
             if (!respuesta.IsSuccessStatusCode)
             {
-                logger.LogWarning("La consulta de documentos respondió HTTP {Estado}.", (int)respuesta.StatusCode);
+                logger.LogWarning(AppResponseMessages.TechnicalLogs.Message019, (int)respuesta.StatusCode);
                 return null;
             }
 
@@ -80,7 +81,7 @@ public sealed class ConsultaDocumentosDecolecta(
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning(ex, "No se pudo consultar el documento en el servicio externo.");
+            logger.LogWarning(ex, AppResponseMessages.TechnicalLogs.Message020);
             return null;
         }
     }

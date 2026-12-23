@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.GuiasRemision;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
@@ -29,7 +30,7 @@ public sealed class GuiasRemisionJob(IServiceScopeFactory scopes, TimeProvider r
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 ciclo.Fallo(eventos, ex);
-                logger.LogError(ex, "GuiasRemisionJob: error al procesar GRE pendientes.");
+                logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message042);
             }
         }
         while (await temporizador.WaitForNextTickAsync(stoppingToken));

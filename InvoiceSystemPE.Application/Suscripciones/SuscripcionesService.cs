@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -16,9 +17,9 @@ public interface ISuscripcionesService
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<EstadoPlan>> ObtenerAsync(int empresaId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<EstadoPlan>> ObtenerAsync(int empresaId, CancellationToken cancellationToken = default);
     /// <summary>Lista los planes comerciales activos sin revelar datos de otras cuentas.</summary>
-    Task<IReadOnlyList<PlanDisponible>> ListarPlanesAsync(CancellationToken cancellationToken = default);
+    Task<ApiResponse<IReadOnlyList<PlanDisponible>>> ListarPlanesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -26,7 +27,7 @@ public interface ISuscripcionesService
     /// <param name="cuentaId">Valor de entrada 'cuentaId'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<bool>> PuedeCrearEmpresaAsync(int cuentaId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> PuedeCrearEmpresaAsync(int cuentaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -35,7 +36,7 @@ public interface ISuscripcionesService
     /// <param name="usuarioId">Persona que recibirá el acceso, o <see langword="null"/> si es nueva.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<bool>> PuedeAgregarUsuarioAsync(int cuentaId, int? usuarioId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> PuedeAgregarUsuarioAsync(int cuentaId, int? usuarioId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -43,7 +44,7 @@ public interface ISuscripcionesService
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<bool>> PuedeEmitirAsync(int empresaId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> PuedeEmitirAsync(int empresaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -51,7 +52,7 @@ public interface ISuscripcionesService
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<bool>> PuedeUsarApiAsync(int empresaId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> PuedeUsarApiAsync(int empresaId, CancellationToken cancellationToken = default);
 }
 
 public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones, IRepositorioSeguridad seguridad, TimeProvider reloj) : ISuscripcionesService
@@ -77,10 +78,10 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     private const string AccionApi = "api";
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<PlanDisponible>> ListarPlanesAsync(CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<IReadOnlyList<PlanDisponible>>> ListarPlanesAsync(CancellationToken cancellationToken = default)
     {
         var planes = await suscripciones.ListarPlanesAsync(cancellationToken);
-        return [.. planes.Select(p => new PlanDisponible(p.Codigo, p.Nombre, p.Descripcion, p.PrecioMensual, p.PrecioAnual, p.Recomendado, p.MaxEmpresas, p.MaxUsuarios, p.MaxComprobantesMes, p.PermiteApi, [.. p.Beneficios.OrderBy(b => b.Orden).Select(b => b.Texto)]))];
+        return ApiResponse<IReadOnlyList<PlanDisponible>>.Ok([.. planes.Select(p => new PlanDisponible(p.Codigo, p.Nombre, p.Descripcion, p.PrecioMensual, p.PrecioAnual, p.Recomendado, p.MaxEmpresas, p.MaxUsuarios, p.MaxComprobantesMes, p.PermiteApi, [.. p.Beneficios.OrderBy(b => b.Orden).Select(b => b.Texto)]))], AppResponseMessages.EndpointOperations.SuscripcionListarPlanes, AppResponseCodes.Messages.EndpointOperations.SuscripcionListarPlanes);
     }
 
 
@@ -90,15 +91,15 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<EstadoPlan>> ObtenerAsync(int empresaId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<EstadoPlan>> ObtenerAsync(int empresaId, CancellationToken cancellationToken = default)
     {
         if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuenta)
         {
-            return Resultado<EstadoPlan>.NoEncontrado("No encontramos la empresa activa.");
+            return ApiResponse<EstadoPlan>.NotFound(AppResponseMessages.BusinessErrors.NotFound004, AppResponseCodes.Messages.BusinessErrors.NotFound004);
         }
         var estado = await EstadoAsync(cuenta, cancellationToken);
 
-        return estado is null ? Resultado<EstadoPlan>.Conflicto("La cuenta no tiene un plan activo.") : Resultado<EstadoPlan>.Ok(estado);
+        return estado is null ? ApiResponse<EstadoPlan>.Conflict(AppResponseMessages.BusinessErrors.Conflict162, AppResponseCodes.Messages.BusinessErrors.Conflict162) : ApiResponse<EstadoPlan>.Ok(estado, AppResponseMessages.EndpointOperations.SuscripcionObtener, AppResponseCodes.Messages.EndpointOperations.SuscripcionObtener);
     }
 
     /// <summary>
@@ -107,7 +108,7 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     /// <param name="cuentaId">Valor de entrada 'cuentaId'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<bool>> PuedeCrearEmpresaAsync(int cuentaId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> PuedeCrearEmpresaAsync(int cuentaId, CancellationToken cancellationToken = default)
     {
         return await ValidarAsync(cuentaId, AccionEmpresas, cancellationToken);
     }
@@ -119,7 +120,7 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     /// <param name="usuarioId">Persona que recibirá el acceso, o <see langword="null"/> si es nueva.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<bool>> PuedeAgregarUsuarioAsync(int cuentaId, int? usuarioId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> PuedeAgregarUsuarioAsync(int cuentaId, int? usuarioId, CancellationToken cancellationToken = default)
     {
         var yaUsaCupo = usuarioId is { } id && await suscripciones.UsuarioUsaCupoAsync(cuentaId, id, cancellationToken);
 
@@ -132,7 +133,7 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<bool>> PuedeEmitirAsync(int empresaId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> PuedeEmitirAsync(int empresaId, CancellationToken cancellationToken = default)
     {
         return await ValidarEmpresaAsync(empresaId, AccionComprobantes, cancellationToken);
     }
@@ -143,7 +144,7 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<bool>> PuedeUsarApiAsync(int empresaId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> PuedeUsarApiAsync(int empresaId, CancellationToken cancellationToken = default)
     {
         return await ValidarEmpresaAsync(empresaId, AccionApi, cancellationToken);
     }
@@ -155,9 +156,9 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     /// <param name="accion">Valor de entrada 'accion'.</param>
     /// <param name="ct">Valor de entrada 'ct'.</param>
     /// <returns>El resultado de la operación.</returns>
-    private async Task<Resultado<bool>> ValidarEmpresaAsync(int empresaId, string accion, CancellationToken ct)
+    private async Task<ApiResponse<bool>> ValidarEmpresaAsync(int empresaId, string accion, CancellationToken ct)
     {
-        return await seguridad.CuentaDeEmpresaAsync(empresaId, ct) is { } cuenta ? await ValidarAsync(cuenta, accion, ct) : Resultado<bool>.NoEncontrado("No encontramos la empresa activa.");
+        return await seguridad.CuentaDeEmpresaAsync(empresaId, ct) is { } cuenta ? await ValidarAsync(cuenta, accion, ct) : ApiResponse<bool>.NotFound(AppResponseMessages.BusinessErrors.NotFound004, AppResponseCodes.Messages.BusinessErrors.NotFound004);
     }
 
     /// <summary>
@@ -168,40 +169,40 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
     /// <param name="ct">Valor de entrada 'ct'.</param>
     /// <param name="usuarioYaIncluido">Indica si el usuario ya consume un cupo de la cuenta.</param>
     /// <returns>El resultado de la operación.</returns>
-    private async Task<Resultado<bool>> ValidarAsync(int cuentaId, string accion, CancellationToken ct, bool usuarioYaIncluido = false)
+    private async Task<ApiResponse<bool>> ValidarAsync(int cuentaId, string accion, CancellationToken ct, bool usuarioYaIncluido = false)
     {
         var estado = await EstadoAsync(cuentaId, ct);
         if (estado is null || estado.Estado is not (EstadoSuscripcion.Prueba or EstadoSuscripcion.Activa))
         {
-            return Resultado<bool>.Prohibido("Tu plan está vencido, cancelado o suspendido. Puedes consultar tus comprobantes, pero no realizar esta operación.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden050, AppResponseCodes.Messages.BusinessErrors.Forbidden050);
         }
 
         if (accion == AccionApi && (estado.Estado == EstadoSuscripcion.Prueba || !estado.PermiteApi))
         {
-            return Resultado<bool>.Prohibido("Tu plan actual no incluye acceso a la API pública.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden051, AppResponseCodes.Messages.BusinessErrors.Forbidden051);
         }
 
         if (accion == AccionEmpresas && estado.MaxEmpresas is { } empresas && estado.EmpresasUsadas >= empresas)
         {
-            return Resultado<bool>.Prohibido("Alcanzaste el límite de empresas de tu plan.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden052, AppResponseCodes.Messages.BusinessErrors.Forbidden052);
         }
 
         if (accion == AccionUsuarios && !usuarioYaIncluido && estado.MaxUsuarios is { } usuarios && estado.UsuariosUsados >= usuarios)
         {
-            return Resultado<bool>.Prohibido("Alcanzaste el límite de usuarios de tu plan.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden053, AppResponseCodes.Messages.BusinessErrors.Forbidden053);
         }
 
         if (accion == AccionComprobantes && estado.MaxComprobantesMes is { } comprobantes && estado.ComprobantesMesUsados >= comprobantes)
         {
-            return Resultado<bool>.Prohibido("Alcanzaste el límite mensual de comprobantes de tu plan.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden054, AppResponseCodes.Messages.BusinessErrors.Forbidden054);
         }
 
         if (accion == AccionComprobantes && estado.Estado == EstadoSuscripcion.Prueba && estado.LimitePruebaComprobantes is { } limitePrueba && estado.ComprobantesPruebaUsados >= limitePrueba)
         {
-            return Resultado<bool>.Prohibido("Alcanzaste el límite de comprobantes de tu período de prueba.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden055, AppResponseCodes.Messages.BusinessErrors.Forbidden055);
         }
 
-        return Resultado<bool>.Ok(true);
+        return ApiResponse<bool>.Ok(true);
     }
 
     /// <summary>

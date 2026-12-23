@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 
 using Microsoft.Extensions.Options;
@@ -57,13 +58,13 @@ public sealed class AlmacenamientoLocal(IOptions<OpcionesAlmacenamiento> opcione
         ArgumentException.ThrowIfNullOrWhiteSpace(ruta);
         if (Path.IsPathRooted(ruta) || ruta.Split(SeparadoresRuta).Any(parte => parte is ".." or "."))
         {
-            throw new ArgumentException($"Ruta de archivo no permitida: '{ruta}'.", nameof(ruta));
+            throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message015, (object)(ruta)), nameof(ruta));
         }
 
         var completa = Path.GetFullPath(Path.Combine(_raiz, ruta.Replace('/', Path.DirectorySeparatorChar)));
         if (!completa.StartsWith(_raiz + Path.DirectorySeparatorChar, StringComparison.Ordinal))
         {
-            throw new ArgumentException($"Ruta de archivo no permitida: '{ruta}'.", nameof(ruta));
+            throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message015, (object)(ruta)), nameof(ruta));
         }
 
         return completa;

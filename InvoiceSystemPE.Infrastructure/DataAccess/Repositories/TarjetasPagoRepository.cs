@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
@@ -14,16 +15,16 @@ public sealed class TarjetasPagoRepository(AppDbContext db) : IRepositorioTarjet
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La reserva de tarjetas requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message053);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {tarjeta.CuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {tarjeta.CuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == tarjeta.CuentaId, cancellationToken);
         if (cuenta is null || !cuenta.Activo)
         {
-            throw new InvalidOperationException("La cuenta no está disponible para registrar tarjetas.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message054);
         }
 
         var existente = await db.Set<TarjetaPago>().AsNoTracking().FirstOrDefaultAsync(x => x.CuentaId == tarjeta.CuentaId && x.ClaveIdempotencia == tarjeta.ClaveIdempotencia, cancellationToken);
@@ -125,12 +126,12 @@ public sealed class TarjetasPagoRepository(AppDbContext db) : IRepositorioTarjet
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La deshabilitación requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message055);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         if (cuenta is null || await db.Set<AutorizacionRenovacion>().AnyAsync(x => x.CuentaId == cuentaId && x.TarjetaPago.IdPublico == tarjetaId && x.RevocadaEl == null, cancellationToken))
         {

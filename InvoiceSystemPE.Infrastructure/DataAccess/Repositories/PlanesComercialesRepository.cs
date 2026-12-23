@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -16,7 +17,7 @@ public sealed class PlanesComercialesRepository(AppDbContext db) : IRepositorioP
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La administración de planes requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message042);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
@@ -26,7 +27,7 @@ public sealed class PlanesComercialesRepository(AppDbContext db) : IRepositorioP
         }
 
         var plan = db.Database.IsSqlServer()
-            ? await db.Planes.FromSqlInterpolated($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Codigo] = {codigo}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Planes.FromSql($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Codigo] = {codigo}").SingleOrDefaultAsync(cancellationToken)
             : await db.Planes.SingleOrDefaultAsync(x => x.Codigo == codigo, cancellationToken);
         if (plan is not null)
         {
@@ -68,7 +69,7 @@ public sealed class PlanesComercialesRepository(AppDbContext db) : IRepositorioP
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La administración de planes requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message042);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
@@ -78,7 +79,7 @@ public sealed class PlanesComercialesRepository(AppDbContext db) : IRepositorioP
         }
 
         var plan = db.Database.IsSqlServer()
-            ? await db.Planes.FromSqlInterpolated($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Codigo] = {codigo}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Planes.FromSql($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Codigo] = {codigo}").SingleOrDefaultAsync(cancellationToken)
             : await db.Planes.SingleOrDefaultAsync(x => x.Codigo == codigo, cancellationToken);
         if (plan is not null)
         {

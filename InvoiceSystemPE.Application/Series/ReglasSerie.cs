@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using System.Text.RegularExpressions;
 
@@ -23,12 +24,12 @@ public static partial class ReglasSerie
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> TiposDocumento = new Dictionary<string, string>
     {
-        [TipoDocumento.Factura] = "Factura electrónica",
-        [TipoDocumento.Boleta] = "Boleta electrónica",
-        [TipoDocumento.NotaCredito] = "Nota de crédito electrónica",
-        [TipoDocumento.NotaDebito] = "Nota de débito electrónica",
-        [TipoDocumento.GuiaRemisionRemitente] = "Guía de remisión remitente electrónica",
-        [TipoDocumento.GuiaRemisionTransportista] = "Guía de remisión transportista electrónica"
+        [TipoDocumento.Factura] = AppResponseMessages.SeriesLabels.Message001,
+        [TipoDocumento.Boleta] = AppResponseMessages.SeriesLabels.Message002,
+        [TipoDocumento.NotaCredito] = AppResponseMessages.SeriesLabels.Message003,
+        [TipoDocumento.NotaDebito] = AppResponseMessages.SeriesLabels.Message004,
+        [TipoDocumento.GuiaRemisionRemitente] = AppResponseMessages.SeriesLabels.Message005,
+        [TipoDocumento.GuiaRemisionTransportista] = AppResponseMessages.SeriesLabels.Message006
     };
 
     /// <summary>
@@ -44,29 +45,55 @@ public static partial class ReglasSerie
         {
             var esRemitente = tipoDocumento == TipoDocumento.GuiaRemisionRemitente;
             var letra = esRemitente ? 'T' : 'V';
-            var nombre = esRemitente ? "guía de remisión remitente" : "guía de remisión transportista";
+            var nombre = esRemitente ? AppResponseMessages.SeriesLabels.Message007 : AppResponseMessages.SeriesLabels.Message008;
             if (FormatoGuia().IsMatch(limpio) && limpio[0] == letra)
             {
                 return (limpio, null);
             }
 
-            return (limpio, $"La serie de una {nombre} tiene 4 caracteres y empieza con {letra}. Ejemplo: {letra}001.");
+            return (limpio, string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.SeriesLabels.GuideFormat, nombre, letra));
         }
 
         if (!Formato().IsMatch(limpio))
         {
-            return (limpio, "La serie tiene 4 caracteres: una letra F o B y 3 letras o números. Ejemplo: F001.");
+            return (limpio, AppResponseMessages.Availability.InvalidSeriesFormat);
         }
 
         var error = tipoDocumento switch
         {
-            TipoDocumento.Factura when limpio[0] != 'F' => "La serie de una factura empieza con F. Ejemplo: F001.",
-            TipoDocumento.Boleta when limpio[0] != 'B' => "La serie de una boleta empieza con B. Ejemplo: B001.",
-            TipoDocumento.NotaCredito or TipoDocumento.NotaDebito when limpio[0] is not ('F' or 'B') => "La serie de una nota empieza con F o B, según el documento que modifica. Ejemplo: F001.",
+            TipoDocumento.Factura when limpio[0] != 'F' => AppResponseMessages.SeriesLabels.Message009,
+            TipoDocumento.Boleta when limpio[0] != 'B' => AppResponseMessages.SeriesLabels.Message010,
+            TipoDocumento.NotaCredito or TipoDocumento.NotaDebito when limpio[0] is not ('F' or 'B') => AppResponseMessages.SeriesLabels.Message011,
             _ => null
         };
 
         return (limpio, error);
+    }
+
+    /// <summary>Obtiene el identificador del error de formato de la serie.</summary>
+    /// <param name="tipoDocumento">Tipo de documento validado.</param>
+    /// <param name="mensaje">Mensaje devuelto por la validación.</param>
+    /// <returns>Código estable de la regla, si se reconoce.</returns>
+    public static string CodigoError(string tipoDocumento, string mensaje)
+    {
+        if (mensaje is null)
+        {
+            return null;
+        }
+
+        if (tipoDocumento is TipoDocumento.GuiaRemisionRemitente or TipoDocumento.GuiaRemisionTransportista)
+        {
+            return AppResponseCodes.Messages.SeriesLabels.GuideFormat;
+        }
+
+        return mensaje switch
+        {
+            AppResponseMessages.Availability.InvalidSeriesFormat => AppResponseCodes.Messages.Availability.InvalidSeriesFormat,
+            AppResponseMessages.SeriesLabels.Message009 => AppResponseCodes.Messages.SeriesLabels.Message009,
+            AppResponseMessages.SeriesLabels.Message010 => AppResponseCodes.Messages.SeriesLabels.Message010,
+            AppResponseMessages.SeriesLabels.Message011 => AppResponseCodes.Messages.SeriesLabels.Message011,
+            _ => null
+        };
     }
 
     /// <summary>

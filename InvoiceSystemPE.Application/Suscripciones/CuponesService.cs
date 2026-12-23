@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -8,13 +9,13 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public sealed class CuponesService(IRepositorioCupones cupones, IRepositorioUsuarios usuarios, TimeProvider reloj) : ICuponesService
 {
     /// <inheritdoc />
-    public async Task<IReadOnlyList<CuponPromocionalDetalle>> ListarAsync(CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<IReadOnlyList<CuponPromocionalDetalle>>> ListarAsync(CancellationToken cancellationToken = default)
     {
-        return [.. (await cupones.ListarAsync(cancellationToken)).Select(Mapear)];
+        return ApiResponse<IReadOnlyList<CuponPromocionalDetalle>>.Ok([.. (await cupones.ListarAsync(cancellationToken)).Select(Mapear)], AppResponseMessages.EndpointOperations.PlataformaCuponesListar, AppResponseCodes.Messages.EndpointOperations.PlataformaCuponesListar);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<CuponPromocionalDetalle>> CrearAsync(Guid operadorId, SolicitudCuponPromocional solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<CuponPromocionalDetalle>> CrearAsync(Guid operadorId, SolicitudCuponPromocional solicitud, CancellationToken cancellationToken = default)
     {
         var codigo = solicitud?.Codigo?.Trim().ToUpperInvariant();
         var plan = solicitud?.CodigoPlan?.Trim().ToUpperInvariant();
@@ -25,41 +26,41 @@ public sealed class CuponesService(IRepositorioCupones cupones, IRepositorioUsua
             || solicitud.MaxUsos is <= 0 || solicitud.CuentaIdPublico == Guid.Empty
             || plan is { Length: > 20 } || plan is not null && (plan.Length == 0 || plan.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-')))
         {
-            return Resultado<CuponPromocionalDetalle>.Invalido("cupon", "Revisa el código, porcentaje, fechas UTC, duración y destinatario.");
+            return ApiResponse<CuponPromocionalDetalle>.Invalid("cupon", AppResponseMessages.BusinessErrors.Validation090, AppResponseCodes.Messages.BusinessErrors.Validation090);
         }
 
         var operador = await usuarios.ObtenerPorIdPublicoAsync(operadorId, cancellationToken);
         if (operador is not { Activo: true, MfaHabilitado: true })
         {
-            return Resultado<CuponPromocionalDetalle>.Prohibido("El operador no está disponible.");
+            return ApiResponse<CuponPromocionalDetalle>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden021, AppResponseCodes.Messages.BusinessErrors.Forbidden021);
         }
 
         var cupon = new CuponPromocional { Codigo = codigo, Porcentaje = solicitud.Porcentaje, VigenteDesde = solicitud.VigenteDesde, VigenteHasta = solicitud.VigenteHasta, DuracionDias = solicitud.DuracionDias, DuracionMeses = solicitud.DuracionMeses, MaxUsos = solicitud.MaxUsos };
         var auditoria = new Auditoria { UsuarioId = operador.Id, Accion = "plataforma.cupones.crear", Entidad = nameof(CuponPromocional), EntidadId = cupon.IdPublico.ToString(), Fecha = reloj.GetUtcNow().UtcDateTime };
         if (!await cupones.CrearAsync(cupon, plan, solicitud.CuentaIdPublico, auditoria, cancellationToken))
         {
-            return Resultado<CuponPromocionalDetalle>.Conflicto("No se pudo crear el cupón. Verifica el permiso, el código, el plan y la cuenta.");
+            return ApiResponse<CuponPromocionalDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict097, AppResponseCodes.Messages.BusinessErrors.Conflict097);
         }
 
-        return Resultado<CuponPromocionalDetalle>.Ok(new CuponPromocionalDetalle(cupon.IdPublico, cupon.Codigo, cupon.Porcentaje, cupon.VigenteDesde, cupon.VigenteHasta, cupon.DuracionDias, cupon.DuracionMeses, cupon.MaxUsos, plan, solicitud.CuentaIdPublico, cupon.Activo, cupon.CreadoEl));
+        return ApiResponse<CuponPromocionalDetalle>.Ok(new CuponPromocionalDetalle(cupon.IdPublico, cupon.Codigo, cupon.Porcentaje, cupon.VigenteDesde, cupon.VigenteHasta, cupon.DuracionDias, cupon.DuracionMeses, cupon.MaxUsos, plan, solicitud.CuentaIdPublico, cupon.Activo, cupon.CreadoEl), AppResponseMessages.EndpointOperations.PlataformaCuponesCrear, AppResponseCodes.Messages.EndpointOperations.PlataformaCuponesCrear);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<bool>> DesactivarAsync(Guid operadorId, Guid idPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> DesactivarAsync(Guid operadorId, Guid idPublico, CancellationToken cancellationToken = default)
     {
         if (idPublico == Guid.Empty)
         {
-            return Resultado<bool>.Invalido("cupon", "Selecciona un cupón válido.");
+            return ApiResponse<bool>.Invalid("cupon", AppResponseMessages.BusinessErrors.Validation091, AppResponseCodes.Messages.BusinessErrors.Validation091);
         }
 
         var operador = await usuarios.ObtenerPorIdPublicoAsync(operadorId, cancellationToken);
         if (operador is not { Activo: true, MfaHabilitado: true })
         {
-            return Resultado<bool>.Prohibido("El operador no está disponible.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden021, AppResponseCodes.Messages.BusinessErrors.Forbidden021);
         }
 
         var auditoria = new Auditoria { UsuarioId = operador.Id, Accion = "plataforma.cupones.desactivar", Entidad = nameof(CuponPromocional), EntidadId = idPublico.ToString(), Fecha = reloj.GetUtcNow().UtcDateTime };
-        return await cupones.DesactivarAsync(idPublico, auditoria, cancellationToken) ? Resultado<bool>.Ok(true) : Resultado<bool>.Conflicto("No se pudo desactivar el cupón. Verifica que exista y que el permiso siga vigente.");
+        return await cupones.DesactivarAsync(idPublico, auditoria, cancellationToken) ? ApiResponse<bool>.Ok(true, AppResponseMessages.EndpointOperations.PlataformaCuponesDesactivar, AppResponseCodes.Messages.EndpointOperations.PlataformaCuponesDesactivar) : ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict098, AppResponseCodes.Messages.BusinessErrors.Conflict098);
     }
 
     private static CuponPromocionalDetalle Mapear(CuponPromocional x)

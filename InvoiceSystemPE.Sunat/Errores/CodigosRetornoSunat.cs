@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Sunat;
 using System.Collections.Frozen;
 using System.Globalization;
@@ -36,23 +37,23 @@ public static class CodigosRetornoSunat
     /// </summary>
     private static readonly FrozenDictionary<string, string> MensajesClaros = new Dictionary<string, string>
     {
-        ["0100"] = "SUNAT no está respondiendo en este momento. Lo volveremos a enviar automáticamente.",
-        ["0101"] = "SUNAT no aceptó el usuario SOL. Revisa el usuario y la clave SOL de la empresa.",
-        ["0102"] = "El usuario o la clave SOL no son correctos. Revísalos en la configuración de la empresa.",
-        ["0103"] = "El usuario SOL no existe en SUNAT. Revisa el usuario SOL de la empresa.",
-        ["0104"] = "La clave SOL no es correcta. Actualízala en la configuración de la empresa.",
-        ["0105"] = "El usuario SOL está desactivado en SUNAT. Actívalo desde SUNAT Operaciones en Línea.",
-        ["0106"] = "El usuario SOL no es válido para enviar comprobantes. Revisa el usuario SOL de la empresa.",
-        ["0109"] = "El servicio de autenticación de SUNAT no está disponible. Lo volveremos a enviar automáticamente.",
-        ["0111"] = "El usuario SOL no tiene el perfil de emisor electrónico. Dale ese perfil desde SUNAT Operaciones en Línea.",
-        ["0112"] = "Para enviar comprobantes se necesita un usuario SOL secundario. Créalo en SUNAT Operaciones en Línea.",
-        ["0113"] = "La empresa no está afiliada a la facturación electrónica en SUNAT.",
-        ["0140"] = "SUNAT está procesando un comprobante igual. Lo volveremos a consultar automáticamente.",
-        ["0154"] = "El usuario SOL no pertenece al RUC de la empresa, o el proveedor no está autorizado a enviar por ella.",
-        ["1032"] = "SUNAT ya tiene este comprobante registrado como anulado o rechazado.",
-        ["1033"] = "SUNAT ya tiene registrado este comprobante (probablemente de un envío anterior). Hay que consultar su constancia.",
-        ["1083"] = "El RUC del cliente no existe en SUNAT. Revisa el número de RUC.",
-        ["2800"] = "El tipo de documento del cliente no está permitido para este comprobante. En una factura, el cliente debe tener RUC.",
+        ["0100"] = AppResponseMessages.Sunat.Message020,
+        ["0101"] = AppResponseMessages.Sunat.Message021,
+        ["0102"] = AppResponseMessages.Sunat.Message022,
+        ["0103"] = AppResponseMessages.Sunat.Message042,
+        ["0104"] = AppResponseMessages.Sunat.Message023,
+        ["0105"] = AppResponseMessages.Sunat.Message024,
+        ["0106"] = AppResponseMessages.Sunat.Message025,
+        ["0109"] = AppResponseMessages.Sunat.Message026,
+        ["0111"] = AppResponseMessages.Sunat.Message027,
+        ["0112"] = AppResponseMessages.Sunat.Message028,
+        ["0113"] = AppResponseMessages.Sunat.Message029,
+        ["0140"] = AppResponseMessages.Sunat.Message030,
+        ["0154"] = AppResponseMessages.Sunat.Message031,
+        ["1032"] = AppResponseMessages.Sunat.Message043,
+        ["1033"] = AppResponseMessages.Sunat.Message032,
+        ["1083"] = AppResponseMessages.Sunat.Message033,
+        ["2800"] = AppResponseMessages.Sunat.Message034,
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
@@ -99,12 +100,12 @@ public static class CodigosRetornoSunat
         var descripcion = Descripcion(normalizado) ?? textoRespuesta?.Trim();
         if (string.IsNullOrEmpty(descripcion))
         {
-            return normalizado is null ? "SUNAT respondió con un error sin detalle." : $"SUNAT respondió con el código {normalizado}.";
+            return normalizado is null ? AppResponseMessages.ProviderMessages.NoErrorDetail : string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.SunatTemplates.UnknownCode, normalizado);
         }
 
         descripcion = char.ToUpper(descripcion[0], CultureInfo.GetCultureInfo("es-PE")) + descripcion[1..];
 
-        return normalizado is null ? descripcion : $"SUNAT: {descripcion} (código {normalizado}).";
+        return normalizado is null ? descripcion : string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.SunatTemplates.CodeDescription, descripcion, normalizado);
     }
 
     /// <summary>
@@ -149,7 +150,7 @@ public static class CodigosRetornoSunat
     private static FrozenDictionary<string, string> Cargar()
     {
         using var flujo = typeof(CodigosRetornoSunat).Assembly.GetManifestResourceStream(Recurso)
-            ?? throw new InvalidOperationException($"No se encontró el recurso incrustado '{Recurso}'.");
+            ?? throw new InvalidOperationException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message017, (object)(Recurso)));
         using var lector = new StreamReader(flujo);
 
         var codigos = new Dictionary<string, string>(StringComparer.Ordinal);

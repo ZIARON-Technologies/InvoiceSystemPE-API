@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -17,10 +20,20 @@ public sealed class PlataformaCuponesController(ICuponesService cupones) : ApiCo
     /// <returns>Reglas promocionales de la plataforma.</returns>
     [HttpGet]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConsultar)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<CuponPromocionalDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Ok(await cupones.ListarAsync(cancellationToken));
+        var response = await cupones.ListarAsync(cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>Crea un cupón sin aplicarlo ni modificar suscripciones.</summary>
@@ -29,10 +42,20 @@ public sealed class PlataformaCuponesController(ICuponesService cupones) : ApiCo
     /// <returns>Regla promocional registrada.</returns>
     [HttpPost]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConfigurar)]
+    [ProducesResponseType<ApiResponse<CuponPromocionalDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Crear(SolicitudCuponPromocional solicitud, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Responder(await cupones.CrearAsync(UsuarioActual, solicitud, cancellationToken), Ok);
+        var operationResponse = await cupones.CrearAsync(UsuarioActual, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Desactiva un cupón conservando su historial.</summary>
@@ -41,9 +64,19 @@ public sealed class PlataformaCuponesController(ICuponesService cupones) : ApiCo
     /// <returns>Resultado de la desactivación.</returns>
     [HttpPost("{idPublico:guid}/desactivar")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConfigurar)]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Desactivar(Guid idPublico, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Responder(await cupones.DesactivarAsync(UsuarioActual, idPublico, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await cupones.DesactivarAsync(UsuarioActual, idPublico, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

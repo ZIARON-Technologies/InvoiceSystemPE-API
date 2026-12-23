@@ -16,6 +16,8 @@ namespace InvoiceSystemPE.IntegrationTests.Infraestructura;
 [TestFixture]
 public sealed class TrazabilidadTests
 {
+    private static readonly string[] ErroresConsulta = ["resultado", "tamano"];
+
     [Test]
     public void Cola_llena_descarta_sin_bloquear_y_deshabilitada_no_registra()
     {
@@ -43,15 +45,15 @@ public sealed class TrazabilidadTests
         var evento = eventos.Lista.Single();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Exito, Is.True);
+            Assert.That(resultado.Status, Is.True);
             Assert.That(evento.Mensaje, Does.Not.Contain(jwt).And.Not.Contain("ana@example.com").And.Not.Contain("4111"));
             Assert.That(evento.Mensaje.Any(char.IsControl), Is.False);
             Assert.That(evento.Ruta, Is.EqualTo("/comprobantes"));
             Assert.That(evento.Correlacion, Is.Null);
             Assert.That(evento.UsuarioIdPublico, Is.EqualTo(usuario));
             Assert.That(evento.Origen, Is.EqualTo(EventosTecnicos.OrigenNavegador));
-            Assert.That(servicio.Recibir(error with { Tipo = "otro" }, null, null).Exito, Is.False);
-            Assert.That(servicio.Recibir(error with { Mensaje = " " }, null, null).Exito, Is.False);
+            Assert.That(servicio.Recibir(error with { Tipo = "otro" }, null, null).Status, Is.False);
+            Assert.That(servicio.Recibir(error with { Mensaje = " " }, null, null).Status, Is.False);
             Assert.That(ErroresClienteService.Depurar(new string('a', 900), 500), Has.Length.LessThanOrEqualTo(500));
         }
     }
@@ -98,13 +100,13 @@ public sealed class TrazabilidadTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(pagina.Exito, Is.True);
-            Assert.That(pagina.Valor.Items, Has.Count.EqualTo(1));
-            Assert.That(pagina.Valor.Items[0].EmpresaRuc, Is.EqualTo("20100000001"));
-            Assert.That(pagina.Valor.Items[0].Ip, Is.Null);
-            Assert.That(pagina.Valor.HaySiguiente, Is.False);
-            Assert.That(rangoLargo.Exito, Is.False);
-            Assert.That(tamanoInvalido.Errores.Keys, Is.SupersetOf(new[] { "resultado", "tamano" }));
+            Assert.That(pagina.Status, Is.True);
+            Assert.That(pagina.Value.Items, Has.Count.EqualTo(1));
+            Assert.That(pagina.Value.Items[0].EmpresaRuc, Is.EqualTo("20100000001"));
+            Assert.That(pagina.Value.Items[0].Ip, Is.Null);
+            Assert.That(pagina.Value.HaySiguiente, Is.False);
+            Assert.That(rangoLargo.Status, Is.False);
+            Assert.That(tamanoInvalido.FieldErrors.Keys, Is.SupersetOf(ErroresConsulta));
             Assert.That(await db.Auditorias.CountAsync(x => x.Accion == AccionesAuditoria.AuditoriaEmpresaConsultada && x.EmpresaId == 10), Is.EqualTo(1));
         }
     }
@@ -134,11 +136,11 @@ public sealed class TrazabilidadTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(primera.Valor.Items, Has.Count.EqualTo(2));
-            Assert.That(primera.Valor.HaySiguiente, Is.True);
-            Assert.That(inexistente.Valor.Items, Is.Empty);
-            Assert.That(eventos.Valor.Items.Single().Ruta, Is.EqualTo("sunat"));
-            Assert.That(origenInvalido.Exito, Is.False);
+            Assert.That(primera.Value.Items, Has.Count.EqualTo(2));
+            Assert.That(primera.Value.HaySiguiente, Is.True);
+            Assert.That(inexistente.Value.Items, Is.Empty);
+            Assert.That(eventos.Value.Items.Single().Ruta, Is.EqualTo("sunat"));
+            Assert.That(origenInvalido.Status, Is.False);
             Assert.That(await db.Auditorias.CountAsync(x => x.Accion == AccionesAuditoria.AuditoriaConsultada), Is.EqualTo(2));
             Assert.That(await db.Auditorias.CountAsync(x => x.Accion == AccionesAuditoria.EventosTecnicosConsultados), Is.EqualTo(1));
         }

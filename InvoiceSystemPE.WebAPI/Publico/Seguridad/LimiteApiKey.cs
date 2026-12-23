@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.WebAPI.Configuracion;
 using InvoiceSystemPE.WebAPI.Respuestas;
 using System.Security.Claims;
@@ -31,7 +33,7 @@ public sealed class LimiteApiKey : IDisposable
         if (!permiso.IsAcquired)
         {
             context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            await context.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, "La integración alcanzó el límite de solicitudes. Inténtalo más tarde.", "429"), context.RequestAborted);
+            await context.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, AppResponseMessages.Error.ApiRequestLimit, AppResponseCodes.TooManyRequests, messageCode: AppResponseCodes.Messages.Error.ApiRequestLimit), context.RequestAborted);
             return;
         }
 

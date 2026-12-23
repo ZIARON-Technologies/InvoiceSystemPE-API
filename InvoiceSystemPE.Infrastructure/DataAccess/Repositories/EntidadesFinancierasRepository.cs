@@ -67,7 +67,7 @@ public sealed class EntidadesFinancierasRepository(AppDbContext db, IClienteActu
         }
 
         var consulta = db.Database.IsSqlServer()
-            ? db.Set<EntidadFinanciera>().FromSqlInterpolated($"SELECT * FROM [EntidadFinanciera] WITH (UPDLOCK, HOLDLOCK) WHERE [IdPublico] = {idPublico}")
+            ? db.Set<EntidadFinanciera>().FromSql($"SELECT * FROM [EntidadFinanciera] WITH (UPDLOCK, HOLDLOCK) WHERE [IdPublico] = {idPublico}")
             : db.Set<EntidadFinanciera>().AsQueryable();
         var entidad = await consulta.SingleOrDefaultAsync(x => x.IdPublico == idPublico, cancellationToken);
         if (entidad is null)

@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Panel;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -27,13 +28,13 @@ public class AlertasCorreoJob(IServiceScopeFactory scopes, IConfiguration config
                 var enviados = await scope.ServiceProvider.GetRequiredService<IAlertasCorreoService>().EnviarPendientesAsync(stoppingToken);
                 if (enviados > 0 && logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("AlertasCorreoJob: {Cantidad} alerta(s) enviada(s).", enviados);
+                    logger.LogInformation(AppResponseMessages.TechnicalLogs.Message040, enviados);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 ciclo.Fallo(eventos, ex);
-                logger.LogError(ex, "AlertasCorreoJob: error al revisar las alertas.");
+                logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message041);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

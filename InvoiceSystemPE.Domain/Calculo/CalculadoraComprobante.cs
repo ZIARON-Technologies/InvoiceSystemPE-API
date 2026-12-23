@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 
 namespace InvoiceSystemPE.Domain.Calculo;
@@ -5,7 +6,7 @@ namespace InvoiceSystemPE.Domain.Calculo;
 /// <summary>
 /// Calcula los importes de una factura o boleta a partir de lo que ingresa el usuario
 /// (cantidad y precio con IGV), como los valida SUNAT. No depende de la base de datos.
-/// Reglas y códigos de error de SUNAT: <c>docs/ETAPA-1-CONTEXTO.md</c>, sección 5.
+/// Reglas y códigos de error de SUNAT: <c>docs/EMISION-SUNAT.md</c>, sección 1.3.
 /// </summary>
 /// <remarks>
 /// Criterio de redondeo: lo que paga el cliente manda. El total del ítem es precio × cantidad
@@ -34,15 +35,15 @@ public static class CalculadoraComprobante
 
         if (items.Count == 0)
         {
-            throw new ArgumentException("El comprobante debe tener al menos un ítem.", nameof(items));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message015, nameof(items));
         }
 
-        ValidarPorcentaje(parametros.PorcentajeIgv, "La tasa del IGV");
-        ValidarPorcentaje(parametros.DescuentoGlobalPorcentaje, "El descuento global");
+        ValidarPorcentaje(parametros.PorcentajeIgv, AppResponseMessages.ValidationFragments.TaxRate);
+        ValidarPorcentaje(parametros.DescuentoGlobalPorcentaje, AppResponseMessages.ValidationFragments.GlobalDiscount);
 
         if (parametros.IcbperPorBolsa < 0)
         {
-            throw new ArgumentException("El ICBPER por bolsa no puede ser negativo.", nameof(parametros));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message016, nameof(parametros));
         }
 
         var tasa = parametros.PorcentajeIgv / 100m;
@@ -63,15 +64,15 @@ public static class CalculadoraComprobante
     {
         if (item.Cantidad <= 0)
         {
-            throw new ArgumentException($"Ítem {numero}: la cantidad debe ser mayor a cero.");
+            throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message001, (object)(numero)));
         }
 
         if (item.PrecioUnitario <= 0)
         {
-            throw new ArgumentException($"Ítem {numero}: el precio unitario debe ser mayor a cero.");
+            throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message002, (object)(numero)));
         }
 
-        ValidarPorcentaje(item.DescuentoPorcentaje, $"Ítem {numero}: el descuento");
+        ValidarPorcentaje(item.DescuentoPorcentaje, string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.ValidationFragments.ItemDiscount, numero));
 
         var afectacion = item.TipoAfectacionIgv;
         var icbper = item.AfectoIcbper ? Redondear(item.Cantidad * icbperPorBolsa) : 0m;
@@ -80,7 +81,7 @@ public static class CalculadoraComprobante
         {
             if (item.DescuentoPorcentaje != 0)
             {
-                throw new ArgumentException($"Ítem {numero}: una operación gratuita no lleva descuento.");
+                throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message003, (object)(numero)));
             }
 
             // No se cobra: el valor unitario va en 0 y el precio ingresado es el valor referencial.
@@ -92,7 +93,7 @@ public static class CalculadoraComprobante
 
         if (!TipoAfectacionIgv.EsOnerosa(afectacion) || afectacion == TipoAfectacionIgv.GravadoIvap)
         {
-            throw new ArgumentException($"Ítem {numero}: el tipo de afectación del IGV '{afectacion}' no está soportado.");
+            throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message004, (object)(numero), (object)(afectacion)));
         }
 
         var factorDescuento = item.DescuentoPorcentaje / 100m;
@@ -192,7 +193,7 @@ public static class CalculadoraComprobante
     {
         if (porcentaje is < 0m or >= 100m)
         {
-            throw new ArgumentException($"{nombre} debe ser un porcentaje entre 0 y menos de 100.");
+            throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message005, (object)(nombre)));
         }
     }
 

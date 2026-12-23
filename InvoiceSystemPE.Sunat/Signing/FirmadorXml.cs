@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Cryptography.Xml;
@@ -52,14 +53,14 @@ public static class FirmadorXml
         ArgumentException.ThrowIfNullOrWhiteSpace(idFirma);
 
         using var clave = certificado.GetRSAPrivateKey()
-            ?? throw new ArgumentException("El certificado digital no tiene clave privada RSA: no sirve para firmar.", nameof(certificado));
+            ?? throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message115, nameof(certificado));
 
         // XmlDocument conserva los espacios tal cual: la firma se calcula sobre el texto exacto que se enviará.
         var xml = new XmlDocument { PreserveWhitespace = true };
         xml.LoadXml(documento.ToString(SaveOptions.DisableFormatting));
 
         var contenedor = xml.GetElementsByTagName("ExtensionContent", NsExt).OfType<XmlElement>().FirstOrDefault()
-            ?? throw new ArgumentException("El XML no tiene ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent para la firma.", nameof(documento));
+            ?? throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message116, nameof(documento));
 
         var (metodoFirma, metodoResumen) = Algoritmos(algoritmo);
 
@@ -79,7 +80,7 @@ public static class FirmadorXml
         firma.ComputeSignature();
         contenedor.AppendChild(xml.ImportNode(firma.GetXml(), deep: true));
 
-        var hash = Convert.ToBase64String(referencia.DigestValue ?? throw new CryptographicException("No se pudo calcular el resumen de la firma."));
+        var hash = Convert.ToBase64String(referencia.DigestValue ?? throw new CryptographicException(AppResponseMessages.TechnicalErrors.SignatureDigestUnavailable));
 
         return (Guardar(xml), hash);
     }
@@ -137,7 +138,7 @@ public static class FirmadorXml
         {
             "SHA1" => (SignedXml.XmlDsigRSASHA1Url, SignedXml.XmlDsigSHA1Url),
             "SHA256" => (SignedXml.XmlDsigRSASHA256Url, SignedXml.XmlDsigSHA256Url),
-            _ => throw new ArgumentException($"Algoritmo de firma no soportado: '{algoritmo}'. Use SHA1 o SHA256.", nameof(algoritmo))
+            _ => throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message018, (object)(algoritmo)), nameof(algoritmo))
         };
     }
 

@@ -58,7 +58,7 @@ public sealed class ProcesadorRenovacionesService(IRepositorioReservasRenovacion
                 }
 
                 var enviado = await envios.EnviarAsync(reserva.IdPublico, cancellationToken);
-                if (enviado.Exito && enviado.Valor)
+                if (enviado.Status && enviado.Value)
                 {
                     verificadas++;
                 }

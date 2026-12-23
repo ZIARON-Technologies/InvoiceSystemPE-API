@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Enums;
@@ -34,7 +35,7 @@ public interface IMiPerfilService
     /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<PerfilUsuario>> ObtenerAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PerfilUsuario>> ObtenerAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Actualiza la información solicitada.
@@ -43,7 +44,7 @@ public interface IMiPerfilService
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<PerfilUsuario>> ActualizarAsync(Guid usuarioIdPublico, DatosPerfil datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PerfilUsuario>> ActualizarAsync(Guid usuarioIdPublico, DatosPerfil datos, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Cambia la contraseña y cierra las demás sesiones (se mantiene la de este navegador).
@@ -53,7 +54,7 @@ public interface IMiPerfilService
     /// <param name="tokenRefresco">Valor de entrada 'tokenRefresco'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<bool>> CambiarClaveAsync(Guid usuarioIdPublico, CambioClave cambio, string tokenRefresco, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> CambiarClaveAsync(Guid usuarioIdPublico, CambioClave cambio, string tokenRefresco, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -63,7 +64,7 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioS
     /// <summary>
     /// Define el valor constante NoEncontrado.
     /// </summary>
-    private const string NoEncontrado = "No encontramos tu usuario. Vuelve a iniciar sesión.";
+    private const string NoEncontrado = AppResponseMessages.SharedErrors.UserNotFound;
 
     /// <summary>
     /// Obtiene la información solicitada.
@@ -71,11 +72,11 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioS
     /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<PerfilUsuario>> ObtenerAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PerfilUsuario>> ObtenerAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
 
-        return usuario is null ? Resultado<PerfilUsuario>.NoEncontrado(NoEncontrado) : Resultado<PerfilUsuario>.Ok(Mapear(usuario));
+        return usuario is null ? ApiResponse<PerfilUsuario>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound) : ApiResponse<PerfilUsuario>.Ok(Mapear(usuario), AppResponseMessages.EndpointOperations.MiPerfilObtener, AppResponseCodes.Messages.EndpointOperations.MiPerfilObtener);
     }
 
     /// <summary>
@@ -85,46 +86,46 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioS
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<PerfilUsuario>> ActualizarAsync(Guid usuarioIdPublico, DatosPerfil datos, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PerfilUsuario>> ActualizarAsync(Guid usuarioIdPublico, DatosPerfil datos, CancellationToken cancellationToken = default)
     {
-        var nombres = Texto.Limpiar(datos.Nombres);
-        var apellidoPaterno = Texto.Limpiar(datos.ApellidoPaterno);
-        var apellidoMaterno = Texto.Limpiar(datos.ApellidoMaterno);
-        var telefono = Texto.Limpiar(datos.Telefono);
+        var nombres = TextHelper.Clean(datos.Nombres);
+        var apellidoPaterno = TextHelper.Clean(datos.ApellidoPaterno);
+        var apellidoMaterno = TextHelper.Clean(datos.ApellidoMaterno);
+        var telefono = TextHelper.Clean(datos.Telefono);
 
-        var errores = new Dictionary<string, string>();
+        var errores = new ValidationErrors();
         if (nombres is null)
         {
-            errores["nombres"] = "Escribe tus nombres.";
+            errores.SetError("nombres", AppResponseMessages.BusinessErrors.Validation059, AppResponseCodes.Messages.BusinessErrors.Validation059);
         }
         else
         {
             if (nombres.Length > ReglasCuenta.NombreMaximo)
             {
-                errores["nombres"] = $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
+                errores.SetError("nombres", AppResponseMessages.Dynamic.MaximumCharacters(ReglasCuenta.NombreMaximo), AppResponseCodes.Messages.Dynamic.MaximumCharacters);
             }
         }
-        ReglasCuenta.ValidarApellidos(errores, apellidoPaterno, apellidoMaterno, "tu");
-        if (telefono is not null && !Texto.EsTelefonoValido(telefono))
+        ReglasCuenta.ValidarApellidos(errores, apellidoPaterno, apellidoMaterno, AppResponseMessages.ValidationFragments.YourPossessive);
+        if (telefono is not null && !TextHelper.IsValidPhone(telefono))
         {
-            errores["telefono"] = "Escribe solo números (puede empezar con +). Ejemplo: 987 654 321";
+            errores.SetError("telefono", AppResponseMessages.BusinessErrors.Validation060, AppResponseCodes.Messages.BusinessErrors.Validation060);
         }
 
         if (errores.Count > 0)
         {
-            return Resultado<PerfilUsuario>.Invalido(errores);
+            return ApiResponse<PerfilUsuario>.Invalid(errores);
         }
 
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<PerfilUsuario>.NoEncontrado(NoEncontrado);
+            return ApiResponse<PerfilUsuario>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound);
         }
 
         usuario.Nombres = nombres;
         usuario.ApellidoPaterno = apellidoPaterno;
         usuario.ApellidoMaterno = apellidoMaterno;
-        if (!string.Equals(Telefonos.AE164(usuario.Telefono), Telefonos.AE164(telefono), StringComparison.Ordinal))
+        if (!string.Equals(PhoneHelper.ToE164(usuario.Telefono), PhoneHelper.ToE164(telefono), StringComparison.Ordinal))
         {
             // Un celular distinto hay que volver a verificarlo.
             usuario.TelefonoVerificado = false;
@@ -133,7 +134,7 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioS
         usuario.Telefono = telefono;
         await usuarios.GuardarCambiosAsync(cancellationToken);
 
-        return Resultado<PerfilUsuario>.Ok(Mapear(usuario));
+        return ApiResponse<PerfilUsuario>.Ok(Mapear(usuario), AppResponseMessages.EndpointOperations.MiPerfilActualizar, AppResponseCodes.Messages.EndpointOperations.MiPerfilActualizar);
     }
 
     /// <summary>
@@ -144,22 +145,23 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioS
     /// <param name="tokenRefresco">Valor de entrada 'tokenRefresco'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<bool>> CambiarClaveAsync(Guid usuarioIdPublico, CambioClave cambio, string tokenRefresco, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> CambiarClaveAsync(Guid usuarioIdPublico, CambioClave cambio, string tokenRefresco, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<bool>.NoEncontrado(NoEncontrado);
+            return ApiResponse<bool>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound);
         }
 
-        if (ReglasCuenta.ValidarClave(cambio.ClaveNueva) is { } error)
+        var (Mensaje, Codigo) = ReglasCuenta.ValidarClaveConCodigo(cambio.ClaveNueva);
+        if (Mensaje is { } error)
         {
-            return Resultado<bool>.Invalido("claveNueva", error);
+            return ApiResponse<bool>.Invalid("claveNueva", error, Codigo);
         }
 
         if (cambio.ClaveNueva == cambio.ClaveActual)
         {
-            return Resultado<bool>.Invalido("claveNueva", "La contraseña nueva debe ser distinta de la actual.");
+            return ApiResponse<bool>.Invalid("claveNueva", AppResponseMessages.BusinessErrors.Validation061, AppResponseCodes.Messages.BusinessErrors.Validation061);
         }
 
         var ahora = reloj.GetUtcNow().UtcDateTime;
@@ -167,7 +169,7 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioS
         {
             if (!usuario.Activo || !hasher.Verificar(usuario.PasswordHash, cambio.ClaveActual ?? string.Empty))
             {
-                return Resultado<bool>.Invalido("claveActual", "La contraseña actual no es correcta.");
+                return ApiResponse<bool>.Invalid("claveActual", AppResponseMessages.BusinessErrors.Validation062, AppResponseCodes.Messages.BusinessErrors.Validation062);
             }
 
             usuario.PasswordHash = hasher.Generar(cambio.ClaveNueva);
@@ -186,10 +188,10 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioS
             await usuarios.RevocarTokensAsync(usuario.Id, ahora, MotivoRevocacion.CambioClave, actual?.UsuarioId == usuario.Id ? actual.Id : null, cancellationToken);
             await usuarios.GuardarCambiosAsync(cancellationToken);
 
-            return Resultado<bool>.Ok(true);
+            return ApiResponse<bool>.Ok(true);
         }, cancellationToken);
 
-        if (resultado.Exito)
+        if (resultado.Status)
         {
             await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, ahora, cancellationToken);
         }

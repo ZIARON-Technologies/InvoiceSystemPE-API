@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
@@ -51,7 +52,7 @@ public static class GuiaRemisionXmlBuilder
         ArgumentNullException.ThrowIfNull(empresa);
         if (guia.Items.Count == 0)
         {
-            throw new ArgumentException("La guía debe tener al menos un bien trasladado.", nameof(guia));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message119, nameof(guia));
         }
 
         var esRemitente = guia.Tipo == TipoGuiaRemision.Remitente;

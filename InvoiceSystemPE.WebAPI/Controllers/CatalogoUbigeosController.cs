@@ -1,4 +1,7 @@
-using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Application.Catalogos;
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +12,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/catalogos")]
-public sealed class CatalogoUbigeosController(IUbigeos ubigeos) : ControllerBase
+public sealed class CatalogoUbigeosController(ICatalogosConsultaService catalogos) : ControllerBase
 {
     /// <summary>
     /// Busca distritos del Perú (ubigeo del INEI) por nombre o por código.
@@ -19,15 +22,18 @@ public sealed class CatalogoUbigeosController(IUbigeos ubigeos) : ControllerBase
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("ubigeos")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<UbigeoCatalogo>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> BuscarUbigeos([FromQuery] string buscar, [FromQuery] int maximo = 15, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(buscar) || buscar.Trim().Length < 2)
+        var response = await catalogos.BuscarUbigeosAsync(buscar, maximo, cancellationToken);
+
+        if (response.Status)
         {
-            return Ok(Array.Empty<object>());
+            return Ok(response);
         }
-
-        var resultados = await ubigeos.BuscarAsync(buscar, Math.Clamp(maximo, 1, 50), cancellationToken);
-
-        return Ok(resultados.Select(u => new { u.Codigo, u.Departamento, u.Provincia, u.Distrito }));
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 }

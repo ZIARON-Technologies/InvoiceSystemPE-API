@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 namespace InvoiceSystemPE.WebAPI.Configuracion;
 
 /// <summary>
@@ -51,7 +52,7 @@ public sealed class OpcionesRateLimit
             || SolicitudesApiIntegracionPorVentana < 1
             || ErroresClientePorVentana < 1)
         {
-            throw new InvalidOperationException("La configuración RateLimit debe tener una ventana válida y límites mayores que cero.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message124);
         }
     }
 }

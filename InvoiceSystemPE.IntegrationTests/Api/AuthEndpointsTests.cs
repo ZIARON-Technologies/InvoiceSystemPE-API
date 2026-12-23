@@ -61,6 +61,107 @@ public class AuthEndpointsTests
         SembrarCatalogo(_factory);
     }
 
+    private sealed class ProcesadorCulqiPrueba : InvoiceSystemPE.Application.Suscripciones.IProcesadorEventosPago
+    {
+        public Task<InvoiceSystemPE.Application.Comun.ApiResponse<bool>> ProcesarAsync(string eventoId, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(InvoiceSystemPE.Application.Comun.ApiResponse<bool>.Ok(true));
+        }
+    }
+
+    /// <summary>El rechazo de una pasarela conserva su respuesta HTTP vacía.</summary>
+    [Test]
+    public async Task Notificacion_culqi_conserva_respuestas_vacias()
+    {
+        using var fabrica = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.PostConfigure<InvoiceSystemPE.Infrastructure.Pagos.OpcionesCulqi>(opciones =>
+            {
+                opciones.Habilitado = true;
+                opciones.Notificaciones.Habilitado = true;
+                opciones.Notificaciones.Usuario = "usuario-prueba";
+                opciones.Notificaciones.Clave = "clave-ficticia-de-prueba-con-32-caracteres";
+            })));
+        using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var respuesta = await cliente.PostAsJsonAsync("/api/notificaciones/culqi", new { id = "evt-prueba" });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(await respuesta.Content.ReadAsStringAsync(), Is.Empty);
+        }
+    }
+
+    /// <summary>Una notificación válida se confirma sin envolver el cuerpo.</summary>
+    [Test]
+    public async Task Notificacion_culqi_valida_conserva_respuesta_vacia()
+    {
+        using var fabrica = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.PostConfigure<InvoiceSystemPE.Infrastructure.Pagos.OpcionesCulqi>(opciones =>
+            {
+                opciones.Habilitado = true;
+                opciones.Notificaciones.Habilitado = true;
+                opciones.Notificaciones.Usuario = "usuario-prueba";
+                opciones.Notificaciones.Clave = "clave-ficticia-de-prueba-con-32-caracteres";
+            });
+            services.RemoveAll<InvoiceSystemPE.Application.Suscripciones.IProcesadorEventosPago>();
+            services.AddSingleton<InvoiceSystemPE.Application.Suscripciones.IProcesadorEventosPago, ProcesadorCulqiPrueba>();
+        }));
+        using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var credenciales = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("usuario-prueba:clave-ficticia-de-prueba-con-32-caracteres"));
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", credenciales);
+        var respuesta = await cliente.PostAsJsonAsync("/api/notificaciones/culqi", new { id = "evt-prueba" });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(await respuesta.Content.ReadAsStringAsync(), Is.Empty);
+        }
+    }
+
+    /// <summary>Una notificación Izipay inválida conserva su respuesta HTTP vacía.</summary>
+    [Test]
+    public async Task Notificacion_izipay_invalida_conserva_respuesta_vacia()
+    {
+        using var fabrica = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.PostConfigure<InvoiceSystemPE.Infrastructure.Pagos.OpcionesSesionIzipay>(opciones =>
+            {
+                opciones.Habilitado = true;
+                opciones.NotificacionesHabilitadas = true;
+                opciones.MaxBytesNotificacion = 1024;
+            })));
+        using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var respuesta = await cliente.PostAsJsonAsync("/api/notificaciones/izipay", new { datoInvalido = true });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(await respuesta.Content.ReadAsStringAsync(), Is.Empty);
+        }
+    }
+
+    /// <summary>Los errores de enrutamiento también devuelven mensajes y códigos trazables.</summary>
+    [TestCase("/api/ruta-inexistente", HttpStatusCode.NotFound, "Error.RouteNotFound")]
+    [TestCase("/api/auth/registro", HttpStatusCode.MethodNotAllowed, "Error.MethodNotAllowed")]
+    public async Task Error_de_enrutamiento_tiene_mensaje_y_codigo(string ruta, HttpStatusCode estado, string codigo)
+    {
+        using var cliente = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var correo = $"ruta-{Guid.NewGuid():N}@ejemplo.pe";
+        await cliente.PostAsJsonAsync("/api/auth/registro", new { nombres = "Ana", apellidoPaterno = "Torres", apellidoMaterno = "Prado", correo, clave = Clave });
+        var sesion = await Json(await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = Clave }));
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion.GetProperty("accessToken").GetString());
+        var respuesta = await cliente.GetAsync(ruta);
+        var cuerpo = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(estado));
+            Assert.That(cuerpo.GetProperty("status").GetBoolean(), Is.False);
+            Assert.That(cuerpo.GetProperty("message").GetString(), Is.Not.Empty);
+            Assert.That(cuerpo.GetProperty("messageCode").GetString(), Is.EqualTo(codigo));
+        }
+    }
+
     /// <summary>Crea el catálogo en la base aislada usada por los flujos de registro.</summary>
     private static void SembrarCatalogo(WebApplicationFactory<WebAPI.Program> fabrica)
     {
@@ -68,6 +169,145 @@ public class AuthEndpointsTests
         scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
     }
 
+    /// <summary>La autorización sin credenciales devuelve el mensaje y código centralizados.</summary>
+    [Test]
+    public async Task Solicitud_sin_credenciales_devuelve_codigo_de_autenticacion()
+    {
+        using var cliente = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var respuesta = await cliente.GetAsync("/api/empresas");
+        var cuerpo = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(cuerpo.GetProperty("errorCode").GetString(), Is.EqualTo("401"));
+            Assert.That(cuerpo.GetProperty("messageCode").GetString(), Is.EqualTo("PublicApi.AuthenticationRequired"));
+            Assert.That(cuerpo.GetProperty("message").GetString(), Is.EqualTo(InvoiceSystemPE.Common.AppResponseMessages.PublicApi.AuthenticationRequired));
+        }
+    }
+    /// <summary>Las reglas de registro devuelven códigos incluso cuando el texto contiene límites dinámicos.</summary>
+    [Test]
+    public async Task Registro_invalido_incluye_codigos_por_campo()
+    {
+        using var respuesta = await _client.PostAsJsonAsync("/api/auth/registro", new { nombres = "", apellidoPaterno = "Perez", apellidoMaterno = "Gomez", correo = "validacion@ejemplo.pe", clave = "corta" });
+        var cuerpo = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        var codigos = cuerpo.GetProperty("messageCodes");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(codigos.GetProperty("nombres")[0].GetString(), Is.EqualTo("Dynamic.EnterValue"));
+            Assert.That(codigos.GetProperty("clave")[0].GetString(), Is.EqualTo("Password.MinimumLength"));
+        }
+    }
+    /// <summary>El registro informa su resultado y las solicitudes de correo no revelan si existe una cuenta.</summary>
+    [Test]
+    public async Task Mensajes_de_registro_y_correo_son_especificos_y_neutros()
+    {
+        var correo = "mensajes-auth@ejemplo.pe";
+        using var registro = await _client.PostAsJsonAsync("/api/auth/registro", Registro(correo));
+        var creado = await registro.Content.ReadFromJsonAsync<JsonElement>();
+        using var existente = await _client.PostAsJsonAsync("/api/auth/reenviar-confirmacion", new { correo });
+        using var desconocido = await _client.PostAsJsonAsync("/api/auth/reenviar-confirmacion", new { correo = "ausente@ejemplo.pe" });
+        var respuestaExistente = await existente.Content.ReadFromJsonAsync<JsonElement>();
+        var respuestaDesconocida = await desconocido.Content.ReadFromJsonAsync<JsonElement>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(creado.GetProperty("messageCode").GetString(), Is.EqualTo("Success.AccountRegistered"));
+            Assert.That(existente.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+            Assert.That(desconocido.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+            Assert.That(respuestaExistente.GetProperty("message").GetString(), Is.EqualTo(respuestaDesconocida.GetProperty("message").GetString()));
+            Assert.That(respuestaExistente.GetProperty("messageCode").GetString(), Is.EqualTo("Authentication.EmailInstructionsRequested"));
+        }
+    }
+
+    /// <summary>Los cuatro canales de correo mantienen idéntica respuesta exista o no la cuenta.</summary>
+    [TestCase("/api/auth/recuperar-clave")]
+    [TestCase("/api/auth/recuperar-clave/codigo")]
+    [TestCase("/api/auth/reenviar-confirmacion")]
+    [TestCase("/api/auth/reenviar-confirmacion/codigo")]
+    public async Task Solicitudes_de_correo_no_revelan_si_existe_la_cuenta(string ruta)
+    {
+        var correo = $"correo-{Guid.NewGuid():N}@ejemplo.pe";
+        using var registro = await _client.PostAsJsonAsync("/api/auth/registro", Registro(correo));
+        using var existente = await _client.PostAsJsonAsync(ruta, new { correo });
+        using var desconocido = await _client.PostAsJsonAsync(ruta, new { correo = $"ausente-{Guid.NewGuid():N}@ejemplo.pe" });
+        var respuestaExistente = await existente.Content.ReadFromJsonAsync<JsonElement>();
+        var respuestaDesconocida = await desconocido.Content.ReadFromJsonAsync<JsonElement>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(existente.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+            Assert.That(desconocido.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+            Assert.That(respuestaExistente.ToString(), Is.EqualTo(respuestaDesconocida.ToString()));
+            Assert.That(respuestaExistente.GetProperty("messageCode").GetString(), Is.EqualTo("Authentication.EmailInstructionsRequested"));
+        }
+    }
+
+    /// <summary>Un enlace público inexistente devuelve un mensaje neutro y su código tanto en la consulta como en el PDF.</summary>
+    [TestCase("/api/publico/comprobantes/enlace-invalido")]
+    [TestCase("/api/publico/comprobantes/enlace-invalido/pdf")]
+    public async Task Enlace_compartido_invalido_devuelve_error_catalogado(string ruta)
+    {
+        using var respuesta = await _client.GetAsync(ruta);
+        var cuerpo = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(cuerpo.GetProperty("messageCode").GetString(), Is.EqualTo("PublicApi.SharedDocumentUnavailable"));
+            Assert.That(cuerpo.GetProperty("errorCode").GetString(), Is.EqualTo("404"));
+        }
+    }
+    /// <summary>El mensaje de bloqueo dinámico conserva un código estable sin mostrar datos de la cuenta.</summary>
+    [Test]
+    public async Task Bloqueo_temporal_incluye_codigo_de_mensaje()
+    {
+        var correo = "bloqueo-mensajes@ejemplo.pe";
+        using var registro = await _client.PostAsJsonAsync("/api/auth/registro", Registro(correo));
+        Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+
+        HttpResponseMessage respuesta = null;
+        for (var intento = 0; intento < 11; intento++)
+        {
+            respuesta?.Dispose();
+            respuesta = await _client.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = "clave-incorrecta" });
+            if ((int)respuesta.StatusCode == 423)
+            {
+                break;
+            }
+        }
+
+        using (respuesta)
+        {
+            var cuerpo = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((int)respuesta.StatusCode, Is.EqualTo(423));
+                Assert.That(cuerpo.GetProperty("messageCode").GetString(), Is.EqualTo("Authentication.AccountLocked"));
+            }
+        }
+    }
+    /// <summary>Un JSON inválido devuelve un error de formato catalogado sin copiar el contenido recibido.</summary>
+    [Test]
+    public async Task Modelo_http_invalido_devuelve_mensaje_y_codigo_centralizados()
+    {
+        using var contenido = new StringContent("{\"correo\":", System.Text.Encoding.UTF8, "application/json");
+        using var respuesta = await _client.PostAsync("/api/auth/registro", contenido);
+        var cuerpo = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        var codigos = cuerpo.GetProperty("messageCodes").EnumerateObject().SelectMany(campo => campo.Value.EnumerateArray().Select(valor => valor.GetString())).ToArray();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(cuerpo.GetProperty("messageCode").GetString(), Is.EqualTo("Error.InvalidData"));
+            Assert.That(codigos, Does.Contain("Error.InvalidFieldValue"));
+            Assert.That(cuerpo.ToString(), Does.Not.Contain("The JSON value"));
+        }
+    }
     /// <summary>El registro toma la duración configurada y el límite vigente del plan almacenado.</summary>
     [Test]
     public async Task Registro_usa_el_catalogo_y_la_duracion_configurada()
@@ -159,6 +399,8 @@ public class AuthEndpointsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(sesion.TryGetProperty("tokenRefresco", out _), Is.False, "El token de refresco solo va en la cookie.");
+            Assert.That(sesion.TryGetProperty("refreshToken", out _), Is.False);
+            Assert.That(sesion.TryGetProperty("refreshTokenExpires", out _), Is.False);
             Assert.That(sesion.GetProperty("usuario").GetProperty("correo").GetString(), Is.EqualTo("flujo@ejemplo.pe"));
         }
 

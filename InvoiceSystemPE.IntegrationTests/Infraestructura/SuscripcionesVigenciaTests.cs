@@ -57,7 +57,7 @@ public sealed class SuscripcionesVigenciaTests
         await db.SaveChangesAsync();
         var reloj = new RelojVariable(instante);
         var servicio = new SuscripcionesService(new SuscripcionesRepository(db, reloj), new SeguridadRepository(db), reloj);
-        Assert.That((await servicio.PuedeEmitirAsync(1)).Exito, Is.False);
+        Assert.That((await servicio.PuedeEmitirAsync(1)).Status, Is.False);
     }
 
     /// <summary>Un estado desconocido nunca habilita operaciones sujetas a suscripción.</summary>
@@ -71,10 +71,10 @@ public sealed class SuscripcionesVigenciaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await servicio.PuedeEmitirAsync(1)).Exito, Is.False);
-            Assert.That((await servicio.PuedeUsarApiAsync(1)).Exito, Is.False);
-            Assert.That((await servicio.PuedeCrearEmpresaAsync(1)).Exito, Is.False);
-            Assert.That((await servicio.PuedeAgregarUsuarioAsync(1, null)).Exito, Is.False);
+            Assert.That((await servicio.PuedeEmitirAsync(1)).Status, Is.False);
+            Assert.That((await servicio.PuedeUsarApiAsync(1)).Status, Is.False);
+            Assert.That((await servicio.PuedeCrearEmpresaAsync(1)).Status, Is.False);
+            Assert.That((await servicio.PuedeAgregarUsuarioAsync(1, null)).Status, Is.False);
         }
         var (items, _) = await new PanelPlataformaRepository(db).ListarCuentasAsync(null, null, null, 1, 20, Ahora.UtcDateTime);
         Assert.That(items.Single().Estado, Is.EqualTo(EstadoCuentaPlataforma.Desconocida));
@@ -93,7 +93,7 @@ public sealed class SuscripcionesVigenciaTests
     /// <summary>El período de prueba nunca habilita integraciones aunque el catálogo esté mal configurado.</summary>
     [TestCase(EstadoSuscripcion.Prueba, false)]
     [TestCase(EstadoSuscripcion.Activa, true)]
-    public async Task Acceso_api_respeta_la_prohibicion_del_demo(EstadoSuscripcion estado, bool permitido)
+    public async Task Acceso_api_respeta_la_prohibicion_del_plan_de_prueba(EstadoSuscripcion estado, bool permitido)
     {
         await using var db = CrearContexto();
         PrepararPlan(db, estado, Ahora.UtcDateTime.AddDays(1));
@@ -102,8 +102,8 @@ public sealed class SuscripcionesVigenciaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await servicio.PuedeUsarApiAsync(1)).Exito, Is.EqualTo(permitido));
-            Assert.That((await servicio.ObtenerAsync(1)).Valor.PermiteApi, Is.EqualTo(permitido));
+            Assert.That((await servicio.PuedeUsarApiAsync(1)).Status, Is.EqualTo(permitido));
+            Assert.That((await servicio.ObtenerAsync(1)).Value.PermiteApi, Is.EqualTo(permitido));
         }
     }
 
@@ -131,10 +131,10 @@ public sealed class SuscripcionesVigenciaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(estado.Valor.ComprobantesMesUsados, Is.Zero);
-            Assert.That(estado.Valor.ComprobantesPruebaUsados, Is.EqualTo(1));
-            Assert.That(estado.Valor.LimitePruebaComprobantes, Is.EqualTo(1));
-            Assert.That((await servicio.PuedeEmitirAsync(1)).Exito, Is.False);
+            Assert.That(estado.Value.ComprobantesMesUsados, Is.Zero);
+            Assert.That(estado.Value.ComprobantesPruebaUsados, Is.EqualTo(1));
+            Assert.That(estado.Value.LimitePruebaComprobantes, Is.EqualTo(1));
+            Assert.That((await servicio.PuedeEmitirAsync(1)).Status, Is.False);
         }
     }
 
@@ -153,9 +153,9 @@ public sealed class SuscripcionesVigenciaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await servicio.ObtenerAsync(1)).Valor.Estado, Is.EqualTo(EstadoSuscripcion.Vencida));
-            Assert.That((await servicio.PuedeEmitirAsync(1)).Exito, Is.False);
-            Assert.That((await servicio.PuedeCrearEmpresaAsync(1)).Exito, Is.False);
+            Assert.That((await servicio.ObtenerAsync(1)).Value.Estado, Is.EqualTo(EstadoSuscripcion.Vencida));
+            Assert.That((await servicio.PuedeEmitirAsync(1)).Status, Is.False);
+            Assert.That((await servicio.PuedeCrearEmpresaAsync(1)).Status, Is.False);
             Assert.That(cuentas.Single().Estado, Is.EqualTo(EstadoCuentaPlataforma.Vencida));
             Assert.That(resumen.EnPrueba, Is.Zero);
             Assert.That(resumen.Vencidas, Is.EqualTo(1));
@@ -177,9 +177,9 @@ public sealed class SuscripcionesVigenciaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(plan.Valor.Estado, Is.EqualTo(EstadoSuscripcion.Vencida));
-            Assert.That(emision.Exito, Is.False);
-            Assert.That(api.Exito, Is.False);
+            Assert.That(plan.Value.Estado, Is.EqualTo(EstadoSuscripcion.Vencida));
+            Assert.That(emision.Status, Is.False);
+            Assert.That(api.Status, Is.False);
         }
     }
 
@@ -195,7 +195,7 @@ public sealed class SuscripcionesVigenciaTests
 
         var resultado = await servicio.PuedeAgregarUsuarioAsync(1, 12);
 
-        Assert.That(resultado.Exito, Is.False);
+        Assert.That(resultado.Status, Is.False);
     }
 
     /// <summary>Un usuario ya incluido puede recibir acceso adicional si el plan está vigente.</summary>
@@ -213,8 +213,8 @@ public sealed class SuscripcionesVigenciaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(incluido.Exito, Is.True);
-            Assert.That(nuevo.Exito, Is.False);
+            Assert.That(incluido.Status, Is.True);
+            Assert.That(nuevo.Status, Is.False);
         }
     }
 

@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 using Microsoft.Extensions.Options;
 using System.Globalization;
@@ -40,18 +41,18 @@ public sealed class ClienteSesionIzipay(HttpClient http, IOptions<OpcionesSesion
             || configuracion.SegundosEspera <= 0 || configuracion.MaxBytesRespuesta <= 0
             || string.IsNullOrWhiteSpace(configuracion.CodigoComercio) || configuracion.CodigoComercio.Length > 15 || string.IsNullOrWhiteSpace(configuracion.ClaveApi) || configuracion.ClaveApi.Length is < 16 or > 400)
         {
-            throw new InvalidOperationException("La sesión de Izipay no está configurada.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message089);
         }
 
         if (!IdentificadorValido(transaccion, 5, 40) || !IdentificadorValido(orden, 5, 15) || importe <= 0 || decimal.Round(importe, 2) != importe)
         {
-            throw new ArgumentException("Los datos de la operación no son válidos.");
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message090);
         }
 
         var monto = importe.ToString("F2", CultureInfo.InvariantCulture);
         if (monto.Length > 13)
         {
-            throw new ArgumentException("El importe supera el límite de la pasarela.");
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message091);
         }
 
         using var solicitud = new HttpRequestMessage(HttpMethod.Post, url);
@@ -62,7 +63,7 @@ public sealed class ClienteSesionIzipay(HttpClient http, IOptions<OpcionesSesion
         using var respuesta = await http.SendAsync(solicitud, HttpCompletionOption.ResponseHeadersRead, limite.Token);
         if (!respuesta.IsSuccessStatusCode)
         {
-            throw new HttpRequestException("No se pudo preparar la sesión con el proveedor.", null, respuesta.StatusCode);
+            throw new HttpRequestException(AppResponseMessages.TechnicalErrors.Message092, null, respuesta.StatusCode);
         }
 
         try
@@ -72,20 +73,20 @@ public sealed class ClienteSesionIzipay(HttpClient http, IOptions<OpcionesSesion
             var raiz = documento.RootElement;
             if (FirmaIzipay.TienePropiedadesDuplicadas(raiz))
             {
-                throw new InvalidOperationException("La respuesta de sesión no es válida.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message093);
             }
 
             var token = raiz.GetProperty("response").GetProperty("token").GetString();
             if (raiz.GetProperty("code").GetString() != "00" || string.IsNullOrWhiteSpace(token) || token.Length is < 255 or > 4096)
             {
-                throw new InvalidOperationException("La respuesta de sesión no es válida.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message093);
             }
 
             return token;
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException)
         {
-            throw new InvalidOperationException("La respuesta de sesión no es válida.", ex);
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message093, ex);
         }
     }
 

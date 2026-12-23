@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using System.Globalization;
 
@@ -41,7 +42,7 @@ public static class MontoEnLetras
     {
         if (importe is < 0m or >= 1_000_000_000_000m)
         {
-            throw new ArgumentOutOfRangeException(nameof(importe), "El importe debe estar entre 0 y 999 999 999 999.99.");
+            throw new ArgumentOutOfRangeException(nameof(importe), AppResponseMessages.DomainFailures.AmountOutOfRange);
         }
 
         var redondeado = Math.Round(importe, 2, MidpointRounding.AwayFromZero);
@@ -65,7 +66,7 @@ public static class MontoEnLetras
             Moneda.Soles => "SOLES",
             Moneda.Dolares => "DÓLARES AMERICANOS",
             Moneda.Euros => "EUROS",
-            _ => throw new ArgumentException($"Moneda no soportada: '{moneda}'.", nameof(moneda))
+            _ => throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message006, (object)(moneda)), nameof(moneda))
         };
     }
 

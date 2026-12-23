@@ -20,6 +20,11 @@ No se guardan en Base64. HTML y texto plano son UTF-8: Base64 aumenta el tamaño
 versiones y no protege información. El contenido se revisa y versiona junto con el código; las URLs, remitente,
 marca y correo de soporte provienen de la sección no secreta `Correo`.
 
+## Textos centralizados
+
+Los textos y las etiquetas de correo están en `AppResponseMessages.EmailBody` y `EmailContent`, con identificadores en `AppResponseCodes.Messages`. Las plantillas conservan su estructura y usan marcadores `{{msg...}}`; `PlantillasCorreo.MensajesPlantilla` los vincula con el catálogo antes de sustituir los datos del destinatario. Por ejemplo, `{{msgVerificationSafety}}` corresponde a `EmailBody.VerificationSafety`.
+
+Para cambiar un texto, modifica el catálogo y conserva sus marcadores de datos, como `{{nombre}}` y `{{marca}}`. Al agregar un texto, define también su código y registra el marcador en `MensajesPlantilla`. Los mensajes insertados desde el catálogo forman parte del código confiable de la aplicación; no se deben cargar desde datos ingresados por usuarios. Comprueba las versiones HTML y texto y ejecuta `PlantillasCorreoTests` y la prueba de cobertura del catálogo.
 ## Marcadores disponibles
 
 | Plantilla | Marcadores propios |

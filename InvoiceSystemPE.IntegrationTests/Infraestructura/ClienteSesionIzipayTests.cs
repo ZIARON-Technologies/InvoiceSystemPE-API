@@ -43,12 +43,18 @@ public sealed class ClienteSesionIzipayTests
 
         var token = await cliente.GenerarAsync("transaccion1", "orden123", 39m);
 
-        Assert.That(token, Has.Length.EqualTo(255));
-        Assert.That(transporte.Transaccion, Is.EqualTo("transaccion1"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(token, Has.Length.EqualTo(255));
+            Assert.That(transporte.Transaccion, Is.EqualTo("transaccion1"));
+        }
         using var cuerpo = JsonDocument.Parse(transporte.Cuerpo);
-        Assert.That(cuerpo.RootElement.GetProperty("merchantCode").GetString(), Is.EqualTo("comercio"));
-        Assert.That(cuerpo.RootElement.GetProperty("orderNumber").GetString(), Is.EqualTo("orden123"));
-        Assert.That(cuerpo.RootElement.GetProperty("amount").GetString(), Is.EqualTo("39.00"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cuerpo.RootElement.GetProperty("merchantCode").GetString(), Is.EqualTo("comercio"));
+            Assert.That(cuerpo.RootElement.GetProperty("orderNumber").GetString(), Is.EqualTo("orden123"));
+            Assert.That(cuerpo.RootElement.GetProperty("amount").GetString(), Is.EqualTo("39.00"));
+        }
         await Assert.ThrowsAsync<ArgumentException>(async () => await cliente.GenerarAsync("x", "orden123", 39m));
         configuracion.Habilitado = false;
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await cliente.GenerarAsync("transaccion1", "orden123", 39m));

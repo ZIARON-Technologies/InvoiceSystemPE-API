@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Interfaces;
 using System.IO.Compression;
@@ -6,16 +7,16 @@ namespace InvoiceSystemPE.Application.Comprobantes;
 
 public interface IDescargasMasivasService
 {
-    Task<Resultado<ArchivoDescarga>> DescargarAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ArchivoDescarga>> DescargarAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
 }
 
 public sealed class DescargasMasivasService(IRepositorioComprobantes comprobantes, IAlmacenamientoArchivos almacenamiento) : IDescargasMasivasService
 {
-    public async Task<Resultado<ArchivoDescarga>> DescargarAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ArchivoDescarga>> DescargarAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
     {
         if (hasta < desde || desde.AddMonths(13) <= hasta)
         {
-            return Resultado<ArchivoDescarga>.Invalido("desde", "Elige un período válido de hasta doce meses.");
+            return ApiResponse<ArchivoDescarga>.Invalid("desde", AppResponseMessages.BusinessErrors.Validation037, AppResponseCodes.Messages.BusinessErrors.Validation037);
         }
 
         var documentos = await comprobantes.ListarArchivosAsync(desde, hasta, 1000, cancellationToken);
@@ -31,8 +32,8 @@ public sealed class DescargasMasivasService(IRepositorioComprobantes comprobante
         }
 
         return memoria.Length == 0
-            ? Resultado<ArchivoDescarga>.NoEncontrado("No hay XML, CDR ni PDF disponibles en el período solicitado.")
-            : Resultado<ArchivoDescarga>.Ok(new ArchivoDescarga($"documentos-{desde:yyyyMMdd}-{hasta:yyyyMMdd}.zip", "application/zip", memoria.ToArray()));
+            ? ApiResponse<ArchivoDescarga>.NotFound(AppResponseMessages.BusinessErrors.NotFound006, AppResponseCodes.Messages.BusinessErrors.NotFound006)
+            : ApiResponse<ArchivoDescarga>.Ok(new ArchivoDescarga($"documentos-{desde:yyyyMMdd}-{hasta:yyyyMMdd}.zip", "application/zip", memoria.ToArray()));
     }
 
     private async Task AgregarAsync(ZipArchive zip, string ruta, CancellationToken cancellationToken)

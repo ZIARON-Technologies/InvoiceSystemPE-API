@@ -11,5 +11,5 @@ public interface ICotizacionPlanesService
     /// <param name="solicitud">Plan y ciclo elegido.</param>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Precio referencial o motivo por el que no se puede calcular.</returns>
-    Task<Resultado<CotizacionPlan>> ConsultarAsync(int empresaId, Guid usuarioIdPublico, SolicitudCotizacionPlan solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<CotizacionPlan>> ConsultarAsync(int empresaId, Guid usuarioIdPublico, SolicitudCotizacionPlan solicitud, CancellationToken cancellationToken = default);
 }

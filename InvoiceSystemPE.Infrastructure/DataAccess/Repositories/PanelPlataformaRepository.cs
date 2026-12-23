@@ -94,16 +94,11 @@ public sealed class PanelPlataformaRepository(AppDbContext db) : IRepositorioPan
             c.IdPublico,
             c.Nombre,
             c.CorreoContacto,
-            Suscripcion = db.Suscripciones.Where(s => s.CuentaId == c.Id && s.FechaInicio <= ahoraUtc)
-                .OrderByDescending(s => s.FechaInicio).ThenByDescending(s => s.Id)
-                .Select(s => new
-                {
-                    s.Estado,
-                    Bloqueado = s.PeriodoContratado != null && s.PeriodoContratado.BloqueadoPorPago,
-                    VenceEl = s.Estado == EstadoSuscripcion.Prueba ? s.FinPrueba : s.FechaFin,
-                    Codigo = s.PeriodoContratado != null ? s.PeriodoContratado.CodigoPlan : s.Plan.Codigo,
-                    Nombre = s.PeriodoContratado != null ? s.PeriodoContratado.NombrePlan : s.Plan.Nombre
-                }).FirstOrDefault(),
+            EstadoSuscripcion = db.Suscripciones.Where(s => s.CuentaId == c.Id && s.FechaInicio <= ahoraUtc).OrderByDescending(s => s.FechaInicio).ThenByDescending(s => s.Id).Select(s => (EstadoSuscripcion?)s.Estado).FirstOrDefault(),
+            Bloqueado = db.Suscripciones.Where(s => s.CuentaId == c.Id && s.FechaInicio <= ahoraUtc).OrderByDescending(s => s.FechaInicio).ThenByDescending(s => s.Id).Select(s => s.PeriodoContratado != null && s.PeriodoContratado.BloqueadoPorPago).FirstOrDefault(),
+            VenceEl = db.Suscripciones.Where(s => s.CuentaId == c.Id && s.FechaInicio <= ahoraUtc).OrderByDescending(s => s.FechaInicio).ThenByDescending(s => s.Id).Select(s => s.Estado == EstadoSuscripcion.Prueba ? s.FinPrueba : s.FechaFin).FirstOrDefault(),
+            CodigoPlan = db.Suscripciones.Where(s => s.CuentaId == c.Id && s.FechaInicio <= ahoraUtc).OrderByDescending(s => s.FechaInicio).ThenByDescending(s => s.Id).Select(s => s.PeriodoContratado != null ? s.PeriodoContratado.CodigoPlan : s.Plan.Codigo).FirstOrDefault(),
+            NombrePlan = db.Suscripciones.Where(s => s.CuentaId == c.Id && s.FechaInicio <= ahoraUtc).OrderByDescending(s => s.FechaInicio).ThenByDescending(s => s.Id).Select(s => s.PeriodoContratado != null ? s.PeriodoContratado.NombrePlan : s.Plan.Nombre).FirstOrDefault(),
             Vouchers = db.Set<VoucherTransferencia>().Count(v => v.CuentaId == c.Id && v.PendienteRevision)
         }).Select(x => new
         {
@@ -111,16 +106,16 @@ public sealed class PanelPlataformaRepository(AppDbContext db) : IRepositorioPan
             x.IdPublico,
             x.Nombre,
             x.CorreoContacto,
-            CodigoPlan = x.Suscripcion == null ? null : x.Suscripcion.Codigo,
-            NombrePlan = x.Suscripcion == null ? null : x.Suscripcion.Nombre,
-            VenceEl = x.Suscripcion == null ? null : x.Suscripcion.VenceEl,
+            x.CodigoPlan,
+            x.NombrePlan,
+            x.VenceEl,
             x.Vouchers,
-            Estado = x.Suscripcion == null ? EstadoCuentaPlataforma.SinSuscripcion
-                : x.Suscripcion.Bloqueado || x.Suscripcion.Estado == EstadoSuscripcion.Suspendida ? EstadoCuentaPlataforma.Suspendida
-                : x.Suscripcion.Estado == EstadoSuscripcion.Cancelada ? EstadoCuentaPlataforma.Cancelada
-                : x.Suscripcion.Estado == EstadoSuscripcion.Vencida || x.Suscripcion.Estado == EstadoSuscripcion.Prueba && x.Suscripcion.VenceEl == null || x.Suscripcion.VenceEl != null && x.Suscripcion.VenceEl <= ahoraUtc ? EstadoCuentaPlataforma.Vencida
-                : x.Suscripcion.Estado == EstadoSuscripcion.Prueba ? EstadoCuentaPlataforma.Prueba
-                : x.Suscripcion.Estado == EstadoSuscripcion.Activa ? EstadoCuentaPlataforma.Activa
+            Estado = x.EstadoSuscripcion == null ? EstadoCuentaPlataforma.SinSuscripcion
+                : x.Bloqueado || x.EstadoSuscripcion == EstadoSuscripcion.Suspendida ? EstadoCuentaPlataforma.Suspendida
+                : x.EstadoSuscripcion == EstadoSuscripcion.Cancelada ? EstadoCuentaPlataforma.Cancelada
+                : x.EstadoSuscripcion == EstadoSuscripcion.Vencida || x.EstadoSuscripcion == EstadoSuscripcion.Prueba && x.VenceEl == null || x.VenceEl != null && x.VenceEl <= ahoraUtc ? EstadoCuentaPlataforma.Vencida
+                : x.EstadoSuscripcion == EstadoSuscripcion.Prueba ? EstadoCuentaPlataforma.Prueba
+                : x.EstadoSuscripcion == EstadoSuscripcion.Activa ? EstadoCuentaPlataforma.Activa
                 : EstadoCuentaPlataforma.Desconocida
         });
 

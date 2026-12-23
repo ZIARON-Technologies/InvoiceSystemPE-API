@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -7,15 +8,15 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public sealed class DisponibilidadPagosService(InformacionTransferenciaService transferencia, IPasarelaOrdenes ordenes, IPasarelaCargos cargos, OpcionesCheckout opciones, IPasarelaSesionIzipay izipay = null)
 {
     /// <summary>Comprueba la configuración local sin consultar a proveedores.</summary>
-    public async Task<Resultado<DisponibilidadPagos>> ObtenerAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<DisponibilidadPagos>> ObtenerAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
         var datos = await transferencia.ObtenerAsync(empresaId, usuarioId, cancellationToken);
-        if (!datos.Exito)
+        if (!datos.Status)
         {
-            return Resultado<DisponibilidadPagos>.Prohibido("Solo el propietario de la cuenta puede consultar los medios de pago.");
+            return ApiResponse<DisponibilidadPagos>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden026, AppResponseCodes.Messages.BusinessErrors.Forbidden026);
         }
 
         var vigenciaConfigurada = opciones.MinutosVigencia > 0;
-        return Resultado<DisponibilidadPagos>.Ok(new DisponibilidadPagos(vigenciaConfigurada && ordenes.Disponible(), vigenciaConfigurada && cargos.Disponible(), datos.Valor.Configurada, vigenciaConfigurada && izipay?.Disponible() == true, vigenciaConfigurada && cargos.AutenticacionDisponible()));
+        return ApiResponse<DisponibilidadPagos>.Ok(new DisponibilidadPagos(vigenciaConfigurada && ordenes.Disponible(), vigenciaConfigurada && cargos.Disponible(), datos.Value.Configurada, vigenciaConfigurada && izipay?.Disponible() == true, vigenciaConfigurada && cargos.AutenticacionDisponible()), AppResponseMessages.EndpointOperations.SuscripcionConsultarMediosPago, AppResponseCodes.Messages.EndpointOperations.SuscripcionConsultarMediosPago);
     }
 }

@@ -53,7 +53,7 @@ public sealed class DestinosTransferenciaRepository(AppDbContext db, IClienteAct
         }
 
         var consulta = db.Database.IsSqlServer()
-            ? db.Set<DestinoTransferencia>().FromSqlInterpolated($"SELECT * FROM [DestinoTransferencia] WITH (UPDLOCK, HOLDLOCK) WHERE [IdPublico] = {destinoId}")
+            ? db.Set<DestinoTransferencia>().FromSql($"SELECT * FROM [DestinoTransferencia] WITH (UPDLOCK, HOLDLOCK) WHERE [IdPublico] = {destinoId}")
             : db.Set<DestinoTransferencia>().AsQueryable();
         var destino = await consulta.SingleOrDefaultAsync(x => x.IdPublico == destinoId && x.Activo, cancellationToken);
         if (destino is null)

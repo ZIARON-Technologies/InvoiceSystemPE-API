@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -36,24 +37,24 @@ public sealed partial class AutenticacionApiKeyHandler(IOptionsMonitor<Authentic
         }
         if (valores.Count != 1 || valores[0].Length > 256)
         {
-            return AuthenticateResult.Fail("La API key no tiene un formato válido.");
+            return AuthenticateResult.Fail(AppResponseMessages.AccessMessages.Message001);
         }
         var clave = valores.ToString().Trim();
         var partes = clave.Split('_', 4, StringSplitOptions.RemoveEmptyEntries);
         if (partes.Length != 4 || partes[0] != "isp" || (partes[1] != "test" && partes[1] != "live") || !PrefijoValido().IsMatch(partes[2]))
         {
-            return AuthenticateResult.Fail("La API key no tiene un formato válido.");
+            return AuthenticateResult.Fail(AppResponseMessages.AccessMessages.Message001);
         }
         var ambiente = partes[1] == "live" ? AmbienteApiKey.Produccion : AmbienteApiKey.Prueba;
         var candidatas = await db.ApiKeys.Where(k => k.Prefijo == partes[2] && k.Ambiente == ambiente && !k.Revocada).ToListAsync(Context.RequestAborted);
         var apiKey = candidatas.FirstOrDefault(k => hasher.Verificar(k.HashClave, clave));
         if (apiKey is null || apiKey.Expira is { } vence && vence <= DateTime.UtcNow)
         {
-            return AuthenticateResult.Fail("La API key no es válida o ya venció.");
+            return AuthenticateResult.Fail(AppResponseMessages.AccessMessages.Message002);
         }
         if (apiKey.EmpresaId is not { } empresaId)
         {
-            return AuthenticateResult.Fail("La API key debe estar limitada a una empresa.");
+            return AuthenticateResult.Fail(AppResponseMessages.AccessMessages.Message003);
         }
 
         // Una clave de prueba nunca debe alcanzar el ambiente de producción de la empresa, ni viceversa.
@@ -65,13 +66,13 @@ public sealed partial class AutenticacionApiKeyHandler(IOptionsMonitor<Authentic
             || (ambiente == AmbienteApiKey.Prueba && empresa.Ambiente != AmbienteSunat.Beta)
             || (ambiente == AmbienteApiKey.Produccion && empresa.Ambiente != AmbienteSunat.Produccion))
         {
-            return AuthenticateResult.Fail("La integración no está habilitada para la empresa o su ambiente actual.");
+            return AuthenticateResult.Fail(AppResponseMessages.AccessMessages.Message004);
         }
 
         var permitido = await suscripciones.PuedeUsarApiAsync(empresaId, Context.RequestAborted);
-        if (!permitido.Exito)
+        if (!permitido.Status)
         {
-            return AuthenticateResult.Fail(permitido.Mensaje);
+            return AuthenticateResult.Fail(permitido.Message);
         }
         var instanteUso = DateTime.UtcNow;
         var ambienteSunat = ambiente == AmbienteApiKey.Prueba ? AmbienteSunat.Beta : AmbienteSunat.Produccion;
@@ -82,14 +83,14 @@ public sealed partial class AutenticacionApiKeyHandler(IOptionsMonitor<Authentic
         {
             if (await vigente.ExecuteUpdateAsync(x => x.SetProperty(k => k.UltimoUso, instanteUso), Context.RequestAborted) != 1)
             {
-                return AuthenticateResult.Fail("La integración dejó de estar disponible.");
+                return AuthenticateResult.Fail(AppResponseMessages.AccessMessages.Message005);
             }
         }
         else
         {
             if (!await vigente.AnyAsync(Context.RequestAborted))
             {
-                return AuthenticateResult.Fail("La integración dejó de estar disponible.");
+                return AuthenticateResult.Fail(AppResponseMessages.AccessMessages.Message005);
             }
 
             apiKey.UltimoUso = instanteUso;

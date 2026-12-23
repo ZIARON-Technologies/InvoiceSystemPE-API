@@ -102,20 +102,29 @@ public sealed class RenovacionGratuitaTests
         Assert.That(resultado is null, Is.EqualTo(revocada));
         if (!revocada)
         {
-            Assert.That((await repositorio.AplicarGratuitaAsync(reserva.IdPublico, "v1", ahora)).Id, Is.EqualTo(resultado.Id));
-            Assert.That(resultado.Inicio, Is.EqualTo(origen.Fin));
-            Assert.That(resultado.PropuestaPersonalizadaId, Is.EqualTo(origen.PropuestaPersonalizadaId));
-            Assert.That(resultado.MaxEmpresas, Is.EqualTo(origen.MaxEmpresas));
-            Assert.That(await db.Set<PeriodoContratado>().CountAsync(), Is.EqualTo(2));
-            Assert.That((await db.Set<AutorizacionRenovacion>().AsNoTracking().SingleAsync()).PeriodoContratadoId, Is.EqualTo(resultado.Id));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((await repositorio.AplicarGratuitaAsync(reserva.IdPublico, "v1", ahora)).Id, Is.EqualTo(resultado.Id));
+                Assert.That(resultado.Inicio, Is.EqualTo(origen.Fin));
+                Assert.That(resultado.PropuestaPersonalizadaId, Is.EqualTo(origen.PropuestaPersonalizadaId));
+                Assert.That(resultado.MaxEmpresas, Is.EqualTo(origen.MaxEmpresas));
+                Assert.That(await db.Set<PeriodoContratado>().CountAsync(), Is.EqualTo(2));
+                Assert.That((await db.Set<AutorizacionRenovacion>().AsNoTracking().SingleAsync()).PeriodoContratadoId, Is.EqualTo(resultado.Id));
+            }
             var siguiente = await repositorio.ReservarAsync(autorizacion.IdPublico, "v1", resultado.Inicio.AddMinutes(1), TimeSpan.FromDays(31));
             Assert.That(siguiente, Is.Not.Null);
-            Assert.That(siguiente.PeriodoOrigenId, Is.EqualTo(resultado.Id));
-            Assert.That(siguiente.Importe, Is.GreaterThanOrEqualTo(0).And.LessThan(plan.PrecioMensual));
-            Assert.That(reserva.PeriodoOrigenId, Is.EqualTo(origen.Id));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(siguiente.PeriodoOrigenId, Is.EqualTo(resultado.Id));
+                Assert.That(siguiente.Importe, Is.GreaterThanOrEqualTo(0).And.LessThan(plan.PrecioMensual));
+                Assert.That(reserva.PeriodoOrigenId, Is.EqualTo(origen.Id));
+            }
         }
 
-        Assert.That(await db.Set<IntentoPago>().CountAsync(), Is.Zero);
-        Assert.That(await db.Set<PagoVerificado>().CountAsync(), Is.Zero);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await db.Set<IntentoPago>().CountAsync(), Is.Zero);
+            Assert.That(await db.Set<PagoVerificado>().CountAsync(), Is.Zero);
+        }
     }
 }

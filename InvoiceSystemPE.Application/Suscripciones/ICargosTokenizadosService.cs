@@ -7,20 +7,20 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public interface ICargosTokenizadosService
 {
     /// <summary>Reserva el intento antes de enviar el token temporal, sin reenvíos automáticos.</summary>
-    Task<Resultado<CargoTokenizadoDetalle>> CrearAsync(int empresaId, Guid usuarioIdPublico, Guid ordenId, SolicitudCargoTokenizado solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<CargoTokenizadoDetalle>> CrearAsync(int empresaId, Guid usuarioIdPublico, Guid ordenId, SolicitudCargoTokenizado solicitud, CancellationToken cancellationToken = default);
 
     /// <summary>Consulta el estado y verifica el cargo directamente con el proveedor.</summary>
     /// <summary>
     /// Continúa, una sola vez, un cargo cuyo primer intento quedó en <c>RequiereAutenticacion</c>, con los mismos token y
     /// dispositivo y el resultado de la autenticación 3DS. Deshabilitado mientras el contrato no esté configurado.
     /// </summary>
-    Task<Resultado<CargoTokenizadoDetalle>> ContinuarAutenticacionAsync(int empresaId, Guid usuarioIdPublico, Guid ordenId, SolicitudAutenticacionCargo solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<CargoTokenizadoDetalle>> ContinuarAutenticacionAsync(int empresaId, Guid usuarioIdPublico, Guid ordenId, SolicitudAutenticacionCargo solicitud, CancellationToken cancellationToken = default);
 
-    Task<Resultado<CargoTokenizadoDetalle>> ConsultarAsync(int empresaId, Guid usuarioIdPublico, Guid ordenId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<CargoTokenizadoDetalle>> ConsultarAsync(int empresaId, Guid usuarioIdPublico, Guid ordenId, CancellationToken cancellationToken = default);
 
     /// <summary>Reconcilia internamente un cargo consultado al proveedor tras recibir un evento.</summary>
-    Task<Resultado<bool>> ProcesarCargoConsultadoAsync(CargoPasarela cargo, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> ProcesarCargoConsultadoAsync(CargoPasarela cargo, CancellationToken cancellationToken = default);
 
     /// <summary>Registra una devolución, disputa o reversión verificada directamente con la pasarela.</summary>
-    Task<Resultado<bool>> ProcesarIncidenciaAsync(CargoPasarela cargo, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> ProcesarIncidenciaAsync(CargoPasarela cargo, CancellationToken cancellationToken = default);
 }

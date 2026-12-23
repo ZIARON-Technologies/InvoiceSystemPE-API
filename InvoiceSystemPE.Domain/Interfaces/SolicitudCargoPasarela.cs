@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Common;
+
 namespace InvoiceSystemPE.Domain.Interfaces;
 
 /// <summary>Datos mínimos de un cargo tokenizado; no contiene números de tarjeta ni códigos de seguridad.</summary>
@@ -24,6 +26,6 @@ public sealed class SolicitudCargoPasarela(Guid ordenId, decimal importe, string
     /// <summary>Representación segura para diagnósticos.</summary>
     public override string ToString()
     {
-        return $"Orden={OrdenId}, Importe={Importe}, Token=[protegido]";
+        return string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.ProtectedDescriptions.PaymentRequest, OrdenId, Importe);
     }
 }

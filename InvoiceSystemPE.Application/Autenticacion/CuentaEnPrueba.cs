@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Seguridad;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
@@ -19,13 +20,13 @@ public static class CuentaEnPrueba
     {
         if (string.IsNullOrWhiteSpace(opciones.CodigoPlan) || opciones.DuracionDias is < 1 or > 3650)
         {
-            throw new InvalidOperationException("Configura un código de plan y una duración válidos para el período de prueba.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message001);
         }
 
         var plan = (await planes.ListarPlanesAsync(cancellationToken)).SingleOrDefault(p => p.Codigo == opciones.CodigoPlan);
         if (plan is null || plan.PrecioMensual != 0 || plan.PrecioAnual != 0 || plan.MaxComprobantesMes is not > 0)
         {
-            throw new InvalidOperationException("El plan de prueba configurado debe estar activo, ser gratuito y tener un límite de comprobantes.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message002);
         }
 
         var inicio = reloj.GetUtcNow().UtcDateTime;

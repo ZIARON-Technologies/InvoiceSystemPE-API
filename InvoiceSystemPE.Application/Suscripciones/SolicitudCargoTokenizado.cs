@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Common;
+
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Token temporal y condiciones aceptadas para solicitar un cargo de prueba.</summary>
@@ -21,6 +23,6 @@ public sealed class SolicitudCargoTokenizado
     /// <summary>Representación sin información sensible.</summary>
     public override string ToString()
     {
-        return "Solicitud de cargo tokenizado [protegida]";
+        return AppResponseMessages.ProtectedDescriptions.TokenizedRequest;
     }
 }

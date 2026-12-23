@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Observabilidad;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
@@ -117,7 +118,7 @@ public sealed class TrazabilidadSolicitudMiddleware(RequestDelegate next, Opcion
         {
             // La excepción puede contener datos sensibles; solo se registra su tipo y la correlación.
 #pragma warning disable S6667
-            logger.LogWarning("No se pudo auditar un acceso denegado ({Tipo}). Seguimiento: {TraceId}", ex.GetType().Name, context.TraceIdentifier);
+            logger.LogWarning(AppResponseMessages.TechnicalLogs.Message038, ex.GetType().Name, context.TraceIdentifier);
 #pragma warning restore S6667
         }
     }

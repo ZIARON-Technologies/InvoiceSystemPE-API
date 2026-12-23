@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.Seguridad;
@@ -17,7 +18,7 @@ namespace InvoiceSystemPE.WebAPI.Seguridad;
 public sealed class RequiereReautenticacionAttribute : Attribute, IAsyncAuthorizationFilter
 {
     /// <summary>Código del error para el frontend.</summary>
-    public const string Codigo = "reautenticacion-requerida";
+    public const string Codigo = AppResponseCodes.ReauthenticationRequired;
 
     /// <inheritdoc />
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
@@ -46,9 +47,10 @@ public sealed class RequiereReautenticacionAttribute : Attribute, IAsyncAuthoriz
         var problema = new ProblemDetails
         {
             Status = StatusCodes.Status403Forbidden,
-            Title = "Por seguridad, confirma tu contraseña para continuar."
+            Title = AppResponseMessages.HttpErrors.Message008
         };
         problema.Extensions["codigo"] = Codigo;
+        problema.Extensions["messageCode"] = AppResponseCodes.Messages.HttpErrors.Message008;
         problema.Extensions["requiereCodigo"] = usuario?.MfaHabilitado == true;
         context.Result = new ObjectResult(problema) { StatusCode = StatusCodes.Status403Forbidden };
     }

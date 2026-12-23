@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Cryptography;
@@ -67,7 +68,7 @@ public sealed class OpcionesJwt
         {
             if (!esDesarrollo)
             {
-                throw new InvalidOperationException("Falta la clave de firma de los tokens (Jwt:Clave). Configúrela en Key Vault o en variables de entorno.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message105);
             }
 
             clave = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
@@ -76,7 +77,7 @@ public sealed class OpcionesJwt
 
         if (Encoding.UTF8.GetByteCount(clave) < LargoMinimoClave)
         {
-            throw new InvalidOperationException($"La clave Jwt:Clave debe tener al menos {LargoMinimoClave} caracteres.");
+            throw new InvalidOperationException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message014, (object)(LargoMinimoClave)));
         }
 
         return new OpcionesJwt

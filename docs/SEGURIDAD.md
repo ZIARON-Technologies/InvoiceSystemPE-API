@@ -1,7 +1,7 @@
 # Seguridad de la API
 
 Protecciones de la API que no dependen de la lógica de negocio. Revisión y hallazgos de origen: auditoría del
-20 nov 2026 (`PENDIENTES.md`, sección M). Lo que depende de Azure (Key Vault, Blob, proxy real) se configura al
+20 nov 2026. Lo que depende de Azure (Key Vault, Blob, proxy real) se configura al
 desplegar; aquí está qué poner en cada sección.
 
 ## Cabeceras de respuesta

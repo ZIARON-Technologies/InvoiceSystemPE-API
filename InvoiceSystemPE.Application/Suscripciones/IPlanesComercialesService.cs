@@ -7,11 +7,11 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public interface IPlanesComercialesService
 {
     /// <summary>Lista planes vigentes y desactivados.</summary>
-    Task<IReadOnlyList<PlanComercialDetalle>> ListarAsync(CancellationToken cancellationToken = default);
+    Task<ApiResponse<IReadOnlyList<PlanComercialDetalle>>> ListarAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Actualiza una versión observada y registra la acción del operador.</summary>
-    Task<Resultado<bool>> ActualizarAsync(Guid operadorId, string codigo, CambiosPlanComercial cambios, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> ActualizarAsync(Guid operadorId, string codigo, CambiosPlanComercial cambios, CancellationToken cancellationToken = default);
 
     /// <summary>Actualiza la lista ordenada de beneficios con control de versión.</summary>
-    Task<Resultado<bool>> ActualizarBeneficiosAsync(Guid operadorId, string codigo, CambiosBeneficiosPlan cambios, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> ActualizarBeneficiosAsync(Guid operadorId, string codigo, CambiosBeneficiosPlan cambios, CancellationToken cancellationToken = default);
 }

@@ -265,8 +265,8 @@ public class CabecerasSeguridadTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Exito, Is.False);
-            Assert.That(resultado.Errores.ContainsKey("certificadoBase64"), Is.True);
+            Assert.That(resultado.Status, Is.False);
+            Assert.That(resultado.FieldErrors.ContainsKey("certificadoBase64"), Is.True);
         }
     }
 

@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 using Microsoft.Extensions.Options;
 using System.Net.Http.Headers;
@@ -24,12 +25,12 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
         ArgumentNullException.ThrowIfNull(datos);
         if (new[] { datos.Nombres, datos.Apellidos, datos.Correo, datos.Direccion, datos.Ciudad, datos.CodigoPais, datos.Telefono }.Any(x => string.IsNullOrWhiteSpace(x) || x.Length > 200))
         {
-            throw new ArgumentException("Los datos de contacto del cliente están incompletos.", nameof(datos));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message094, nameof(datos));
         }
 
         using var respuesta = await EnviarAsync(opciones.Value.RutaClientes, new { first_name = datos.Nombres, last_name = datos.Apellidos, email = datos.Correo, address = datos.Direccion, address_city = datos.Ciudad, country_code = datos.CodigoPais, phone_number = datos.Telefono }, cancellationToken);
         var id = Campo(respuesta.RootElement, "id");
-        return IdValido(id, "cus_test_") ? id : throw new InvalidOperationException("La pasarela devolvió un cliente de prueba inválido.");
+        return IdValido(id, "cus_test_") ? id : throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message095);
     }
 
     /// <inheritdoc />
@@ -37,7 +38,7 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
     {
         if (!IdValido(clienteId, "cus_test_") || !IdValido(tokenTemporal, "tkn_test_"))
         {
-            throw new ArgumentException("El cliente o token temporal de prueba no son válidos.");
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message096);
         }
 
         using var respuesta = await EnviarAsync(opciones.Value.RutaTarjetas, new { customer_id = clienteId, token_id = tokenTemporal }, cancellationToken);
@@ -49,7 +50,7 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
         var marca = token.ValueKind == JsonValueKind.Object && token.TryGetProperty("iin", out var iin) ? Campo(iin, "card_brand") : null;
         if (!IdValido(id, "crd_test_") || cliente != clienteId || ultimos?.Length != 4 || !ultimos.All(char.IsAsciiDigit) || string.IsNullOrWhiteSpace(marca) || marca.Length > 40)
         {
-            throw new InvalidOperationException("La pasarela devolvió una tarjeta de prueba incompleta o no coincidente.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message097);
         }
 
         return new TarjetaPasarela(id, clienteId, marca, ultimos);
@@ -60,12 +61,12 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
     {
         if (!IdValido(tarjetaId, "crd_test_"))
         {
-            throw new ArgumentException("La referencia de tarjeta de prueba no es válida.", nameof(tarjetaId));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message098, nameof(tarjetaId));
         }
 
         if (!Disponible())
         {
-            throw new InvalidOperationException("La integración de tarjetas de prueba no está disponible.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message099);
         }
 
         using var respuesta = await EnviarAsync(opciones.Value.RutaTarjetas.TrimEnd('/') + "/" + tarjetaId, null, cancellationToken, HttpMethod.Get);
@@ -78,7 +79,7 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
         if (id != tarjetaId || !IdValido(cliente, "cus_test_") || !raiz.TryGetProperty("active", out var activa) || activa.ValueKind is not (JsonValueKind.True or JsonValueKind.False)
             || ultimos?.Length != 4 || !ultimos.All(char.IsAsciiDigit) || string.IsNullOrWhiteSpace(marca) || marca.Length > 40)
         {
-            throw new InvalidOperationException("La tarjeta consultada tiene datos incompletos o no coincidentes.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message100);
         }
 
         return new TarjetaPasarela(id, cliente, marca, ultimos, activa.GetBoolean());
@@ -89,12 +90,12 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
     {
         if (!IdValido(tarjetaId, "crd_test_"))
         {
-            throw new ArgumentException("La referencia de tarjeta de prueba no es válida.", nameof(tarjetaId));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message098, nameof(tarjetaId));
         }
 
         if (!Disponible())
         {
-            throw new InvalidOperationException("La integración de tarjetas de prueba no está disponible.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message099);
         }
 
         var baseUri = new Uri(opciones.Value.UrlBase);
@@ -104,7 +105,7 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
 #pragma warning restore S1075
         if (uri.Scheme != baseUri.Scheme || uri.Host != baseUri.Host || uri.Port != baseUri.Port)
         {
-            throw new InvalidOperationException("La ruta de la pasarela no pertenece al proveedor configurado.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message101);
         }
 
         using var solicitud = new HttpRequestMessage(HttpMethod.Delete, uri);
@@ -114,7 +115,7 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
         using var respuesta = await http.SendAsync(solicitud, HttpCompletionOption.ResponseHeadersRead, limite.Token);
         if (respuesta.StatusCode != System.Net.HttpStatusCode.OK)
         {
-            throw new HttpRequestException($"La pasarela respondió HTTP {(int)respuesta.StatusCode}.", null, respuesta.StatusCode);
+            throw new HttpRequestException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message011, (object)((int)respuesta.StatusCode)), null, respuesta.StatusCode);
         }
     }
 
@@ -122,14 +123,14 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
     {
         if (!Disponible())
         {
-            throw new InvalidOperationException("La integración de tarjetas de prueba no está disponible.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message099);
         }
 
         var baseUri = new Uri(opciones.Value.UrlBase);
         var uri = new Uri(baseUri, ruta);
         if (uri.Scheme != baseUri.Scheme || uri.Host != baseUri.Host || uri.Port != baseUri.Port)
         {
-            throw new InvalidOperationException("La ruta de la pasarela no pertenece al proveedor configurado.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message101);
         }
 
         using var solicitud = new HttpRequestMessage(metodo ?? HttpMethod.Post, uri);
@@ -144,7 +145,7 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
         var esperado = metodo == HttpMethod.Get ? System.Net.HttpStatusCode.OK : System.Net.HttpStatusCode.Created;
         if (respuesta.StatusCode != esperado)
         {
-            throw new HttpRequestException($"La pasarela respondió HTTP {(int)respuesta.StatusCode}.", null, respuesta.StatusCode);
+            throw new HttpRequestException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message011, (object)((int)respuesta.StatusCode)), null, respuesta.StatusCode);
         }
 
         await using var flujo = await respuesta.Content.ReadAsStreamAsync(limite.Token);
@@ -155,7 +156,7 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
         {
             if (buffer.Length + leidos > 65536)
             {
-                throw new InvalidOperationException("La respuesta de la pasarela supera el tamaño permitido.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message102);
             }
 
             await buffer.WriteAsync(bloque.AsMemory(0, leidos), limite.Token);
@@ -167,7 +168,7 @@ public sealed class ClienteTarjetasCulqi(HttpClient http, IOptions<OpcionesCulqi
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException("La respuesta de la pasarela no es válida.", ex);
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message103, ex);
         }
     }
 

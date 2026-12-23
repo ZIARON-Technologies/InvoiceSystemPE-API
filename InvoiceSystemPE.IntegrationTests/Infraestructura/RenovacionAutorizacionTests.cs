@@ -38,9 +38,9 @@ public sealed class RenovacionAutorizacionTests
         var servicio = new RenovacionAutorizacionService(new EmpresasRepository(db), new SeguridadRepository(db), new AutorizacionesRenovacionRepository(db), configuracion, TimeProvider.System);
         var solicitudRenovacion = new SolicitudAutorizacionRenovacion(tarjeta.IdPublico, "BASICO", CicloFacturacion.Mensual, 140, "PEN", "v1", true, configuracion.HuellaCondicionesRenovacion());
         var autorizacion = await servicio.AutorizarAsync(10, usuario.IdPublico, solicitudRenovacion);
-        Assert.That(autorizacion.Exito, Is.True, autorizacion.Mensaje);
+        Assert.That(autorizacion.Status, Is.True, autorizacion.Message);
         var repositorio = new ReservasRenovacionRepository(db, configuracion);
-        var reserva = await repositorio.ReservarAsync(autorizacion.Valor.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30));
+        var reserva = await repositorio.ReservarAsync(autorizacion.Value.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30));
         Assert.That(reserva, Is.Not.Null);
         Assert.That(reserva.PrecioPeriodo, Is.EqualTo(140));
         propuesta.PrecioRenovacion = 141;
@@ -72,11 +72,11 @@ public sealed class RenovacionAutorizacionTests
         var procesador = new CargosTokenizadosService(null, null, null, new IntentosPagoRepository(db), new PagosVerificadosRepository(db), new AplicacionPagosRepository(db), null, null, null, pasarela, null, TimeProvider.System);
         var emisor = new EnvioRenovacionService(repositorio, new IntentosPagoRepository(db), protector, pasarela, procesador, configuracion, TimeProvider.System);
         var resultado = await emisor.EnviarAsync(reserva.IdPublico);
-        Assert.That(resultado.Exito, Is.True, resultado.Mensaje);
+        Assert.That(resultado.Status, Is.True, resultado.Message);
         var renovado = await db.Set<PeriodoContratado>().SingleAsync(x => x.Id != periodo.Id);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Exito, Is.True, resultado.Mensaje);
+            Assert.That(resultado.Status, Is.True, resultado.Message);
             Assert.That(pasarela.Enviados, Is.EqualTo(1));
             Assert.That(renovado.PropuestaPersonalizadaId, Is.EqualTo(propuesta.Id));
             Assert.That(renovado.Importe, Is.EqualTo(140));
@@ -84,8 +84,12 @@ public sealed class RenovacionAutorizacionTests
             Assert.That(renovado.PermiteApi, Is.True);
             Assert.That((await db.Set<AutorizacionRenovacion>().SingleAsync()).PeriodoContratadoId, Is.EqualTo(renovado.Id));
         }
-        Assert.That((await emisor.EnviarAsync(reserva.IdPublico)).Exito, Is.False);
-        Assert.That(pasarela.Enviados, Is.EqualTo(1));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await emisor.EnviarAsync(reserva.IdPublico)).Status, Is.False);
+            Assert.That(pasarela.Enviados, Is.EqualTo(1));
+        }
     }
 
     /// <summary>Solo se guardan condiciones correctas y se conserva la revocación auditada.</summary>
@@ -113,42 +117,45 @@ public sealed class RenovacionAutorizacionTests
         var servicio = new RenovacionAutorizacionService(new EmpresasRepository(db), new SeguridadRepository(db), new AutorizacionesRenovacionRepository(db), configuracion, TimeProvider.System);
         var solicitud = new SolicitudAutorizacionRenovacion(tarjeta.IdPublico, "BASICO", CicloFacturacion.Mensual, 39, "PEN", "v1", true, configuracion.HuellaCondicionesRenovacion());
 
-        Assert.That((await servicio.CondicionesAsync(10, usuario.IdPublico)).Valor.Version, Is.EqualTo("v1"));
+        Assert.That((await servicio.CondicionesAsync(10, usuario.IdPublico)).Value.Version, Is.EqualTo("v1"));
         configuracion.UrlCondicionesRenovacion = "http://ejemplo.invalid/condiciones";
-        Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud)).Exito, Is.False);
+        Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud)).Status, Is.False);
         configuracion.UrlCondicionesRenovacion = "https://ejemplo.invalid/condiciones";
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await servicio.AutorizarAsync(10, Guid.NewGuid(), solicitud)).Exito, Is.False);
-            Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud with { ImporteMaximo = 38 })).Exito, Is.False);
-            Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud with { AceptaCondiciones = false })).Exito, Is.False);
+            Assert.That((await servicio.AutorizarAsync(10, Guid.NewGuid(), solicitud)).Status, Is.False);
+            Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud with { ImporteMaximo = 38 })).Status, Is.False);
+            Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud with { AceptaCondiciones = false })).Status, Is.False);
         }
         configuracion.TextoCondicionesRenovacion = "Condiciones modificadas";
-        Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud)).Exito, Is.False);
+        Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud)).Status, Is.False);
         configuracion.TextoCondicionesRenovacion = "Condiciones de prueba";
         periodo.PropuestaPersonalizadaId = 999;
         await db.SaveChangesAsync();
-        Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud)).Exito, Is.False);
+        Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud)).Status, Is.False);
         periodo.PropuestaPersonalizadaId = null;
         await db.SaveChangesAsync();
         var autorizada = await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(autorizada.Exito, Is.True);
-            Assert.That(autorizada.Valor.CobroAutomaticoDisponible, Is.False);
-            Assert.That(autorizada.Valor.TextoCondiciones, Is.EqualTo(configuracion.TextoCondicionesRenovacion));
-            Assert.That(autorizada.Valor.HuellaCondiciones, Is.EqualTo(configuracion.HuellaCondicionesRenovacion()));
-            Assert.That(autorizada.Valor.UrlCondiciones, Is.EqualTo(configuracion.UrlCondicionesRenovacion));
+            Assert.That(autorizada.Status, Is.True);
+            Assert.That(autorizada.Value.CobroAutomaticoDisponible, Is.False);
+            Assert.That(autorizada.Value.TextoCondiciones, Is.EqualTo(configuracion.TextoCondicionesRenovacion));
+            Assert.That(autorizada.Value.HuellaCondiciones, Is.EqualTo(configuracion.HuellaCondicionesRenovacion()));
+            Assert.That(autorizada.Value.UrlCondiciones, Is.EqualTo(configuracion.UrlCondicionesRenovacion));
         }
         var evidencia = await db.Set<AutorizacionRenovacion>().SingleAsync();
         var textoOriginal = evidencia.TextoCondicionesUtf8;
         evidencia.TextoCondicionesUtf8 = System.Text.Encoding.UTF8.GetBytes("Texto alterado");
         await db.SaveChangesAsync();
-        Assert.That((await servicio.ObtenerAsync(10, usuario.IdPublico)).Exito, Is.False);
+        Assert.That((await servicio.ObtenerAsync(10, usuario.IdPublico)).Status, Is.False);
         evidencia.TextoCondicionesUtf8 = textoOriginal;
         await db.SaveChangesAsync();
-        Assert.That((await servicio.ObtenerAsync(10, usuario.IdPublico)).Valor.TextoCondiciones, Is.EqualTo("Condiciones de prueba"));
-        Assert.That((await servicio.ObtenerAsync(10, Guid.NewGuid())).Exito, Is.False);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await servicio.ObtenerAsync(10, usuario.IdPublico)).Value.TextoCondiciones, Is.EqualTo("Condiciones de prueba"));
+            Assert.That((await servicio.ObtenerAsync(10, Guid.NewGuid())).Status, Is.False);
+        }
         var empresas = new EmpresasRepository(db);
         var seguridad = new SeguridadRepository(db);
         var suscripciones = new SuscripcionesRepository(db);
@@ -157,39 +164,45 @@ public sealed class RenovacionAutorizacionTests
         var vigente = await proyeccion.ConsultarAsync(10, usuario.IdPublico);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(vigente.Exito, Is.True);
-            Assert.That(vigente.Valor.ImporteReferencial, Is.EqualTo(39));
-            Assert.That(vigente.Valor.DentroDelLimite, Is.True);
-            Assert.That(vigente.Valor.CobroAutomaticoDisponible, Is.False);
+            Assert.That(vigente.Status, Is.True);
+            Assert.That(vigente.Value.ImporteReferencial, Is.EqualTo(39));
+            Assert.That(vigente.Value.DentroDelLimite, Is.True);
+            Assert.That(vigente.Value.CobroAutomaticoDisponible, Is.False);
         }
         plan.PrecioMensual = 45;
         await db.SaveChangesAsync();
         var subio = await proyeccion.ConsultarAsync(10, usuario.IdPublico);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(subio.Valor.ImporteReferencial, Is.EqualTo(45));
-            Assert.That(subio.Valor.DentroDelLimite, Is.False);
+            Assert.That(subio.Value.ImporteReferencial, Is.EqualTo(45));
+            Assert.That(subio.Value.DentroDelLimite, Is.False);
         }
         var reservas = new ReservasRenovacionRepository(db, configuracion);
         periodo.PropuestaPersonalizadaId = 999;
         await db.SaveChangesAsync();
-        Assert.That((await proyeccion.ConsultarAsync(10, usuario.IdPublico)).Exito, Is.False);
-        Assert.That(await reservas.ReservarAsync(autorizada.Valor.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30)), Is.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await proyeccion.ConsultarAsync(10, usuario.IdPublico)).Status, Is.False);
+            Assert.That(await reservas.ReservarAsync(autorizada.Value.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30)), Is.Null);
+        }
         periodo.PropuestaPersonalizadaId = null;
         await db.SaveChangesAsync();
         configuracion.TextoCondicionesRenovacion = "Condiciones modificadas";
-        Assert.That((await proyeccion.ConsultarAsync(10, usuario.IdPublico)).Exito, Is.False);
-        Assert.That(await reservas.ReservarAsync(autorizada.Valor.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30)), Is.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await proyeccion.ConsultarAsync(10, usuario.IdPublico)).Status, Is.False);
+            Assert.That(await reservas.ReservarAsync(autorizada.Value.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30)), Is.Null);
+        }
         configuracion.TextoCondicionesRenovacion = "Condiciones de prueba";
-        Assert.That(await reservas.ReservarAsync(autorizada.Valor.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30)), Is.Null);
+        Assert.That(await reservas.ReservarAsync(autorizada.Value.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30)), Is.Null);
         plan.PrecioMensual = 39;
         await db.SaveChangesAsync();
-        Assert.That(await reservas.ReservarAsync(autorizada.Valor.Id, "otra", DateTime.UtcNow, TimeSpan.FromDays(30)), Is.Null);
-        var reserva = await reservas.ReservarAsync(autorizada.Valor.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30));
+        Assert.That(await reservas.ReservarAsync(autorizada.Value.Id, "otra", DateTime.UtcNow, TimeSpan.FromDays(30)), Is.Null);
+        var reserva = await reservas.ReservarAsync(autorizada.Value.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(reserva.Importe, Is.EqualTo(39));
-            Assert.That((await reservas.ReservarAsync(autorizada.Valor.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30))).Id, Is.EqualTo(reserva.Id));
+            Assert.That((await reservas.ReservarAsync(autorizada.Value.Id, "v1", DateTime.UtcNow, TimeSpan.FromDays(30))).Id, Is.EqualTo(reserva.Id));
         }
         plan.PrecioMensual = 45;
         await db.SaveChangesAsync();
@@ -210,8 +223,11 @@ public sealed class RenovacionAutorizacionTests
             Assert.That(await db.Set<IntentoPago>().CountAsync(), Is.EqualTo(1));
         }
         var registroAutorizacion = await db.Set<AutorizacionRenovacion>().SingleAsync();
-        Assert.That(System.Text.Encoding.UTF8.GetString(registroAutorizacion.TextoCondicionesUtf8), Is.EqualTo(configuracion.TextoCondicionesRenovacion));
-        Assert.That(registroAutorizacion.HuellaCondiciones, Is.EqualTo(configuracion.HuellaCondicionesRenovacion()));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(System.Text.Encoding.UTF8.GetString(registroAutorizacion.TextoCondicionesUtf8), Is.EqualTo(configuracion.TextoCondicionesRenovacion));
+            Assert.That(registroAutorizacion.HuellaCondiciones, Is.EqualTo(configuracion.HuellaCondicionesRenovacion()));
+        }
         configuracion.TextoCondicionesRenovacion = "Condiciones modificadas";
         Assert.That(await reservas.TomarParaEnvioAsync(reserva.IdPublico, "v1", DateTime.UtcNow), Is.Null);
         configuracion.TextoCondicionesRenovacion = "Condiciones de prueba";
@@ -227,21 +243,27 @@ public sealed class RenovacionAutorizacionTests
             pasarela.AntesDeResponder = async () =>
             {
                 var revocacion = await servicio.RevocarAsync(10, usuario.IdPublico);
-                Assert.That(revocacion.Exito, Is.True);
-                Assert.That(revocacion.Valor.CargoPendiente, Is.True);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(revocacion.Status, Is.True);
+                    Assert.That(revocacion.Value.CargoPendiente, Is.True);
+                }
             };
         }
         var procesador = new CargosTokenizadosService(null, null, null, new IntentosPagoRepository(db), new PagosVerificadosRepository(db), new AplicacionPagosRepository(db), null, null, null, pasarela, null, TimeProvider.System);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await procesador.ProcesarCargoConsultadoAsync(cargo with { Centimos = 3800 })).Exito, Is.False);
+            Assert.That((await procesador.ProcesarCargoConsultadoAsync(cargo with { Centimos = 3800 })).Status, Is.False);
             Assert.That(await db.Set<PagoVerificado>().CountAsync(), Is.Zero);
         }
         var emisor = new EnvioRenovacionService(reservas, new IntentosPagoRepository(db), protector, pasarela, procesador, configuracion, TimeProvider.System);
         var opcionesProceso = new OpcionesRenovacionAutomatica { Habilitado = false, AnticipacionHoras = 720, TamanoLote = 10 };
         var proceso = new ProcesadorRenovacionesService(reservas, emisor, pasarela, configuracion, opcionesProceso, TimeProvider.System);
-        Assert.That((await proceso.ProcesarLoteAsync(0)).Evaluadas, Is.Zero);
-        Assert.That(pasarela.Enviados, Is.Zero);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await proceso.ProcesarLoteAsync(0)).Evaluadas, Is.Zero);
+            Assert.That(pasarela.Enviados, Is.Zero);
+        }
         opcionesProceso.Habilitado = true;
         var resultadoEnvio = await proceso.ProcesarLoteAsync(0);
         using (Assert.EnterMultipleScope())
@@ -265,40 +287,46 @@ public sealed class RenovacionAutorizacionTests
         {
             using (Assert.EnterMultipleScope())
             {
-                Assert.That((await procesador.ProcesarCargoConsultadoAsync(cargo)).Exito, Is.True);
+                Assert.That((await procesador.ProcesarCargoConsultadoAsync(cargo)).Status, Is.True);
                 Assert.That(await db.Set<PagoVerificado>().CountAsync(), Is.EqualTo(1));
                 Assert.That(await db.Set<PeriodoContratado>().CountAsync(), Is.EqualTo(2));
             }
             var periodoRenovado = await db.Set<PeriodoContratado>().SingleAsync(x => x.Id != periodo.Id);
-            Assert.That((await db.Set<AutorizacionRenovacion>().AsNoTracking().SingleAsync()).PeriodoContratadoId, Is.EqualTo(revocarDuranteEnvio ? periodo.Id : periodoRenovado.Id));
-            Assert.That(reserva.PeriodoOrigenId, Is.EqualTo(periodo.Id));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((await db.Set<AutorizacionRenovacion>().AsNoTracking().SingleAsync()).PeriodoContratadoId, Is.EqualTo(revocarDuranteEnvio ? periodo.Id : periodoRenovado.Id));
+                Assert.That(reserva.PeriodoOrigenId, Is.EqualTo(periodo.Id));
+            }
         }
 
         if (revocarDuranteEnvio)
         {
-            Assert.That((await servicio.ObtenerAsync(10, usuario.IdPublico)).Valor, Is.Null);
-            Assert.That((await db.Set<AutorizacionRenovacion>().AsNoTracking().SingleAsync()).RevocadaEl, Is.Not.Null);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((await servicio.ObtenerAsync(10, usuario.IdPublico)).Value, Is.Null);
+                Assert.That((await db.Set<AutorizacionRenovacion>().AsNoTracking().SingleAsync()).RevocadaEl, Is.Not.Null);
+            }
             return;
         }
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud)).Exito, Is.False);
-            Assert.That((await servicio.ObtenerAsync(10, usuario.IdPublico)).Valor.Id, Is.EqualTo(autorizada.Valor.Id));
+            Assert.That((await servicio.AutorizarAsync(10, usuario.IdPublico, solicitud)).Status, Is.False);
+            Assert.That((await servicio.ObtenerAsync(10, usuario.IdPublico)).Value.Id, Is.EqualTo(autorizada.Value.Id));
         }
         var repositorioTarjetas = new TarjetasPagoRepository(db);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(await repositorioTarjetas.DeshabilitarAsync(cuenta.Id, tarjeta.IdPublico, ahora), Is.False);
             var revocada = await servicio.RevocarAsync(10, usuario.IdPublico);
-            Assert.That(revocada.Exito, Is.True);
-            Assert.That(revocada.Valor.CargoPendiente, Is.EqualTo(fallaEnvio));
-            Assert.That(await reservas.ReservarAsync(autorizada.Valor.Id, "v1", ahora, TimeSpan.FromDays(30)), Is.Null);
+            Assert.That(revocada.Status, Is.True);
+            Assert.That(revocada.Value.CargoPendiente, Is.EqualTo(fallaEnvio));
+            Assert.That(await reservas.ReservarAsync(autorizada.Value.Id, "v1", ahora, TimeSpan.FromDays(30)), Is.Null);
         }
         using (Assert.EnterMultipleScope())
         {
             Assert.That(await repositorioTarjetas.DeshabilitarAsync(cuenta.Id, tarjeta.IdPublico, ahora), Is.True);
-            Assert.That((await servicio.ObtenerAsync(10, usuario.IdPublico)).Valor, Is.Null);
+            Assert.That((await servicio.ObtenerAsync(10, usuario.IdPublico)).Value, Is.Null);
             Assert.That((await db.Set<AutorizacionRenovacion>().SingleAsync()).RevocadaPor, Is.EqualTo(usuario.IdPublico));
             Assert.That(db.Auditorias.Select(x => x.Accion), Does.Contain("suscripcion.renovacion.autorizar").And.Contain("suscripcion.renovacion.revocar"));
         }

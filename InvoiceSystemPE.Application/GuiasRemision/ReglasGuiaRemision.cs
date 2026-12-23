@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Validacion;
@@ -145,23 +147,28 @@ public static partial class ReglasGuiaRemision
         return datos.Tipo == TipoGuiaRemision.Remitente && datos.ModalidadTransporte?.Trim() == TransportePublico && !datos.VehiculoM1L;
     }
 
+    private delegate void GuideValidationErrorHandler(string campo, string mensaje, string messageCode = null);
+
     /// <summary>Valida la forma de los datos de la guía.</summary>
     /// <param name="datos">Datos de la guía.</param>
     /// <param name="hoyPeru">Fecha de hoy en Perú.</param>
     /// <param name="rucEmpresa">RUC de la empresa emisora.</param>
     /// <returns>Errores por campo (vacío si no hay errores).</returns>
 #pragma warning disable S3776
-    public static Dictionary<string, string> Validar(DatosGuiaRemision datos, DateOnly hoyPeru, string rucEmpresa = null)
+    public static ValidationErrors Validar(DatosGuiaRemision datos, DateOnly hoyPeru, string rucEmpresa = null)
 #pragma warning restore S3776
     {
         ArgumentNullException.ThrowIfNull(datos);
-        var errores = new Dictionary<string, string>();
-        void Error(string campo, string mensaje) => errores.TryAdd(campo, mensaje);
+        var errores = new ValidationErrors();
+        void Error(string campo, string mensaje, string messageCode = null)
+        {
+            errores.AddError(campo, mensaje, messageCode);
+        }
         var esRemitente = datos.Tipo == TipoGuiaRemision.Remitente;
 
         if (DateOnly.FromDateTime(datos.FechaInicioTraslado) < hoyPeru)
         {
-            Error("fechaInicioTraslado", "El traslado no puede empezar antes de hoy.");
+            Error("fechaInicioTraslado", AppResponseMessages.GuideValidation.Message001, AppResponseCodes.Messages.GuideValidation.Message001);
         }
 
         if (esRemitente)
@@ -169,80 +176,80 @@ public static partial class ReglasGuiaRemision
             var motivo = Motivo(datos);
             if (string.IsNullOrWhiteSpace(motivo))
             {
-                Error("motivoTraslado", "Elige el motivo del traslado.");
+                Error("motivoTraslado", AppResponseMessages.GuideValidation.Message002, AppResponseCodes.Messages.GuideValidation.Message002);
             }
             else if (MotivosNoDisponibles.Contains(motivo))
             {
-                Error("motivoTraslado", "Las guías de importación, exportación o mercancía extranjera todavía no están disponibles. Elige otro motivo.");
+                Error("motivoTraslado", AppResponseMessages.GuideValidation.Message003, AppResponseCodes.Messages.GuideValidation.Message003);
             }
 
             if (motivo == MotivoOtros)
             {
-                Texto(datos.DescripcionMotivo, 100, "descripcionMotivo", "Describe el motivo del traslado (hasta 100 caracteres).", Error);
+                Texto(datos.DescripcionMotivo, 100, "descripcionMotivo", AppResponseMessages.GuideValidation.MotiveDescription, AppResponseCodes.Messages.GuideValidation.MotiveDescription, Error);
             }
 
             if (datos.ModalidadTransporte?.Trim() is not (TransportePublico or TransportePrivado))
             {
-                Error("modalidadTransporte", "Elige si el transporte es público o privado.");
+                Error("modalidadTransporte", AppResponseMessages.GuideValidation.Message004, AppResponseCodes.Messages.GuideValidation.Message004);
             }
         }
 
         if (!string.IsNullOrWhiteSpace(datos.Observaciones) && (datos.Observaciones.Trim().Length > 250 || datos.Observaciones.Any(char.IsControl)))
         {
-            Error("observaciones", "Las observaciones tienen hasta 250 caracteres, sin saltos de línea.");
+            Error("observaciones", AppResponseMessages.GuideValidation.Message005, AppResponseCodes.Messages.GuideValidation.Message005);
         }
 
         if (!DestinatarioEsLaEmpresa(datos))
         {
-            ValidarParte(datos.Destinatario, "destinatario", "del destinatario", Error);
+            ValidarParte(datos.Destinatario, "destinatario", AppResponseMessages.ValidationFragments.Recipient, Error);
         }
 
         if (RequiereProveedor(datos))
         {
-            ValidarParte(datos.Proveedor, "proveedor", "del proveedor", Error);
+            ValidarParte(datos.Proveedor, "proveedor", AppResponseMessages.ValidationFragments.Supplier, Error);
             if (datos.Proveedor?.NumeroDocumento?.Trim() is { } proveedor && proveedor == rucEmpresa)
             {
-                Error("proveedor.numeroDocumento", "El proveedor no puede ser tu propia empresa.");
+                Error("proveedor.numeroDocumento", AppResponseMessages.GuideValidation.Message006, AppResponseCodes.Messages.GuideValidation.Message006);
             }
         }
 
         if (RequiereComprador(datos))
         {
-            ValidarParte(datos.Comprador, "comprador", "del comprador", Error);
+            ValidarParte(datos.Comprador, "comprador", AppResponseMessages.ValidationFragments.Buyer, Error);
         }
 
         if (!esRemitente)
         {
-            ValidarParte(datos.Remitente, "remitente", "del remitente", Error);
+            ValidarParte(datos.Remitente, "remitente", AppResponseMessages.ValidationFragments.Sender, Error);
             var pagador = datos.PagadorFlete?.Trim();
             if (pagador is not (null or "" or PagaRemitente or PagaTercero))
             {
-                Error("pagadorFlete", "Indica si el flete lo paga el remitente o un tercero.");
+                Error("pagadorFlete", AppResponseMessages.GuideValidation.Message007, AppResponseCodes.Messages.GuideValidation.Message007);
             }
 
             if (pagador == PagaTercero)
             {
-                ValidarParte(datos.Pagador, "pagador", "de quien paga el flete", Error);
+                ValidarParte(datos.Pagador, "pagador", AppResponseMessages.ValidationFragments.FreightPayer, Error);
             }
 
             OpcionalMtc(datos.RegistroMtc, "registroMtc", Error);
         }
 
-        ValidarPunto(datos.Partida, "partida", "de partida", RequiereEstablecimientos(datos), Error);
-        ValidarPunto(datos.Llegada, "llegada", "de llegada", RequiereEstablecimientos(datos), Error);
+        ValidarPunto(datos.Partida, "partida", AppResponseMessages.ValidationFragments.Departure, RequiereEstablecimientos(datos), Error);
+        ValidarPunto(datos.Llegada, "llegada", AppResponseMessages.ValidationFragments.Arrival, RequiereEstablecimientos(datos), Error);
 
         if (RequiereTransportista(datos))
         {
             if (!Ruc.EsValido(datos.Transportista?.Ruc?.Trim()))
             {
-                Error("transportista.ruc", "Indica un RUC válido del transportista.");
+                Error("transportista.ruc", AppResponseMessages.GuideValidation.Message008, AppResponseCodes.Messages.GuideValidation.Message008);
             }
             else if (datos.Transportista.Ruc.Trim() == rucEmpresa)
             {
-                Error("transportista.ruc", "Si tu empresa hace el traslado, elige transporte privado.");
+                Error("transportista.ruc", AppResponseMessages.GuideValidation.Message009, AppResponseCodes.Messages.GuideValidation.Message009);
             }
 
-            Texto(datos.Transportista?.RazonSocial, 250, "transportista.razonSocial", "Indica la razón social del transportista.", Error);
+            Texto(datos.Transportista?.RazonSocial, 250, "transportista.razonSocial", AppResponseMessages.GuideValidation.CarrierName, AppResponseCodes.Messages.GuideValidation.CarrierName, Error);
             OpcionalMtc(datos.Transportista?.RegistroMtc, "transportista.registroMtc", Error);
         }
 
@@ -250,28 +257,28 @@ public static partial class ReglasGuiaRemision
         {
             if (!Placa().IsMatch(NormalizarPlaca(datos.VehiculoPlaca)))
             {
-                Error("vehiculoPlaca", "Indica la placa del vehículo (6 a 8 letras o números). Ejemplo: ABC123.");
+                Error("vehiculoPlaca", AppResponseMessages.GuideValidation.Message010, AppResponseCodes.Messages.GuideValidation.Message010);
             }
 
             var conductor = datos.Conductor;
             if (!DocumentosConductor.Contains(conductor?.TipoDocumento?.Trim() ?? string.Empty))
             {
-                Error("conductor.tipoDocumento", "Elige el tipo de documento del conductor.");
+                Error("conductor.tipoDocumento", AppResponseMessages.GuideValidation.Message011, AppResponseCodes.Messages.GuideValidation.Message011);
             }
             else if (conductor.TipoDocumento.Trim() == TipoDocumentoIdentidad.Dni && !Dni().IsMatch(conductor.NumeroDocumento?.Trim() ?? string.Empty))
             {
-                Error("conductor.numeroDocumento", "El DNI del conductor tiene 8 dígitos.");
+                Error("conductor.numeroDocumento", AppResponseMessages.GuideValidation.Message012, AppResponseCodes.Messages.GuideValidation.Message012);
             }
             else if (!DocumentoGeneral().IsMatch(conductor.NumeroDocumento?.Trim() ?? string.Empty))
             {
-                Error("conductor.numeroDocumento", "Indica el documento del conductor (hasta 15 letras o números).");
+                Error("conductor.numeroDocumento", AppResponseMessages.GuideValidation.Message013, AppResponseCodes.Messages.GuideValidation.Message013);
             }
 
-            Texto(conductor?.Nombres, 250, "conductor.nombres", "Indica los nombres del conductor.", Error);
-            Texto(conductor?.Apellidos, 250, "conductor.apellidos", "Indica los apellidos del conductor.", Error);
+            Texto(conductor?.Nombres, 250, "conductor.nombres", AppResponseMessages.GuideValidation.DriverFirstNames, AppResponseCodes.Messages.GuideValidation.DriverFirstNames, Error);
+            Texto(conductor?.Apellidos, 250, "conductor.apellidos", AppResponseMessages.GuideValidation.DriverLastNames, AppResponseCodes.Messages.GuideValidation.DriverLastNames, Error);
             if (!Licencia().IsMatch((conductor?.Licencia ?? string.Empty).Trim().ToUpperInvariant()))
             {
-                Error("conductor.licencia", "Indica la licencia de conducir (9 o 10 letras o números). Ejemplo: Q12345678.");
+                Error("conductor.licencia", AppResponseMessages.GuideValidation.Message014, AppResponseCodes.Messages.GuideValidation.Message014);
             }
         }
 
@@ -279,13 +286,13 @@ public static partial class ReglasGuiaRemision
 
         if (datos.Items is null || datos.Items.Count == 0)
         {
-            Error("items", "Agrega al menos un bien trasladado.");
+            Error("items", AppResponseMessages.GuideValidation.Message015, AppResponseCodes.Messages.GuideValidation.Message015);
         }
         else
         {
             if (datos.Items.Count > 9999)
             {
-                Error("items", "La guía admite hasta 9999 bienes.");
+                Error("items", AppResponseMessages.GuideValidation.Message016, AppResponseCodes.Messages.GuideValidation.Message016);
             }
 
             for (var i = 0; i < datos.Items.Count; i++)
@@ -293,34 +300,34 @@ public static partial class ReglasGuiaRemision
                 var item = datos.Items[i];
                 if (string.IsNullOrWhiteSpace(item?.Descripcion) || item.Descripcion.Trim().Length > 500 || item.Descripcion.Any(char.IsControl))
                 {
-                    Error($"items[{i}].descripcion", $"Bien {i + 1}: escribe la descripción (hasta 500 caracteres, sin saltos de línea).");
+                    Error($"items[{i}].descripcion", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message001, (object)(i + 1)), AppResponseCodes.Messages.GuideTemplates.Message001);
                 }
 
                 if (item is null || item.Cantidad <= 0 || decimal.Round(item.Cantidad, 10) != item.Cantidad)
                 {
-                    Error($"items[{i}].cantidad", $"Bien {i + 1}: la cantidad debe ser mayor a cero.");
+                    Error($"items[{i}].cantidad", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message002, (object)(i + 1)), AppResponseCodes.Messages.GuideTemplates.Message002);
                 }
 
                 if (item?.Codigo is { Length: > 30 })
                 {
-                    Error($"items[{i}].codigo", $"Bien {i + 1}: el código tiene hasta 30 caracteres.");
+                    Error($"items[{i}].codigo", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message003, (object)(i + 1)), AppResponseCodes.Messages.GuideTemplates.Message003);
                 }
 
                 if (!string.IsNullOrWhiteSpace(item?.UnidadMedida) && !Unidad().IsMatch(item.UnidadMedida.Trim().ToUpperInvariant()))
                 {
-                    Error($"items[{i}].unidadMedida", $"Bien {i + 1}: la unidad de medida no es válida (por ejemplo NIU o KGM).");
+                    Error($"items[{i}].unidadMedida", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message004, (object)(i + 1)), AppResponseCodes.Messages.GuideTemplates.Message004);
                 }
             }
         }
 
         if (datos.PesoBruto <= 0 || decimal.Round(datos.PesoBruto, 3) != datos.PesoBruto)
         {
-            Error("pesoBruto", "Indica el peso bruto total de la carga (hasta 3 decimales).");
+            Error("pesoBruto", AppResponseMessages.GuideValidation.Message017, AppResponseCodes.Messages.GuideValidation.Message017);
         }
 
         if (!UnidadesPeso.Contains((datos.UnidadPeso ?? string.Empty).Trim().ToUpperInvariant()))
         {
-            Error("unidadPeso", "El peso bruto va en kilogramos (KGM) o toneladas (TNE).");
+            Error("unidadPeso", AppResponseMessages.GuideValidation.Message018, AppResponseCodes.Messages.GuideValidation.Message018);
         }
 
         return errores;
@@ -339,55 +346,55 @@ public static partial class ReglasGuiaRemision
         return datos.MotivoTraslado?.Trim();
     }
 
-    private static void ValidarParte(ParteGuiaRemision parte, string campo, string texto, Action<string, string> error)
+    private static void ValidarParte(ParteGuiaRemision parte, string campo, string texto, GuideValidationErrorHandler error)
     {
         var tipo = parte?.TipoDocumento?.Trim();
         var numero = parte?.NumeroDocumento?.Trim() ?? string.Empty;
         if (!DocumentosParte.Contains(tipo ?? string.Empty))
         {
-            error($"{campo}.tipoDocumento", $"Elige el tipo de documento {texto}.");
+            error($"{campo}.tipoDocumento", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message005, (object)(texto)), AppResponseCodes.Messages.GuideTemplates.Message005);
         }
         else if (tipo == TipoDocumentoIdentidad.Ruc && !Ruc.EsValido(numero))
         {
-            error($"{campo}.numeroDocumento", $"El RUC {texto} no es válido.");
+            error($"{campo}.numeroDocumento", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message006, (object)(texto)), AppResponseCodes.Messages.GuideTemplates.Message006);
         }
         else if (tipo == TipoDocumentoIdentidad.Dni && !Dni().IsMatch(numero))
         {
-            error($"{campo}.numeroDocumento", $"El DNI {texto} tiene 8 dígitos.");
+            error($"{campo}.numeroDocumento", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message007, (object)(texto)), AppResponseCodes.Messages.GuideTemplates.Message007);
         }
         else if (!DocumentoGeneral().IsMatch(numero))
         {
-            error($"{campo}.numeroDocumento", $"Indica el documento {texto} (hasta 15 letras o números).");
+            error($"{campo}.numeroDocumento", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message008, (object)(texto)), AppResponseCodes.Messages.GuideTemplates.Message008);
         }
 
-        Texto(parte?.Nombre, 250, $"{campo}.nombre", $"Indica el nombre o la razón social {texto}.", error);
+        Texto(parte?.Nombre, 250, $"{campo}.nombre", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.PartyName, texto), AppResponseCodes.Messages.GuideTemplates.PartyName, error);
     }
 
-    private static void ValidarPunto(PuntoGuiaRemision punto, string campo, string texto, bool pideEstablecimiento, Action<string, string> error)
+    private static void ValidarPunto(PuntoGuiaRemision punto, string campo, string texto, bool pideEstablecimiento, GuideValidationErrorHandler error)
     {
         if (!Ubigeo().IsMatch(punto?.Ubigeo?.Trim() ?? string.Empty))
         {
-            error($"{campo}.ubigeo", $"Elige el distrito del punto {texto}.");
+            error($"{campo}.ubigeo", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message009, (object)(texto)), AppResponseCodes.Messages.GuideTemplates.Message009);
         }
 
         var direccion = punto?.Direccion?.Trim() ?? string.Empty;
         if (direccion.Length is < 3 or > 500 || direccion.Any(char.IsControl))
         {
-            error($"{campo}.direccion", $"Escribe la dirección del punto {texto} (de 3 a 500 caracteres).");
+            error($"{campo}.direccion", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message010, (object)(texto)), AppResponseCodes.Messages.GuideTemplates.Message010);
         }
 
         if (pideEstablecimiento && !Establecimiento().IsMatch(punto?.CodigoEstablecimiento?.Trim() ?? string.Empty))
         {
-            error($"{campo}.codigoEstablecimiento", $"Indica el código de establecimiento SUNAT del punto {texto} (4 dígitos; 0000 si es tu domicilio fiscal).");
+            error($"{campo}.codigoEstablecimiento", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message011, (object)(texto)), AppResponseCodes.Messages.GuideTemplates.Message011);
         }
     }
 
-    private static void ValidarDocumentos(DatosGuiaRemision datos, Action<string, string> error)
+    private static void ValidarDocumentos(DatosGuiaRemision datos, GuideValidationErrorHandler error)
     {
         var documentos = datos.Documentos ?? [];
         if (documentos.Count > MaximoDocumentos)
         {
-            error("documentos", $"Puedes relacionar hasta {MaximoDocumentos} documentos.");
+            error("documentos", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message012, (object)(MaximoDocumentos)), AppResponseCodes.Messages.GuideTemplates.Message012);
             return;
         }
 
@@ -400,40 +407,40 @@ public static partial class ReglasGuiaRemision
             var numero = documento?.Numero?.Trim().ToUpperInvariant() ?? string.Empty;
             if (!admitidos.Contains(tipo))
             {
-                error($"documentos[{i}].tipoDocumento", $"Documento {i + 1}: ese tipo de documento no se puede relacionar a esta guía.");
+                error($"documentos[{i}].tipoDocumento", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message013, (object)(i + 1)), AppResponseCodes.Messages.GuideTemplates.Message013);
                 continue;
             }
 
             if (DocumentosConRuc.Contains(tipo) ? !SerieNumero().IsMatch(numero) : numero.Length is < 1 or > 100)
             {
-                error($"documentos[{i}].numero", $"Documento {i + 1}: escribe la serie y el número. Ejemplo: F001-123.");
+                error($"documentos[{i}].numero", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message014, (object)(i + 1)), AppResponseCodes.Messages.GuideTemplates.Message014);
             }
             else if (!vistos.Add($"{tipo}|{numero}"))
             {
-                error($"documentos[{i}].numero", $"Documento {i + 1}: ya lo relacionaste.");
+                error($"documentos[{i}].numero", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message015, (object)(i + 1)), AppResponseCodes.Messages.GuideTemplates.Message015);
             }
 
             if (DocumentosConRuc.Contains(tipo) && !Ruc.EsValido(documento?.RucEmisor?.Trim()))
             {
-                error($"documentos[{i}].rucEmisor", $"Documento {i + 1}: indica el RUC de quien lo emitió.");
+                error($"documentos[{i}].rucEmisor", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.GuideTemplates.Message016, (object)(i + 1)), AppResponseCodes.Messages.GuideTemplates.Message016);
             }
         }
     }
 
-    private static void Texto(string valor, int maximo, string campo, string mensaje, Action<string, string> error)
+    private static void Texto(string valor, int maximo, string campo, string mensaje, string messageCode, GuideValidationErrorHandler error)
     {
         var limpio = valor?.Trim() ?? string.Empty;
         if (limpio.Length == 0 || limpio.Length > maximo || limpio.Any(char.IsControl))
         {
-            error(campo, mensaje);
+            error(campo, mensaje, messageCode);
         }
     }
 
-    private static void OpcionalMtc(string valor, string campo, Action<string, string> error)
+    private static void OpcionalMtc(string valor, string campo, GuideValidationErrorHandler error)
     {
         if (!string.IsNullOrWhiteSpace(valor) && !Mtc().IsMatch(valor.Trim().ToUpperInvariant()))
         {
-            error(campo, "El registro MTC tiene hasta 20 letras o números.");
+            error(campo, AppResponseMessages.GuideValidation.Message019, AppResponseCodes.Messages.GuideValidation.Message019);
         }
     }
 

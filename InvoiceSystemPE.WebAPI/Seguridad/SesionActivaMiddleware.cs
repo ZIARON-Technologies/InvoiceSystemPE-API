@@ -1,6 +1,7 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.Seguridad;
-using InvoiceSystemPE.WebAPI.Controllers;
 using InvoiceSystemPE.WebAPI.Respuestas;
 using Microsoft.AspNetCore.Authorization;
 using System.Text.Json;
@@ -40,7 +41,7 @@ public class SesionActivaMiddleware(RequestDelegate next)
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             await context.Response.WriteAsJsonAsync(
-                new ApiResponse<object>(false, null, AuthController.MensajeSesionReemplazada, AuthController.CodigoSesionReemplazada),
+                new ApiResponse<object>(false, null, AppResponseMessages.Authentication.SessionReplaced, AppResponseCodes.SessionReplacedError, messageCode: AppResponseCodes.Messages.Authentication.SessionReplaced),
                 options: new JsonSerializerOptions(JsonSerializerDefaults.Web),
                 contentType: "application/json",
                 cancellationToken: context.RequestAborted);

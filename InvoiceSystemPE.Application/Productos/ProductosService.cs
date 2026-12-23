@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -28,7 +29,7 @@ public interface IProductosService
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Pagina<ProductoDetalle>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default);
+    Task<ApiResponse<Pagina<ProductoDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene la información solicitada.
@@ -36,7 +37,7 @@ public interface IProductosService
     /// <param name="idPublico">Identificador público del recurso.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<ProductoDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ProductoDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Crea el recurso solicitado.
@@ -45,7 +46,7 @@ public interface IProductosService
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<ProductoDetalle>> CrearAsync(int empresaId, DatosProducto datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ProductoDetalle>> CrearAsync(int empresaId, DatosProducto datos, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Actualiza la información solicitada.
@@ -54,7 +55,7 @@ public interface IProductosService
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<ProductoDetalle>> ActualizarAsync(Guid idPublico, DatosProducto datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ProductoDetalle>> ActualizarAsync(Guid idPublico, DatosProducto datos, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -63,7 +64,7 @@ public interface IProductosService
     /// <param name="activo">Valor de entrada 'activo'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<ProductoDetalle>> CambiarEstadoAsync(Guid idPublico, bool activo, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ProductoDetalle>> CambiarEstadoAsync(Guid idPublico, bool activo, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -84,13 +85,13 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Pagina<ProductoDetalle>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<Pagina<ProductoDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)
     {
         pagina = Math.Max(1, pagina);
         tamano = Math.Clamp(tamano, 1, TamanoMaximo);
-        var (items, total) = await productos.BuscarAsync(Texto.Limpiar(texto), incluirInactivos, pagina, tamano, cancellationToken);
+        var (items, total) = await productos.BuscarAsync(TextHelper.Clean(texto), incluirInactivos, pagina, tamano, cancellationToken);
 
-        return new Pagina<ProductoDetalle>([.. items.Select(Mapear)], total, pagina, tamano);
+        return ApiResponse<Pagina<ProductoDetalle>>.Ok(new Pagina<ProductoDetalle>([.. items.Select(Mapear)], total, pagina, tamano), AppResponseMessages.Operations.ProductsListed, AppResponseCodes.Messages.Operations.ProductsListed);
     }
 
     /// <summary>
@@ -99,11 +100,11 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
     /// <param name="idPublico">Identificador público del recurso.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<ProductoDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ProductoDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         var producto = await productos.ObtenerAsync(idPublico, cancellationToken);
 
-        return producto is null ? Resultado<ProductoDetalle>.NoEncontrado("No encontramos el producto.") : Resultado<ProductoDetalle>.Ok(Mapear(producto));
+        return producto is null ? ApiResponse<ProductoDetalle>.NotFound(AppResponseMessages.Product.NotFound, AppResponseCodes.Messages.Product.NotFound) : ApiResponse<ProductoDetalle>.Ok(Mapear(producto), AppResponseMessages.Operations.ProductRetrieved, AppResponseCodes.Messages.Operations.ProductRetrieved);
     }
 
     /// <summary>
@@ -113,17 +114,17 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<ProductoDetalle>> CrearAsync(int empresaId, DatosProducto datos, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ProductoDetalle>> CrearAsync(int empresaId, DatosProducto datos, CancellationToken cancellationToken = default)
     {
         var validacion = await ValidarAsync(datos, cancellationToken);
         if (!validacion.EsValido)
         {
-            return Resultado<ProductoDetalle>.Invalido(validacion.Errores);
+            return ApiResponse<ProductoDetalle>.Invalid(validacion.Errores);
         }
 
         if (await productos.ExisteCodigoAsync(validacion.Codigo, null, cancellationToken))
         {
-            return Resultado<ProductoDetalle>.Conflicto("Ya tienes un producto con ese código.");
+            return ApiResponse<ProductoDetalle>.Conflict(AppResponseMessages.Product.CodeExists, AppResponseCodes.Messages.Product.CodeExists);
         }
 
         var producto = new Producto { EmpresaId = empresaId };
@@ -131,7 +132,7 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
         productos.Agregar(producto);
         await productos.GuardarCambiosAsync(cancellationToken);
 
-        return Resultado<ProductoDetalle>.Ok(Mapear(producto));
+        return ApiResponse<ProductoDetalle>.Ok(Mapear(producto), AppResponseMessages.Operations.ProductCreated, AppResponseCodes.Messages.Operations.ProductCreated);
     }
 
     /// <summary>
@@ -141,29 +142,29 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<ProductoDetalle>> ActualizarAsync(Guid idPublico, DatosProducto datos, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ProductoDetalle>> ActualizarAsync(Guid idPublico, DatosProducto datos, CancellationToken cancellationToken = default)
     {
         var validacion = await ValidarAsync(datos, cancellationToken);
         if (!validacion.EsValido)
         {
-            return Resultado<ProductoDetalle>.Invalido(validacion.Errores);
+            return ApiResponse<ProductoDetalle>.Invalid(validacion.Errores);
         }
 
         var producto = await productos.ObtenerAsync(idPublico, cancellationToken);
         if (producto is null)
         {
-            return Resultado<ProductoDetalle>.NoEncontrado("No encontramos el producto.");
+            return ApiResponse<ProductoDetalle>.NotFound(AppResponseMessages.Product.NotFound, AppResponseCodes.Messages.Product.NotFound);
         }
 
         if (await productos.ExisteCodigoAsync(validacion.Codigo, producto.Id, cancellationToken))
         {
-            return Resultado<ProductoDetalle>.Conflicto("Ya tienes otro producto con ese código.");
+            return ApiResponse<ProductoDetalle>.Conflict(AppResponseMessages.Product.OtherCodeExists, AppResponseCodes.Messages.Product.OtherCodeExists);
         }
 
         Aplicar(producto, validacion);
         await productos.GuardarCambiosAsync(cancellationToken);
 
-        return Resultado<ProductoDetalle>.Ok(Mapear(producto));
+        return ApiResponse<ProductoDetalle>.Ok(Mapear(producto), AppResponseMessages.Operations.ProductUpdated, AppResponseCodes.Messages.Operations.ProductUpdated);
     }
 
     /// <summary>
@@ -173,18 +174,18 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
     /// <param name="activo">Valor de entrada 'activo'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<ProductoDetalle>> CambiarEstadoAsync(Guid idPublico, bool activo, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ProductoDetalle>> CambiarEstadoAsync(Guid idPublico, bool activo, CancellationToken cancellationToken = default)
     {
         var producto = await productos.ObtenerAsync(idPublico, cancellationToken);
         if (producto is null)
         {
-            return Resultado<ProductoDetalle>.NoEncontrado("No encontramos el producto.");
+            return ApiResponse<ProductoDetalle>.NotFound(AppResponseMessages.Product.NotFound, AppResponseCodes.Messages.Product.NotFound);
         }
 
         producto.Activo = activo;
         await productos.GuardarCambiosAsync(cancellationToken);
 
-        return Resultado<ProductoDetalle>.Ok(Mapear(producto));
+        return ApiResponse<ProductoDetalle>.Ok(Mapear(producto), AppResponseMessages.Operations.ProductStatusUpdated, AppResponseCodes.Messages.Operations.ProductStatusUpdated);
     }
 
     /// <summary>
@@ -197,41 +198,41 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
     private async Task<ProductoValidado> ValidarAsync(DatosProducto datos, CancellationToken cancellationToken)
 #pragma warning restore S3776
     {
-        var errores = new Dictionary<string, string>();
-        var codigo = Texto.Limpiar(datos.Codigo)?.ToUpperInvariant();
-        var descripcion = Texto.Limpiar(datos.Descripcion);
-        var unidad = Texto.Limpiar(datos.UnidadMedida)?.ToUpperInvariant();
-        var moneda = Texto.Limpiar(datos.Moneda)?.ToUpperInvariant();
-        var afectacion = Texto.Limpiar(datos.TipoAfectacionIgv);
-        var codigoSunat = Texto.Limpiar(datos.CodigoProductoSunat);
+        var errores = new ValidationErrors();
+        var codigo = TextHelper.Clean(datos.Codigo)?.ToUpperInvariant();
+        var descripcion = TextHelper.Clean(datos.Descripcion);
+        var unidad = TextHelper.Clean(datos.UnidadMedida)?.ToUpperInvariant();
+        var moneda = TextHelper.Clean(datos.Moneda)?.ToUpperInvariant();
+        var afectacion = TextHelper.Clean(datos.TipoAfectacionIgv);
+        var codigoSunat = TextHelper.Clean(datos.CodigoProductoSunat);
 
         if (codigo is null || codigo.Length > 30 || !codigo.All(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.'))
         {
-            errores["codigo"] = "Escribe un código de hasta 30 caracteres (letras, números, guion, guion bajo o punto).";
+            errores.AddError("codigo", AppResponseMessages.Product.InvalidCode, AppResponseCodes.Messages.Product.InvalidCode);
         }
         if (descripcion is null || descripcion.Length > 500)
         {
-            errores["descripcion"] = "Escribe una descripción de hasta 500 caracteres.";
+            errores.AddError("descripcion", AppResponseMessages.Product.InvalidDescription, AppResponseCodes.Messages.Product.InvalidDescription);
         }
         if (datos.PrecioUnitario < 0 || datos.PrecioUnitario > 9999999999.999999m)
         {
-            errores["precioUnitario"] = "El precio debe estar entre 0 y 9 999 999 999.999999.";
+            errores.AddError("precioUnitario", AppResponseMessages.Product.InvalidPrice, AppResponseCodes.Messages.Product.InvalidPrice);
         }
         if (unidad is null || !await catalogos.EsValidoAsync("03", unidad, DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken))
         {
-            errores["unidadMedida"] = "Elige una unidad de medida válida de SUNAT.";
+            errores.AddError("unidadMedida", AppResponseMessages.Product.InvalidUnit, AppResponseCodes.Messages.Product.InvalidUnit);
         }
         if (moneda is null || !await catalogos.EsValidoAsync("02", moneda, DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken))
         {
-            errores["moneda"] = "Elige una moneda válida de SUNAT.";
+            errores.AddError("moneda", AppResponseMessages.Product.InvalidCurrency, AppResponseCodes.Messages.Product.InvalidCurrency);
         }
         if (afectacion is null || !await catalogos.EsValidoAsync("07", afectacion, DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken))
         {
-            errores["tipoAfectacionIgv"] = "Elige una afectación de IGV válida de SUNAT.";
+            errores.AddError("tipoAfectacionIgv", AppResponseMessages.Product.InvalidTaxTreatment, AppResponseCodes.Messages.Product.InvalidTaxTreatment);
         }
         if (codigoSunat is not null && (codigoSunat.Length != 8 || !codigoSunat.All(char.IsDigit)))
         {
-            errores["codigoProductoSunat"] = "El código de producto SUNAT debe tener 8 dígitos.";
+            errores.AddError("codigoProductoSunat", AppResponseMessages.Product.InvalidSunatCode, AppResponseCodes.Messages.Product.InvalidSunatCode);
         }
 
         return new ProductoValidado(codigo, descripcion, unidad, datos.PrecioUnitario, moneda, afectacion, datos.AfectoIcbper, codigoSunat, errores);

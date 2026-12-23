@@ -41,9 +41,12 @@ public class SuscripcionesRepositoryTests
             var crear = servicio.CrearAsync(empresa.Id, propietario.IdPublico, new SolicitudApiKey("Integración", AmbienteApiKey.Prueba, null, true, false));
             var desactivar = new EmpresasRepository(segundo).DesactivarConAuditoriaAsync(empresa.Id, propietario.IdPublico, DateTime.UtcNow);
             await Task.WhenAll((Task)crear, desactivar).WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(await desactivar, Is.True);
-            Assert.That(await db.ApiKeys.AsNoTracking().AnyAsync(x => x.EmpresaId == empresa.Id && !x.Revocada), Is.False);
-            Assert.That((await db.Empresas.AsNoTracking().SingleAsync(x => x.Id == empresa.Id)).Activo, Is.False);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(await desactivar, Is.True);
+                Assert.That(await db.ApiKeys.AsNoTracking().AnyAsync(x => x.EmpresaId == empresa.Id && !x.Revocada), Is.False);
+                Assert.That((await db.Empresas.AsNoTracking().SingleAsync(x => x.Id == empresa.Id)).Activo, Is.False);
+            }
         }
         finally
         {
@@ -67,8 +70,11 @@ public class SuscripcionesRepositoryTests
         await contexto.SaveChangesAsync();
         var repo = new EmpresasRepository(contexto);
 
-        Assert.That(await repo.DesactivarConAuditoriaAsync(empresa.Id, otraPersona.IdPublico, DateTime.UtcNow), Is.False);
-        Assert.That(await repo.DesactivarConAuditoriaAsync(empresa.Id, propietario.IdPublico, DateTime.UtcNow), Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await repo.DesactivarConAuditoriaAsync(empresa.Id, otraPersona.IdPublico, DateTime.UtcNow), Is.False);
+            Assert.That(await repo.DesactivarConAuditoriaAsync(empresa.Id, propietario.IdPublico, DateTime.UtcNow), Is.True);
+        }
         using (Assert.EnterMultipleScope())
         {
             Assert.That(empresa.Activo, Is.False);

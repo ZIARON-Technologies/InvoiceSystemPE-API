@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Observabilidad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
@@ -62,7 +63,7 @@ public sealed class GrabadorEventosTecnicos(ColaEventosTecnicos cola, OpcionesOb
             TelemetriaSistema.EventosTecnicosDescartados.Add(lote.Count);
             // La excepción de almacenamiento puede contener datos sensibles.
 #pragma warning disable S6667
-            logger.LogWarning("No se pudieron guardar {Cantidad} evento(s) técnico(s) ({Tipo}); se descartan.", lote.Count, ex.GetType().Name);
+            logger.LogWarning(AppResponseMessages.TechnicalLogs.Message024, lote.Count, ex.GetType().Name);
 #pragma warning restore S6667
         }
     }

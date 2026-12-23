@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -68,75 +69,75 @@ public sealed class GeneradorPdfGuiaRemision : IGeneradorPdfGuiaRemision
                 Cabecera(columna, guia, empresa, ticket);
                 columna.Item().LineHorizontal(0.5f);
 
-                Seccion(columna, "Datos del traslado", contenido =>
+                Seccion(columna, AppResponseMessages.DocumentLabels.TransferDetails, contenido =>
                 {
-                    Dato(contenido, "Fecha de emisión", guia.FechaEmision == default ? guia.CreadoEl.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) : guia.FechaEmision.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
+                    Dato(contenido, AppResponseMessages.DocumentLabels.IssueDate, guia.FechaEmision == default ? guia.CreadoEl.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) : guia.FechaEmision.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
                     var publico = guia.Tipo == TipoGuiaRemision.Remitente && guia.ModalidadTransporte == "01";
-                    Dato(contenido, publico ? "Entrega al transportista" : "Inicio del traslado", guia.FechaInicioTraslado.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+                    Dato(contenido, publico ? AppResponseMessages.DocumentLabels.CarrierDelivery : AppResponseMessages.DocumentLabels.TransferStart, guia.FechaInicioTraslado.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
                     if (guia.Tipo == TipoGuiaRemision.Remitente)
                     {
                         var motivo = Motivos.TryGetValue(guia.MotivoTraslado, out var nombre) ? nombre : guia.MotivoTraslado;
-                        Dato(contenido, "Motivo", string.IsNullOrWhiteSpace(guia.DescripcionMotivo) ? motivo : $"{motivo}: {guia.DescripcionMotivo}");
-                        Dato(contenido, "Modalidad", (publico ? "Transporte público" : "Transporte privado") + (guia.VehiculoM1L ? " (vehículo M1 o L)" : string.Empty));
+                        Dato(contenido, AppResponseMessages.DocumentLabels.Reason, string.IsNullOrWhiteSpace(guia.DescripcionMotivo) ? motivo : $"{motivo}: {guia.DescripcionMotivo}");
+                        Dato(contenido, AppResponseMessages.DocumentLabels.TransportMode, (publico ? AppResponseMessages.DocumentLabels.PublicTransport : AppResponseMessages.DocumentLabels.PrivateTransport) + (guia.VehiculoM1L ? AppResponseMessages.DocumentLabels.SmallVehicleSuffix : string.Empty));
                     }
                     else
                     {
-                        Dato(contenido, "Paga el flete", guia.PagadorFlete == "Tercero" ? $"{guia.PagadorNombre} ({Documento(guia.PagadorTipoDocumento, guia.PagadorNumeroDocumento)})" : "Remitente");
+                        Dato(contenido, AppResponseMessages.DocumentLabels.FreightPayer, guia.PagadorFlete == "Tercero" ? $"{guia.PagadorNombre} ({Documento(guia.PagadorTipoDocumento, guia.PagadorNumeroDocumento)})" : AppResponseMessages.DocumentLabels.Sender);
                     }
 
-                    Dato(contenido, "Peso bruto", $"{guia.PesoBruto.ToString("0.###", CultureInfo.InvariantCulture)} {(guia.UnidadPeso == "TNE" ? "t" : "kg")}");
+                    Dato(contenido, AppResponseMessages.DocumentLabels.GrossWeight, $"{guia.PesoBruto.ToString("0.###", CultureInfo.InvariantCulture)} {(guia.UnidadPeso == "TNE" ? "t" : "kg")}");
                 });
 
-                Seccion(columna, "Partes", contenido =>
+                Seccion(columna, AppResponseMessages.DocumentLabels.Parties, contenido =>
                 {
                     if (guia.Tipo == TipoGuiaRemision.Transportista)
                     {
-                        Dato(contenido, "Remitente", $"{guia.RemitenteNombre} ({Documento(guia.RemitenteTipoDocumento, guia.RemitenteNumeroDocumento)})");
+                        Dato(contenido, AppResponseMessages.DocumentLabels.Sender, $"{guia.RemitenteNombre} ({Documento(guia.RemitenteTipoDocumento, guia.RemitenteNumeroDocumento)})");
                     }
 
-                    Dato(contenido, "Destinatario", $"{guia.DestinatarioNombre} ({Documento(guia.DestinatarioTipoDocumento, guia.DestinatarioNumeroDocumento)})");
+                    Dato(contenido, AppResponseMessages.DocumentLabels.Recipient, $"{guia.DestinatarioNombre} ({Documento(guia.DestinatarioTipoDocumento, guia.DestinatarioNumeroDocumento)})");
                     if (!string.IsNullOrWhiteSpace(guia.ProveedorNumeroDocumento))
                     {
-                        Dato(contenido, "Proveedor", $"{guia.ProveedorNombre} ({Documento(guia.ProveedorTipoDocumento, guia.ProveedorNumeroDocumento)})");
+                        Dato(contenido, AppResponseMessages.DocumentLabels.Supplier, $"{guia.ProveedorNombre} ({Documento(guia.ProveedorTipoDocumento, guia.ProveedorNumeroDocumento)})");
                     }
 
                     if (!string.IsNullOrWhiteSpace(guia.CompradorNumeroDocumento))
                     {
-                        Dato(contenido, "Comprador", $"{guia.CompradorNombre} ({Documento(guia.CompradorTipoDocumento, guia.CompradorNumeroDocumento)})");
+                        Dato(contenido, AppResponseMessages.DocumentLabels.Buyer, $"{guia.CompradorNombre} ({Documento(guia.CompradorTipoDocumento, guia.CompradorNumeroDocumento)})");
                     }
                 });
 
-                Seccion(columna, "Recorrido", contenido =>
+                Seccion(columna, AppResponseMessages.DocumentLabels.Route, contenido =>
                 {
-                    Dato(contenido, "Partida", Punto(guia.DireccionPartida, guia.UbigeoPartida, guia.CodigoEstablecimientoPartida));
-                    Dato(contenido, "Llegada", Punto(guia.DireccionLlegada, guia.UbigeoLlegada, guia.CodigoEstablecimientoLlegada));
+                    Dato(contenido, AppResponseMessages.DocumentLabels.Origin, Punto(guia.DireccionPartida, guia.UbigeoPartida, guia.CodigoEstablecimientoPartida));
+                    Dato(contenido, AppResponseMessages.DocumentLabels.Destination, Punto(guia.DireccionLlegada, guia.UbigeoLlegada, guia.CodigoEstablecimientoLlegada));
                 });
 
                 if (!string.IsNullOrWhiteSpace(guia.TransportistaRuc) || !string.IsNullOrWhiteSpace(guia.VehiculoPlaca) || !string.IsNullOrWhiteSpace(guia.TransportistaRegistroMtc))
                 {
-                    Seccion(columna, "Transporte", contenido =>
+                    Seccion(columna, AppResponseMessages.DocumentLabels.Transport, contenido =>
                     {
                         if (!string.IsNullOrWhiteSpace(guia.TransportistaRuc))
                         {
-                            Dato(contenido, "Transportista", $"{guia.TransportistaRazonSocial} (RUC {guia.TransportistaRuc})");
+                            Dato(contenido, AppResponseMessages.DocumentLabels.Carrier, $"{guia.TransportistaRazonSocial} (RUC {guia.TransportistaRuc})");
                         }
 
                         if (!string.IsNullOrWhiteSpace(guia.TransportistaRegistroMtc))
                         {
-                            Dato(contenido, "Registro MTC", guia.TransportistaRegistroMtc);
+                            Dato(contenido, AppResponseMessages.DocumentLabels.MtcRegistration, guia.TransportistaRegistroMtc);
                         }
 
                         if (!string.IsNullOrWhiteSpace(guia.VehiculoPlaca))
                         {
-                            Dato(contenido, "Vehículo", guia.VehiculoPlaca);
-                            Dato(contenido, "Conductor", $"{guia.ConductorNombres} {guia.ConductorApellidos} ({Documento(guia.ConductorTipoDocumento, guia.ConductorNumeroDocumento)}) · Licencia {guia.ConductorLicencia}");
+                            Dato(contenido, AppResponseMessages.DocumentLabels.Vehicle, guia.VehiculoPlaca);
+                            Dato(contenido, AppResponseMessages.DocumentLabels.Driver, $"{guia.ConductorNombres} {guia.ConductorApellidos} ({Documento(guia.ConductorTipoDocumento, guia.ConductorNumeroDocumento)}) · Licencia {guia.ConductorLicencia}");
                         }
                     });
                 }
 
                 if (guia.Documentos.Count > 0)
                 {
-                    Seccion(columna, "Documentos relacionados", contenido =>
+                    Seccion(columna, AppResponseMessages.DocumentLabels.RelatedDocuments, contenido =>
                     {
                         foreach (var relacionado in guia.Documentos.OrderBy(d => d.Orden))
                         {
@@ -165,13 +166,13 @@ public sealed class GeneradorPdfGuiaRemision : IGeneradorPdfGuiaRemision
                     {
                         if (!ticket)
                         {
-                            cabecera.Cell().BorderBottom(0.5f).Text("N°").Bold();
-                            cabecera.Cell().BorderBottom(0.5f).Text("Código").Bold();
+                            cabecera.Cell().BorderBottom(0.5f).Text(AppResponseMessages.DocumentLabels.ItemNumber).Bold();
+                            cabecera.Cell().BorderBottom(0.5f).Text(AppResponseMessages.DocumentLabels.Code).Bold();
                         }
 
-                        cabecera.Cell().BorderBottom(0.5f).Text("Bien trasladado").Bold();
-                        cabecera.Cell().BorderBottom(0.5f).AlignRight().Text("Cantidad").Bold();
-                        cabecera.Cell().BorderBottom(0.5f).AlignRight().Text("Und.").Bold();
+                        cabecera.Cell().BorderBottom(0.5f).Text(AppResponseMessages.DocumentLabels.Goods).Bold();
+                        cabecera.Cell().BorderBottom(0.5f).AlignRight().Text(AppResponseMessages.DocumentLabels.Quantity).Bold();
+                        cabecera.Cell().BorderBottom(0.5f).AlignRight().Text(AppResponseMessages.DocumentLabels.UnitShort).Bold();
                     });
                     foreach (var item in guia.Items.OrderBy(x => x.Orden))
                     {
@@ -189,17 +190,17 @@ public sealed class GeneradorPdfGuiaRemision : IGeneradorPdfGuiaRemision
 
                 if (!string.IsNullOrWhiteSpace(guia.Observaciones))
                 {
-                    columna.Item().Text($"Observaciones: {guia.Observaciones}");
+                    columna.Item().Text(string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.Observations, guia.Observaciones));
                 }
 
                 columna.Item().AlignCenter().Width(ticket ? 110 : 120).Image(Qr(guia, empresa));
                 if (string.IsNullOrWhiteSpace(guia.EnlaceQr))
                 {
-                    columna.Item().AlignCenter().Text("El QR de consulta de SUNAT aparece cuando la guía es aceptada.").FontSize(6.5f);
+                    columna.Item().AlignCenter().Text(AppResponseMessages.DocumentNotices.GuideQrPending).FontSize(6.5f);
                 }
 
-                columna.Item().Text($"Hash: {guia.CodigoHash ?? "Pendiente"}").FontSize(6.5f);
-                columna.Item().AlignCenter().Text("Representación impresa de la Guía de Remisión Electrónica").FontSize(6.5f);
+                columna.Item().Text(string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.Hash, guia.CodigoHash ?? AppResponseMessages.DocumentLabels.Pending)).FontSize(6.5f);
+                columna.Item().AlignCenter().Text(AppResponseMessages.DocumentLabels.GuideRepresentation).FontSize(6.5f);
             });
         })).GeneratePdf();
     }
@@ -207,8 +208,8 @@ public sealed class GeneradorPdfGuiaRemision : IGeneradorPdfGuiaRemision
     private static void Cabecera(ColumnDescriptor columna, GuiaRemision guia, Empresa empresa, bool ticket)
     {
         var titulo = guia.Tipo == TipoGuiaRemision.Remitente
-            ? "GUÍA DE REMISIÓN ELECTRÓNICA REMITENTE"
-            : "GUÍA DE REMISIÓN ELECTRÓNICA TRANSPORTISTA";
+            ? AppResponseMessages.DocumentLabels.SenderGuide
+            : AppResponseMessages.DocumentLabels.CarrierGuide;
         var numero = $"{guia.Serie}-{guia.Numero:00000000}";
         if (ticket)
         {

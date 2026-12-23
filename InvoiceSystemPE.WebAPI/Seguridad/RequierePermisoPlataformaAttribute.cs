@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.Seguridad;
 
@@ -33,7 +34,7 @@ public sealed class RequierePermisoPlataformaAttribute(string permiso) : Attribu
             : await servicios.GetRequiredService<IRepositorioPermisosPlataforma>().ListarVigentesAsync(usuarioId.Value, reloj.GetUtcNow().UtcDateTime, context.HttpContext.RequestAborted);
         if (!context.HttpContext.User.HasClaim(ClaimsSesion.ReautenticadoConMfa, "true") || !permisos.Contains(permiso, StringComparer.Ordinal))
         {
-            context.Result = new ObjectResult(new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = "No tienes permiso vigente para esta operación de plataforma." }) { StatusCode = StatusCodes.Status403Forbidden };
+            context.Result = new ObjectResult(new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = AppResponseMessages.Error.PlatformPermissionDenied, Extensions = { ["messageCode"] = AppResponseCodes.Messages.Error.PlatformPermissionDenied } }) { StatusCode = StatusCodes.Status403Forbidden };
         }
     }
 }

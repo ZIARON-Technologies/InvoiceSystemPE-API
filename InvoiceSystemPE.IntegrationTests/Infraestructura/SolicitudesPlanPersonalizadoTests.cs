@@ -78,13 +78,13 @@ public sealed class SolicitudesPlanPersonalizadoTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await plataforma.CerrarAsync(operador.IdPublico, pendiente.IdPublico, " ")).Exito, Is.False);
-            Assert.That((await plataforma.CerrarAsync(operador.IdPublico, aceptada.IdPublico, "Atendida")).Exito, Is.False);
-            Assert.That((await plataforma.CerrarAsync(operador.IdPublico, pendiente.IdPublico, "  Solicitud duplicada  ")).Exito, Is.True);
-            Assert.That((await plataforma.CerrarAsync(operador.IdPublico, pendiente.IdPublico, "Otro motivo")).Exito, Is.False);
+            Assert.That((await plataforma.CerrarAsync(operador.IdPublico, pendiente.IdPublico, " ")).Status, Is.False);
+            Assert.That((await plataforma.CerrarAsync(operador.IdPublico, aceptada.IdPublico, "Atendida")).Status, Is.False);
+            Assert.That((await plataforma.CerrarAsync(operador.IdPublico, pendiente.IdPublico, "  Solicitud duplicada  ")).Status, Is.True);
+            Assert.That((await plataforma.CerrarAsync(operador.IdPublico, pendiente.IdPublico, "Otro motivo")).Status, Is.False);
             Assert.That(pendiente.MotivoCierre, Is.EqualTo("Solicitud duplicada"));
             Assert.That(pendiente.CerradaPor, Is.EqualTo(operador.IdPublico));
-            Assert.That((await plataforma.ListarAsync(operador.IdPublico, 0, 20)).Valor.Single(x => x.Solicitud.Id == pendiente.IdPublico).Estado, Is.EqualTo("cerrada"));
+            Assert.That((await plataforma.ListarAsync(operador.IdPublico, 0, 20)).Value.Single(x => x.Solicitud.Id == pendiente.IdPublico).Estado, Is.EqualTo("cerrada"));
             Assert.That(await db.Auditorias.CountAsync(x => x.Accion == "plataforma.plan-personalizado.cerrar"), Is.EqualTo(1));
             Assert.That(await repo.AceptarPropuestaAsync(cuenta.Id, propuestaPendiente.IdPublico, titular.IdPublico, DateTime.UtcNow), Is.Null);
         }
@@ -111,18 +111,18 @@ public sealed class SolicitudesPlanPersonalizadoTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await servicio.RegistrarAsync(10, otro.IdPublico, entrada)).Exito, Is.False);
-            Assert.That((await servicio.RegistrarAsync(10, titular.IdPublico, entrada with { Empresas = 0 })).Exito, Is.False);
+            Assert.That((await servicio.RegistrarAsync(10, otro.IdPublico, entrada)).Status, Is.False);
+            Assert.That((await servicio.RegistrarAsync(10, titular.IdPublico, entrada with { Empresas = 0 })).Status, Is.False);
         }
         var primera = await servicio.RegistrarAsync(10, titular.IdPublico, entrada);
         var repetida = await servicio.RegistrarAsync(10, titular.IdPublico, entrada);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(primera.Exito && repetida.Exito, Is.True);
-            Assert.That(repetida.Valor.Id, Is.EqualTo(primera.Valor.Id));
-            Assert.That((await servicio.RegistrarAsync(10, titular.IdPublico, entrada with { Empresas = 101 })).Exito, Is.False);
-            Assert.That((await servicio.ListarAsync(20, otro.IdPublico, 0, 20)).Valor, Is.Empty);
-            Assert.That((await servicio.ListarAsync(10, titular.IdPublico, 0, 20)).Valor, Has.Count.EqualTo(1));
+            Assert.That(primera.Status && repetida.Status, Is.True);
+            Assert.That(repetida.Value.Id, Is.EqualTo(primera.Value.Id));
+            Assert.That((await servicio.RegistrarAsync(10, titular.IdPublico, entrada with { Empresas = 101 })).Status, Is.False);
+            Assert.That((await servicio.ListarAsync(20, otro.IdPublico, 0, 20)).Value, Is.Empty);
+            Assert.That((await servicio.ListarAsync(10, titular.IdPublico, 0, 20)).Value, Has.Count.EqualTo(1));
             Assert.That(await db.Set<SolicitudPlanPersonalizado>().CountAsync(), Is.EqualTo(1));
             Assert.That(await db.Auditorias.CountAsync(x => x.Accion == "suscripcion.plan-personalizado.solicitar"), Is.EqualTo(1));
             Assert.That(await db.Set<OrdenContratacion>().CountAsync(), Is.Zero);
@@ -130,79 +130,79 @@ public sealed class SolicitudesPlanPersonalizadoTests
         }
 
         var plataforma = new SolicitudesPlanPersonalizadoPlataformaService(new SolicitudesPlanPersonalizadoRepository(db), new UsuariosRepository(db), new RegistroAuditoriaRepository(db, new ClientePrueba(), TimeProvider.System), TimeProvider.System);
-        Assert.That((await plataforma.ListarAsync(titular.IdPublico, 0, 20)).Exito, Is.False);
+        Assert.That((await plataforma.ListarAsync(titular.IdPublico, 0, 20)).Status, Is.False);
         titular.MfaHabilitado = true;
         await db.SaveChangesAsync();
         var listado = await plataforma.ListarAsync(titular.IdPublico, 0, 20);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(listado.Exito, Is.True);
-            Assert.That(listado.Valor.Single().Solicitud.Id, Is.EqualTo(primera.Valor.Id));
-            Assert.That(listado.Valor.Single().Estado, Is.EqualTo("pendiente"));
+            Assert.That(listado.Status, Is.True);
+            Assert.That(listado.Value.Single().Solicitud.Id, Is.EqualTo(primera.Value.Id));
+            Assert.That(listado.Value.Single().Estado, Is.EqualTo("pendiente"));
             Assert.That(await db.Auditorias.CountAsync(x => x.Accion == "plataforma.planes-personalizados.listar"), Is.EqualTo(1));
         }
 
         var propuestas = new PropuestasPersonalizadasService(new SolicitudesPlanPersonalizadoRepository(db), new EmpresasRepository(db), new SeguridadRepository(db), new UsuariosRepository(db), new SuscripcionesRepository(db), new AplicacionPagosRepository(db), new InvoiceSystemPE.Domain.Interfaces.OpcionesCheckout { MinutosVigencia = 60 }, TimeProvider.System);
         var entradaPropuesta = new PropuestaPersonalizadaEntrada(120m, "PEN", InvoiceSystemPE.Common.Enums.CicloFacturacion.Mensual, 100, 8, 5000, true, "Condiciones acordadas", DateTime.UtcNow.AddDays(7), "BASICO", 140m);
-        Assert.That((await propuestas.ProponerAsync(otro.IdPublico, primera.Valor.Id, entradaPropuesta)).Exito, Is.False);
-        var publicada = await propuestas.ProponerAsync(titular.IdPublico, primera.Valor.Id, entradaPropuesta);
+        Assert.That((await propuestas.ProponerAsync(otro.IdPublico, primera.Value.Id, entradaPropuesta)).Status, Is.False);
+        var publicada = await propuestas.ProponerAsync(titular.IdPublico, primera.Value.Id, entradaPropuesta);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(publicada.Exito, Is.True);
-            Assert.That(publicada.Valor.PrecioRenovacion, Is.EqualTo(140m));
-            Assert.That((await propuestas.ProponerAsync(titular.IdPublico, primera.Valor.Id, entradaPropuesta with { PrecioRenovacion = -1 })).Exito, Is.False);
+            Assert.That(publicada.Status, Is.True);
+            Assert.That(publicada.Value.PrecioRenovacion, Is.EqualTo(140m));
+            Assert.That((await propuestas.ProponerAsync(titular.IdPublico, primera.Value.Id, entradaPropuesta with { PrecioRenovacion = -1 })).Status, Is.False);
         }
-        var repetidaPropuesta = await propuestas.ProponerAsync(titular.IdPublico, primera.Valor.Id, entradaPropuesta);
-        Assert.That(repetidaPropuesta.Valor.Id, Is.EqualTo(publicada.Valor.Id));
-        var revisada = await propuestas.ProponerAsync(titular.IdPublico, primera.Valor.Id, entradaPropuesta with { Precio = 130m });
-        Assert.That(revisada.Valor.Version, Is.EqualTo(2));
+        var repetidaPropuesta = await propuestas.ProponerAsync(titular.IdPublico, primera.Value.Id, entradaPropuesta);
+        Assert.That(repetidaPropuesta.Value.Id, Is.EqualTo(publicada.Value.Id));
+        var revisada = await propuestas.ProponerAsync(titular.IdPublico, primera.Value.Id, entradaPropuesta with { Precio = 130m });
+        Assert.That(revisada.Value.Version, Is.EqualTo(2));
         var bandejaPropuesta = await plataforma.ListarAsync(titular.IdPublico, 0, 20);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(bandejaPropuesta.Valor.Single().Estado, Is.EqualTo("propuesta"));
-            Assert.That(bandejaPropuesta.Valor.Single().PropuestaVigente.Version, Is.EqualTo(2));
+            Assert.That(bandejaPropuesta.Value.Single().Estado, Is.EqualTo("propuesta"));
+            Assert.That(bandejaPropuesta.Value.Single().PropuestaVigente.Version, Is.EqualTo(2));
         }
-        var historial = await propuestas.HistorialAsync(10, titular.IdPublico, primera.Valor.Id, 0, 20);
+        var historial = await propuestas.HistorialAsync(10, titular.IdPublico, primera.Value.Id, 0, 20);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(historial.Valor.Select(x => x.Version), Is.EqualTo(VersionesEsperadas));
-            Assert.That(historial.Valor[1].ReemplazadaEl, Is.Not.Null);
-            Assert.That((await propuestas.HistorialAsync(10, titular.IdPublico, primera.Valor.Id, 2, 20)).Valor.Single().Version, Is.EqualTo(1));
-            Assert.That((await propuestas.HistorialAsync(20, otro.IdPublico, primera.Valor.Id, 0, 20)).Valor, Is.Empty);
-            Assert.That((await propuestas.HistorialAsync(10, otro.IdPublico, primera.Valor.Id, 0, 20)).Exito, Is.False);
-            Assert.That((await propuestas.AceptarAsync(10, titular.IdPublico, publicada.Valor.Id, true)).Exito, Is.False);
+            Assert.That(historial.Value.Select(x => x.Version), Is.EqualTo(VersionesEsperadas));
+            Assert.That(historial.Value[1].ReemplazadaEl, Is.Not.Null);
+            Assert.That((await propuestas.HistorialAsync(10, titular.IdPublico, primera.Value.Id, 2, 20)).Value.Single().Version, Is.EqualTo(1));
+            Assert.That((await propuestas.HistorialAsync(20, otro.IdPublico, primera.Value.Id, 0, 20)).Value, Is.Empty);
+            Assert.That((await propuestas.HistorialAsync(10, otro.IdPublico, primera.Value.Id, 0, 20)).Status, Is.False);
+            Assert.That((await propuestas.AceptarAsync(10, titular.IdPublico, publicada.Value.Id, true)).Status, Is.False);
         }
         publicada = revisada;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await propuestas.ObtenerAsync(20, otro.IdPublico, primera.Valor.Id)).Exito, Is.False);
-            Assert.That((await propuestas.ObtenerAsync(10, titular.IdPublico, primera.Valor.Id)).Valor.Precio, Is.EqualTo(130m));
-            Assert.That((await propuestas.AceptarAsync(10, titular.IdPublico, publicada.Valor.Id, false)).Exito, Is.False);
-            Assert.That((await propuestas.AceptarAsync(20, otro.IdPublico, publicada.Valor.Id, true)).Exito, Is.False);
+            Assert.That((await propuestas.ObtenerAsync(20, otro.IdPublico, primera.Value.Id)).Status, Is.False);
+            Assert.That((await propuestas.ObtenerAsync(10, titular.IdPublico, primera.Value.Id)).Value.Precio, Is.EqualTo(130m));
+            Assert.That((await propuestas.AceptarAsync(10, titular.IdPublico, publicada.Value.Id, false)).Status, Is.False);
+            Assert.That((await propuestas.AceptarAsync(20, otro.IdPublico, publicada.Value.Id, true)).Status, Is.False);
         }
-        var aceptada = await propuestas.AceptarAsync(10, titular.IdPublico, publicada.Valor.Id, true);
+        var aceptada = await propuestas.AceptarAsync(10, titular.IdPublico, publicada.Value.Id, true);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(aceptada.Exito, Is.True);
-            Assert.That(aceptada.Valor.AceptadoEl, Is.Not.Null);
-            Assert.That((await servicio.RetirarAsync(10, titular.IdPublico, primera.Valor.Id)).Exito, Is.False);
-            Assert.That((await plataforma.ListarAsync(titular.IdPublico, 0, 20)).Valor.Single().Estado, Is.EqualTo("aceptada"));
-            Assert.That((await propuestas.ProponerAsync(titular.IdPublico, primera.Valor.Id, entradaPropuesta with { Precio = 140m })).Exito, Is.False);
-            Assert.That((await propuestas.AceptarAsync(10, titular.IdPublico, publicada.Valor.Id, true)).Exito, Is.True);
+            Assert.That(aceptada.Status, Is.True);
+            Assert.That(aceptada.Value.AceptadoEl, Is.Not.Null);
+            Assert.That((await servicio.RetirarAsync(10, titular.IdPublico, primera.Value.Id)).Status, Is.False);
+            Assert.That((await plataforma.ListarAsync(titular.IdPublico, 0, 20)).Value.Single().Estado, Is.EqualTo("aceptada"));
+            Assert.That((await propuestas.ProponerAsync(titular.IdPublico, primera.Value.Id, entradaPropuesta with { Precio = 140m })).Status, Is.False);
+            Assert.That((await propuestas.AceptarAsync(10, titular.IdPublico, publicada.Value.Id, true)).Status, Is.True);
             Assert.That(await db.Auditorias.CountAsync(x => x.Accion == "suscripcion.plan-personalizado.aceptar"), Is.EqualTo(1));
             Assert.That(await db.Set<OrdenContratacion>().CountAsync(), Is.Zero);
         }
         db.Suscripciones.Add(new Suscripcion { CuentaId = 1, PlanId = 2, Estado = InvoiceSystemPE.Common.Enums.EstadoSuscripcion.Prueba, FechaInicio = DateTime.UtcNow.AddDays(-1) });
         await db.SaveChangesAsync();
         var claveOrden = Guid.NewGuid();
-        var orden = await propuestas.CrearOrdenAsync(10, titular.IdPublico, publicada.Valor.Id, claveOrden);
+        var orden = await propuestas.CrearOrdenAsync(10, titular.IdPublico, publicada.Value.Id, claveOrden);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(orden.Exito, Is.True);
-            Assert.That(orden.Valor.Importe, Is.EqualTo(130m));
-            Assert.That(orden.Valor.MaxEmpresas, Is.EqualTo(100));
-            Assert.That((await propuestas.CrearOrdenAsync(10, titular.IdPublico, publicada.Valor.Id, claveOrden)).Valor.IdPublico, Is.EqualTo(orden.Valor.IdPublico));
-            Assert.That((await propuestas.CrearOrdenAsync(20, otro.IdPublico, publicada.Valor.Id, Guid.NewGuid())).Exito, Is.False);
+            Assert.That(orden.Status, Is.True);
+            Assert.That(orden.Value.Importe, Is.EqualTo(130m));
+            Assert.That(orden.Value.MaxEmpresas, Is.EqualTo(100));
+            Assert.That((await propuestas.CrearOrdenAsync(10, titular.IdPublico, publicada.Value.Id, claveOrden)).Value.IdPublico, Is.EqualTo(orden.Value.IdPublico));
+            Assert.That((await propuestas.CrearOrdenAsync(20, otro.IdPublico, publicada.Value.Id, Guid.NewGuid())).Status, Is.False);
             Assert.That(await db.Set<OrdenContratacion>().CountAsync(), Is.EqualTo(1));
             Assert.That(await db.Set<PagoVerificado>().CountAsync(), Is.Zero);
         }
@@ -217,17 +217,17 @@ public sealed class SolicitudesPlanPersonalizadoTests
         }
         ordenPersistida.Importe = 130;
         await db.SaveChangesAsync();
-        var condiciones = new CondicionesCheckout(orden.Valor.CodigoPlan, orden.Valor.Ciclo, orden.Valor.Importe, orden.Valor.MaxEmpresas, orden.Valor.MaxUsuarios, orden.Valor.MaxComprobantesMes, orden.Valor.PermiteApi);
+        var condiciones = new CondicionesCheckout(orden.Value.CodigoPlan, orden.Value.Ciclo, orden.Value.Importe, orden.Value.MaxEmpresas, orden.Value.MaxUsuarios, orden.Value.MaxComprobantesMes, orden.Value.PermiteApi);
         if (medio == 1)
         {
             var cargos = new CargosTokenizadosService(new EmpresasRepository(db), new SeguridadRepository(db), new UsuariosRepository(db), new IntentosPagoRepository(db), new PagosVerificadosRepository(db), new AplicacionPagosRepository(db), new CuponesRepository(db), null, null, new PasarelaCargoPrueba(), new InvoiceSystemPE.Domain.Interfaces.OpcionesCheckout { MinutosVigencia = 60 }, TimeProvider.System);
-            var resultado = await cargos.CrearAsync(10, titular.IdPublico, orden.Valor.IdPublico, new SolicitudCargoTokenizado { Token = "tkn_test_ficticio", AceptaCondiciones = true, Condiciones = condiciones });
+            var resultado = await cargos.CrearAsync(10, titular.IdPublico, orden.Value.IdPublico, new SolicitudCargoTokenizado { Token = "tkn_test_ficticio", AceptaCondiciones = true, Condiciones = condiciones });
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(resultado.Exito, Is.True, resultado.Mensaje);
-                Assert.That(resultado.Valor.Pago, Is.Not.Null);
+                Assert.That(resultado.Status, Is.True, resultado.Message);
+                Assert.That(resultado.Value.Pago, Is.Not.Null);
             }
-            Assert.That(resultado.Valor.Pago.PendienteAplicacion, Is.False);
+            Assert.That(resultado.Value.Pago.PendienteAplicacion, Is.False);
         }
         else if (medio == 2)
         {
@@ -235,32 +235,32 @@ public sealed class SolicitudesPlanPersonalizadoTests
             var repoVoucher = new VouchersTransferenciaRepository(db, almacenamiento);
             var vouchers = new VouchersTransferenciaService(new EmpresasRepository(db), new SeguridadRepository(db), new IntentosPagoRepository(db), repoVoucher, new CuponesRepository(db), null, null, new AnalizadorPrueba(), new InvoiceSystemPE.Domain.Interfaces.OpcionesTransferencia { Habilitado = true, MaxBytesVoucher = 1024 }, new InvoiceSystemPE.Domain.Interfaces.OpcionesCheckout { MinutosVigencia = 60 }, TimeProvider.System);
             var contenido = new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 };
-            var recibido = await vouchers.RegistrarAsync(10, titular.IdPublico, orden.Valor.IdPublico, DestinoPrueba, true, condiciones, contenido);
+            var recibido = await vouchers.RegistrarAsync(10, titular.IdPublico, orden.Value.IdPublico, DestinoPrueba, true, condiciones, contenido);
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(recibido.Exito, Is.True, recibido.Mensaje);
+                Assert.That(recibido.Status, Is.True, recibido.Message);
                 Assert.That(await db.Set<PeriodoContratado>().CountAsync(), Is.Zero);
             }
             otro.MfaHabilitado = true;
             db.Set<PermisoPlataformaUsuario>().Add(new PermisoPlataformaUsuario { UsuarioId = otro.Id, Codigo = InvoiceSystemPE.Common.Seguridad.PermisosPlataforma.PagosResolver });
             await db.SaveChangesAsync();
             var entidad = await db.Set<EntidadFinanciera>().SingleAsync(x => x.Codigo == "BANCO");
-            var voucherGuardado = await db.Set<VoucherTransferencia>().Include(x => x.DestinoTransferencia).SingleAsync(x => x.IdPublico == recibido.Valor.IdPublico);
+            var voucherGuardado = await db.Set<VoucherTransferencia>().Include(x => x.DestinoTransferencia).SingleAsync(x => x.IdPublico == recibido.Value.IdPublico);
             Assert.That(voucherGuardado.DestinoTransferencia?.EntidadFinancieraId, Is.EqualTo(entidad.Id), "La entidad debe coincidir con el destino registrado.");
-            var resuelto = await repoVoucher.ResolverAsync(recibido.Valor.IdPublico, otro.IdPublico, true, "Pago confirmado", entidad.Id, new string('A', 64), 130m, DateTime.UtcNow);
+            var resuelto = await repoVoucher.ResolverAsync(recibido.Value.IdPublico, otro.IdPublico, true, "Pago confirmado", entidad.Id, new string('A', 64), 130m, DateTime.UtcNow);
             Assert.That(resuelto, Is.EqualTo(InvoiceSystemPE.Domain.Interfaces.ResultadoResolucionVoucher.Resuelto));
         }
         else
         {
             var checkout = new CheckoutService(new EmpresasRepository(db), new SeguridadRepository(db), new UsuariosRepository(db), new IntentosPagoRepository(db), new PagosVerificadosRepository(db), new AplicacionPagosRepository(db), new CuponesRepository(db), null, null, new PasarelaPrueba(), new InvoiceSystemPE.Domain.Interfaces.OpcionesCheckout { MinutosVigencia = 60 }, TimeProvider.System);
-            var preparado = await checkout.PrepararAsync(10, titular.IdPublico, orden.Valor.IdPublico, new SolicitudCheckout("51999999999", true, condiciones));
+            var preparado = await checkout.PrepararAsync(10, titular.IdPublico, orden.Value.IdPublico, new SolicitudCheckout("51999999999", true, condiciones));
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(preparado.Exito, Is.True, preparado.Mensaje);
+                Assert.That(preparado.Status, Is.True, preparado.Message);
                 Assert.That(await db.Set<PeriodoContratado>().CountAsync(), Is.Zero);
             }
-            var verificado = await checkout.VerificarPagoAsync(10, titular.IdPublico, orden.Valor.IdPublico);
-            Assert.That(verificado.Exito, Is.True, verificado.Mensaje);
+            var verificado = await checkout.VerificarPagoAsync(10, titular.IdPublico, orden.Value.IdPublico);
+            Assert.That(verificado.Status, Is.True, verificado.Message);
         }
         var periodo = await db.Set<PeriodoContratado>().SingleAsync();
         using (Assert.EnterMultipleScope())
@@ -282,12 +282,12 @@ public sealed class SolicitudesPlanPersonalizadoTests
         var propuestaRenovacionPersistida = await db.Set<PropuestaPlanPersonalizado>().SingleAsync(x => x.Id == periodo.PropuestaPersonalizadaId);
         propuestaRenovacionPersistida.PrecioRenovacion = null;
         await db.SaveChangesAsync();
-        Assert.That((await autorizaciones.AutorizarAsync(10, titular.IdPublico, solicitudRenovacion)).Exito, Is.False);
+        Assert.That((await autorizaciones.AutorizarAsync(10, titular.IdPublico, solicitudRenovacion)).Status, Is.False);
         propuestaRenovacionPersistida.PrecioRenovacion = 140;
         await db.SaveChangesAsync();
-        Assert.That((await autorizaciones.AutorizarAsync(10, titular.IdPublico, solicitudRenovacion with { ImporteMaximo = 39 })).Exito, Is.False);
+        Assert.That((await autorizaciones.AutorizarAsync(10, titular.IdPublico, solicitudRenovacion with { ImporteMaximo = 39 })).Status, Is.False);
         var autorizadaRenovacion = await autorizaciones.AutorizarAsync(10, titular.IdPublico, solicitudRenovacion);
-        Assert.That(autorizadaRenovacion.Exito, Is.True, autorizadaRenovacion.Mensaje);
+        Assert.That(autorizadaRenovacion.Status, Is.True, autorizadaRenovacion.Message);
         var repositorioEmpresasRenovacion = new EmpresasRepository(db);
         var repositorioSeguridadRenovacion = new SeguridadRepository(db);
         var repositorioSuscripcionesRenovacion = new SuscripcionesRepository(db);
@@ -296,57 +296,57 @@ public sealed class SolicitudesPlanPersonalizadoTests
         var renovacionPersonalizada = await proyeccionRenovacion.ConsultarAsync(10, titular.IdPublico);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(renovacionPersonalizada.Exito, Is.True, renovacionPersonalizada.Mensaje);
-            Assert.That(renovacionPersonalizada.Valor.PrecioPeriodo, Is.EqualTo(140m));
-            Assert.That(renovacionPersonalizada.Valor.CobroAutomaticoDisponible, Is.False);
-            Assert.That((await autorizaciones.RevocarAsync(10, titular.IdPublico)).Exito, Is.True);
+            Assert.That(renovacionPersonalizada.Status, Is.True, renovacionPersonalizada.Message);
+            Assert.That(renovacionPersonalizada.Value.PrecioPeriodo, Is.EqualTo(140m));
+            Assert.That(renovacionPersonalizada.Value.CobroAutomaticoDisponible, Is.False);
+            Assert.That((await autorizaciones.RevocarAsync(10, titular.IdPublico)).Status, Is.True);
         }
 
         var solicitudCambio = await servicio.RegistrarAsync(10, titular.IdPublico, entrada with { ClaveIdempotencia = Guid.NewGuid() });
-        var ofertaCambio = await propuestas.ProponerAsync(titular.IdPublico, solicitudCambio.Valor.Id, entradaPropuesta with { Precio = 150m });
-        Assert.That((await propuestas.AceptarAsync(10, titular.IdPublico, ofertaCambio.Valor.Id, true)).Exito, Is.True);
+        var ofertaCambio = await propuestas.ProponerAsync(titular.IdPublico, solicitudCambio.Value.Id, entradaPropuesta with { Precio = 150m });
+        Assert.That((await propuestas.AceptarAsync(10, titular.IdPublico, ofertaCambio.Value.Id, true)).Status, Is.True);
 
         var cotizadorPersonalizado = new CotizacionPropuestaInmediataService(new EmpresasRepository(db), new SeguridadRepository(db), new SuscripcionesRepository(db), new SolicitudesPlanPersonalizadoRepository(db), TimeProvider.System);
-        var simulacion = await cotizadorPersonalizado.ConsultarAsync(10, titular.IdPublico, solicitudCambio.Valor.Id);
+        var simulacion = await cotizadorPersonalizado.ConsultarAsync(10, titular.IdPublico, solicitudCambio.Value.Id);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(simulacion.Exito, Is.True, simulacion.Mensaje);
-            Assert.That(simulacion.Valor.PropuestaId, Is.EqualTo(ofertaCambio.Valor.Id));
-            Assert.That(simulacion.Valor.ImporteReferencial, Is.EqualTo(simulacion.Valor.CostoProporcional - simulacion.Valor.CreditoNoConsumido));
-            Assert.That((await cotizadorPersonalizado.ConsultarAsync(20, otro.IdPublico, solicitudCambio.Valor.Id)).Exito, Is.False);
+            Assert.That(simulacion.Status, Is.True, simulacion.Message);
+            Assert.That(simulacion.Value.PropuestaId, Is.EqualTo(ofertaCambio.Value.Id));
+            Assert.That(simulacion.Value.ImporteReferencial, Is.EqualTo(simulacion.Value.CostoProporcional - simulacion.Value.CreditoNoConsumido));
+            Assert.That((await cotizadorPersonalizado.ConsultarAsync(20, otro.IdPublico, solicitudCambio.Value.Id)).Status, Is.False);
         }
-        var ofertaPersistida = await db.Set<PropuestaPlanPersonalizado>().SingleAsync(x => x.IdPublico == ofertaCambio.Valor.Id);
+        var ofertaPersistida = await db.Set<PropuestaPlanPersonalizado>().SingleAsync(x => x.IdPublico == ofertaCambio.Value.Id);
         ofertaPersistida.MaxEmpresas = 1;
         await db.SaveChangesAsync();
-        Assert.That((await cotizadorPersonalizado.ConsultarAsync(10, titular.IdPublico, solicitudCambio.Valor.Id)).Exito, Is.False);
+        Assert.That((await cotizadorPersonalizado.ConsultarAsync(10, titular.IdPublico, solicitudCambio.Value.Id)).Status, Is.False);
         ofertaPersistida.MaxEmpresas = 100;
         await db.SaveChangesAsync();
         var claveCambio = Guid.NewGuid();
-        InvoiceSystemPE.Application.Comun.Resultado<OrdenContratacionDetalle> ordenCambio;
+        InvoiceSystemPE.Application.Comun.ApiResponse<OrdenContratacionDetalle> ordenCambio;
         if (cambioInmediato)
         {
-            var vencidaCotizacion = new OrdenInmediataPersonalizadaEntrada(Guid.NewGuid(), true, simulacion.Valor with { ConsultadoEl = simulacion.Valor.ConsultadoEl.AddHours(-2) });
-            Assert.That((await propuestas.CrearOrdenInmediataAsync(10, titular.IdPublico, vencidaCotizacion)).Exito, Is.False);
-            var alterada = new OrdenInmediataPersonalizadaEntrada(claveCambio, true, simulacion.Valor with { ImporteReferencial = simulacion.Valor.ImporteReferencial + 1 });
-            Assert.That((await propuestas.CrearOrdenInmediataAsync(10, titular.IdPublico, alterada)).Exito, Is.False);
-            var solicitudOrden = new OrdenInmediataPersonalizadaEntrada(claveCambio, true, simulacion.Valor);
+            var vencidaCotizacion = new OrdenInmediataPersonalizadaEntrada(Guid.NewGuid(), true, simulacion.Value with { ConsultadoEl = simulacion.Value.ConsultadoEl.AddHours(-2) });
+            Assert.That((await propuestas.CrearOrdenInmediataAsync(10, titular.IdPublico, vencidaCotizacion)).Status, Is.False);
+            var alterada = new OrdenInmediataPersonalizadaEntrada(claveCambio, true, simulacion.Value with { ImporteReferencial = simulacion.Value.ImporteReferencial + 1 });
+            Assert.That((await propuestas.CrearOrdenInmediataAsync(10, titular.IdPublico, alterada)).Status, Is.False);
+            var solicitudOrden = new OrdenInmediataPersonalizadaEntrada(claveCambio, true, simulacion.Value);
             ordenCambio = await propuestas.CrearOrdenInmediataAsync(10, titular.IdPublico, solicitudOrden);
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(ordenCambio.Exito, Is.True, ordenCambio.Mensaje);
-                Assert.That((await propuestas.CrearOrdenInmediataAsync(10, titular.IdPublico, solicitudOrden)).Valor.IdPublico, Is.EqualTo(ordenCambio.Valor.IdPublico));
-                Assert.That(ordenCambio.Valor.CambioAlFinalizar, Is.False);
-                Assert.That(ordenCambio.Valor.InicioPropuesto, Is.EqualTo(simulacion.Valor.ConsultadoEl));
+                Assert.That(ordenCambio.Status, Is.True, ordenCambio.Message);
+                Assert.That((await propuestas.CrearOrdenInmediataAsync(10, titular.IdPublico, solicitudOrden)).Value.IdPublico, Is.EqualTo(ordenCambio.Value.IdPublico));
+                Assert.That(ordenCambio.Value.CambioAlFinalizar, Is.False);
+                Assert.That(ordenCambio.Value.InicioPropuesto, Is.EqualTo(simulacion.Value.ConsultadoEl));
             }
         }
         else
         {
-            ordenCambio = await propuestas.CrearOrdenAsync(10, titular.IdPublico, ofertaCambio.Valor.Id, claveCambio);
+            ordenCambio = await propuestas.CrearOrdenAsync(10, titular.IdPublico, ofertaCambio.Value.Id, claveCambio);
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(ordenCambio.Exito, Is.True, ordenCambio.Mensaje);
-                Assert.That(ordenCambio.Valor.CambioAlFinalizar, Is.True);
-                Assert.That(ordenCambio.Valor.InicioPropuesto, Is.EqualTo(periodo.Fin));
+                Assert.That(ordenCambio.Status, Is.True, ordenCambio.Message);
+                Assert.That(ordenCambio.Value.CambioAlFinalizar, Is.True);
+                Assert.That(ordenCambio.Value.InicioPropuesto, Is.EqualTo(periodo.Fin));
             }
         }
         var repositorioEmpresas = new EmpresasRepository(db);
@@ -354,69 +354,69 @@ public sealed class SolicitudesPlanPersonalizadoTests
         var repositorioSuscripciones = new SuscripcionesRepository(db);
         var opcionesPago = new InvoiceSystemPE.Domain.Interfaces.OpcionesCheckout { MinutosVigencia = 60 };
         var gestorOrdenes = new OrdenesContratacionService(repositorioEmpresas, repositorioSeguridad, repositorioSuscripciones, new OrdenesContratacionRepository(db), new AplicacionPagosRepository(db), new CuponesRepository(db), null, null, opcionesPago, TimeProvider.System);
-        var terminosCambio = new CondicionesCheckout(ordenCambio.Valor.CodigoPlan, ordenCambio.Valor.Ciclo, ordenCambio.Valor.Importe, ordenCambio.Valor.MaxEmpresas, ordenCambio.Valor.MaxUsuarios, ordenCambio.Valor.MaxComprobantesMes, ordenCambio.Valor.PermiteApi);
+        var terminosCambio = new CondicionesCheckout(ordenCambio.Value.CodigoPlan, ordenCambio.Value.Ciclo, ordenCambio.Value.Importe, ordenCambio.Value.MaxEmpresas, ordenCambio.Value.MaxUsuarios, ordenCambio.Value.MaxComprobantesMes, ordenCambio.Value.PermiteApi);
         if (medio == 1)
         {
             var cargosCambio = new CargosTokenizadosService(repositorioEmpresas, repositorioSeguridad, new UsuariosRepository(db), new IntentosPagoRepository(db), new PagosVerificadosRepository(db), new AplicacionPagosRepository(db), new CuponesRepository(db), null, gestorOrdenes, new PasarelaCargoPrueba(), opcionesPago, TimeProvider.System);
-            var cargoCambio = await cargosCambio.CrearAsync(10, titular.IdPublico, ordenCambio.Valor.IdPublico, new SolicitudCargoTokenizado { Token = "tkn_test_ficticio", AceptaCondiciones = true, Condiciones = terminosCambio });
+            var cargoCambio = await cargosCambio.CrearAsync(10, titular.IdPublico, ordenCambio.Value.IdPublico, new SolicitudCargoTokenizado { Token = "tkn_test_ficticio", AceptaCondiciones = true, Condiciones = terminosCambio });
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(cargoCambio.Exito, Is.True, cargoCambio.Mensaje);
-                Assert.That(cargoCambio.Valor.Pago.PendienteAplicacion, Is.False);
+                Assert.That(cargoCambio.Status, Is.True, cargoCambio.Message);
+                Assert.That(cargoCambio.Value.Pago.PendienteAplicacion, Is.False);
             }
         }
         else if (medio == 2)
         {
             var repositorioVoucher = new VouchersTransferenciaRepository(db, new AlmacenPrueba());
             var vouchersCambio = new VouchersTransferenciaService(repositorioEmpresas, repositorioSeguridad, new IntentosPagoRepository(db), repositorioVoucher, new CuponesRepository(db), null, gestorOrdenes, new AnalizadorPrueba(), new InvoiceSystemPE.Domain.Interfaces.OpcionesTransferencia { Habilitado = true, MaxBytesVoucher = 1024 }, opcionesPago, TimeProvider.System);
-            var recibidoCambio = await vouchersCambio.RegistrarAsync(10, titular.IdPublico, ordenCambio.Valor.IdPublico, DestinoPrueba, true, terminosCambio, [137, 80, 78, 71, 13, 10, 26, 10]);
-            Assert.That(recibidoCambio.Exito, Is.True, recibidoCambio.Mensaje);
-            var resueltoCambio = await repositorioVoucher.ResolverAsync(recibidoCambio.Valor.IdPublico, otro.IdPublico, true, "Pago confirmado", 1, new string('B', 64), ordenCambio.Valor.Importe, DateTime.UtcNow);
+            var recibidoCambio = await vouchersCambio.RegistrarAsync(10, titular.IdPublico, ordenCambio.Value.IdPublico, DestinoPrueba, true, terminosCambio, [137, 80, 78, 71, 13, 10, 26, 10]);
+            Assert.That(recibidoCambio.Status, Is.True, recibidoCambio.Message);
+            var resueltoCambio = await repositorioVoucher.ResolverAsync(recibidoCambio.Value.IdPublico, otro.IdPublico, true, "Pago confirmado", 1, new string('B', 64), ordenCambio.Value.Importe, DateTime.UtcNow);
             Assert.That(resueltoCambio, Is.EqualTo(InvoiceSystemPE.Domain.Interfaces.ResultadoResolucionVoucher.Resuelto));
         }
         else
         {
             var checkoutCambio = new CheckoutService(repositorioEmpresas, repositorioSeguridad, new UsuariosRepository(db), new IntentosPagoRepository(db), new PagosVerificadosRepository(db), new AplicacionPagosRepository(db), new CuponesRepository(db), null, gestorOrdenes, new PasarelaPrueba(), opcionesPago, TimeProvider.System);
-            var preparadoCambio = await checkoutCambio.PrepararAsync(10, titular.IdPublico, ordenCambio.Valor.IdPublico, new SolicitudCheckout("51999999999", true, terminosCambio));
-            Assert.That(preparadoCambio.Exito, Is.True, preparadoCambio.Mensaje);
-            var pagoCambio = await checkoutCambio.VerificarPagoAsync(10, titular.IdPublico, ordenCambio.Valor.IdPublico);
+            var preparadoCambio = await checkoutCambio.PrepararAsync(10, titular.IdPublico, ordenCambio.Value.IdPublico, new SolicitudCheckout("51999999999", true, terminosCambio));
+            Assert.That(preparadoCambio.Status, Is.True, preparadoCambio.Message);
+            var pagoCambio = await checkoutCambio.VerificarPagoAsync(10, titular.IdPublico, ordenCambio.Value.IdPublico);
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(pagoCambio.Exito, Is.True, pagoCambio.Mensaje);
-                Assert.That(pagoCambio.Valor.PendienteAplicacion, Is.False);
+                Assert.That(pagoCambio.Status, Is.True, pagoCambio.Message);
+                Assert.That(pagoCambio.Value.PendienteAplicacion, Is.False);
             }
         }
         var siguiente = await db.Set<PeriodoContratado>().SingleAsync(x => x.Id != periodo.Id);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(siguiente.Inicio, Is.EqualTo(cambioInmediato ? simulacion.Valor.ConsultadoEl : periodo.Fin));
-            Assert.That(siguiente.Importe, Is.EqualTo(cambioInmediato ? simulacion.Valor.ImporteReferencial : 150m));
+            Assert.That(siguiente.Inicio, Is.EqualTo(cambioInmediato ? simulacion.Value.ConsultadoEl : periodo.Fin));
+            Assert.That(siguiente.Importe, Is.EqualTo(cambioInmediato ? simulacion.Value.ImporteReferencial : 150m));
             Assert.That(siguiente.MaxEmpresas, Is.EqualTo(100));
         }
 
         var otraSolicitud = await servicio.RegistrarAsync(10, titular.IdPublico, entrada with { ClaveIdempotencia = Guid.NewGuid() });
-        var otraPropuesta = await propuestas.ProponerAsync(titular.IdPublico, otraSolicitud.Valor.Id, entradaPropuesta);
-        var vencida = await db.Set<PropuestaPlanPersonalizado>().SingleAsync(x => x.IdPublico == otraPropuesta.Valor.Id);
+        var otraPropuesta = await propuestas.ProponerAsync(titular.IdPublico, otraSolicitud.Value.Id, entradaPropuesta);
+        var vencida = await db.Set<PropuestaPlanPersonalizado>().SingleAsync(x => x.IdPublico == otraPropuesta.Value.Id);
         vencida.VenceEl = DateTime.UtcNow.AddSeconds(-1);
         await db.SaveChangesAsync();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await propuestas.AceptarAsync(10, titular.IdPublico, vencida.IdPublico, true)).Exito, Is.False);
+            Assert.That((await propuestas.AceptarAsync(10, titular.IdPublico, vencida.IdPublico, true)).Status, Is.False);
             Assert.That(vencida.AceptadoEl, Is.Null);
         }
         var vencidas = await plataforma.ListarAsync(titular.IdPublico, 0, 20);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(vencidas.Valor.Single(x => x.Solicitud.Id == otraSolicitud.Valor.Id).Estado, Is.EqualTo("vencida"));
-            Assert.That((await servicio.RetirarAsync(20, otro.IdPublico, otraSolicitud.Valor.Id)).Exito, Is.False);
-            Assert.That((await servicio.RetirarAsync(10, titular.IdPublico, otraSolicitud.Valor.Id)).Exito, Is.True);
+            Assert.That(vencidas.Value.Single(x => x.Solicitud.Id == otraSolicitud.Value.Id).Estado, Is.EqualTo("vencida"));
+            Assert.That((await servicio.RetirarAsync(20, otro.IdPublico, otraSolicitud.Value.Id)).Status, Is.False);
+            Assert.That((await servicio.RetirarAsync(10, titular.IdPublico, otraSolicitud.Value.Id)).Status, Is.True);
         }
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await servicio.RetirarAsync(10, titular.IdPublico, otraSolicitud.Valor.Id)).Exito, Is.True);
-            Assert.That((await propuestas.ProponerAsync(titular.IdPublico, otraSolicitud.Valor.Id, entradaPropuesta)).Exito, Is.False);
-            Assert.That((await plataforma.ListarAsync(titular.IdPublico, 0, 20)).Valor.Single(x => x.Solicitud.Id == otraSolicitud.Valor.Id).Estado, Is.EqualTo("retirada"));
+            Assert.That((await servicio.RetirarAsync(10, titular.IdPublico, otraSolicitud.Value.Id)).Status, Is.True);
+            Assert.That((await propuestas.ProponerAsync(titular.IdPublico, otraSolicitud.Value.Id, entradaPropuesta)).Status, Is.False);
+            Assert.That((await plataforma.ListarAsync(titular.IdPublico, 0, 20)).Value.Single(x => x.Solicitud.Id == otraSolicitud.Value.Id).Estado, Is.EqualTo("retirada"));
             Assert.That(await db.Auditorias.CountAsync(x => x.Accion == "suscripcion.plan-personalizado.retirar"), Is.EqualTo(1));
         }
     }
@@ -438,12 +438,12 @@ public sealed class SolicitudesPlanPersonalizadoTests
         var orden = await servicio.CrearOrdenAsync(10, titular.IdPublico, propuesta.IdPublico, Guid.NewGuid());
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(orden.Exito, Is.True, orden.Mensaje);
-            Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, orden.Valor.IdPublico, false)).Exito, Is.False);
-            Assert.That((await servicio.AplicarGratuitaAsync(10, Guid.NewGuid(), orden.Valor.IdPublico, true)).Exito, Is.False);
-            Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, orden.Valor.IdPublico, true)).Exito, Is.True);
+            Assert.That(orden.Status, Is.True, orden.Message);
+            Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, orden.Value.IdPublico, false)).Status, Is.False);
+            Assert.That((await servicio.AplicarGratuitaAsync(10, Guid.NewGuid(), orden.Value.IdPublico, true)).Status, Is.False);
+            Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, orden.Value.IdPublico, true)).Status, Is.True);
         }
-        Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, orden.Valor.IdPublico, true)).Exito, Is.True);
+        Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, orden.Value.IdPublico, true)).Status, Is.True);
         var periodo = await db.Set<PeriodoContratado>().SingleAsync();
         using (Assert.EnterMultipleScope())
         {
@@ -459,26 +459,26 @@ public sealed class SolicitudesPlanPersonalizadoTests
         var mejora = await cotizacion.ConsultarAsync(10, titular.IdPublico, new SolicitudCotizacionCambio("PRO", InvoiceSystemPE.Common.Enums.CicloFacturacion.Mensual, false));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(mejora.Exito, Is.True, mejora.Mensaje);
-            Assert.That(mejora.Valor.CreditoNoConsumido, Is.Zero);
+            Assert.That(mejora.Status, Is.True, mejora.Message);
+            Assert.That(mejora.Value.CreditoNoConsumido, Is.Zero);
         }
 
         var solicitudes = new SolicitudesPlanPersonalizadoService(new EmpresasRepository(db), new SeguridadRepository(db), new SolicitudesPlanPersonalizadoRepository(db), TimeProvider.System);
         var solicitudSiguiente = await solicitudes.RegistrarAsync(10, titular.IdPublico, new SolicitudPlanPersonalizadoEntrada(Guid.NewGuid(), 2, 2, 100, false, "Segundo período"));
-        var propuestaSiguiente = await servicio.ProponerAsync(titular.IdPublico, solicitudSiguiente.Valor.Id, new PropuestaPersonalizadaEntrada(0, "PEN", InvoiceSystemPE.Common.Enums.CicloFacturacion.Mensual, 2, 2, 100, false, "Cortesía al finalizar", DateTime.UtcNow.AddDays(1), "BASICO"));
+        var propuestaSiguiente = await servicio.ProponerAsync(titular.IdPublico, solicitudSiguiente.Value.Id, new PropuestaPersonalizadaEntrada(0, "PEN", InvoiceSystemPE.Common.Enums.CicloFacturacion.Mensual, 2, 2, 100, false, "Cortesía al finalizar", DateTime.UtcNow.AddDays(1), "BASICO"));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(propuestaSiguiente.Exito, Is.True, propuestaSiguiente.Mensaje);
-            Assert.That((await servicio.AceptarAsync(10, titular.IdPublico, propuestaSiguiente.Valor.Id, true)).Exito, Is.True);
+            Assert.That(propuestaSiguiente.Status, Is.True, propuestaSiguiente.Message);
+            Assert.That((await servicio.AceptarAsync(10, titular.IdPublico, propuestaSiguiente.Value.Id, true)).Status, Is.True);
         }
-        var ordenSiguiente = await servicio.CrearOrdenAsync(10, titular.IdPublico, propuestaSiguiente.Valor.Id, Guid.NewGuid());
+        var ordenSiguiente = await servicio.CrearOrdenAsync(10, titular.IdPublico, propuestaSiguiente.Value.Id, Guid.NewGuid());
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ordenSiguiente.Exito, Is.True, ordenSiguiente.Mensaje);
-            Assert.That(ordenSiguiente.Valor.CambioAlFinalizar, Is.True);
-            Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, ordenSiguiente.Valor.IdPublico, true)).Exito, Is.True);
+            Assert.That(ordenSiguiente.Status, Is.True, ordenSiguiente.Message);
+            Assert.That(ordenSiguiente.Value.CambioAlFinalizar, Is.True);
+            Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, ordenSiguiente.Value.IdPublico, true)).Status, Is.True);
         }
-        Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, ordenSiguiente.Valor.IdPublico, true)).Exito, Is.True);
+        Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, ordenSiguiente.Value.IdPublico, true)).Status, Is.True);
         var siguiente = await db.Set<PeriodoContratado>().SingleAsync(x => x.Id != periodo.Id);
         using (Assert.EnterMultipleScope())
         {
@@ -511,22 +511,22 @@ public sealed class SolicitudesPlanPersonalizadoTests
         var cotizacion = await simulador.ConsultarAsync(10, titular.IdPublico, solicitud.IdPublico);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(cotizacion.Exito, Is.True, cotizacion.Mensaje);
-            Assert.That(cotizacion.Valor.ImporteReferencial, Is.Zero);
+            Assert.That(cotizacion.Status, Is.True, cotizacion.Message);
+            Assert.That(cotizacion.Value.ImporteReferencial, Is.Zero);
         }
         var servicio = new PropuestasPersonalizadasService(repositorio, empresas, seguridad, new UsuariosRepository(db), new SuscripcionesRepository(db), new AplicacionPagosRepository(db), new InvoiceSystemPE.Domain.Interfaces.OpcionesCheckout { MinutosVigencia = 60 }, TimeProvider.System);
-        var orden = await servicio.CrearOrdenInmediataAsync(10, titular.IdPublico, new OrdenInmediataPersonalizadaEntrada(Guid.NewGuid(), true, cotizacion.Valor));
+        var orden = await servicio.CrearOrdenInmediataAsync(10, titular.IdPublico, new OrdenInmediataPersonalizadaEntrada(Guid.NewGuid(), true, cotizacion.Value));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(orden.Exito, Is.True, orden.Mensaje);
-            Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, orden.Valor.IdPublico, true)).Exito, Is.True);
+            Assert.That(orden.Status, Is.True, orden.Message);
+            Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, orden.Value.IdPublico, true)).Status, Is.True);
         }
-        Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, orden.Valor.IdPublico, true)).Exito, Is.True);
+        Assert.That((await servicio.AplicarGratuitaAsync(10, titular.IdPublico, orden.Value.IdPublico, true)).Status, Is.True);
         var nuevo = await db.Set<PeriodoContratado>().SingleAsync(x => x.Id != periodo.Id);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(nuevo.Importe, Is.Zero);
-            Assert.That(nuevo.Inicio, Is.EqualTo(cotizacion.Valor.ConsultadoEl));
+            Assert.That(nuevo.Inicio, Is.EqualTo(cotizacion.Value.ConsultadoEl));
             Assert.That(nuevo.Fin, Is.EqualTo(periodo.Fin));
             Assert.That(anterior.FechaFin, Is.EqualTo(nuevo.Inicio));
             Assert.That(await db.Set<PagoVerificado>().CountAsync(), Is.Zero);

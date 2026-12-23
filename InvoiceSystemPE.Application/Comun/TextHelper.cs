@@ -5,14 +5,14 @@ namespace InvoiceSystemPE.Application.Comun;
 /// <summary>
 /// Limpieza de los textos que escribe el usuario.
 /// </summary>
-public static partial class Texto
+public static partial class TextHelper
 {
     /// <summary>
     /// Sin espacios al inicio ni al final, y sin espacios repetidos. Vacío → null.
     /// </summary>
     /// <param name="texto">Texto que se utilizará en la operación.</param>
     /// <returns>El resultado de la operación.</returns>
-    public static string Limpiar(string texto)
+    public static string Clean(string texto)
     {
         if (string.IsNullOrWhiteSpace(texto))
         {
@@ -27,7 +27,7 @@ public static partial class Texto
     /// </summary>
     /// <param name="telefono">Valor de entrada 'telefono'.</param>
     /// <returns>El resultado de la operación.</returns>
-    public static bool EsTelefonoValido(string telefono)
+    public static bool IsValidPhone(string telefono)
     {
         return TelefonoRegex().IsMatch(telefono);
     }

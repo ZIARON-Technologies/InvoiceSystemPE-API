@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -8,42 +9,42 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public sealed class PlanesComercialesService(IRepositorioPlanesComerciales planes, IRepositorioUsuarios usuarios, TimeProvider reloj) : IPlanesComercialesService
 {
     /// <inheritdoc />
-    public async Task<Resultado<bool>> ActualizarBeneficiosAsync(Guid operadorId, string codigo, CambiosBeneficiosPlan cambios, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> ActualizarBeneficiosAsync(Guid operadorId, string codigo, CambiosBeneficiosPlan cambios, CancellationToken cancellationToken = default)
     {
         var clave = codigo?.Trim().ToUpperInvariant();
         if (string.IsNullOrEmpty(clave) || clave.Length > 20 || clave.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-')
             || cambios?.Beneficios is null || cambios.Beneficios.Count > 20
             || cambios.Beneficios.Any(x => string.IsNullOrWhiteSpace(x) || x.Trim().Length > 160 || x.Any(char.IsControl)))
         {
-            return Resultado<bool>.Invalido("beneficios", "Indica hasta 20 beneficios válidos de 160 caracteres como máximo.");
+            return ApiResponse<bool>.Invalid("beneficios", AppResponseMessages.BusinessErrors.Validation106, AppResponseCodes.Messages.BusinessErrors.Validation106);
         }
 
         var textos = cambios.Beneficios.Select(x => x.Trim()).ToArray();
         if (textos.Distinct(StringComparer.OrdinalIgnoreCase).Count() != textos.Length)
         {
-            return Resultado<bool>.Invalido("beneficios", "Los beneficios no deben repetirse.");
+            return ApiResponse<bool>.Invalid("beneficios", AppResponseMessages.BusinessErrors.Validation107, AppResponseCodes.Messages.BusinessErrors.Validation107);
         }
 
         var operador = await usuarios.ObtenerPorIdPublicoAsync(operadorId, cancellationToken);
         if (operador is not { Activo: true, MfaHabilitado: true })
         {
-            return Resultado<bool>.Prohibido("El operador no está disponible.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden021, AppResponseCodes.Messages.BusinessErrors.Forbidden021);
         }
 
         var auditoria = new Auditoria { UsuarioId = operador.Id, Accion = "plataforma.planes.beneficios", Entidad = nameof(Plan), EntidadId = clave, Fecha = reloj.GetUtcNow().UtcDateTime };
         var actualizado = await planes.ActualizarBeneficiosAsync(clave, new CambiosBeneficiosPlan(cambios.VersionEsperada, textos), auditoria, cancellationToken);
-        return actualizado ? Resultado<bool>.Ok(true) : Resultado<bool>.Conflicto("El plan no existe o cambió. Actualiza la lista antes de continuar.");
+        return actualizado ? ApiResponse<bool>.Ok(true, AppResponseMessages.EndpointOperations.PlataformaPlanesActualizarBeneficios, AppResponseCodes.Messages.EndpointOperations.PlataformaPlanesActualizarBeneficios) : ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict126, AppResponseCodes.Messages.BusinessErrors.Conflict126);
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<PlanComercialDetalle>> ListarAsync(CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<IReadOnlyList<PlanComercialDetalle>>> ListarAsync(CancellationToken cancellationToken = default)
     {
         var lista = await planes.ListarAsync(cancellationToken);
-        return [.. lista.Select(x => new PlanComercialDetalle(x.Codigo, x.Nombre, x.Descripcion, x.PrecioMensual, x.PrecioAnual, x.MaxEmpresas, x.MaxUsuarios, x.MaxComprobantesMes, x.PermiteApi, x.Activo, x.ModificadoEl, [.. x.Beneficios.OrderBy(b => b.Orden).Select(b => b.Texto)]))];
+        return ApiResponse<IReadOnlyList<PlanComercialDetalle>>.Ok([.. lista.Select(x => new PlanComercialDetalle(x.Codigo, x.Nombre, x.Descripcion, x.PrecioMensual, x.PrecioAnual, x.MaxEmpresas, x.MaxUsuarios, x.MaxComprobantesMes, x.PermiteApi, x.Activo, x.ModificadoEl, [.. x.Beneficios.OrderBy(b => b.Orden).Select(b => b.Texto)]))], AppResponseMessages.EndpointOperations.PlataformaPlanesListar, AppResponseCodes.Messages.EndpointOperations.PlataformaPlanesListar);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<bool>> ActualizarAsync(Guid operadorId, string codigo, CambiosPlanComercial cambios, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> ActualizarAsync(Guid operadorId, string codigo, CambiosPlanComercial cambios, CancellationToken cancellationToken = default)
     {
         var clave = codigo?.Trim().ToUpperInvariant();
         var nombre = cambios?.Nombre?.Trim();
@@ -56,18 +57,18 @@ public sealed class PlanesComercialesService(IRepositorioPlanesComerciales plane
             || cambios.MaxEmpresas is <= 0 || cambios.MaxUsuarios is <= 0 || cambios.MaxComprobantesMes is <= 0
             || (cambios.PrecioMensual == 0 || cambios.PrecioAnual == 0) && (cambios.PrecioMensual != cambios.PrecioAnual || cambios.PermiteApi))
         {
-            return Resultado<bool>.Invalido("plan", "Revisa el nombre, precios, límites y acceso a la API del plan.");
+            return ApiResponse<bool>.Invalid("plan", AppResponseMessages.BusinessErrors.Validation108, AppResponseCodes.Messages.BusinessErrors.Validation108);
         }
 
         var operador = await usuarios.ObtenerPorIdPublicoAsync(operadorId, cancellationToken);
         if (operador is not { Activo: true, MfaHabilitado: true })
         {
-            return Resultado<bool>.Prohibido("El operador no está disponible.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden021, AppResponseCodes.Messages.BusinessErrors.Forbidden021);
         }
 
         var actualizados = cambios with { Nombre = nombre, Descripcion = descripcion };
         var auditoria = new Auditoria { UsuarioId = operador.Id, Accion = "plataforma.planes.actualizar", Entidad = nameof(Plan), EntidadId = clave, Fecha = reloj.GetUtcNow().UtcDateTime };
         var actualizado = await planes.ActualizarAsync(clave, actualizados, auditoria, cancellationToken);
-        return actualizado ? Resultado<bool>.Ok(true) : Resultado<bool>.Conflicto("El plan no existe o cambió. Actualiza la lista antes de continuar.");
+        return actualizado ? ApiResponse<bool>.Ok(true, AppResponseMessages.EndpointOperations.PlataformaPlanesActualizar, AppResponseCodes.Messages.EndpointOperations.PlataformaPlanesActualizar) : ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict126, AppResponseCodes.Messages.BusinessErrors.Conflict126);
     }
 }

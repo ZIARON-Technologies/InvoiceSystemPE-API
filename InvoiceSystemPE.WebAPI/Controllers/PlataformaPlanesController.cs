@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -18,10 +21,20 @@ public sealed class PlataformaPlanesController(IPlanesComercialesService planes)
     /// <returns>Planes activos y desactivados con su versión.</returns>
     [HttpGet]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConsultar)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<PlanComercialDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Ok(await planes.ListarAsync(cancellationToken));
+        var response = await planes.ListarAsync(cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>Actualiza el catálogo sin modificar condiciones de períodos ya contratados.</summary>
@@ -31,10 +44,20 @@ public sealed class PlataformaPlanesController(IPlanesComercialesService planes)
     /// <returns>Resultado auditado de la actualización.</returns>
     [HttpPut("{codigo}")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConfigurar)]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Actualizar(string codigo, CambiosPlanComercial cambios, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Responder(await planes.ActualizarAsync(UsuarioActual, codigo, cambios, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await planes.ActualizarAsync(UsuarioActual, codigo, cambios, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Reemplaza la lista ordenada de beneficios comerciales del plan.</summary>
@@ -44,9 +67,19 @@ public sealed class PlataformaPlanesController(IPlanesComercialesService planes)
     /// <returns>Resultado auditado de la actualización.</returns>
     [HttpPut("{codigo}/beneficios")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConfigurar)]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ActualizarBeneficios(string codigo, CambiosBeneficiosPlan cambios, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Responder(await planes.ActualizarBeneficiosAsync(UsuarioActual, codigo, cambios, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await planes.ActualizarBeneficiosAsync(UsuarioActual, codigo, cambios, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

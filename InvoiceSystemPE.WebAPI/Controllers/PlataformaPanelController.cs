@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -25,10 +28,20 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     [HttpPost("tarjetas/{tarjetaId:guid}/consultar-eliminacion")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<EstadoEliminacionTarjeta>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ConsultarEliminacionTarjeta(Guid tarjetaId, SolicitudRevisionIncidencia solicitud, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await conciliacionTarjetas.ConsultarEliminacionAsync(UsuarioActual, tarjetaId, solicitud?.Motivo, cancellationToken), Ok);
+        var operationResponse = await conciliacionTarjetas.ConsultarEliminacionAsync(UsuarioActual, tarjetaId, solicitud?.Motivo, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Verifica en la pasarela una referencia de tarjeta cuyo registro quedó incierto.</summary>
@@ -39,10 +52,20 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     [HttpPost("tarjetas/{tarjetaId:guid}/conciliar-registro")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ConciliarTarjeta(Guid tarjetaId, SolicitudConciliacionTarjeta solicitud, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await conciliacionTarjetas.ConciliarRegistroAsync(UsuarioActual, tarjetaId, solicitud, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await conciliacionTarjetas.ConciliarRegistroAsync(UsuarioActual, tarjetaId, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista registros y eliminaciones de tarjetas que requieren seguimiento.</summary>
@@ -51,10 +74,20 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Datos mínimos sin referencias de la pasarela.</returns>
     [HttpGet("tarjetas-pendientes")]
+    [ProducesResponseType<ApiResponse<Pagina<TarjetaPendienteDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListarTarjetasPendientes([FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await panel.ListarTarjetasPendientesAsync(UsuarioActual, numeroPagina, tamano, cancellationToken), Ok);
+        var operationResponse = await panel.ListarTarjetasPendientesAsync(UsuarioActual, numeroPagina, tamano, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Verifica una referencia de prueba con el proveedor antes de conciliar una orden.</summary>
@@ -65,10 +98,20 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     [HttpPost("ordenes/{ordenId:guid}/conciliar")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Conciliar(Guid ordenId, SolicitudConciliacionAdministrativa solicitud, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await conciliacion.ConciliarAsync(UsuarioActual, ordenId, solicitud, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await conciliacion.ConciliarAsync(UsuarioActual, ordenId, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -83,10 +126,20 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     [HttpPost("ordenes/{ordenId:guid}/cerrar-intento")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CerrarIntento(Guid ordenId, SolicitudCierreIntento solicitud, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await conciliacion.CerrarSinPagoAsync(UsuarioActual, ordenId, solicitud, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await conciliacion.CerrarSinPagoAsync(UsuarioActual, ordenId, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista intentos online que aún no tienen un período aplicado.</summary>
@@ -95,10 +148,20 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Intentos para seguimiento, sin datos de tarjeta ni credenciales.</returns>
     [HttpGet("intentos-pendientes")]
+    [ProducesResponseType<ApiResponse<Pagina<IntentoPendienteDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListarIntentosPendientes([FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await panel.ListarIntentosPendientesAsync(UsuarioActual, numeroPagina, tamano, cancellationToken), Ok);
+        var operationResponse = await panel.ListarIntentosPendientesAsync(UsuarioActual, numeroPagina, tamano, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Registra la revisión de una incidencia sin levantar la suspensión.</summary>
@@ -108,10 +171,20 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     /// <returns>Resultado de la revisión auditada.</returns>
     [HttpPost("incidencias-pago/{pagoId:guid}/revisar")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RevisarIncidencia(Guid pagoId, SolicitudRevisionIncidencia solicitud, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await panel.RevisarIncidenciaAsync(UsuarioActual, pagoId, solicitud, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await panel.RevisarIncidenciaAsync(UsuarioActual, pagoId, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista las incidencias de pago pendientes de revisión administrativa.</summary>
@@ -120,20 +193,40 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Incidencias sin información de tarjeta.</returns>
     [HttpGet("incidencias-pago")]
+    [ProducesResponseType<ApiResponse<Pagina<IncidenciaPagoDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListarIncidencias([FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await panel.ListarIncidenciasAsync(UsuarioActual, numeroPagina, tamano, cancellationToken), Ok);
+        var operationResponse = await panel.ListarIncidenciasAsync(UsuarioActual, numeroPagina, tamano, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Consulta cuentas, planes, pagos pendientes y períodos aplicados del mes UTC.</summary>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Indicadores agregados; el importe aplicado no es ingreso conciliado.</returns>
     [HttpGet]
+    [ProducesResponseType<ApiResponse<ResumenPlataforma>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Obtener(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await panel.ObtenerAsync(UsuarioActual, cancellationToken), Ok);
+        var operationResponse = await panel.ObtenerAsync(UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista pagos verificados de una cuenta y si se aplicaron a un período.</summary>
@@ -143,10 +236,20 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Pagos, devoluciones e incidencias sin referencias de proveedor.</returns>
     [HttpGet("cuentas/{cuentaId:guid}/pagos")]
+    [ProducesResponseType<ApiResponse<Pagina<PagoCuentaPlataformaDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListarPagosCuenta(Guid cuentaId, [FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await panel.ListarPagosCuentaAsync(UsuarioActual, cuentaId, numeroPagina, tamano, cancellationToken), Ok);
+        var operationResponse = await panel.ListarPagosCuentaAsync(UsuarioActual, cuentaId, numeroPagina, tamano, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista el historial de períodos contratados de una cuenta.</summary>
@@ -156,10 +259,20 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Períodos y condiciones, sin datos de tarjeta ni referencias de pago.</returns>
     [HttpGet("cuentas/{cuentaId:guid}/periodos")]
+    [ProducesResponseType<ApiResponse<Pagina<PeriodoCuentaPlataformaDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListarPeriodosCuenta(Guid cuentaId, [FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await panel.ListarPeriodosCuentaAsync(UsuarioActual, cuentaId, numeroPagina, tamano, cancellationToken), Ok);
+        var operationResponse = await panel.ListarPeriodosCuentaAsync(UsuarioActual, cuentaId, numeroPagina, tamano, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista cuentas activas y suscripciones, con filtros de estado y próximos vencimientos.</summary>
@@ -171,9 +284,19 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Cuentas y datos comerciales mínimos.</returns>
     [HttpGet("cuentas")]
+    [ProducesResponseType<ApiResponse<Pagina<CuentaPlataformaDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListarCuentas([FromQuery] string texto, [FromQuery] EstadoCuentaPlataforma? estado, [FromQuery] int? vencenEnDias, [FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await panel.ListarCuentasAsync(UsuarioActual, texto, estado, vencenEnDias, numeroPagina, tamano, cancellationToken), Ok);
+        var operationResponse = await panel.ListarCuentasAsync(UsuarioActual, texto, estado, vencenEnDias, numeroPagina, tamano, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 namespace InvoiceSystemPE.Infrastructure.Observabilidad;
 
 /// <summary>Sección <c>Observabilidad</c>: límites del registro de eventos técnicos y umbral de solicitudes lentas.</summary>
@@ -26,7 +27,7 @@ public sealed class OpcionesObservabilidad
     {
         if (CapacidadCola is < 10 or > 100_000 || TamanoLote is < 1 or > 1000 || UmbralSolicitudLentaMs is < 100 or > 600_000)
         {
-            throw new InvalidOperationException("La sección Observabilidad tiene valores fuera de rango (CapacidadCola 10–100000, TamanoLote 1–1000, UmbralSolicitudLentaMs 100–600000).");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message060);
         }
     }
 }

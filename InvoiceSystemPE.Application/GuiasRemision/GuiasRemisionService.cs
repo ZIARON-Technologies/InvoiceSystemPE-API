@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Application.Suscripciones;
@@ -14,50 +15,64 @@ namespace InvoiceSystemPE.Application.GuiasRemision;
 /// <summary>Registro y consulta de GRE de la empresa activa.</summary>
 public interface IGuiasRemisionService
 {
+    /// <summary>Procesa la solicitud pública con clave de idempotencia obligatoria.</summary>
+    Task<ApiResponse<GuiaRemisionDetalle>> CrearPublicoAsync(int empresaId, DatosGuiaRemision datos, CancellationToken cancellationToken = default);
+
     /// <summary>Crea una GRE en borrador. La emisión SUNAT se completa mediante el procesador especializado.</summary>
-    Task<Resultado<GuiaRemisionDetalle>> CrearAsync(int empresaId, DatosGuiaRemision datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<GuiaRemisionDetalle>> CrearAsync(int empresaId, DatosGuiaRemision datos, CancellationToken cancellationToken = default);
 
     /// <summary>Lista GRE de la empresa activa.</summary>
     [SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
-    Task<Pagina<GuiaRemisionResumen>> BuscarAsync(TipoGuiaRemision? tipo, EstadoGuiaRemision? estado, DateOnly? desde, DateOnly? hasta, string buscar, int pagina, int tamano, CancellationToken cancellationToken = default);
+    Task<ApiResponse<Pagina<GuiaRemisionResumen>>> BuscarAsync(TipoGuiaRemision? tipo, EstadoGuiaRemision? estado, DateOnly? desde, DateOnly? hasta, string buscar, int pagina, int tamano, CancellationToken cancellationToken = default);
 
     /// <summary>Obtiene el detalle de una GRE.</summary>
-    Task<Resultado<GuiaRemisionDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
-    Task<Resultado<GuiaRemisionDetalle>> EnviarAsync(Guid idPublico, CancellationToken cancellationToken = default);
-    Task<Resultado<ArchivoDescarga>> DescargarXmlAsync(Guid idPublico, CancellationToken cancellationToken = default);
-    Task<Resultado<ArchivoDescarga>> DescargarCdrAsync(Guid idPublico, CancellationToken cancellationToken = default);
-    Task<Resultado<ArchivoDescarga>> GenerarPdfAsync(Guid idPublico, FormatoPdfComprobante formato, CancellationToken cancellationToken = default);
+    Task<ApiResponse<GuiaRemisionDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<GuiaRemisionDetalle>> EnviarAsync(Guid idPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ArchivoDescarga>> DescargarXmlAsync(Guid idPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ArchivoDescarga>> DescargarCdrAsync(Guid idPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ArchivoDescarga>> GenerarPdfAsync(Guid idPublico, FormatoPdfComprobante formato, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
 [SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
 public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepositorioSeries series, IRepositorioComprobantes comprobantes, ICredencialesSunat credenciales, IGeneradorGreXml generador, IServicioGreSunat sunat, IAlmacenamientoArchivos almacenamiento, IGeneradorPdfGuiaRemision generadorPdf, ICatalogosSunat catalogos, IUbigeos ubigeos, IRepositorioEmpresas empresas, ISuscripcionesService suscripciones, IRegistroAuditoria auditoria, TimeProvider reloj) : IGuiasRemisionService
 {
+    /// <inheritdoc />
+    public async Task<ApiResponse<GuiaRemisionDetalle>> CrearPublicoAsync(int empresaId, DatosGuiaRemision datos, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(datos?.ClaveIdempotencia))
+        {
+            return ApiResponse<GuiaRemisionDetalle>.Invalid("claveIdempotencia", AppResponseMessages.PublicApi.GuideIdempotencyRequired, AppResponseCodes.Messages.PublicApi.GuideIdempotencyRequired);
+        }
+
+        return await CrearAsync(empresaId, datos, cancellationToken);
+    }
+
 #pragma warning disable S1192
-    private const string Mensaje = "No encontramos la guía de remisión.";
+    private const string Mensaje = AppResponseMessages.SharedErrors.GuideNotFound;
 #pragma warning restore S1192
 
     /// <inheritdoc />
 #pragma warning disable S3776
-    public async Task<Resultado<GuiaRemisionDetalle>> CrearAsync(int empresaId, DatosGuiaRemision datos, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<GuiaRemisionDetalle>> CrearAsync(int empresaId, DatosGuiaRemision datos, CancellationToken cancellationToken = default)
 #pragma warning restore S3776
     {
         ArgumentNullException.ThrowIfNull(datos);
         if (empresaId <= 0)
         {
-            return Resultado<GuiaRemisionDetalle>.Invalido("empresa", "Selecciona una empresa activa.");
+            return ApiResponse<GuiaRemisionDetalle>.Invalid("empresa", AppResponseMessages.BusinessErrors.Validation050, AppResponseCodes.Messages.BusinessErrors.Validation050);
         }
 
         if (datos.Tipo is not (TipoGuiaRemision.Remitente or TipoGuiaRemision.Transportista))
         {
-            return Resultado<GuiaRemisionDetalle>.Invalido("tipo", "El tipo de guía no es válido.");
+            return ApiResponse<GuiaRemisionDetalle>.Invalid("tipo", AppResponseMessages.BusinessErrors.Validation051, AppResponseCodes.Messages.BusinessErrors.Validation051);
         }
 
         var serie = datos.Serie?.Trim().ToUpperInvariant();
         var prefijo = datos.Tipo == TipoGuiaRemision.Remitente ? "T" : "V";
         if (string.IsNullOrWhiteSpace(serie) || serie.Length != 4 || !serie.StartsWith(prefijo, StringComparison.Ordinal))
         {
-            return Resultado<GuiaRemisionDetalle>.Invalido("serie", $"La serie de la guía debe tener cuatro caracteres y empezar con {prefijo}.");
+            return ApiResponse<GuiaRemisionDetalle>.Invalid("serie", AppResponseMessages.ValidationDetails.GuideSeriesPrefix(prefijo), AppResponseCodes.Messages.ValidationDetails.GuideSeriesPrefix);
         }
 
         // Idempotencia: si ya se registró una guía con la misma clave (doble clic, reintento por corte de red), se
@@ -65,29 +80,29 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
         var clave = datos.ClaveIdempotencia?.Trim();
         if (clave is { Length: > 80 })
         {
-            return Resultado<GuiaRemisionDetalle>.Invalido("claveIdempotencia", "Máximo 80 caracteres.");
+            return ApiResponse<GuiaRemisionDetalle>.Invalid("claveIdempotencia", AppResponseMessages.BusinessErrors.Validation009, AppResponseCodes.Messages.BusinessErrors.Validation009);
         }
 
-        var huella = string.IsNullOrWhiteSpace(clave) ? null : HuellaSolicitud.Calcular(datos);
+        var huella = string.IsNullOrWhiteSpace(clave) ? null : RequestFingerprint.Calculate(datos);
         if (!string.IsNullOrWhiteSpace(clave))
         {
             var existente = await guias.ObtenerPorClaveAsync(clave, cancellationToken);
             if (existente is not null)
             {
-                return existente.HuellaIdempotencia == huella ? Resultado<GuiaRemisionDetalle>.Ok(Mapear(existente)) : Resultado<GuiaRemisionDetalle>.Conflicto("La clave de idempotencia ya corresponde a una solicitud diferente.");
+                return existente.HuellaIdempotencia == huella ? ApiResponse<GuiaRemisionDetalle>.Ok(Mapear(existente), AppResponseMessages.DocumentOperations.GuideCreated, AppResponseCodes.Messages.DocumentOperations.GuideCreated) : ApiResponse<GuiaRemisionDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict019, AppResponseCodes.Messages.BusinessErrors.Conflict019);
             }
         }
 
         var empresa = await empresas.ObtenerAsync(empresaId, cancellationToken);
         if (empresa is null)
         {
-            return Resultado<GuiaRemisionDetalle>.NoEncontrado("No encontramos la empresa activa.");
+            return ApiResponse<GuiaRemisionDetalle>.NotFound(AppResponseMessages.BusinessErrors.NotFound004, AppResponseCodes.Messages.BusinessErrors.NotFound004);
         }
 
         var permitido = await suscripciones.PuedeEmitirAsync(empresaId, cancellationToken);
-        if (!permitido.Exito)
+        if (!permitido.Status)
         {
-            return Resultado<GuiaRemisionDetalle>.Prohibido(permitido.Mensaje);
+            return ApiResponse<GuiaRemisionDetalle>.Forbidden(permitido.Message, permitido.MessageCode);
         }
 
         var ahora = HoraPeru.Ahora(reloj);
@@ -97,20 +112,20 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
         if (esRemitente && !errores.ContainsKey("motivoTraslado")
             && !await catalogos.EsValidoAsync(ReglasGuiaRemision.CatalogoMotivo, datos.MotivoTraslado.Trim(), hoy, cancellationToken))
         {
-            errores["motivoTraslado"] = "El motivo de traslado no es válido.";
+            errores.AddError("motivoTraslado", AppResponseMessages.BusinessErrors.Validation052, AppResponseCodes.Messages.BusinessErrors.Validation052);
         }
 
-        foreach (var (campo, punto, texto) in new[] { ("partida.ubigeo", datos.Partida, "de partida"), ("llegada.ubigeo", datos.Llegada, "de llegada") })
+        foreach (var (campo, punto, texto) in new[] { ("partida.ubigeo", datos.Partida, AppResponseMessages.ValidationFragments.Departure), ("llegada.ubigeo", datos.Llegada, AppResponseMessages.ValidationFragments.Arrival) })
         {
             if (!errores.ContainsKey(campo) && await ubigeos.ObtenerAsync(punto.Ubigeo.Trim(), cancellationToken) is null)
             {
-                errores[campo] = $"No encontramos el distrito del punto {texto}.";
+                errores.AddError(campo, AppResponseMessages.Dynamic.DistrictNotFound(texto), AppResponseCodes.Messages.Dynamic.DistrictNotFound);
             }
         }
 
         if (errores.Count > 0)
         {
-            return Resultado<GuiaRemisionDetalle>.Invalido(errores);
+            return ApiResponse<GuiaRemisionDetalle>.Invalid(errores);
         }
 
         var requiereVehiculo = ReglasGuiaRemision.RequiereVehiculo(datos);
@@ -121,7 +136,7 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
         var serieConfigurada = await series.ObtenerAsync(tipoDocumento, serie, cancellationToken);
         if (serieConfigurada is null || !serieConfigurada.Activo)
         {
-            return Resultado<GuiaRemisionDetalle>.Invalido("serie", "La serie indicada no está activa para este tipo de guía.");
+            return ApiResponse<GuiaRemisionDetalle>.Invalid("serie", AppResponseMessages.BusinessErrors.Validation053, AppResponseCodes.Messages.BusinessErrors.Validation053);
         }
 
         // En los motivos 02, 04, 07 y 18 el destinatario es la propia empresa (SUNAT ERR-2554).
@@ -212,61 +227,61 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
         await comprobantes.BloquearCuentaAsync(empresa.CuentaId, cancellationToken);
         if (!string.IsNullOrWhiteSpace(clave) && await guias.ObtenerPorClaveAsync(clave, cancellationToken) is { } repetida)
         {
-            return repetida.HuellaIdempotencia == huella ? Resultado<GuiaRemisionDetalle>.Ok(Mapear(repetida)) : Resultado<GuiaRemisionDetalle>.Conflicto("La clave de idempotencia ya corresponde a una solicitud diferente.");
+            return repetida.HuellaIdempotencia == huella ? ApiResponse<GuiaRemisionDetalle>.Ok(Mapear(repetida), AppResponseMessages.DocumentOperations.GuideCreated, AppResponseCodes.Messages.DocumentOperations.GuideCreated) : ApiResponse<GuiaRemisionDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict019, AppResponseCodes.Messages.BusinessErrors.Conflict019);
         }
 
         permitido = await suscripciones.PuedeEmitirAsync(empresaId, cancellationToken);
-        if (!permitido.Exito)
+        if (!permitido.Status)
         {
-            return Resultado<GuiaRemisionDetalle>.Prohibido(permitido.Mensaje);
+            return ApiResponse<GuiaRemisionDetalle>.Forbidden(permitido.Message, permitido.MessageCode);
         }
 
         guia.Numero = await series.TomarSiguienteNumeroAsync(serieConfigurada.Id, cancellationToken);
         guias.Agregar(guia);
         if (!await guias.GuardarCambiosAsync(cancellationToken))
         {
-            return Resultado<GuiaRemisionDetalle>.Conflicto("La guía cambió mientras se registraba.");
+            return ApiResponse<GuiaRemisionDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict020, AppResponseCodes.Messages.BusinessErrors.Conflict020);
         }
 
         await auditoria.RegistrarOperacionAsync(AccionesAuditoria.GuiaRemisionEmitida, empresaId, nameof(GuiaRemision), guia.IdPublico.ToString(), new { guia.Tipo, guia.Serie, guia.Numero }, cancellationToken);
         await transaccion.ConfirmarAsync(cancellationToken);
-        return Resultado<GuiaRemisionDetalle>.Ok(Mapear(guia));
+        return ApiResponse<GuiaRemisionDetalle>.Ok(Mapear(guia), AppResponseMessages.DocumentOperations.GuideCreated, AppResponseCodes.Messages.DocumentOperations.GuideCreated);
     }
 
     /// <inheritdoc />
-    public async Task<Pagina<GuiaRemisionResumen>> BuscarAsync(TipoGuiaRemision? tipo, EstadoGuiaRemision? estado, DateOnly? desde, DateOnly? hasta, string buscar, int pagina, int tamano, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<Pagina<GuiaRemisionResumen>>> BuscarAsync(TipoGuiaRemision? tipo, EstadoGuiaRemision? estado, DateOnly? desde, DateOnly? hasta, string buscar, int pagina, int tamano, CancellationToken cancellationToken = default)
     {
         pagina = Math.Max(1, pagina);
         tamano = Math.Clamp(tamano, 1, 100);
         var (items, total) = await guias.BuscarAsync(tipo, estado, desde, hasta, buscar, pagina, tamano, cancellationToken);
-        return new Pagina<GuiaRemisionResumen>([.. items.Select(x => new GuiaRemisionResumen(x.IdPublico, x.Tipo, x.Serie, x.Numero, x.FechaInicioTraslado, x.DestinatarioNombre, x.Estado, x.SunatMensaje))], total, pagina, tamano);
+        return ApiResponse<Pagina<GuiaRemisionResumen>>.Ok(new Pagina<GuiaRemisionResumen>([.. items.Select(x => new GuiaRemisionResumen(x.IdPublico, x.Tipo, x.Serie, x.Numero, x.FechaInicioTraslado, x.DestinatarioNombre, x.Estado, x.SunatMensaje))], total, pagina, tamano), AppResponseMessages.DocumentOperations.GuidesListed, AppResponseCodes.Messages.DocumentOperations.GuidesListed);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<GuiaRemisionDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<GuiaRemisionDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         var guia = await guias.ObtenerAsync(idPublico, cancellationToken);
-        return guia is null ? Resultado<GuiaRemisionDetalle>.NoEncontrado(Mensaje) : Resultado<GuiaRemisionDetalle>.Ok(Mapear(guia));
+        return guia is null ? ApiResponse<GuiaRemisionDetalle>.NotFound(Mensaje, AppResponseCodes.Messages.SharedErrors.GuideNotFound) : ApiResponse<GuiaRemisionDetalle>.Ok(Mapear(guia), AppResponseMessages.DocumentOperations.GuideRetrieved, AppResponseCodes.Messages.DocumentOperations.GuideRetrieved);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<GuiaRemisionDetalle>> EnviarAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<GuiaRemisionDetalle>> EnviarAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         var guia = await guias.ObtenerParaEnviarAsync(idPublico, cancellationToken);
         if (guia is null)
         {
-            return Resultado<GuiaRemisionDetalle>.NoEncontrado("No encontramos la guía de remisión.");
+            return ApiResponse<GuiaRemisionDetalle>.NotFound(AppResponseMessages.BusinessErrors.NotFound011, AppResponseCodes.Messages.BusinessErrors.NotFound011);
         }
 
         if (guia.Estado is EstadoGuiaRemision.Aceptada or EstadoGuiaRemision.AceptadaConObservaciones)
         {
-            return Resultado<GuiaRemisionDetalle>.Conflicto("La guía ya fue aceptada por SUNAT.");
+            return ApiResponse<GuiaRemisionDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict021, AppResponseCodes.Messages.BusinessErrors.Conflict021);
         }
 
         using var acceso = await credenciales.ObtenerAsync(guia.Empresa, cancellationToken);
         if (acceso is null)
         {
-            return Resultado<GuiaRemisionDetalle>.Conflicto("Configura el certificado digital y usuario SOL antes de enviar la guía.");
+            return ApiResponse<GuiaRemisionDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict022, AppResponseCodes.Messages.BusinessErrors.Conflict022);
         }
 
         RespuestaSunat respuesta;
@@ -315,53 +330,54 @@ public sealed class GuiasRemisionService(IRepositorioGuiasRemision guias, IRepos
         }
         await guias.GuardarCambiosAsync(cancellationToken);
 
-        return Resultado<GuiaRemisionDetalle>.Ok(Mapear(guia));
+        return ApiResponse<GuiaRemisionDetalle>.Ok(Mapear(guia), AppResponseMessages.DocumentOperations.GuideProcessed, AppResponseCodes.Messages.DocumentOperations.GuideProcessed);
     }
 
     /// <inheritdoc />
-    public Task<Resultado<ArchivoDescarga>> DescargarXmlAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    public Task<ApiResponse<ArchivoDescarga>> DescargarXmlAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
-        return DescargarAsync(idPublico, x => x.RutaXml, "application/xml", "Esta guía todavía no tiene XML firmado.", cancellationToken);
+        return DescargarAsync(idPublico, x => x.RutaXml, "application/xml", AppResponseMessages.Availability.GuideXmlUnavailable, AppResponseCodes.Messages.Availability.GuideXmlUnavailable, cancellationToken);
     }
 
     /// <inheritdoc />
-    public Task<Resultado<ArchivoDescarga>> DescargarCdrAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    public Task<ApiResponse<ArchivoDescarga>> DescargarCdrAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
-        return DescargarAsync(idPublico, x => x.RutaCdr, "application/zip", "SUNAT todavía no entregó el CDR de esta guía.", cancellationToken);
+        return DescargarAsync(idPublico, x => x.RutaCdr, "application/zip", AppResponseMessages.Availability.GuideCdrUnavailable, AppResponseCodes.Messages.Availability.GuideCdrUnavailable, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<ArchivoDescarga>> GenerarPdfAsync(Guid idPublico, FormatoPdfComprobante formato, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ArchivoDescarga>> GenerarPdfAsync(Guid idPublico, FormatoPdfComprobante formato, CancellationToken cancellationToken = default)
     {
         var guia = await guias.ObtenerParaEnviarAsync(idPublico, cancellationToken);
         if (guia is null)
         {
-            return Resultado<ArchivoDescarga>.NoEncontrado("No encontramos la guía de remisión.");
+            return ApiResponse<ArchivoDescarga>.NotFound(AppResponseMessages.BusinessErrors.NotFound011, AppResponseCodes.Messages.BusinessErrors.NotFound011);
         }
 
         var contenido = generadorPdf.Generar(guia, guia.Empresa, formato);
         var extension = formato == FormatoPdfComprobante.Ticket ? "ticket.pdf" : "pdf";
-        return Resultado<ArchivoDescarga>.Ok(new ArchivoDescarga($"{guia.Empresa.Ruc}-{(byte)guia.Tipo:00}-{guia.Serie}-{guia.Numero}.{extension}", "application/pdf", contenido));
+        return ApiResponse<ArchivoDescarga>.Ok(new ArchivoDescarga($"{guia.Empresa.Ruc}-{(byte)guia.Tipo:00}-{guia.Serie}-{guia.Numero}.{extension}", "application/pdf", contenido));
     }
 
-    private async Task<Resultado<ArchivoDescarga>> DescargarAsync(Guid idPublico, Func<GuiaRemision, string> ruta, string tipoContenido, string sinArchivo, CancellationToken cancellationToken)
+    /// <summary>Obtiene el archivo de la guía o devuelve el código de indisponibilidad correspondiente.</summary>
+    private async Task<ApiResponse<ArchivoDescarga>> DescargarAsync(Guid idPublico, Func<GuiaRemision, string> ruta, string tipoContenido, string sinArchivo, string codigoSinArchivo, CancellationToken cancellationToken)
     {
         var guia = await guias.ObtenerAsync(idPublico, cancellationToken);
         if (guia is null)
         {
-            return Resultado<ArchivoDescarga>.NoEncontrado("No encontramos la guía de remisión.");
+            return ApiResponse<ArchivoDescarga>.NotFound(AppResponseMessages.BusinessErrors.NotFound011, AppResponseCodes.Messages.BusinessErrors.NotFound011);
         }
 
         var ubicacion = ruta(guia);
         if (string.IsNullOrWhiteSpace(ubicacion))
         {
-            return Resultado<ArchivoDescarga>.Conflicto(sinArchivo);
+            return ApiResponse<ArchivoDescarga>.Conflict(sinArchivo, codigoSinArchivo);
         }
 
         var contenido = await almacenamiento.LeerAsync(ubicacion, cancellationToken);
         return contenido is null
-            ? Resultado<ArchivoDescarga>.NoEncontrado("No encontramos el archivo de esta guía.")
-            : Resultado<ArchivoDescarga>.Ok(new ArchivoDescarga(Path.GetFileName(ubicacion), tipoContenido, contenido));
+            ? ApiResponse<ArchivoDescarga>.NotFound(AppResponseMessages.BusinessErrors.NotFound012, AppResponseCodes.Messages.BusinessErrors.NotFound012)
+            : ApiResponse<ArchivoDescarga>.Ok(new ArchivoDescarga(Path.GetFileName(ubicacion), tipoContenido, contenido));
     }
 
     private static string Limpio(string valor)

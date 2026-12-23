@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
@@ -70,6 +71,9 @@ public sealed record ConsultaDocumento(
 /// </summary>
 public interface IClientesService
 {
+    /// <summary>Lista los tipos de documento disponibles.</summary>
+    ApiResponse<IReadOnlyList<OpcionCatalogo>> TiposDocumento();
+
     /// <summary>
     /// Busca un documento para completar el cliente al emitir: primero entre los clientes de la empresa y, si no
     /// está, en SUNAT (RUC) o RENIEC (DNI). 404 si no se encontró en ninguna parte (el usuario escribe los datos).
@@ -78,7 +82,7 @@ public interface IClientesService
     /// <param name="numero">Valor de entrada 'numero'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<ConsultaDocumento>> ConsultarDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ConsultaDocumento>> ConsultarDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Busca la información que cumple los criterios indicados.
@@ -89,7 +93,7 @@ public interface IClientesService
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Pagina<ClienteDetalle>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default);
+    Task<ApiResponse<Pagina<ClienteDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene la información solicitada.
@@ -97,7 +101,7 @@ public interface IClientesService
     /// <param name="idPublico">Identificador público del recurso.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<ClienteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ClienteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Crea el recurso solicitado.
@@ -106,7 +110,7 @@ public interface IClientesService
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<ClienteDetalle>> CrearAsync(int empresaId, DatosCliente datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ClienteDetalle>> CrearAsync(int empresaId, DatosCliente datos, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Actualiza la información solicitada.
@@ -115,7 +119,7 @@ public interface IClientesService
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<ClienteDetalle>> ActualizarAsync(Guid idPublico, DatosCliente datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ClienteDetalle>> ActualizarAsync(Guid idPublico, DatosCliente datos, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Activa o desactiva. Un cliente desactivado no aparece al emitir, pero se conserva su historial.
@@ -124,12 +128,18 @@ public interface IClientesService
     /// <param name="activo">Valor de entrada 'activo'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<ClienteDetalle>> CambiarEstadoAsync(Guid idPublico, bool activo, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ClienteDetalle>> CambiarEstadoAsync(Guid idPublico, bool activo, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
 public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocumentos consulta) : IClientesService
 {
+    /// <inheritdoc />
+    public ApiResponse<IReadOnlyList<OpcionCatalogo>> TiposDocumento()
+    {
+        return ApiResponse<IReadOnlyList<OpcionCatalogo>>.Ok([.. ReglasCliente.TiposDocumento.Select(t => new OpcionCatalogo(t.Key, t.Value))], AppResponseMessages.Operations.DocumentTypesListed, AppResponseCodes.Messages.Operations.DocumentTypesListed);
+    }
+
 
     /// <summary>
     /// Define el valor constante TamanoMaximo.
@@ -139,42 +149,41 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
     /// <summary>
     /// Define el valor constante NoEncontrado.
     /// </summary>
-    private const string NoEncontrado = "No encontramos el cliente.";
 
     /// <inheritdoc />
     /// <param name="tipoDocumento">Valor de entrada 'tipoDocumento'.</param>
     /// <param name="numero">Valor de entrada 'numero'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<ConsultaDocumento>> ConsultarDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ConsultaDocumento>> ConsultarDocumentoAsync(string tipoDocumento, string numero, CancellationToken cancellationToken = default)
     {
         var tipo = (tipoDocumento ?? string.Empty).Trim();
         if (!ReglasCliente.TiposDocumento.ContainsKey(tipo))
         {
-            return Resultado<ConsultaDocumento>.Invalido("tipoDocumento", "Elige el tipo de documento.");
+            return ApiResponse<ConsultaDocumento>.Invalid("tipoDocumento", AppResponseMessages.Customer.ChooseDocumentType, AppResponseCodes.Messages.Customer.ChooseDocumentType);
         }
 
         var (limpio, error) = ReglasCliente.ValidarDocumento(tipo, numero);
         if (error is not null)
         {
-            return Resultado<ConsultaDocumento>.Invalido("numeroDocumento", error);
+            return ApiResponse<ConsultaDocumento>.Invalid("numeroDocumento", error, ReglasCliente.CodigoError(error));
         }
 
         var registrado = await clientes.ObtenerPorDocumentoAsync(tipo, limpio, cancellationToken);
         if (registrado is not null)
         {
-            return Resultado<ConsultaDocumento>.Ok(new ConsultaDocumento(OrigenConsulta.Cliente, registrado.IdPublico, tipo, limpio,
-                registrado.Nombre, registrado.Direccion, registrado.Correo, registrado.Activo ? null : "Este cliente está desactivado."));
+            return ApiResponse<ConsultaDocumento>.Ok(new ConsultaDocumento(OrigenConsulta.Cliente, registrado.IdPublico, tipo, limpio,
+                registrado.Nombre, registrado.Direccion, registrado.Correo, registrado.Activo ? null : AppResponseMessages.Customer.Inactive), AppResponseMessages.Operations.DocumentQueried, AppResponseCodes.Messages.Operations.DocumentQueried);
         }
 
         var externo = await consulta.ConsultarAsync(tipo, limpio, cancellationToken);
         if (externo is null)
         {
-            return Resultado<ConsultaDocumento>.NoEncontrado("No encontramos ese documento. Escribe el nombre del cliente.");
+            return ApiResponse<ConsultaDocumento>.NotFound(AppResponseMessages.Customer.DocumentNotFound, AppResponseCodes.Messages.Customer.DocumentNotFound);
         }
 
-        return Resultado<ConsultaDocumento>.Ok(new ConsultaDocumento(tipo == "6" ? OrigenConsulta.Sunat : OrigenConsulta.Reniec, null, tipo, limpio,
-            Recortar(externo.Nombre, 200), Recortar(externo.Direccion, 250), null, Aviso(externo)));
+        return ApiResponse<ConsultaDocumento>.Ok(new ConsultaDocumento(tipo == "6" ? OrigenConsulta.Sunat : OrigenConsulta.Reniec, null, tipo, limpio,
+            Recortar(externo.Nombre, 200), Recortar(externo.Direccion, 250), null, Aviso(externo)), AppResponseMessages.Operations.DocumentQueried, AppResponseCodes.Messages.Operations.DocumentQueried);
     }
 
     /// <summary>
@@ -187,15 +196,15 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         var problemas = new List<string>();
         if (datos.Estado is { } estado && !estado.Equals("ACTIVO", StringComparison.OrdinalIgnoreCase))
         {
-            problemas.Add($"estado {estado}");
+            problemas.Add(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.AdditionalMessages.TaxStatus, estado));
         }
 
         if (datos.Condicion is { } condicion && !condicion.Equals("HABIDO", StringComparison.OrdinalIgnoreCase))
         {
-            problemas.Add($"condición {condicion}");
+            problemas.Add(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.AdditionalMessages.TaxCondition, condicion));
         }
 
-        return problemas.Count == 0 ? null : $"Según SUNAT, este RUC está con {string.Join(" y ", problemas)}.";
+        return problemas.Count == 0 ? null : string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.AdditionalMessages.RucWarning, string.Join(" y ", problemas));
     }
 
     /// <summary>
@@ -218,13 +227,13 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Pagina<ClienteDetalle>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<Pagina<ClienteDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)
     {
         pagina = Math.Max(1, pagina);
         tamano = Math.Clamp(tamano, 1, TamanoMaximo);
-        var (items, total) = await clientes.BuscarAsync(Texto.Limpiar(texto), incluirInactivos, pagina, tamano, cancellationToken);
+        var (items, total) = await clientes.BuscarAsync(TextHelper.Clean(texto), incluirInactivos, pagina, tamano, cancellationToken);
 
-        return new Pagina<ClienteDetalle>([.. items.Select(Mapear)], total, pagina, tamano);
+        return ApiResponse<Pagina<ClienteDetalle>>.Ok(new Pagina<ClienteDetalle>([.. items.Select(Mapear)], total, pagina, tamano), AppResponseMessages.Operations.CustomersListed, AppResponseCodes.Messages.Operations.CustomersListed);
     }
 
     /// <summary>
@@ -233,11 +242,11 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
     /// <param name="idPublico">Identificador público del recurso.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<ClienteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ClienteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         var cliente = await clientes.ObtenerAsync(idPublico, cancellationToken);
 
-        return cliente is null ? Resultado<ClienteDetalle>.NoEncontrado(NoEncontrado) : Resultado<ClienteDetalle>.Ok(Mapear(cliente));
+        return cliente is null ? ApiResponse<ClienteDetalle>.NotFound(AppResponseMessages.Customer.NotFound, AppResponseCodes.Messages.Customer.NotFound) : ApiResponse<ClienteDetalle>.Ok(Mapear(cliente), AppResponseMessages.Operations.CustomerRetrieved, AppResponseCodes.Messages.Operations.CustomerRetrieved);
     }
 
     /// <summary>
@@ -247,17 +256,17 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<ClienteDetalle>> CrearAsync(int empresaId, DatosCliente datos, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ClienteDetalle>> CrearAsync(int empresaId, DatosCliente datos, CancellationToken cancellationToken = default)
     {
         var (validos, errores) = Validar(datos);
         if (errores.Count > 0)
         {
-            return Resultado<ClienteDetalle>.Invalido(errores);
+            return ApiResponse<ClienteDetalle>.Invalid(errores);
         }
 
         if (await clientes.ExisteDocumentoAsync(validos.TipoDocumento, validos.NumeroDocumento, null, cancellationToken))
         {
-            return Resultado<ClienteDetalle>.Conflicto("Ya tienes un cliente con ese documento.");
+            return ApiResponse<ClienteDetalle>.Conflict(AppResponseMessages.Customer.DocumentExists, AppResponseCodes.Messages.Customer.DocumentExists);
         }
 
         var cliente = new Cliente { EmpresaId = empresaId };
@@ -265,7 +274,7 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         clientes.Agregar(cliente);
         await clientes.GuardarCambiosAsync(cancellationToken);
 
-        return Resultado<ClienteDetalle>.Ok(Mapear(cliente));
+        return ApiResponse<ClienteDetalle>.Ok(Mapear(cliente), AppResponseMessages.Operations.CustomerCreated, AppResponseCodes.Messages.Operations.CustomerCreated);
     }
 
     /// <summary>
@@ -275,29 +284,29 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<ClienteDetalle>> ActualizarAsync(Guid idPublico, DatosCliente datos, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ClienteDetalle>> ActualizarAsync(Guid idPublico, DatosCliente datos, CancellationToken cancellationToken = default)
     {
         var (validos, errores) = Validar(datos);
         if (errores.Count > 0)
         {
-            return Resultado<ClienteDetalle>.Invalido(errores);
+            return ApiResponse<ClienteDetalle>.Invalid(errores);
         }
 
         var cliente = await clientes.ObtenerAsync(idPublico, cancellationToken);
         if (cliente is null)
         {
-            return Resultado<ClienteDetalle>.NoEncontrado(NoEncontrado);
+            return ApiResponse<ClienteDetalle>.NotFound(AppResponseMessages.Customer.NotFound, AppResponseCodes.Messages.Customer.NotFound);
         }
 
         if (await clientes.ExisteDocumentoAsync(validos.TipoDocumento, validos.NumeroDocumento, cliente.Id, cancellationToken))
         {
-            return Resultado<ClienteDetalle>.Conflicto("Ya tienes otro cliente con ese documento.");
+            return ApiResponse<ClienteDetalle>.Conflict(AppResponseMessages.Customer.OtherDocumentExists, AppResponseCodes.Messages.Customer.OtherDocumentExists);
         }
 
         Aplicar(cliente, validos);
         await clientes.GuardarCambiosAsync(cancellationToken);
 
-        return Resultado<ClienteDetalle>.Ok(Mapear(cliente));
+        return ApiResponse<ClienteDetalle>.Ok(Mapear(cliente), AppResponseMessages.Operations.CustomerUpdated, AppResponseCodes.Messages.Operations.CustomerUpdated);
     }
 
     /// <summary>
@@ -307,18 +316,18 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
     /// <param name="activo">Valor de entrada 'activo'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<ClienteDetalle>> CambiarEstadoAsync(Guid idPublico, bool activo, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ClienteDetalle>> CambiarEstadoAsync(Guid idPublico, bool activo, CancellationToken cancellationToken = default)
     {
         var cliente = await clientes.ObtenerAsync(idPublico, cancellationToken);
         if (cliente is null)
         {
-            return Resultado<ClienteDetalle>.NoEncontrado(NoEncontrado);
+            return ApiResponse<ClienteDetalle>.NotFound(AppResponseMessages.Customer.NotFound, AppResponseCodes.Messages.Customer.NotFound);
         }
 
         cliente.Activo = activo;
         await clientes.GuardarCambiosAsync(cancellationToken);
 
-        return Resultado<ClienteDetalle>.Ok(Mapear(cliente));
+        return ApiResponse<ClienteDetalle>.Ok(Mapear(cliente), AppResponseMessages.Operations.CustomerStatusUpdated, AppResponseCodes.Messages.Operations.CustomerStatusUpdated);
     }
 
     /// <summary>
@@ -326,52 +335,53 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
     /// </summary>
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <returns>El resultado de la operación.</returns>
-    private static (DatosValidos Datos, Dictionary<string, string> Errores) Validar(DatosCliente datos)
+    private static (DatosValidos Datos, ValidationErrors Errores) Validar(DatosCliente datos)
     {
-        var errores = new Dictionary<string, string>();
+        var errores = new ValidationErrors();
         var tipo = (datos.TipoDocumento ?? string.Empty).Trim();
         var numero = string.Empty;
         if (!ReglasCliente.TiposDocumento.ContainsKey(tipo))
         {
-            errores["tipoDocumento"] = "Elige el tipo de documento.";
+            errores.SetError("tipoDocumento", AppResponseMessages.Customer.ChooseDocumentType, AppResponseCodes.Messages.Customer.ChooseDocumentType);
         }
         else
         {
             (numero, var error) = ReglasCliente.ValidarDocumento(tipo, datos.NumeroDocumento);
             if (error is not null)
             {
-                errores["numeroDocumento"] = error;
+                errores.SetError("numeroDocumento", error, ReglasCliente.CodigoError(error));
             }
         }
 
-        var nombre = Texto.Limpiar(datos.Nombre);
+        var nombre = TextHelper.Clean(datos.Nombre);
         if (nombre is null)
         {
-            errores["nombre"] = tipo == Common.Catalogs.TipoDocumentoIdentidad.Ruc ? "Escribe la razón social." : "Escribe el nombre completo.";
+            errores.SetError("nombre", tipo == Common.Catalogs.TipoDocumentoIdentidad.Ruc ? AppResponseMessages.Customer.BusinessNameRequired : AppResponseMessages.Customer.FullNameRequired,
+                tipo == Common.Catalogs.TipoDocumentoIdentidad.Ruc ? AppResponseCodes.Messages.Customer.BusinessNameRequired : AppResponseCodes.Messages.Customer.FullNameRequired);
         }
         else
         {
             if (nombre.Length > 200)
             {
-                errores["nombre"] = "Máximo 200 caracteres.";
+                errores.SetError("nombre", AppResponseMessages.Customer.Maximum200Characters, AppResponseCodes.Messages.Customer.Maximum200Characters);
             }
         }
-        var direccion = Texto.Limpiar(datos.Direccion);
+        var direccion = TextHelper.Clean(datos.Direccion);
         if (direccion is { Length: > 250 })
         {
-            errores["direccion"] = "Máximo 250 caracteres.";
+            errores.SetError("direccion", AppResponseMessages.Customer.Maximum250Characters, AppResponseCodes.Messages.Customer.Maximum250Characters);
         }
 
-        var correo = Texto.Limpiar(datos.Correo)?.ToLowerInvariant();
+        var correo = TextHelper.Clean(datos.Correo)?.ToLowerInvariant();
         if (correo is not null && !ReglasCuenta.EsCorreoValido(correo))
         {
-            errores["correo"] = "Escribe un correo válido. Ejemplo: compras@cliente.pe";
+            errores.SetError("correo", AppResponseMessages.Customer.InvalidEmail, AppResponseCodes.Messages.Customer.InvalidEmail);
         }
 
-        var telefono = Texto.Limpiar(datos.Telefono);
-        if (telefono is not null && !Texto.EsTelefonoValido(telefono))
+        var telefono = TextHelper.Clean(datos.Telefono);
+        if (telefono is not null && !TextHelper.IsValidPhone(telefono))
         {
-            errores["telefono"] = "Escribe solo números (puede empezar con +).";
+            errores.SetError("telefono", AppResponseMessages.Customer.InvalidPhone, AppResponseCodes.Messages.Customer.InvalidPhone);
         }
 
         return (new DatosValidos(tipo, numero, nombre ?? string.Empty, direccion, correo, telefono), errores);

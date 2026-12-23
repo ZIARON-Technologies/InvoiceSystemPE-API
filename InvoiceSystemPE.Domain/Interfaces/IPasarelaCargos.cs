@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 namespace InvoiceSystemPE.Domain.Interfaces;
 
 /// <summary>Adaptador de cargos tokenizados, restringido al entorno de prueba.</summary>
@@ -23,5 +24,5 @@ public interface IPasarelaCargos
     /// cargo completo de la misma orden cuenta como creado; cualquier otra respuesta es incierta y no se repite.
     /// </summary>
     Task<CargoPasarela> ContinuarAsync(SolicitudCargoPasarela solicitud, DatosAutenticacion3DS autenticacion, CancellationToken cancellationToken = default)
-        => throw new InvalidOperationException("La continuación 3DS no está disponible.");
+        => throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message017);
 }

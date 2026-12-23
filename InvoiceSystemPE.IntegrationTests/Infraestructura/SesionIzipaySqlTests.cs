@@ -43,8 +43,12 @@ public sealed class SesionIzipaySqlTests
                 otro.Set<SesionIzipay>().Add(duplicada);
                 await Assert.ThrowsAsync<DbUpdateException>(async () => await otro.SaveChangesAsync());
             }
-            Assert.That(await db.Set<SesionIzipay>().CountAsync(), Is.EqualTo(1));
-            Assert.That(typeof(SesionIzipay).GetProperties().Any(x => x.Name.Contains("Token", StringComparison.OrdinalIgnoreCase)), Is.False);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(await db.Set<SesionIzipay>().CountAsync(), Is.EqualTo(1));
+                Assert.That(typeof(SesionIzipay).GetProperties().Any(x => x.Name.Contains("Token", StringComparison.OrdinalIgnoreCase)), Is.False);
+            }
         }
         finally
         {
@@ -63,7 +67,7 @@ public sealed class SesionIzipaySqlTests
         try
         {
             await db.Database.MigrateAsync();
-            var demo = await db.Planes.SingleAsync(x => x.Codigo == "PRUEBA");
+            var planPrueba = await db.Planes.SingleAsync(x => x.Codigo == "PRUEBA");
             var plan = await db.Planes.SingleAsync(x => x.Codigo == "BASICO");
             var cuentas = new List<Cuenta>();
             var titulares = new List<Usuario>();
@@ -73,7 +77,7 @@ public sealed class SesionIzipaySqlTests
                 var cuenta = new Cuenta { Nombre = $"Cuenta {i}", CorreoContacto = $"titular{i}@example.invalid", Activo = true };
                 var titular = new Usuario { Correo = $"titular{i}@example.invalid", Nombres = "Titular", ApellidoPaterno = "Prueba", ApellidoMaterno = "Prueba", PasswordHash = "hash-ficticio", Activo = true };
                 var orden = new OrdenContratacion { Cuenta = cuenta, Plan = plan, CodigoPlan = plan.Codigo, NombrePlan = plan.Nombre, Ciclo = CicloFacturacion.Mensual.ToString(), Importe = plan.PrecioMensual, ClaveIdempotencia = Guid.NewGuid() };
-                db.AddRange(orden, new CuentaUsuario { Cuenta = cuenta, Usuario = titular, EsPropietario = true }, new Suscripcion { Cuenta = cuenta, Plan = demo, Estado = EstadoSuscripcion.Prueba, FechaInicio = DateTime.UtcNow.AddDays(-1), FinPrueba = DateTime.UtcNow.AddDays(1) });
+                db.AddRange(orden, new CuentaUsuario { Cuenta = cuenta, Usuario = titular, EsPropietario = true }, new Suscripcion { Cuenta = cuenta, Plan = planPrueba, Estado = EstadoSuscripcion.Prueba, FechaInicio = DateTime.UtcNow.AddDays(-1), FinPrueba = DateTime.UtcNow.AddDays(1) });
                 cuentas.Add(cuenta);
                 titulares.Add(titular);
                 ordenes.Add(orden);
@@ -87,13 +91,19 @@ public sealed class SesionIzipaySqlTests
 
             await using var primero = new AppDbContext(opciones, new EmpresaActual());
             await using var segundo = new AppDbContext(opciones, new EmpresaActual());
-            Assert.That(await new IntentosPagoRepository(primero).ReservarAsync(cuentas[0].Id, Nuevo(0, "transaccion1", "orden1")), Is.EqualTo(ResultadoReservaPago.Creada));
-            Assert.That(await new IntentosPagoRepository(segundo).ReservarAsync(cuentas[1].Id, Nuevo(1, "transaccion1", "orden2")), Is.EqualTo(ResultadoReservaPago.ExisteOtraOrdenPendiente));
-            Assert.That(await db.Set<IntentoPago>().CountAsync(), Is.EqualTo(1));
-            Assert.That(await db.Set<SesionIzipay>().CountAsync(), Is.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(await new IntentosPagoRepository(primero).ReservarAsync(cuentas[0].Id, Nuevo(0, "transaccion1", "orden1")), Is.EqualTo(ResultadoReservaPago.Creada));
+                Assert.That(await new IntentosPagoRepository(segundo).ReservarAsync(cuentas[1].Id, Nuevo(1, "transaccion1", "orden2")), Is.EqualTo(ResultadoReservaPago.ExisteOtraOrdenPendiente));
+                Assert.That(await db.Set<IntentoPago>().CountAsync(), Is.EqualTo(1));
+                Assert.That(await db.Set<SesionIzipay>().CountAsync(), Is.EqualTo(1));
+            }
             await using var tercero = new AppDbContext(opciones, new EmpresaActual());
-            Assert.That(await new IntentosPagoRepository(tercero).ReservarAsync(cuentas[1].Id, Nuevo(1, "transaccion2", "orden2")), Is.EqualTo(ResultadoReservaPago.Creada));
-            Assert.That(await db.Set<SesionIzipay>().CountAsync(), Is.EqualTo(2));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(await new IntentosPagoRepository(tercero).ReservarAsync(cuentas[1].Id, Nuevo(1, "transaccion2", "orden2")), Is.EqualTo(ResultadoReservaPago.Creada));
+                Assert.That(await db.Set<SesionIzipay>().CountAsync(), Is.EqualTo(2));
+            }
             var intentoPrimero = await db.Set<IntentoPago>().AsNoTracking().SingleAsync(x => x.OrdenContratacionId == ordenes[0].Id);
             var intentoSegundo = await db.Set<IntentoPago>().AsNoTracking().SingleAsync(x => x.OrdenContratacionId == ordenes[1].Id);
             await using var cierreA = new AppDbContext(opciones, new EmpresaActual());
@@ -101,13 +111,19 @@ public sealed class SesionIzipaySqlTests
             var cierres = await Task.WhenAll(
                 new IntentosPagoRepository(cierreA).FinalizarSesionIzipayAsync(intentoPrimero.Id, "transaccion1", true),
                 new IntentosPagoRepository(cierreB).FinalizarSesionIzipayAsync(intentoPrimero.Id, "transaccion1", false)).WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(cierres.Count(x => x), Is.EqualTo(1));
-            Assert.That(await new IntentosPagoRepository(cierreA).FinalizarSesionIzipayAsync(intentoPrimero.Id, "transaccion1", true), Is.False);
-            Assert.That(await new IntentosPagoRepository(cierreB).FinalizarSesionIzipayAsync(intentoSegundo.Id, "transaccion1", true), Is.False);
-            Assert.That(await new IntentosPagoRepository(cierreB).FinalizarSesionIzipayAsync(intentoSegundo.Id, "transaccion2", false), Is.True);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(cierres.Count(x => x), Is.EqualTo(1));
+                Assert.That(await new IntentosPagoRepository(cierreA).FinalizarSesionIzipayAsync(intentoPrimero.Id, "transaccion1", true), Is.False);
+                Assert.That(await new IntentosPagoRepository(cierreB).FinalizarSesionIzipayAsync(intentoSegundo.Id, "transaccion1", true), Is.False);
+                Assert.That(await new IntentosPagoRepository(cierreB).FinalizarSesionIzipayAsync(intentoSegundo.Id, "transaccion2", false), Is.True);
+            }
             var segundoGuardado = await db.Set<IntentoPago>().AsNoTracking().SingleAsync(x => x.Id == intentoSegundo.Id);
-            Assert.That(segundoGuardado.Estado, Is.EqualTo(EstadoIntentoPago.ResultadoDesconocido));
-            Assert.That(segundoGuardado.ReferenciaProveedor, Is.Null);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(segundoGuardado.Estado, Is.EqualTo(EstadoIntentoPago.ResultadoDesconocido));
+                Assert.That(segundoGuardado.ReferenciaProveedor, Is.Null);
+            }
         }
         finally
         {

@@ -1,3 +1,7 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Domain.Trazabilidad;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Trazabilidad;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -22,10 +26,20 @@ public sealed class PlataformaAuditoriaController(IConsultaAuditoriaService cons
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Una página de registros; <c>haySiguiente</c> indica si hay más.</returns>
     [HttpGet("auditoria")]
+    [ProducesResponseType<ApiResponse<PaginaConsulta<RegistroAuditoriaConsulta>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Auditoria([FromQuery] ConsultaAuditoria filtros, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Responder(await consulta.ListarPlataformaAsync(filtros, cancellationToken), Ok);
+        var operationResponse = await consulta.ListarPlataformaAsync(filtros, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista los eventos técnicos (errores, tiempos agotados, solicitudes lentas, fallos del Worker y del navegador).</summary>
@@ -33,9 +47,19 @@ public sealed class PlataformaAuditoriaController(IConsultaAuditoriaService cons
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Una página de eventos.</returns>
     [HttpGet("eventos-tecnicos")]
+    [ProducesResponseType<ApiResponse<PaginaConsulta<EventoTecnicoDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> EventosTecnicos([FromQuery] ConsultaEventosTecnicos filtros, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Responder(await consulta.ListarEventosAsync(filtros, cancellationToken), Ok);
+        var operationResponse = await consulta.ListarEventosAsync(filtros, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

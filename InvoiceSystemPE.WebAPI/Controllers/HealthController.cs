@@ -1,3 +1,7 @@
+using InvoiceSystemPE.Application.Monitoreo;
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,20 +13,25 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/[controller]")]
-public class HealthController : ControllerBase
+public class HealthController(EstadoServicioService servicio) : ControllerBase
 {
     /// <summary>
     /// Indica si la API está disponible y devuelve la hora UTC del servidor.
     /// </summary>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
-    [ProducesResponseType<InvoiceSystemPE.WebAPI.Respuestas.ApiResponse<object>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<EstadoServicio>>(StatusCodes.Status200OK)]
     public IActionResult Get()
     {
-        return Ok(new
+        var response = servicio.Obtener();
+
+        if (response.Status)
         {
-            Status = "OK",
-            TimestampUtc = DateTime.UtcNow
-        });
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 }

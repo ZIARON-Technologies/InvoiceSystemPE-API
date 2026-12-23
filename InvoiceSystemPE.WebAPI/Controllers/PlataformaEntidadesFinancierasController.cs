@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -17,10 +20,20 @@ public sealed class PlataformaEntidadesFinancierasController(IEntidadesFinancier
     /// <returns>Entidades y estado de disponibilidad.</returns>
     [HttpGet]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConsultar)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<EntidadFinancieraDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Ok(await entidades.ListarAsync(cancellationToken));
+        var response = await entidades.ListarAsync(cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>Registra una entidad con código estable y audita la acción.</summary>
@@ -29,9 +42,19 @@ public sealed class PlataformaEntidadesFinancierasController(IEntidadesFinancier
     /// <returns>Entidad registrada.</returns>
     [HttpPost]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConfigurar)]
+    [ProducesResponseType<ApiResponse<EntidadFinancieraDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Crear(SolicitudEntidadFinanciera solicitud, CancellationToken cancellationToken)
     {
-        return Responder(await entidades.CrearAsync(UsuarioActual, solicitud, cancellationToken), Ok);
+        var operationResponse = await entidades.CrearAsync(UsuarioActual, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Actualiza el nombre y disponibilidad sin cambiar el código histórico.</summary>
@@ -41,8 +64,18 @@ public sealed class PlataformaEntidadesFinancierasController(IEntidadesFinancier
     /// <returns>Resultado de la actualización.</returns>
     [HttpPut("{idPublico:guid}")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConfigurar)]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Actualizar(Guid idPublico, ActualizacionEntidadFinanciera solicitud, CancellationToken cancellationToken)
     {
-        return Responder(await entidades.ActualizarAsync(UsuarioActual, idPublico, solicitud, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await entidades.ActualizarAsync(UsuarioActual, idPublico, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 using Microsoft.AspNetCore.DataProtection;
 using System.Globalization;
@@ -25,7 +26,7 @@ public sealed class ProtectorReferenciasTarjeta(IDataProtectionProvider proveedo
     {
         if (cuentaId <= 0 || tarjetaId == Guid.Empty)
         {
-            throw new ArgumentException("La cuenta y la tarjeta son obligatorias.");
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message108);
         }
 
         return proveedor.CreateProtector("InvoiceSystemPE.Pagos.Referencias.v1", cuentaId.ToString(CultureInfo.InvariantCulture), tarjetaId.ToString("N"), esCliente ? "cliente" : "tarjeta");

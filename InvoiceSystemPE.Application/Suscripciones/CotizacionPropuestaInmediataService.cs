@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
@@ -9,16 +10,16 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public sealed class CotizacionPropuestaInmediataService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioSuscripciones suscripciones, IRepositorioSolicitudesPlanPersonalizado solicitudes, TimeProvider reloj)
 {
     /// <summary>Calcula el crédito proporcional y el costo de la propuesta aceptada.</summary>
-    public async Task<Resultado<CotizacionPropuestaInmediata>> ConsultarAsync(int empresaId, Guid usuarioId, Guid solicitudId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<CotizacionPropuestaInmediata>> ConsultarAsync(int empresaId, Guid usuarioId, Guid solicitudId, CancellationToken cancellationToken = default)
     {
         if (solicitudId == Guid.Empty)
         {
-            return Resultado<CotizacionPropuestaInmediata>.Invalido("solicitud", "Indica una solicitud válida.");
+            return ApiResponse<CotizacionPropuestaInmediata>.Invalid("solicitud", AppResponseMessages.BusinessErrors.Validation088, AppResponseCodes.Messages.BusinessErrors.Validation088);
         }
 
         if (!await empresas.EsPropietarioAsync(empresaId, usuarioId, cancellationToken))
         {
-            return Resultado<CotizacionPropuestaInmediata>.Prohibido("Solo el propietario puede consultar cambios de la cuenta.");
+            return ApiResponse<CotizacionPropuestaInmediata>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden024, AppResponseCodes.Messages.BusinessErrors.Forbidden024);
         }
 
         var cuenta = await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken);
@@ -30,22 +31,22 @@ public sealed class CotizacionPropuestaInmediataService(IRepositorioEmpresas emp
             || actual?.Estado != EstadoSuscripcion.Activa || periodo is null || periodo.BloqueadoPorPago || periodo.Inicio > ahora || periodo.Fin <= ahora || periodo.Fin <= periodo.Inicio
             || actual.FechaInicio != periodo.Inicio || actual.FechaFin != periodo.Fin)
         {
-            return Resultado<CotizacionPropuestaInmediata>.Conflicto("La propuesta o el período no permiten una mejora inmediata. Puedes consultar el cambio al finalizar.");
+            return ApiResponse<CotizacionPropuestaInmediata>.Conflict(AppResponseMessages.BusinessErrors.Conflict094, AppResponseCodes.Messages.BusinessErrors.Conflict094);
         }
 
         if (await suscripciones.CreditoObservadoAsync(cuenta.Value, periodo.Id, cancellationToken))
         {
-            return Resultado<CotizacionPropuestaInmediata>.Conflicto("El crédito tiene una devolución registrada y requiere revisión antes de una mejora inmediata.");
+            return ApiResponse<CotizacionPropuestaInmediata>.Conflict(AppResponseMessages.BusinessErrors.Conflict089, AppResponseCodes.Messages.BusinessErrors.Conflict089);
         }
 
         var calculo = CalculoMejoraPersonalizada.Calcular(periodo, propuesta, ahora);
         if (calculo is null)
         {
-            return Resultado<CotizacionPropuestaInmediata>.Conflicto("Los límites, el ciclo o el saldo no permiten una mejora inmediata. Consulta el cambio al finalizar o solicita asistencia.");
+            return ApiResponse<CotizacionPropuestaInmediata>.Conflict(AppResponseMessages.BusinessErrors.Conflict095, AppResponseCodes.Messages.BusinessErrors.Conflict095);
         }
 
         var (credito, costo) = calculo.Value;
-        return Resultado<CotizacionPropuestaInmediata>.Ok(new CotizacionPropuestaInmediata(propuesta.IdPublico, ahora, periodo.Fin, propuesta.Precio, credito, costo, costo - credito));
+        return ApiResponse<CotizacionPropuestaInmediata>.Ok(new CotizacionPropuestaInmediata(propuesta.IdPublico, ahora, periodo.Fin, propuesta.Precio, credito, costo, costo - credito), AppResponseMessages.EndpointOperations.SolicitudesPlanPersonalizadoCotizarInmediata, AppResponseCodes.Messages.EndpointOperations.SolicitudesPlanPersonalizadoCotizarInmediata);
     }
 
 }

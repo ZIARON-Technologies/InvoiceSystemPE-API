@@ -141,25 +141,25 @@ public class MfaTests
     [Test]
     public async Task Activar_mfa_exige_un_primer_codigo_valido_y_guarda_solo_datos_protegidos()
     {
-        var configuracion = (await _mfa.IniciarConfiguracionAsync(_usuario.IdPublico)).Valor;
+        var configuracion = (await _mfa.IniciarConfiguracionAsync(_usuario.IdPublico)).Value;
         var secreto = configuracion.ClaveManual.Replace(" ", "");
         var incorrecto = await _mfa.ConfirmarConfiguracionAsync(_usuario.IdPublico, new SolicitudCodigoMfa("000000"));
         var sinActivar = _usuario.MfaHabilitado;
         var confirmado = await _mfa.ConfirmarConfiguracionAsync(_usuario.IdPublico, new SolicitudCodigoMfa(Totp.CalcularCodigo(secreto, _reloj.Ahora)));
-        var estado = (await _mfa.ObtenerEstadoAsync(_usuario.IdPublico)).Valor;
+        var estado = (await _mfa.ObtenerEstadoAsync(_usuario.IdPublico)).Value;
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(configuracion.UriOtpauth, Does.Contain($"secret={secreto}"));
             Assert.That(configuracion.QrPng, Does.StartWith("data:image/png;base64,"));
-            Assert.That(incorrecto.Error, Is.EqualTo(TipoError.Invalido));
+            Assert.That(incorrecto.FailureType, Is.EqualTo(ErrorType.Invalid));
             Assert.That(sinActivar, Is.False);
-            Assert.That(confirmado.Exito, Is.True);
-            Assert.That(confirmado.Valor.Codigos, Has.Count.EqualTo(10));
+            Assert.That(confirmado.Status, Is.True);
+            Assert.That(confirmado.Value.Codigos, Has.Count.EqualTo(10));
             Assert.That(_usuario.MfaHabilitado, Is.True);
             Assert.That(_usuario.SecretoTotpProtegido, Is.Not.Null.And.Not.Contain(secreto));
             Assert.That(_usuario.SecretoTotpPendienteProtegido, Is.Null);
-            Assert.That(_seguridad.CodigosRecuperacion.Select(c => c.HashCodigo), Is.EquivalentTo(confirmado.Valor.Codigos.Select(CodigosRecuperacion.Hash)));
+            Assert.That(_seguridad.CodigosRecuperacion.Select(c => c.HashCodigo), Is.EquivalentTo(confirmado.Value.Codigos.Select(CodigosRecuperacion.Hash)));
             Assert.That(estado.MfaHabilitado, Is.True);
             Assert.That(estado.CodigosRecuperacionDisponibles, Is.EqualTo(10));
             Assert.That(estado.CanalesTelefono, Is.Empty);
@@ -170,7 +170,7 @@ public class MfaTests
     [Test]
     public async Task Confirmar_con_el_qr_vencido_no_activa_mfa()
     {
-        var configuracion = (await _mfa.IniciarConfiguracionAsync(_usuario.IdPublico)).Valor;
+        var configuracion = (await _mfa.IniciarConfiguracionAsync(_usuario.IdPublico)).Value;
         _reloj.Ahora = _reloj.Ahora.AddMinutes(16);
 
         var resultado = await _mfa.ConfirmarConfiguracionAsync(_usuario.IdPublico,
@@ -178,7 +178,7 @@ public class MfaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Error, Is.EqualTo(TipoError.Conflicto));
+            Assert.That(resultado.FailureType, Is.EqualTo(ErrorType.Conflict));
             Assert.That(_usuario.MfaHabilitado, Is.False);
         }
     }
@@ -196,10 +196,10 @@ public class MfaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(nuevos.Exito, Is.True);
-            Assert.That(nuevos.Valor.Codigos, Is.Not.EquivalentTo(anteriores));
-            Assert.That(_seguridad.CodigosRecuperacion.Select(c => c.HashCodigo), Is.EquivalentTo(nuevos.Valor.Codigos.Select(CodigosRecuperacion.Hash)));
-            Assert.That(repetido.Error, Is.EqualTo(TipoError.Invalido));
+            Assert.That(nuevos.Status, Is.True);
+            Assert.That(nuevos.Value.Codigos, Is.Not.EquivalentTo(anteriores));
+            Assert.That(_seguridad.CodigosRecuperacion.Select(c => c.HashCodigo), Is.EquivalentTo(nuevos.Value.Codigos.Select(CodigosRecuperacion.Hash)));
+            Assert.That(repetido.FailureType, Is.EqualTo(ErrorType.Invalid));
         }
     }
 
@@ -215,9 +215,9 @@ public class MfaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(sinClave.Errores.Keys, Is.EquivalentTo(ErrorClaveActual));
-            Assert.That(sinCodigo.Errores.Keys, Is.EquivalentTo(ErrorCodigo));
-            Assert.That(desactivado.Exito, Is.True);
+            Assert.That(sinClave.FieldErrors.Keys, Is.EquivalentTo(ErrorClaveActual));
+            Assert.That(sinCodigo.FieldErrors.Keys, Is.EquivalentTo(ErrorCodigo));
+            Assert.That(desactivado.Status, Is.True);
             Assert.That(_usuario.MfaHabilitado, Is.False);
             Assert.That(_usuario.SecretoTotpProtegido, Is.Null);
             Assert.That(_seguridad.CodigosRecuperacion, Is.Empty);
@@ -233,19 +233,19 @@ public class MfaTests
 
         var paso1 = await _autenticacion.IniciarSesionAsync(new SolicitudInicioSesion(Correo, Clave), Navegador);
         var tokensTrasPaso1 = _repo.Tokens.Count;
-        var paso2 = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1.Desafio.Desafio, Totp.CalcularCodigo(secreto, _reloj.Ahora)), Navegador);
-        var reuso = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1.Desafio.Desafio, Totp.CalcularCodigo(secreto, _reloj.Ahora)), Navegador);
+        var paso2 = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1.Challenge.Desafio, Totp.CalcularCodigo(secreto, _reloj.Ahora)), Navegador);
+        var reuso = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1.Challenge.Desafio, Totp.CalcularCodigo(secreto, _reloj.Ahora)), Navegador);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(paso1.Desafio, Is.Not.Null);
-            Assert.That(paso1.Valor, Is.Null);
-            Assert.That(paso1.Desafio.Expira, Is.EqualTo(_reloj.Ahora.AddMinutes(5)));
+            Assert.That(paso1.Challenge, Is.Not.Null);
+            Assert.That(paso1.Value, Is.Null);
+            Assert.That(paso1.Challenge.Expira, Is.EqualTo(_reloj.Ahora.AddMinutes(5)));
             Assert.That(tokensTrasPaso1, Is.Zero);
-            Assert.That(paso2.Exito, Is.True);
-            Assert.That(paso2.Valor.AccessToken, Is.Not.Empty);
+            Assert.That(paso2.Status, Is.True);
+            Assert.That(paso2.Value.AccessToken, Is.Not.Empty);
             Assert.That(_repo.Tokens, Has.Count.EqualTo(1));
-            Assert.That(reuso.Error, Is.EqualTo(ErrorAutenticacion.DesafioVencido), "El desafío se consume al usarlo.");
+            Assert.That(reuso.AuthenticationError, Is.EqualTo(ErrorAutenticacion.DesafioVencido), "El desafío se consume al usarlo.");
         }
     }
 
@@ -262,8 +262,8 @@ public class MfaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(conCodigo.Exito, Is.True);
-            Assert.That(repetido.Error, Is.EqualTo(ErrorAutenticacion.SegundoFactorInvalido));
+            Assert.That(conCodigo.Status, Is.True);
+            Assert.That(repetido.AuthenticationError, Is.EqualTo(ErrorAutenticacion.SegundoFactorInvalido));
             Assert.That(_seguridad.CodigosRecuperacion.Count(c => c.UsadoEl == null), Is.EqualTo(9));
         }
     }
@@ -274,7 +274,7 @@ public class MfaTests
     {
         var (secreto, _) = await ActivarAsync();
         var desafio = await DesafioAsync();
-        var fallos = new List<ResultadoAutenticacion<Sesion>>();
+        var fallos = new List<ApiResponse<Sesion>>();
         for (var i = 0; i < 3; i++)
         {
             fallos.Add(await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(desafio, "000000"), Navegador));
@@ -289,11 +289,11 @@ public class MfaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(fallos.Select(f => f.Error), Has.All.EqualTo(ErrorAutenticacion.SegundoFactorInvalido));
+            Assert.That(fallos.Select(f => f.AuthenticationError), Has.All.EqualTo(ErrorAutenticacion.SegundoFactorInvalido));
             Assert.That(_usuario.IntentosFallidos, Is.EqualTo(3));
-            Assert.That(agotado.Error, Is.EqualTo(ErrorAutenticacion.DesafioVencido));
-            Assert.That(tarde.Error, Is.EqualTo(ErrorAutenticacion.DesafioVencido));
-            Assert.That(inexistente.Error, Is.EqualTo(ErrorAutenticacion.DesafioVencido));
+            Assert.That(agotado.AuthenticationError, Is.EqualTo(ErrorAutenticacion.DesafioVencido));
+            Assert.That(tarde.AuthenticationError, Is.EqualTo(ErrorAutenticacion.DesafioVencido));
+            Assert.That(inexistente.AuthenticationError, Is.EqualTo(ErrorAutenticacion.DesafioVencido));
             Assert.That(_repo.Tokens, Is.Empty);
         }
     }
@@ -303,7 +303,7 @@ public class MfaTests
     public async Task Fallos_del_segundo_factor_bloquean_la_cuenta()
     {
         var (secreto, _) = await ActivarAsync();
-        ResultadoAutenticacion<Sesion> ultimo = null;
+        ApiResponse<Sesion> ultimo = null;
         for (var i = 0; i < 5; i++)
         {
             ultimo = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(await DesafioAsync(), "000000"), Navegador);
@@ -314,10 +314,10 @@ public class MfaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ultimo.Error, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
+            Assert.That(ultimo.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
             Assert.That(_usuario.BloqueadoHasta, Is.Not.Null);
-            Assert.That(conCodigoCorrecto.Error, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
-            Assert.That(conCodigoCorrecto.Desafio, Is.Null);
+            Assert.That(conCodigoCorrecto.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
+            Assert.That(conCodigoCorrecto.Challenge, Is.Null);
             Assert.That(secreto, Is.Not.Empty);
         }
     }
@@ -340,11 +340,11 @@ public class MfaTests
             Assert.That(codigo, Has.Length.EqualTo(6).And.Match("^[0-9]{6}$"));
             Assert.That(guardado.HashCodigo, Is.Not.EqualTo(codigo));
             Assert.That(guardado.Expira, Is.EqualTo(_reloj.Ahora.AddMinutes(15)));
-            Assert.That(incorrecto.Errores.Keys, Is.EquivalentTo(ErrorCodigo));
-            Assert.That(correcto.Exito, Is.True);
+            Assert.That(incorrecto.FieldErrors.Keys, Is.EquivalentTo(ErrorCodigo));
+            Assert.That(correcto.Status, Is.True);
             Assert.That(_usuario.PasswordHash, Is.EqualTo("hash:NuevaClave2027"));
-            Assert.That(repetido.Exito, Is.False);
-            Assert.That(otroCorreo.Mensaje, Is.EqualTo(repetido.Mensaje), "El mensaje no revela si el correo existe.");
+            Assert.That(repetido.Status, Is.False);
+            Assert.That(otroCorreo.Message, Is.EqualTo(repetido.Message), "El mensaje no revela si el correo existe.");
         }
     }
 
@@ -366,7 +366,7 @@ public class MfaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(agotado.Exito, Is.False);
+            Assert.That(agotado.Status, Is.False);
             Assert.That(vigentes, Is.EqualTo(1));
             Assert.That(_usuario.PasswordHash, Is.EqualTo("hash:" + Clave));
         }
@@ -386,9 +386,9 @@ public class MfaTests
     /// <summary>Activa MFA para el usuario de prueba y devuelve su semilla y los códigos de recuperación.</summary>
     private async Task<(string Secreto, IReadOnlyList<string> Codigos)> ActivarAsync()
     {
-        var configuracion = (await _mfa.IniciarConfiguracionAsync(_usuario.IdPublico)).Valor;
+        var configuracion = (await _mfa.IniciarConfiguracionAsync(_usuario.IdPublico)).Value;
         var secreto = configuracion.ClaveManual.Replace(" ", "");
-        var codigos = (await _mfa.ConfirmarConfiguracionAsync(_usuario.IdPublico, new SolicitudCodigoMfa(Totp.CalcularCodigo(secreto, _reloj.Ahora)))).Valor.Codigos;
+        var codigos = (await _mfa.ConfirmarConfiguracionAsync(_usuario.IdPublico, new SolicitudCodigoMfa(Totp.CalcularCodigo(secreto, _reloj.Ahora)))).Value.Codigos;
 
         return (secreto, codigos);
     }
@@ -396,7 +396,7 @@ public class MfaTests
     /// <summary>Inicia sesión con la contraseña y devuelve el desafío del segundo paso.</summary>
     private async Task<Guid> DesafioAsync()
     {
-        return (await _autenticacion.IniciarSesionAsync(new SolicitudInicioSesion(Correo, Clave), Navegador)).Desafio.Desafio;
+        return (await _autenticacion.IniciarSesionAsync(new SolicitudInicioSesion(Correo, Clave), Navegador)).Challenge.Desafio;
     }
 
     /// <summary>Un código de 6 dígitos distinto del dado.</summary>

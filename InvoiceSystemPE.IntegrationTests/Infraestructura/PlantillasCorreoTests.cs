@@ -49,6 +49,22 @@ public class PlantillasCorreoTests
         }
     }
 
+    /// <summary>Los correos de cuenta conservan sus textos y sustituyen sus variables en ambos formatos.</summary>
+    [Test]
+    public void Correos_de_cuenta_conservan_las_instrucciones()
+    {
+        var confirmacion = _plantillas.Armar(new CorreoConfirmacion("a@ejemplo.pe", "Ana", "abc", 30));
+        var recuperacion = _plantillas.Armar(new CorreoRestablecimientoClave("a@ejemplo.pe", "Ana", "xyz", 15));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(confirmacion.Html, Does.Contain("Hola, Ana. Confirma que este correo es tuyo"));
+            Assert.That(confirmacion.Texto, Does.Contain("Abre este enlace para confirmarlo (vence en 30 minutos y sirve una sola vez):"));
+            Assert.That(recuperacion.Html, Does.Contain("Hola, Ana. Recibimos un pedido para recuperar el acceso a tu cuenta."));
+            Assert.That(recuperacion.Texto, Does.Contain("Abre este enlace para crear una contraseña nueva (vence en 15 minutos y sirve una sola vez):"));
+            Assert.That(recuperacion.Html, Does.Contain("Si no lo pediste, ignora este correo: tu contraseña no cambia."));
+        }
+    }
     /// <summary>Los enlaces llevan el token en el fragmento (#token), nunca como parámetro de la URL.</summary>
     [Test]
     public void Los_enlaces_llevan_el_token_en_el_fragmento()
@@ -78,6 +94,25 @@ public class PlantillasCorreoTests
         }
     }
 
+    /// <summary>Los avisos y comprobantes conservan sus mensajes y escapan los datos visibles.</summary>
+    [Test]
+    public void Aviso_y_comprobante_conservan_las_leyendas()
+    {
+        var aviso = _plantillas.Armar(new CorreoAvisoSeguridad("a@ejemplo.pe", "Ana", TipoAvisoSeguridad.ClaveCambiada, new DateTime(2027, 1, 15, 14, 0, 0, DateTimeKind.Utc), "10.0.0.1", "Chrome/123 Windows"));
+        var comprobante = _plantillas.Armar(new CorreoComprobante("c@ejemplo.pe", "Ana", "<Empresa>", "20123456789", "Factura electrónica", "F001-1", new DateOnly(2027, 1, 15), "PEN", 118m, []));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(aviso.Html, Does.Contain("Si fuiste tú, no tienes que hacer nada."));
+            Assert.That(aviso.Texto, Does.Contain("Chrome en Windows"));
+            Assert.That(comprobante.Asunto, Is.EqualTo("Factura electrónica F001-1 de <Empresa>"));
+            Assert.That(aviso.Texto, Does.Contain("revisa la seguridad de tu cuenta cuanto antes:"));
+            Assert.That(System.Net.WebUtility.HtmlDecode(comprobante.Html), Does.Contain("<Empresa> te envía su factura electrónica"));
+            Assert.That(comprobante.Html, Does.Not.Contain("<Empresa>"));
+            Assert.That(comprobante.Texto, Does.Contain("comunícate con <Empresa>."));
+            Assert.That(comprobante.Texto, Does.Contain("Este es un mensaje automático de InvoiceSystem; por favor, no lo respondas."));
+        }
+    }
     /// <summary>El comprobante va con sus adjuntos y la alerta con el botón a la aplicación.</summary>
     [Test]
     public void Comprobante_con_adjuntos_y_alerta_con_boton()

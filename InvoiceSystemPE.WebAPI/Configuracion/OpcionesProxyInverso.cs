@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Net;
 
@@ -39,12 +40,12 @@ public sealed class OpcionesProxyInverso
     {
         if (LimiteSaltos < 1)
         {
-            throw new InvalidOperationException("ProxyInverso:LimiteSaltos debe ser 1 o más.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message122);
         }
 
         if (!ConfiarEnCualquierOrigen && Proxies.Length == 0 && Redes.Length == 0)
         {
-            throw new InvalidOperationException("ProxyInverso está habilitado: indica sus Proxies o Redes confiables (o ConfiarEnCualquierOrigen si la API solo se alcanza a través del proxy).");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message123);
         }
 
         opciones.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;

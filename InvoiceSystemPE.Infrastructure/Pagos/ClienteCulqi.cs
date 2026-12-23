@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 using Microsoft.Extensions.Options;
 using System.Net.Http.Headers;
@@ -42,7 +43,7 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
         ArgumentNullException.ThrowIfNull(solicitud);
         if (solicitud.Importe <= 0 || decimal.Round(solicitud.Importe, 2) != solicitud.Importe)
         {
-            throw new ArgumentException("El importe debe ser positivo y tener como máximo dos decimales.", nameof(solicitud));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message064, nameof(solicitud));
         }
 
         var centimos = checked((long)(solicitud.Importe * 100));
@@ -50,7 +51,7 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
         var descripcion = opciones.Value.DescripcionOrden?.Trim();
         if (descripcion?.Length is not (>= 5 and <= 80))
         {
-            throw new InvalidOperationException("Configura una descripción válida para las órdenes de Culqi.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message065);
         }
 
         var datos = new DatosOrdenCulqi(centimos, "PEN", descripcion, numero, new PagadorCulqi(solicitud.Nombres, solicitud.Apellidos, solicitud.Correo, solicitud.Telefono), new DateTimeOffset(DateTime.SpecifyKind(solicitud.ExpiraEl, DateTimeKind.Utc)).ToUnixTimeSeconds(), true);
@@ -68,7 +69,7 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
         ArgumentNullException.ThrowIfNull(datos);
         if (datos.Centimos <= 0 || string.IsNullOrWhiteSpace(datos.Moneda) || string.IsNullOrWhiteSpace(datos.Numero) || datos.Numero.Length > 36 || datos.Pagador is null || datos.ExpiraUnix <= DateTimeOffset.UtcNow.ToUnixTimeSeconds() || !datos.Confirmar)
         {
-            throw new ArgumentException("La orden de prueba no contiene datos válidos o no está preparada para pago.", nameof(datos));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message066, nameof(datos));
         }
 
         using var solicitud = CrearSolicitud(HttpMethod.Post, null);
@@ -85,7 +86,7 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
     {
         if (string.IsNullOrWhiteSpace(id) || id.Length > 100 || id.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
         {
-            throw new ArgumentException("El identificador de orden no es válido.", nameof(id));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message067, nameof(id));
         }
 
         using var solicitud = CrearSolicitud(HttpMethod.Get, id);
@@ -106,12 +107,12 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
     {
         if (string.IsNullOrWhiteSpace(id) || !id.StartsWith("evt_test_", StringComparison.Ordinal) || id.Length > 100 || id.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
         {
-            throw new ArgumentException("El identificador del evento no es válido.", nameof(id));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message068, nameof(id));
         }
 
         if (string.IsNullOrWhiteSpace(opciones.Value.RutaEventos))
         {
-            throw new InvalidOperationException("Configura la ruta de eventos de Culqi.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message069);
         }
 
         using var solicitud = CrearSolicitud(HttpMethod.Get, id, opciones.Value.RutaEventos);
@@ -120,7 +121,7 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
         using var respuesta = await http.SendAsync(solicitud, HttpCompletionOption.ResponseHeadersRead, limite.Token);
         if (!respuesta.IsSuccessStatusCode)
         {
-            throw new HttpRequestException($"Culqi respondió HTTP {(int)respuesta.StatusCode}.", null, respuesta.StatusCode);
+            throw new HttpRequestException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message010, (object)((int)respuesta.StatusCode)), null, respuesta.StatusCode);
         }
 
         try
@@ -136,14 +137,14 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
             var referenciaCargo = objeto.TryGetProperty("charge_id", out var campoCargo) && campoCargo.ValueKind == JsonValueKind.String ? campoCargo.GetString() : null;
             if (eventoId != id || string.IsNullOrWhiteSpace(tipo) || string.IsNullOrWhiteSpace(referencia))
             {
-                throw new InvalidOperationException("El evento consultado no contiene datos válidos.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message070);
             }
 
             return new EventoPasarela(eventoId, tipo, referencia, referenciaCargo);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
         {
-            throw new InvalidOperationException("Culqi devolvió un evento inválido.", ex);
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message071, ex);
         }
     }
 
@@ -162,7 +163,7 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
         ArgumentNullException.ThrowIfNull(solicitud);
         if (!((IPasarelaCargos)this).Disponible())
         {
-            throw new InvalidOperationException("Los cargos de prueba no están disponibles.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message072);
         }
 
         var token = solicitud.Token;
@@ -170,13 +171,13 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
             || string.IsNullOrWhiteSpace(token) || token.Length > 100 || !(token.StartsWith("tkn_test_", StringComparison.Ordinal) || token.StartsWith("ype_test_", StringComparison.Ordinal))
             || token.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
         {
-            throw new ArgumentException("Los datos del cargo de prueba no son válidos.", nameof(solicitud));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message073, nameof(solicitud));
         }
 
         var dispositivo = solicitud.DispositivoId;
         if (dispositivo is not null && (dispositivo.Length is 0 or > 100 || dispositivo.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-')))
         {
-            throw new ArgumentException("El identificador del dispositivo no es válido.", nameof(solicitud));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message074, nameof(solicitud));
         }
 
         return await CrearCargoFuenteAsync(solicitud.OrdenId, solicitud.Importe, solicitud.Correo, token, dispositivo, null, cancellationToken);
@@ -194,12 +195,12 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
         ArgumentNullException.ThrowIfNull(solicitud);
         if (!((IPasarelaCargos)this).AutenticacionDisponible())
         {
-            throw new InvalidOperationException("La continuación 3DS no está habilitada o su contrato no está configurado.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message075);
         }
 
         if (autenticacion?.FormatoValido() != true || string.IsNullOrEmpty(solicitud.DispositivoId))
         {
-            throw new ArgumentException("Los datos de la autenticación 3DS no son válidos.", nameof(autenticacion));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message076, nameof(autenticacion));
         }
 
         // Valida token, importe, correo y dispositivo con las mismas reglas del primer cargo.
@@ -208,7 +209,7 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
             || string.IsNullOrWhiteSpace(token) || token.Length > 100 || !(token.StartsWith("tkn_test_", StringComparison.Ordinal) || token.StartsWith("ype_test_", StringComparison.Ordinal))
             || token.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_') || solicitud.DispositivoId.Length > 100 || solicitud.DispositivoId.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))
         {
-            throw new ArgumentException("Los datos del cargo de prueba no son válidos.", nameof(solicitud));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message073, nameof(solicitud));
         }
 
         return await CrearCargoFuenteAsync(solicitud.OrdenId, solicitud.Importe, solicitud.Correo, token, solicitud.DispositivoId, autenticacion, cancellationToken);
@@ -224,14 +225,14 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
         ArgumentNullException.ThrowIfNull(solicitud);
         if (!((IPasarelaCargosRecurrentes)this).Disponible())
         {
-            throw new InvalidOperationException("Los cargos recurrentes de prueba no están disponibles.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message077);
         }
 
         var referencia = solicitud.Tarjeta;
         if (solicitud.OrdenId == Guid.Empty || solicitud.Importe <= 0 || decimal.Round(solicitud.Importe, 2) != solicitud.Importe || string.IsNullOrWhiteSpace(solicitud.Correo) || solicitud.Correo.Length > 50
             || referencia?.StartsWith("crd_test_", StringComparison.Ordinal) != true || referencia.Length <= 9 || referencia.Length > 100 || referencia.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
         {
-            throw new ArgumentException("Los datos del cargo recurrente de prueba no son válidos.", nameof(solicitud));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message078, nameof(solicitud));
         }
 
         return await CrearCargoFuenteAsync(solicitud.OrdenId, solicitud.Importe, solicitud.Correo, referencia, null, null, cancellationToken);
@@ -242,7 +243,7 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
         var centimos = checked((long)(importe * 100));
         if (centimos is < 100 or > 9999900)
         {
-            throw new ArgumentException("El importe está fuera de los límites documentados para un cargo.", nameof(importe));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message079, nameof(importe));
         }
 
         using var solicitud = CrearSolicitud(HttpMethod.Post, null, opciones.Value.RutaCargos);
@@ -270,19 +271,18 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
     {
         if (!((IPasarelaCargos)this).Disponible() || string.IsNullOrWhiteSpace(id) || !id.StartsWith("chr_test_", StringComparison.Ordinal) || id.Length > 100 || id.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
         {
-            throw new ArgumentException("El cargo de prueba no está disponible o su identificador no es válido.", nameof(id));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message080, nameof(id));
         }
 
         using var solicitud = CrearSolicitud(HttpMethod.Get, id, opciones.Value.RutaCargos);
         var cargo = await EnviarCargoAsync(solicitud, false, null, null, false, cancellationToken);
         if (cargo.Id != id)
         {
-            throw new InvalidOperationException("El cargo consultado no coincide con el identificador solicitado.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message081);
         }
 
         return cargo;
     }
-
 #pragma warning disable S3776
     private async Task<CargoPasarela> EnviarCargoAsync(HttpRequestMessage solicitud, bool creacion, Guid? ordenEsperada, long? centimosEsperados, bool reconocerDesafio, CancellationToken cancellationToken)
 #pragma warning restore S3776
@@ -296,7 +296,7 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
         // 3DS» y deja el intento en resultado desconocido, sin reenviar.
         if (!respuesta.IsSuccessStatusCode || creacion && respuesta.StatusCode is not (System.Net.HttpStatusCode.OK or System.Net.HttpStatusCode.Created))
         {
-            throw new HttpRequestException($"Culqi respondió HTTP {(int)respuesta.StatusCode}.", null, respuesta.StatusCode);
+            throw new HttpRequestException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message010, (object)((int)respuesta.StatusCode)), null, respuesta.StatusCode);
         }
 
         try
@@ -312,19 +312,19 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
                 || cargo.CentimosActuales is null or < 0 || cargo.CentimosDevueltos is null or < 0 || cargo.Capturado is null || cargo.Pagado is null || cargo.EnDisputa is null
                 || cargo.Moneda != "PEN" || !Guid.TryParseExact(cargo.Metadata?.OrdenId, "N", out var ordenId))
             {
-                throw new InvalidOperationException(creacion ? "El proveedor requiere un flujo adicional de autenticación 3DS o devolvió un cargo incompleto." : "Culqi devolvió un cargo incompleto o incompatible.");
+                throw new InvalidOperationException(creacion ? AppResponseMessages.ProviderMessages.AdditionalAuthentication : AppResponseMessages.ProviderMessages.IncompleteCharge);
             }
 
             if (creacion && (ordenId != ordenEsperada || cargo.Centimos != centimosEsperados))
             {
-                throw new InvalidOperationException("El cargo recibido no coincide con la orden o el importe solicitado.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message082);
             }
 
             return new CargoPasarela(cargo.Id, cargo.Centimos.Value, cargo.CentimosActuales.Value, cargo.Moneda, ordenId, cargo.Capturado.Value, cargo.Pagado.Value, cargo.EnDisputa.Value, cargo.CentimosDevueltos.Value);
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException("Culqi devolvió una respuesta de cargo inválida.", ex);
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message083, ex);
         }
     }
 
@@ -367,18 +367,18 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
             || string.IsNullOrWhiteSpace(configuracion.RutaOrdenes) || Uri.TryCreate(configuracion.RutaOrdenes, UriKind.Absolute, out _) || configuracion.RutaOrdenes.Contains('\\') || configuracion.RutaOrdenes.Contains('?') || configuracion.RutaOrdenes.Contains('#')
             || string.IsNullOrWhiteSpace(configuracion.ClavePrivada) || !configuracion.ClavePrivada.StartsWith("sk_test_", StringComparison.Ordinal) || configuracion.SegundosEspera <= 0)
         {
-            throw new InvalidOperationException("Configura la URL HTTPS, ruta, tiempo y clave de prueba de Culqi en el proveedor seguro de configuración.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message084);
         }
 
         var ruta = (rutaAlternativa ?? configuracion.RutaOrdenes).TrimEnd('/');
         if (string.IsNullOrWhiteSpace(ruta) || Uri.TryCreate(ruta, UriKind.Absolute, out _) || ruta.Contains('\\') || ruta.Contains('?') || ruta.Contains('#'))
         {
-            throw new InvalidOperationException("La ruta del servicio Culqi no es válida.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message085);
         }
         var uri = new Uri(baseUri, id is null ? ruta : $"{ruta}/{Uri.EscapeDataString(id)}");
         if (uri.Scheme != baseUri.Scheme || uri.Host != baseUri.Host || uri.Port != baseUri.Port)
         {
-            throw new InvalidOperationException("La ruta de Culqi debe pertenecer al proveedor configurado.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message086);
         }
 
         var solicitud = new HttpRequestMessage(metodo, uri);
@@ -394,7 +394,7 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
         using var respuesta = await http.SendAsync(solicitud, HttpCompletionOption.ResponseHeadersRead, limite.Token);
         if (!respuesta.IsSuccessStatusCode)
         {
-            throw new HttpRequestException($"Culqi respondió HTTP {(int)respuesta.StatusCode}.", null, respuesta.StatusCode);
+            throw new HttpRequestException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message010, (object)((int)respuesta.StatusCode)), null, respuesta.StatusCode);
         }
 
         try
@@ -402,14 +402,14 @@ public sealed class ClienteCulqi(HttpClient http, IOptions<OpcionesCulqi> opcion
             var orden = await respuesta.Content.ReadFromJsonAsync<OrdenCulqi>(cancellationToken: limite.Token);
             if (orden is null || string.IsNullOrWhiteSpace(orden.Id) || string.IsNullOrWhiteSpace(orden.Numero) || string.IsNullOrWhiteSpace(orden.Estado) || string.IsNullOrWhiteSpace(orden.Moneda) || orden.Centimos <= 0)
             {
-                throw new InvalidOperationException("Culqi devolvió una orden incompleta.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message087);
             }
 
             return orden;
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException("Culqi devolvió una respuesta de orden inválida.", ex);
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message088, ex);
         }
     }
 }

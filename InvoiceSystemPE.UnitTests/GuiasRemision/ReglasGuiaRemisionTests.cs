@@ -1,6 +1,8 @@
 using InvoiceSystemPE.Application.GuiasRemision;
 using InvoiceSystemPE.Application.Series;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Application.Comun;
 
 namespace InvoiceSystemPE.UnitTests.GuiasRemision;
 
@@ -79,6 +81,17 @@ public class ReglasGuiaRemisionTests
     public void Remitente_con_transporte_publico_valida()
     {
         Assert.That(ReglasGuiaRemision.Validar(Remitente("01"), Hoy, RucEmpresa), Is.Empty);
+    }
+
+    /// <summary>Los errores dinámicos conservan su código hasta el resultado de la operación.</summary>
+    [Test]
+    public void Validaciones_de_guia_conservan_codigos_por_campo()
+    {
+        var guia = Remitente("01") with { Items = [new DatosItemGuiaRemision(null, "Cajas", "BX", 0)] };
+        var errores = ReglasGuiaRemision.Validar(guia, Hoy, RucEmpresa);
+        var resultado = ApiResponse<object>.Invalid(errores);
+
+        Assert.That(resultado.MessageCodes["items[0].cantidad"], Has.One.EqualTo(AppResponseCodes.Messages.GuideTemplates.Message002));
     }
 
     /// <summary>Con transporte público se exige el transportista; con privado, vehículo y conductor.</summary>

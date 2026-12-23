@@ -1,4 +1,7 @@
-using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Application.Seguridad;
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.WebAPI.Seguridad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,17 +14,26 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// </summary>
 [Authorize]
 [Route("api/plataforma/mis-permisos")]
-public sealed class PlataformaAccesoController(IRepositorioPermisosPlataforma permisos, TimeProvider reloj) : ApiController
+public sealed class PlataformaAccesoController(IPermisosPlataformaService servicio) : ApiController
 {
     /// <summary>Lista los códigos de permiso de plataforma vigentes del usuario de la sesión (vacía si no tiene).</summary>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Códigos de permiso.</returns>
     [HttpGet]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<string>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
         var usuario = User.UsuarioIdPublico();
-        IReadOnlyList<string> codigos = usuario is null ? [] : await permisos.ListarVigentesAsync(usuario.Value, reloj.GetUtcNow().UtcDateTime, cancellationToken);
-        return Ok(codigos);
+        var response = await servicio.ListarPropiosAsync(usuario, cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 }

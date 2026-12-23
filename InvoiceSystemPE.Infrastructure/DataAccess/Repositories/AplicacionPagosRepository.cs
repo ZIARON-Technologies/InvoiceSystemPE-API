@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
@@ -18,12 +19,12 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La aplicación de propuestas requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message021);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var usuario = await db.CuentasUsuarios.Where(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.IdPublico == propietarioId && x.Usuario.Activo).Select(x => x.Usuario).FirstOrDefaultAsync(cancellationToken);
         var orden = await db.Set<OrdenContratacion>().AsNoTracking().Include(x => x.PropuestaPersonalizada).ThenInclude(x => x.Solicitud).FirstOrDefaultAsync(x => x.IdPublico == ordenId && x.CuentaId == cuentaId, cancellationToken);
@@ -110,12 +111,12 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La aplicación transaccional de cupones requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message022);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var usuario = await db.CuentasUsuarios.Where(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.IdPublico == propietarioId && x.Usuario.Activo).Select(x => x.Usuario).FirstOrDefaultAsync(cancellationToken);
         var orden = await db.Set<OrdenContratacion>().AsNoTracking().FirstOrDefaultAsync(x => x.IdPublico == ordenId && x.CuentaId == cuentaId, cancellationToken);
@@ -137,7 +138,7 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
         }
 
         var cupon = db.Database.IsSqlServer()
-            ? await db.Set<CuponPromocional>().FromSqlInterpolated($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {redencion.CuponId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+            ? await db.Set<CuponPromocional>().FromSql($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {redencion.CuponId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
             : await db.Set<CuponPromocional>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == redencion.CuponId, cancellationToken);
         var plan = await db.Planes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == orden.PlanId && x.Activo, cancellationToken);
         var actual = await db.Suscripciones.AsNoTracking().Where(x => x.CuentaId == cuentaId).OrderByDescending(x => x.FechaInicio).ThenByDescending(x => x.Id).FirstOrDefaultAsync(cancellationToken);
@@ -176,12 +177,12 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La aplicación transaccional de cambios requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message023);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var usuario = await db.CuentasUsuarios.Where(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.IdPublico == propietarioId && x.Usuario.Activo).Select(x => x.Usuario).FirstOrDefaultAsync(cancellationToken);
         var orden = await db.Set<OrdenContratacion>().AsNoTracking().FirstOrDefaultAsync(x => x.IdPublico == ordenId && x.CuentaId == cuentaId, cancellationToken);
@@ -287,12 +288,12 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La aplicación transaccional de pagos requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message024);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         if (cuenta is not { Activo: true })
         {
@@ -408,7 +409,7 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La revisión de pagos requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message025);
         }
 
         var cuentaId = await db.Set<PagoVerificado>().AsNoTracking().Where(p => p.IdPublico == pagoId).Select(p => (int?)p.IntentoPago.Orden.CuentaId).FirstOrDefaultAsync(cancellationToken);
@@ -419,7 +420,7 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var pago = await db.Set<PagoVerificado>().FirstOrDefaultAsync(p => p.IdPublico == pagoId && p.IntentoPago.Orden.CuentaId == cuentaId, cancellationToken);
         if (pago is not null)
@@ -457,7 +458,7 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
 
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La revisión de pagos requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message025);
         }
 
         var cuentaId = await db.Set<IntentoPago>().AsNoTracking().Where(x => (x.Medio == MedioIntentoPago.CargoTokenizado || x.Medio == MedioIntentoPago.CargoRecurrente) && x.ReferenciaProveedor == cargo.Id && x.Orden.IdPublico == cargo.OrdenId).Select(x => (int?)x.Orden.CuentaId).FirstOrDefaultAsync(cancellationToken);
@@ -468,7 +469,7 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var pago = await db.Set<PagoVerificado>().Include(x => x.IntentoPago).ThenInclude(x => x.Orden)
             .FirstOrDefaultAsync(x => x.ReferenciaProveedor == cargo.Id && x.IntentoPago.Orden.IdPublico == cargo.OrdenId && x.IntentoPago.Orden.CuentaId == cuentaId, cancellationToken);
@@ -538,7 +539,7 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La aplicación transaccional de pagos requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message024);
         }
 
         // La reserva de la cuenta serializa pagos distintos y reintentos antes de revisar la suscripción vigente.
@@ -546,7 +547,7 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
             ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
             : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         if (cuenta is null || !cuenta.Activo)
         {

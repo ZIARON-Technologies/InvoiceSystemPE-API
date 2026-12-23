@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Entities;
 using System.Globalization;
 using System.Xml.Linq;
@@ -65,7 +66,7 @@ public static class LotesXmlBuilder
         ArgumentNullException.ThrowIfNull(empresa);
         if (resumen.Detalles.Count == 0)
         {
-            throw new ArgumentException("El resumen diario no contiene comprobantes.", nameof(resumen));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message120, nameof(resumen));
         }
 
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), new XElement(Summary + "SummaryDocuments",
@@ -86,7 +87,7 @@ public static class LotesXmlBuilder
         ArgumentNullException.ThrowIfNull(empresa);
         if (baja.Detalles.Count == 0)
         {
-            throw new ArgumentException("La comunicación de baja no contiene comprobantes.", nameof(baja));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message121, nameof(baja));
         }
 
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), new XElement(Voided + "VoidedDocuments",

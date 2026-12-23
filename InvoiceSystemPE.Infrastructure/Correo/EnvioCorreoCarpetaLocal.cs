@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using Microsoft.Extensions.Logging;
 using System.Text;
 
@@ -32,7 +33,7 @@ public sealed class EnvioCorreoCarpetaLocal(OpcionesEnvioCorreo opciones, TimePr
 
         if (logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Correo de desarrollo ({Plantilla}) guardado en {Carpeta}", correo.Plantilla, destino);
+            logger.LogInformation(AppResponseMessages.TechnicalLogs.Message021, correo.Plantilla, destino);
         }
     }
 }

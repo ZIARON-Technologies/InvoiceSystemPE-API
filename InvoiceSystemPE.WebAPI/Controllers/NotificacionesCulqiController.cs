@@ -12,6 +12,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 
 /// <summary>Recepción de notificaciones de la pasarela de prueba.</summary>
 [AllowAnonymous]
+[SkipStatusCodePages]
 [Route("api/notificaciones/culqi")]
 public sealed class NotificacionesCulqiController(IOptions<OpcionesCulqi> opciones, IProcesadorEventosPago procesador) : ControllerBase
 {
@@ -71,11 +72,18 @@ public sealed class NotificacionesCulqiController(IOptions<OpcionesCulqi> opcion
         }
 
         var resultado = await procesador.ProcesarAsync(id, cancellationToken);
-        if (resultado.Error == Application.Comun.TipoError.Invalido)
+        if (resultado.FailureType == Application.Comun.ErrorType.Invalid)
         {
             return BadRequest();
         }
 
-        return resultado.Exito ? Ok() : StatusCode(StatusCodes.Status503ServiceUnavailable);
+        if (resultado.Status)
+        {
+            return Ok();
+        }
+        else
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
     }
 }

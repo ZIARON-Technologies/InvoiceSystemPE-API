@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
@@ -74,12 +75,12 @@ public sealed class CuponesRepository(AppDbContext db, TimeProvider reloj = null
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La liberación de cupones requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message031);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var propietario = await db.CuentasUsuarios.AsNoTracking().FirstOrDefaultAsync(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.Activo && x.Usuario.IdPublico == propietarioId, cancellationToken);
         var cuponId = await db.Set<RedencionCupon>().AsNoTracking().Where(x => x.CuentaId == cuentaId && x.Orden.IdPublico == ordenId).Select(x => (long?)x.CuponId).FirstOrDefaultAsync(cancellationToken);
@@ -89,7 +90,7 @@ public sealed class CuponesRepository(AppDbContext db, TimeProvider reloj = null
         }
 
         var cupon = db.Database.IsSqlServer()
-            ? await db.Set<CuponPromocional>().FromSqlInterpolated($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuponId.Value}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Set<CuponPromocional>().FromSql($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuponId.Value}").SingleOrDefaultAsync(cancellationToken)
             : await db.Set<CuponPromocional>().SingleOrDefaultAsync(x => x.Id == cuponId, cancellationToken);
         var redencion = await db.Set<RedencionCupon>().Include(x => x.Orden).FirstOrDefaultAsync(x => x.CuentaId == cuentaId && x.CuponId == cuponId && x.Orden.IdPublico == ordenId, cancellationToken);
         if (redencion is not null)
@@ -141,13 +142,13 @@ public sealed class CuponesRepository(AppDbContext db, TimeProvider reloj = null
 
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La reserva de cupones requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message032);
         }
 
         // Los bloqueos explícitos de cuenta y cupón duran hasta el commit; el resto de lecturas no toma rangos serializables.
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {solicitud.CuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {solicitud.CuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == solicitud.CuentaId, cancellationToken);
         var propietario = await db.CuentasUsuarios.AsNoTracking().FirstOrDefaultAsync(x => x.CuentaId == solicitud.CuentaId && x.EsPropietario && x.Usuario.Activo && x.Usuario.IdPublico == solicitud.PropietarioId, cancellationToken);
         if (cuenta is not { Activo: true } || propietario is null)
@@ -168,7 +169,7 @@ public sealed class CuponesRepository(AppDbContext db, TimeProvider reloj = null
         var actual = await db.Suscripciones.AsNoTracking().Where(x => x.CuentaId == solicitud.CuentaId && x.FechaInicio <= ahora).OrderByDescending(x => x.FechaInicio).ThenByDescending(x => x.Id).FirstOrDefaultAsync(cancellationToken);
         var plan = await db.Planes.AsNoTracking().FirstOrDefaultAsync(x => x.Codigo == solicitud.CodigoPlan && x.Activo, cancellationToken);
         var cupon = db.Database.IsSqlServer()
-            ? await db.Set<CuponPromocional>().FromSqlInterpolated($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Codigo] = {solicitud.CodigoCupon}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Set<CuponPromocional>().FromSql($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Codigo] = {solicitud.CodigoCupon}").SingleOrDefaultAsync(cancellationToken)
             : await db.Set<CuponPromocional>().SingleOrDefaultAsync(x => x.Codigo == solicitud.CodigoCupon, cancellationToken);
         if (cupon is not null)
         {
@@ -235,7 +236,7 @@ public sealed class CuponesRepository(AppDbContext db, TimeProvider reloj = null
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La administración de cupones requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message033);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
@@ -245,7 +246,7 @@ public sealed class CuponesRepository(AppDbContext db, TimeProvider reloj = null
         }
 
         var codigoExiste = db.Database.IsSqlServer()
-            ? await db.Set<CuponPromocional>().FromSqlInterpolated($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Codigo] = {cupon.Codigo}").AnyAsync(cancellationToken)
+            ? await db.Set<CuponPromocional>().FromSql($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Codigo] = {cupon.Codigo}").AnyAsync(cancellationToken)
             : await db.Set<CuponPromocional>().AnyAsync(x => x.Codigo == cupon.Codigo, cancellationToken);
         if (codigoExiste)
         {
@@ -298,7 +299,7 @@ public sealed class CuponesRepository(AppDbContext db, TimeProvider reloj = null
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La administración de cupones requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message033);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
@@ -308,7 +309,7 @@ public sealed class CuponesRepository(AppDbContext db, TimeProvider reloj = null
         }
 
         var cupon = db.Database.IsSqlServer()
-            ? await db.Set<CuponPromocional>().FromSqlInterpolated($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [IdPublico] = {idPublico}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Set<CuponPromocional>().FromSql($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [IdPublico] = {idPublico}").SingleOrDefaultAsync(cancellationToken)
             : await db.Set<CuponPromocional>().SingleOrDefaultAsync(x => x.IdPublico == idPublico, cancellationToken);
         if (cupon is not null)
         {

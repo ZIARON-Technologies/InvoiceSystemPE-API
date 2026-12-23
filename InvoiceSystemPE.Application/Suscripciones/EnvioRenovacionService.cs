@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -7,22 +8,22 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public sealed class EnvioRenovacionService(IRepositorioReservasRenovacion reservas, IRepositorioIntentosPago intentos, IProtectorReferenciasTarjeta protector, IPasarelaCargosRecurrentes pasarela, ICargosTokenizadosService cargos, OpcionesTarjetasPago opciones, TimeProvider reloj)
 {
     /// <summary>Intenta enviar una reserva una sola vez; falso indica que no quedó un pago verificado.</summary>
-    public async Task<Resultado<bool>> EnviarAsync(Guid reservaId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> EnviarAsync(Guid reservaId, CancellationToken cancellationToken = default)
     {
         if (reservaId == Guid.Empty)
         {
-            return Resultado<bool>.Invalido("reserva", "Indica una reserva de renovación válida.");
+            return ApiResponse<bool>.Invalid("reserva", AppResponseMessages.BusinessErrors.Validation096, AppResponseCodes.Messages.BusinessErrors.Validation096);
         }
 
         if (!opciones.RenovacionPublicada() || !pasarela.Disponible())
         {
-            return Resultado<bool>.Conflicto("El envío de renovación de prueba no está disponible.");
+            return ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict104, AppResponseCodes.Messages.BusinessErrors.Conflict104);
         }
 
         var envio = await reservas.TomarParaEnvioAsync(reservaId, opciones.VersionCondicionesRenovacion, reloj.GetUtcNow().UtcDateTime, cancellationToken);
         if (envio is null)
         {
-            return Resultado<bool>.Conflicto("La reserva ya fue tomada o sus condiciones cambiaron.");
+            return ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict105, AppResponseCodes.Messages.BusinessErrors.Conflict105);
         }
 
         CargoPasarela cargo = null;
@@ -45,10 +46,10 @@ public sealed class EnvioRenovacionService(IRepositorioReservasRenovacion reserv
         var intento = await intentos.FinalizarPreparacionAsync(envio.IntentoId, cargo?.Id, CancellationToken.None);
         if (cargo is null || intento.ReferenciaProveedor != cargo.Id || !cargo.Capturado || !cargo.Pagado || cargo.EnDisputa || cargo.CentimosDevueltos != 0 || cargo.CentimosActuales != cargo.Centimos)
         {
-            return Resultado<bool>.Ok(false);
+            return ApiResponse<bool>.Ok(false);
         }
 
         var verificado = await cargos.ProcesarCargoConsultadoAsync(cargo, CancellationToken.None);
-        return Resultado<bool>.Ok(verificado.Exito && verificado.Valor);
+        return ApiResponse<bool>.Ok(verificado.Status && verificado.Value);
     }
 }

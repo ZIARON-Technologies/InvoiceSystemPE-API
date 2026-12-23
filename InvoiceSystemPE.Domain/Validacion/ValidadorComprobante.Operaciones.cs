@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Calculo;
@@ -34,7 +35,7 @@ public static partial class ValidadorComprobante
         TipoOperacion.SujetaDetraccion, TipoOperacion.SujetaPercepcion
     };
 
-    private static void ValidarOperacion(Comprobante c, Action<string, string> error)
+    private static void ValidarOperacion(Comprobante c, ValidationErrorHandler error)
     {
         var tieneDetraccion = !string.IsNullOrWhiteSpace(c.DetraccionCodigo);
         var tienePercepcion = !string.IsNullOrWhiteSpace(c.PercepcionCodigo);
@@ -46,12 +47,12 @@ public static partial class ValidadorComprobante
             // La boleta y las notas no llevan estas operaciones (las notas solo heredan el tipo de operación).
             if (c.TipoDocumento == TipoDocumento.Boleta && c.TipoOperacion != TipoOperacion.VentaInterna)
             {
-                error("tipoOperacion", "La boleta electrónica solo admite venta interna.");
+                error("tipoOperacion", AppResponseMessages.DomainValidation.Message001, AppResponseCodes.Messages.DomainValidation.Message001);
             }
 
             if (tieneDetraccion || tienePercepcion || tieneRetencion || tieneAnticipos || c.EsAnticipo)
             {
-                error("tipoOperacion", "La detracción, la percepción, la retención y los anticipos solo se usan en una factura electrónica.");
+                error("tipoOperacion", AppResponseMessages.DomainValidation.Message002, AppResponseCodes.Messages.DomainValidation.Message002);
             }
 
             return;
@@ -59,7 +60,7 @@ public static partial class ValidadorComprobante
 
         if (!OperacionesFactura.Contains(c.TipoOperacion))
         {
-            error("tipoOperacion", "Elige el tipo de operación: venta interna, exportación, detracción o percepción.");
+            error("tipoOperacion", AppResponseMessages.DomainValidation.Message003, AppResponseCodes.Messages.DomainValidation.Message003);
             return;
         }
 
@@ -69,11 +70,11 @@ public static partial class ValidadorComprobante
             // ERR-2642: en una exportación todos los ítems son de exportación (40); y solo ahí.
             if (exportacion && item.TipoAfectacionIgv != TipoAfectacionIgv.Exportacion)
             {
-                error($"items[{item.Orden}].tipoAfectacionIgv", $"Ítem {item.Orden}: en una exportación todos los ítems van como \"Exportación\".");
+                error($"items[{item.Orden}].tipoAfectacionIgv", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message001, (object)(item.Orden)), AppResponseCodes.Messages.DomainTemplates.Message001);
             }
             else if (!exportacion && item.TipoAfectacionIgv == TipoAfectacionIgv.Exportacion)
             {
-                error($"items[{item.Orden}].tipoAfectacionIgv", $"Ítem {item.Orden}: \"Exportación\" solo se usa cuando el tipo de operación es una exportación.");
+                error($"items[{item.Orden}].tipoAfectacionIgv", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message002, (object)(item.Orden)), AppResponseCodes.Messages.DomainTemplates.Message002);
             }
         }
 
@@ -83,12 +84,12 @@ public static partial class ValidadorComprobante
         ValidarAnticipos(c, tieneAnticipos, error);
     }
 
-    private static void ValidarDetraccion(Comprobante c, bool tieneDetraccion, Action<string, string> error)
+    private static void ValidarDetraccion(Comprobante c, bool tieneDetraccion, ValidationErrorHandler error)
     {
         // ERR-3127 y ERR-3128: el tipo de operación 1001 y la detracción van juntos.
         if (c.TipoOperacion == TipoOperacion.SujetaDetraccion && !tieneDetraccion)
         {
-            error("detraccion.codigo", "Una operación sujeta a detracción debe indicar el bien o servicio (catálogo 54).");
+            error("detraccion.codigo", AppResponseMessages.DomainValidation.Message004, AppResponseCodes.Messages.DomainValidation.Message004);
             return;
         }
 
@@ -96,7 +97,7 @@ public static partial class ValidadorComprobante
         {
             if (tieneDetraccion)
             {
-                error("detraccion", "La detracción solo se usa con el tipo de operación \"Sujeta a detracción\".");
+                error("detraccion", AppResponseMessages.DomainValidation.Message005, AppResponseCodes.Messages.DomainValidation.Message005);
             }
 
             return;
@@ -104,31 +105,31 @@ public static partial class ValidadorComprobante
 
         if (c.DetraccionPorcentaje is not (> 0 and <= 100))
         {
-            error("detraccion.porcentaje", "Indica el porcentaje de la detracción (mayor a 0 y hasta 100).");
+            error("detraccion.porcentaje", AppResponseMessages.DomainValidation.Message006, AppResponseCodes.Messages.DomainValidation.Message006);
         }
 
         // ERR-3034: la cuenta en el Banco de la Nación es obligatoria.
         if (string.IsNullOrWhiteSpace(c.DetraccionCuenta) || !CuentaBancaria().IsMatch(c.DetraccionCuenta))
         {
-            error("detraccion.cuenta", "Indica tu cuenta de detracciones en el Banco de la Nación (solo números y guiones).");
+            error("detraccion.cuenta", AppResponseMessages.DomainValidation.Message007, AppResponseCodes.Messages.DomainValidation.Message007);
         }
 
         if (c.DetraccionMonto is null)
         {
-            error("tipoCambio", "Indica el tipo de cambio: la detracción se deposita en soles.");
+            error("tipoCambio", AppResponseMessages.DomainValidation.Message008, AppResponseCodes.Messages.DomainValidation.Message008);
         }
         else if (c.DetraccionMonto <= 0)
         {
-            error("detraccion.porcentaje", "El monto de la detracción debe ser mayor a cero.");
+            error("detraccion.porcentaje", AppResponseMessages.DomainValidation.Message009, AppResponseCodes.Messages.DomainValidation.Message009);
         }
     }
 
-    private static void ValidarPercepcion(Comprobante c, bool tienePercepcion, Action<string, string> error)
+    private static void ValidarPercepcion(Comprobante c, bool tienePercepcion, ValidationErrorHandler error)
     {
         // ERR-3093, ERR-3308 y ERR-3330: el tipo de operación 2001 y la percepción van juntos, y solo al contado.
         if (c.TipoOperacion == TipoOperacion.SujetaPercepcion && !tienePercepcion)
         {
-            error("percepcion.codigo", "Una operación sujeta a percepción debe indicar el régimen de percepción.");
+            error("percepcion.codigo", AppResponseMessages.DomainValidation.Message010, AppResponseCodes.Messages.DomainValidation.Message010);
             return;
         }
 
@@ -136,7 +137,7 @@ public static partial class ValidadorComprobante
         {
             if (tienePercepcion)
             {
-                error("percepcion", "La percepción solo se usa con el tipo de operación \"Sujeta a percepción\".");
+                error("percepcion", AppResponseMessages.DomainValidation.Message011, AppResponseCodes.Messages.DomainValidation.Message011);
             }
 
             return;
@@ -144,21 +145,21 @@ public static partial class ValidadorComprobante
 
         if (OperacionesTributarias.TasaPercepcion(c.PercepcionCodigo) is null)
         {
-            error("percepcion.codigo", "Elige el régimen de percepción: venta interna (2 %), combustible (1 %) o agente de percepción (0,5 %).");
+            error("percepcion.codigo", AppResponseMessages.DomainValidation.Message012, AppResponseCodes.Messages.DomainValidation.Message012);
         }
 
         if (c.FormaPago != FormaPago.Contado)
         {
-            error("formaPago", "Una factura con percepción se emite al contado.");
+            error("formaPago", AppResponseMessages.DomainValidation.Message013, AppResponseCodes.Messages.DomainValidation.Message013);
         }
 
         if (c.PercepcionMonto is null)
         {
-            error("tipoCambio", "Indica el tipo de cambio: la percepción se calcula en soles.");
+            error("tipoCambio", AppResponseMessages.DomainValidation.Message014, AppResponseCodes.Messages.DomainValidation.Message014);
         }
     }
 
-    private static void ValidarRetencion(Comprobante c, bool tieneRetencion, bool exportacion, Action<string, string> error)
+    private static void ValidarRetencion(Comprobante c, bool tieneRetencion, bool exportacion, ValidationErrorHandler error)
     {
         if (!tieneRetencion)
         {
@@ -167,28 +168,28 @@ public static partial class ValidadorComprobante
 
         if (exportacion || c.TipoOperacion is TipoOperacion.SujetaDetraccion or TipoOperacion.SujetaPercepcion)
         {
-            error("retencion", "La retención del IGV no se aplica a exportaciones ni a operaciones con detracción o percepción.");
+            error("retencion", AppResponseMessages.DomainValidation.Message015, AppResponseCodes.Messages.DomainValidation.Message015);
             return;
         }
 
         // ERR-3262: el cliente debe tener RUC (y ser agente de retención).
         if (c.ClienteTipoDocumento != TipoDocumentoIdentidad.Ruc)
         {
-            error("retencion", "La retención solo aplica si el cliente es agente de retención (con RUC).");
+            error("retencion", AppResponseMessages.DomainValidation.Message016, AppResponseCodes.Messages.DomainValidation.Message016);
         }
 
         var enSoles = OperacionesTributarias.EnSoles(c.Total, c.Moneda, c.TipoCambio);
         if (enSoles is null)
         {
-            error("tipoCambio", "Indica el tipo de cambio para saber si la operación supera S/ 700.");
+            error("tipoCambio", AppResponseMessages.DomainValidation.Message017, AppResponseCodes.Messages.DomainValidation.Message017);
         }
         else if (enSoles <= OperacionesTributarias.MinimoRetencionSoles)
         {
-            error("retencion", "La retención del IGV solo se aplica a operaciones de más de S/ 700.");
+            error("retencion", AppResponseMessages.DomainValidation.Message018, AppResponseCodes.Messages.DomainValidation.Message018);
         }
     }
 
-    private static void ValidarAnticipos(Comprobante c, bool tieneAnticipos, Action<string, string> error)
+    private static void ValidarAnticipos(Comprobante c, bool tieneAnticipos, ValidationErrorHandler error)
     {
         if (!tieneAnticipos)
         {
@@ -197,24 +198,24 @@ public static partial class ValidadorComprobante
 
         if (c.EsAnticipo)
         {
-            error(CampoAnticipos, "Una factura de anticipo no puede descontar otros anticipos.");
+            error(CampoAnticipos, AppResponseMessages.DomainValidation.Message019, AppResponseCodes.Messages.DomainValidation.Message019);
         }
 
         if (c.AnticiposGravado > c.TotalGravado + ToleranciaSunat
             || c.AnticiposExonerado > c.TotalExonerado + ToleranciaSunat
             || c.AnticiposInafecto > c.TotalInafecto + ToleranciaSunat)
         {
-            error(CampoAnticipos, "Los anticipos superan lo que se está facturando: descuenta solo lo que corresponde a esta venta.");
+            error(CampoAnticipos, AppResponseMessages.DomainValidation.Message020, AppResponseCodes.Messages.DomainValidation.Message020);
         }
 
         if (c.Total < 0)
         {
-            error(CampoAnticipos, "Los anticipos superan el importe de la factura.");
+            error(CampoAnticipos, AppResponseMessages.DomainValidation.Message021, AppResponseCodes.Messages.DomainValidation.Message021);
         }
 
         if (c.TotalAnticipos > 0 && c.Anticipos.Any(a => a.Total <= 0))
         {
-            error(CampoAnticipos, "Cada anticipo debe tener un importe mayor a cero.");
+            error(CampoAnticipos, AppResponseMessages.DomainValidation.Message022, AppResponseCodes.Messages.DomainValidation.Message022);
         }
     }
 

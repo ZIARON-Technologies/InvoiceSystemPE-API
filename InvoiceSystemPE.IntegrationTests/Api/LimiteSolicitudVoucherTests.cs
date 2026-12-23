@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Observabilidad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;

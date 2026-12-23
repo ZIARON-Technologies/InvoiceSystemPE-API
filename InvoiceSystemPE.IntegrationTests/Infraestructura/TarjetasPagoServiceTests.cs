@@ -33,22 +33,25 @@ public sealed class TarjetasPagoServiceTests
         var servicio = new TarjetasPagoService(new EmpresasRepository(contexto), new SeguridadRepository(contexto), new TarjetasPagoRepository(contexto), proveedor, new ProtectorReferenciasTarjeta(new EphemeralDataProtectionProvider()), configuracion, TimeProvider.System);
         var solicitud = new SolicitudTarjetaPago(Guid.NewGuid(), true, "v1", "tkn_test_ficticio", new DatosClientePasarela("Nombre", "Apellido", "correo@ejemplo.pe", "Dirección", "Lima", "PE", "999999999"), configuracion.HuellaCondiciones());
 
-        Assert.That((await servicio.CondicionesAsync(10, usuario.IdPublico)).Valor.Version, Is.EqualTo("v1"));
-        Assert.That((await servicio.CondicionesAsync(10, Guid.NewGuid())).Exito, Is.False);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await servicio.CondicionesAsync(10, usuario.IdPublico)).Value.Version, Is.EqualTo("v1"));
+            Assert.That((await servicio.CondicionesAsync(10, Guid.NewGuid())).Status, Is.False);
+        }
         configuracion.UrlCondiciones = "http://ejemplo.invalid/condiciones";
-        Assert.That((await servicio.RegistrarAsync(10, usuario.IdPublico, solicitud)).Exito, Is.False);
+        Assert.That((await servicio.RegistrarAsync(10, usuario.IdPublico, solicitud)).Status, Is.False);
         configuracion.UrlCondiciones = "https://ejemplo.invalid/condiciones";
         var sinPermiso = await servicio.RegistrarAsync(10, Guid.NewGuid(), solicitud);
         var condicionesInvalidas = await servicio.RegistrarAsync(10, usuario.IdPublico, solicitud with { VersionCondiciones = "otra" });
         var sinAceptacion = await servicio.RegistrarAsync(10, usuario.IdPublico, solicitud with { AceptaCondiciones = false });
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(sinPermiso.Exito || condicionesInvalidas.Exito || sinAceptacion.Exito, Is.False);
+            Assert.That(sinPermiso.Status || condicionesInvalidas.Status || sinAceptacion.Status, Is.False);
             Assert.That(proveedor.Clientes, Is.Zero);
         }
 
         configuracion.TextoCondiciones = "Condiciones modificadas";
-        Assert.That((await servicio.RegistrarAsync(10, usuario.IdPublico, solicitud)).Exito, Is.False);
+        Assert.That((await servicio.RegistrarAsync(10, usuario.IdPublico, solicitud)).Status, Is.False);
         configuracion.TextoCondiciones = "Condiciones de prueba";
         var primero = await servicio.RegistrarAsync(10, usuario.IdPublico, solicitud);
         var segundo = await servicio.RegistrarAsync(10, usuario.IdPublico, solicitud);
@@ -56,9 +59,9 @@ public sealed class TarjetasPagoServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(primero.Exito && segundo.Exito, Is.True);
-            Assert.That(primero.Valor.Estado, Is.EqualTo(fallar ? EstadoTarjetaPago.ResultadoDesconocido : EstadoTarjetaPago.Activa));
-            Assert.That(segundo.Valor.Id, Is.EqualTo(primero.Valor.Id));
+            Assert.That(primero.Status && segundo.Status, Is.True);
+            Assert.That(primero.Value.Estado, Is.EqualTo(fallar ? EstadoTarjetaPago.ResultadoDesconocido : EstadoTarjetaPago.Activa));
+            Assert.That(segundo.Value.Id, Is.EqualTo(primero.Value.Id));
             Assert.That(proveedor.Clientes, Is.EqualTo(1));
             Assert.That(proveedor.Tarjetas, Is.EqualTo(1));
             Assert.That(registro.ClienteProtegido, Does.Not.Contain("cus_test_ficticio"));
@@ -69,37 +72,37 @@ public sealed class TarjetasPagoServiceTests
         var evidencia = await servicio.AceptacionAsync(10, usuario.IdPublico, registro.IdPublico);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(evidencia.Valor.Texto, Is.EqualTo(configuracion.TextoCondiciones));
-            Assert.That((await servicio.AceptacionAsync(10, Guid.NewGuid(), registro.IdPublico)).Exito, Is.False);
+            Assert.That(evidencia.Value.Texto, Is.EqualTo(configuracion.TextoCondiciones));
+            Assert.That((await servicio.AceptacionAsync(10, Guid.NewGuid(), registro.IdPublico)).Status, Is.False);
         }
         var tarjetaPersistida = await contexto.Set<TarjetaPago>().SingleAsync();
         var textoOriginal = tarjetaPersistida.TextoCondicionesUtf8;
         tarjetaPersistida.TextoCondicionesUtf8 = System.Text.Encoding.UTF8.GetBytes("Texto alterado");
         await contexto.SaveChangesAsync();
-        Assert.That((await servicio.AceptacionAsync(10, usuario.IdPublico, registro.IdPublico)).Exito, Is.False);
+        Assert.That((await servicio.AceptacionAsync(10, usuario.IdPublico, registro.IdPublico)).Status, Is.False);
         tarjetaPersistida.TextoCondicionesUtf8 = textoOriginal;
         await contexto.SaveChangesAsync();
         if (!fallar)
         {
             Assert.That(registro.TarjetaProtegida, Does.Not.Contain("crd_test_ficticia"));
-            var ajena = await servicio.DeshabilitarAsync(10, Guid.NewGuid(), primero.Valor.Id);
-            Assert.That(ajena.Exito, Is.False);
-            var deshabilitada = await servicio.DeshabilitarAsync(10, usuario.IdPublico, primero.Valor.Id);
-            var repetida = await servicio.DeshabilitarAsync(10, usuario.IdPublico, primero.Valor.Id);
+            var ajena = await servicio.DeshabilitarAsync(10, Guid.NewGuid(), primero.Value.Id);
+            Assert.That(ajena.Status, Is.False);
+            var deshabilitada = await servicio.DeshabilitarAsync(10, usuario.IdPublico, primero.Value.Id);
+            var repetida = await servicio.DeshabilitarAsync(10, usuario.IdPublico, primero.Value.Id);
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(deshabilitada.Valor.Estado, Is.EqualTo(EstadoTarjetaPago.Retirada));
-                Assert.That(repetida.Valor.Estado, Is.EqualTo(EstadoTarjetaPago.Retirada));
+                Assert.That(deshabilitada.Value.Estado, Is.EqualTo(EstadoTarjetaPago.Retirada));
+                Assert.That(repetida.Value.Estado, Is.EqualTo(EstadoTarjetaPago.Retirada));
                 Assert.That((await contexto.Set<TarjetaPago>().AsNoTracking().SingleAsync()).RetiradaEl, Is.Not.Null);
             }
-            var borradoAjeno = await servicio.EliminarEnProveedorAsync(10, Guid.NewGuid(), primero.Valor.Id);
-            Assert.That(borradoAjeno.Exito, Is.False);
-            var eliminado = await servicio.EliminarEnProveedorAsync(10, usuario.IdPublico, primero.Valor.Id);
-            var repeticion = await servicio.EliminarEnProveedorAsync(10, usuario.IdPublico, primero.Valor.Id);
+            var borradoAjeno = await servicio.EliminarEnProveedorAsync(10, Guid.NewGuid(), primero.Value.Id);
+            Assert.That(borradoAjeno.Status, Is.False);
+            var eliminado = await servicio.EliminarEnProveedorAsync(10, usuario.IdPublico, primero.Value.Id);
+            var repeticion = await servicio.EliminarEnProveedorAsync(10, usuario.IdPublico, primero.Value.Id);
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(eliminado.Exito, Is.EqualTo(!fallarEliminacion));
-                Assert.That(repeticion.Exito, Is.EqualTo(!fallarEliminacion));
+                Assert.That(eliminado.Status, Is.EqualTo(!fallarEliminacion));
+                Assert.That(repeticion.Status, Is.EqualTo(!fallarEliminacion));
                 Assert.That(proveedor.Eliminaciones, Is.EqualTo(1));
             }
             var final = await contexto.Set<TarjetaPago>().AsNoTracking().SingleAsync();
@@ -131,7 +134,7 @@ public sealed class TarjetasPagoServiceTests
         var servicio = new ConciliacionTarjetasService(new UsuariosRepository(contexto), new TarjetasPagoRepository(contexto), auditoria, proveedor, protector, TimeProvider.System);
         var resultado = await servicio.ConciliarRegistroAsync(operador.IdPublico, tarjeta.IdPublico, new SolicitudConciliacionTarjeta("crd_test_ficticia", "Consulta operativa"));
 
-        Assert.That(resultado.Exito, Is.EqualTo(clienteCoincide));
+        Assert.That(resultado.Status, Is.EqualTo(clienteCoincide));
         var guardada = await contexto.Set<TarjetaPago>().AsNoTracking().SingleAsync();
         using (Assert.EnterMultipleScope())
         {
@@ -163,10 +166,10 @@ public sealed class TarjetasPagoServiceTests
         var servicio = new ConciliacionTarjetasService(new UsuariosRepository(contexto), new TarjetasPagoRepository(contexto), auditoria, proveedor, protector, TimeProvider.System);
         var resultado = await servicio.ConsultarEliminacionAsync(operador.IdPublico, tarjeta.IdPublico, "Revisión operativa");
 
-        Assert.That(resultado.Exito, Is.EqualTo(clienteCoincide));
+        Assert.That(resultado.Status, Is.EqualTo(clienteCoincide));
         if (clienteCoincide)
         {
-            Assert.That(resultado.Valor.ActivaEnProveedor, Is.EqualTo(activa));
+            Assert.That(resultado.Value.ActivaEnProveedor, Is.EqualTo(activa));
         }
 
         var guardada = await contexto.Set<TarjetaPago>().AsNoTracking().SingleAsync();

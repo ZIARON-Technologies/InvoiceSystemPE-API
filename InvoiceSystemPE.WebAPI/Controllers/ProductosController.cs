@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Productos;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -27,10 +30,20 @@ public sealed class ProductosController(IProductosService productos) : ApiContro
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
     [RequierePermiso(Permisos.ProductosVer)]
+    [ProducesResponseType<ApiResponse<Pagina<ProductoDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Buscar([FromQuery] string buscar, [FromQuery] bool incluirInactivos = false,
         [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
     {
-        return Ok(await productos.BuscarAsync(buscar, incluirInactivos, pagina, tamano, cancellationToken));
+        var response = await productos.BuscarAsync(buscar, incluirInactivos, pagina, tamano, cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>
@@ -41,9 +54,19 @@ public sealed class ProductosController(IProductosService productos) : ApiContro
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("{idPublico:guid}")]
     [RequierePermiso(Permisos.ProductosVer)]
+    [ProducesResponseType<ApiResponse<ProductoDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Obtener(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await productos.ObtenerAsync(idPublico, cancellationToken), Ok);
+        var operationResponse = await productos.ObtenerAsync(idPublico, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -54,9 +77,19 @@ public sealed class ProductosController(IProductosService productos) : ApiContro
     /// <returns>El resultado de la operación.</returns>
     [HttpPost]
     [RequierePermiso(Permisos.ProductosEditar)]
+    [ProducesResponseType<ApiResponse<ProductoDetalle>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Crear(DatosProducto datos, CancellationToken cancellationToken)
     {
-        return Responder(await productos.CrearAsync(EmpresaActual, datos, cancellationToken), p => StatusCode(StatusCodes.Status201Created, p));
+        var operationResponse = await productos.CrearAsync(EmpresaActual, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return StatusCode(StatusCodes.Status201Created, operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -68,9 +101,19 @@ public sealed class ProductosController(IProductosService productos) : ApiContro
     /// <returns>El resultado de la operación.</returns>
     [HttpPut("{idPublico:guid}")]
     [RequierePermiso(Permisos.ProductosEditar)]
+    [ProducesResponseType<ApiResponse<ProductoDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Actualizar(Guid idPublico, DatosProducto datos, CancellationToken cancellationToken)
     {
-        return Responder(await productos.ActualizarAsync(idPublico, datos, cancellationToken), Ok);
+        var operationResponse = await productos.ActualizarAsync(idPublico, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -82,8 +125,18 @@ public sealed class ProductosController(IProductosService productos) : ApiContro
     /// <returns>El resultado de la operación.</returns>
     [HttpPut("{idPublico:guid}/estado")]
     [RequierePermiso(Permisos.ProductosEditar)]
+    [ProducesResponseType<ApiResponse<ProductoDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CambiarEstado(Guid idPublico, EstadoProductoRequest request, CancellationToken cancellationToken)
     {
-        return Responder(await productos.CambiarEstadoAsync(idPublico, request.Activo, cancellationToken), Ok);
+        var operationResponse = await productos.CambiarEstadoAsync(idPublico, request.Activo, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

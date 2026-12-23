@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -54,7 +55,7 @@ public sealed class CredencialesSunatProvider(
         {
             if (string.IsNullOrWhiteSpace(beta.Value.UsuarioSol) || string.IsNullOrWhiteSpace(beta.Value.ClaveSol))
             {
-                logger.LogWarning("No se configuraron las credenciales SUNAT beta en el proveedor seguro de configuración.");
+                logger.LogWarning(AppResponseMessages.TechnicalLogs.Message025);
                 return null;
             }
 
@@ -84,7 +85,7 @@ public sealed class CredencialesSunatProvider(
         if (certificado.NotBefore.ToUniversalTime() > ahora || certificado.NotAfter.ToUniversalTime() <= ahora || claveRsa is null)
         {
             certificado.Dispose();
-            logger.LogWarning("La empresa {EmpresaId} no tiene un certificado RSA vigente para firmar.", empresa.Id);
+            logger.LogWarning(AppResponseMessages.TechnicalLogs.Message026, empresa.Id);
             return null;
         }
 
@@ -109,7 +110,7 @@ public sealed class CredencialesSunatProvider(
             entrada.AbsoluteExpirationRelativeToNow = DuracionCache;
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("Se usa un certificado autofirmado para firmar en beta los comprobantes del RUC {Ruc}.", empresa.Ruc);
+                logger.LogInformation(AppResponseMessages.TechnicalLogs.Message027, empresa.Ruc);
             }
             return CertificadoPrueba.Crear(empresa.Ruc, empresa.RazonSocial);
         });
@@ -129,14 +130,14 @@ public sealed class CredencialesSunatProvider(
             var certificado = X509CertificateLoader.LoadPkcs12(Convert.FromBase64String(base64), clave, X509KeyStorageFlags.EphemeralKeySet);
             if (!certificado.HasPrivateKey)
             {
-                throw new InvalidOperationException($"El certificado de '{origen}' no trae la clave privada.");
+                throw new InvalidOperationException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message012, (object)(origen)));
             }
 
             return certificado;
         }
         catch (Exception ex) when (ex is FormatException or CryptographicException)
         {
-            throw new InvalidOperationException($"No se pudo leer el certificado de '{origen}': revisa que sea un .pfx en Base64 y su contraseña.", ex);
+            throw new InvalidOperationException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message013, (object)(origen)), ex);
         }
     }
 }

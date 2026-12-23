@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Empresas;
 using InvoiceSystemPE.Common.Seguridad;
@@ -15,14 +18,20 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 [Route("api/empresas")]
 public class EmpresasController(IAutenticacionService autenticacion, IEmpresasService empresas) : ApiController
 {
-    public sealed record EmpresaResponse(Guid IdPublico, string Ruc, string RazonSocial, string Perfil);
-
-    public sealed record PaginaResponse(IReadOnlyList<EmpresaResponse> Items, int Total);
-
     [HttpGet("consultar-ruc")]
+    [ProducesResponseType<ApiResponse<ConsultaRucEmpresa>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ConsultarRuc([FromQuery] string ruc, CancellationToken cancellationToken)
     {
-        return Responder(await empresas.ConsultarRucAsync(ruc, cancellationToken), Ok);
+        var operationResponse = await empresas.ConsultarRucAsync(ruc, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -36,14 +45,19 @@ public class EmpresasController(IAutenticacionService autenticacion, IEmpresasSe
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
-    [ProducesResponseType<PaginaResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<PaginaEmpresasResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Buscar([FromQuery] string buscar, [FromQuery] int top = 10, [FromQuery] int pagina = 1, CancellationToken cancellationToken = default)
     {
         var resultado = await autenticacion.BuscarEmpresasAsync(UsuarioActual, buscar, top, pagina, cancellationToken);
 
-        return Ok(new PaginaResponse(
-            [.. resultado.Items.Select(e => new EmpresaResponse(e.IdPublico, e.Ruc, e.RazonSocial, e.Perfil))],
-            resultado.Total));
+        if (resultado.Status)
+        {
+            return Ok(resultado);
+        }
+        else
+        {
+            return StatusCode(resultado.HttpStatusCode, resultado);
+        }
     }
 
     /// <summary>
@@ -53,12 +67,21 @@ public class EmpresasController(IAutenticacionService autenticacion, IEmpresasSe
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpPost]
-    [ProducesResponseType<EmpresaDetalle>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiResponse<EmpresaDetalle>>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Registrar(DatosEmpresa datos, CancellationToken cancellationToken)
     {
-        return Responder(await empresas.RegistrarAsync(UsuarioActual, datos, cancellationToken), e => StatusCode(StatusCodes.Status201Created, e));
+        var operationResponse = await empresas.RegistrarAsync(UsuarioActual, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return StatusCode(StatusCodes.Status201Created, operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -67,12 +90,18 @@ public class EmpresasController(IAutenticacionService autenticacion, IEmpresasSe
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("actual")]
-    [ProducesResponseType<EmpresaDetalle>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<EmpresaDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerActual(CancellationToken cancellationToken)
     {
-        return EmpresaActual == 0
-            ? StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "Primero elige o registra una empresa." })
-            : Responder(await empresas.ObtenerAsync(EmpresaActual, cancellationToken), Ok);
+        var operationResponse = await empresas.ObtenerAsync(EmpresaActual, cancellationToken);
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -83,11 +112,20 @@ public class EmpresasController(IAutenticacionService autenticacion, IEmpresasSe
     /// <returns>El resultado de la operación.</returns>
     [HttpPut("actual")]
     [RequierePermiso(Permisos.EmpresaEditar)]
-    [ProducesResponseType<EmpresaDetalle>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<EmpresaDetalle>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ActualizarActual(DatosEmpresa datos, CancellationToken cancellationToken)
     {
-        return Responder(await empresas.ActualizarAsync(EmpresaActual, datos, cancellationToken), Ok);
+        var operationResponse = await empresas.ActualizarAsync(EmpresaActual, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Da de baja el acceso de la persona autenticada a la empresa activa sin borrar su historial.</summary>
@@ -97,7 +135,16 @@ public class EmpresasController(IAutenticacionService autenticacion, IEmpresasSe
     [RequiereReautenticacion]
     public async Task<IActionResult> Salir(CancellationToken cancellationToken)
     {
-        return Responder(await empresas.SalirAsync(EmpresaActual, UsuarioActual, cancellationToken), _ => NoContent());
+        var operationResponse = await empresas.SalirAsync(EmpresaActual, UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return NoContent();
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Desactiva la empresa y revoca sus API keys. La información se conserva para auditoría.</summary>
@@ -108,6 +155,15 @@ public class EmpresasController(IAutenticacionService autenticacion, IEmpresasSe
     [RequiereReautenticacion]
     public async Task<IActionResult> Desactivar(CancellationToken cancellationToken)
     {
-        return Responder(await empresas.DesactivarAsync(EmpresaActual, UsuarioActual, cancellationToken), _ => NoContent());
+        var operationResponse = await empresas.DesactivarAsync(EmpresaActual, UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return NoContent();
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

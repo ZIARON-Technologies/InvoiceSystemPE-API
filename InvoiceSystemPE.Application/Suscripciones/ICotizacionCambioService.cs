@@ -6,5 +6,5 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public interface ICotizacionCambioService
 {
     /// <summary>Obtiene una cotización informativa para el propietario de la cuenta.</summary>
-    Task<Resultado<CotizacionCambio>> ConsultarAsync(int empresaId, Guid usuarioIdPublico, SolicitudCotizacionCambio solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<CotizacionCambio>> ConsultarAsync(int empresaId, Guid usuarioIdPublico, SolicitudCotizacionCambio solicitud, CancellationToken cancellationToken = default);
 }

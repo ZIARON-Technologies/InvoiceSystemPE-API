@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 
 namespace InvoiceSystemPE.Domain.Entities;
@@ -19,7 +20,7 @@ public static class CalculoDescuentoCupon
     {
         if (porcentaje is < 0 or > 100 || precio < 0 || duracionDias is <= 0 || duracionMeses is <= 0 || duracionDias is not null && duracionMeses is not null || finPeriodoUtc <= inicioPeriodoUtc)
         {
-            throw new ArgumentOutOfRangeException(nameof(porcentaje), "La promoción o el período no son válidos.");
+            throw new ArgumentOutOfRangeException(nameof(porcentaje), AppResponseMessages.DomainFailures.InvalidPromotion);
         }
 
         var finPromocion = DateTime.MaxValue;

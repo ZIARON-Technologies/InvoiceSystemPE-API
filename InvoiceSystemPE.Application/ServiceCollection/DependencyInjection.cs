@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Application.Monitoreo;
+using InvoiceSystemPE.Application.Catalogos;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Clientes;
 using InvoiceSystemPE.Application.Comprobantes;
@@ -37,6 +39,8 @@ public static class DependencyInjection
         services.TryAddSingleton(new OpcionesSeguridadCuenta());
         services.TryAddSingleton(new OpcionesEmision());
         services.TryAddSingleton(new OpcionesCompartirComprobantes());
+        services.AddScoped<EstadoServicioService>();
+        services.AddScoped<ICatalogosConsultaService, CatalogosConsultaService>();
         services.AddScoped<IAutenticacionService, AutenticacionService>();
         services.AddScoped<IConsultaAuditoriaService, ConsultaAuditoriaService>();
         services.AddSingleton<IErroresClienteService, ErroresClienteService>();

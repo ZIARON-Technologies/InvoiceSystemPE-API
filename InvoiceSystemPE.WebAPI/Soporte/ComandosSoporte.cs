@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Seguridad;
 
 namespace InvoiceSystemPE.WebAPI.Soporte;
@@ -31,26 +32,26 @@ public static class ComandosSoporte
         {
             if (!Guid.TryParse(app.Configuration["usuario"], out var usuarioId))
             {
-                await Console.Error.WriteLineAsync("Uso: soporte inicializar-plataforma --usuario <id-publico> --ticket <referencia> --operador <identificador>");
+                await Console.Error.WriteLineAsync(AppResponseMessages.SupportMessages.Message001);
                 return 1;
             }
 
             using var inicializacion = app.Services.CreateScope();
             var permisos = inicializacion.ServiceProvider.GetRequiredService<IPermisosPlataformaService>();
             var resultadoInicial = await permisos.InicializarAsync(usuarioId, app.Configuration["ticket"], app.Configuration["operador"]);
-            if (!resultadoInicial.Exito)
+            if (!resultadoInicial.Status)
             {
-                await Console.Error.WriteLineAsync(resultadoInicial.Mensaje ?? string.Join(" ", resultadoInicial.Errores.Values));
+                await Console.Error.WriteLineAsync(resultadoInicial.Message ?? string.Join(" ", resultadoInicial.FieldErrors.Values));
                 return 1;
             }
 
-            Console.WriteLine("Administrador inicial de plataforma asignado. La operación quedó auditada.");
+            Console.WriteLine(AppResponseMessages.SupportMessages.Message002);
             return 0;
         }
 
         if (args.Length < 2 || !string.Equals(args[1], "restablecer-acceso", StringComparison.OrdinalIgnoreCase))
         {
-            await Console.Error.WriteLineAsync("Uso: soporte restablecer-acceso --correo <correo> --ticket <referencia>");
+            await Console.Error.WriteLineAsync(AppResponseMessages.SupportMessages.Message003);
             return 1;
         }
 
@@ -59,17 +60,17 @@ public static class ComandosSoporte
         using var scope = app.Services.CreateScope();
         var soporte = scope.ServiceProvider.GetRequiredService<ISoporteCuentasService>();
         var resultado = await soporte.RestablecerAccesoAsync(correo, ticket);
-        if (!resultado.Exito)
+        if (!resultado.Status)
         {
-            await Console.Error.WriteLineAsync(resultado.Mensaje ?? string.Join(" ", resultado.Errores.Values));
+            await Console.Error.WriteLineAsync(resultado.Message ?? string.Join(" ", resultado.FieldErrors.Values));
             return 1;
         }
 
-        Console.WriteLine("Acceso restablecido. Entrega esta contraseña temporal por un canal seguro (se pedirá cambiarla al entrar):");
-        Console.WriteLine(resultado.Valor.ClaveTemporal);
-        if (resultado.Valor.VerificacionDesactivada)
+        Console.WriteLine(AppResponseMessages.SupportMessages.Message004);
+        Console.WriteLine(resultado.Value.ClaveTemporal);
+        if (resultado.Value.VerificacionDesactivada)
         {
-            Console.WriteLine("La verificación en dos pasos quedó desactivada: recomiéndale volver a activarla.");
+            Console.WriteLine(AppResponseMessages.SupportMessages.Message005);
         }
 
         return 0;

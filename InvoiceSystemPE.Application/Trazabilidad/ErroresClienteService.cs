@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Observabilidad;
 using InvoiceSystemPE.Domain.Entities;
@@ -23,7 +24,7 @@ public interface IErroresClienteService
     /// <param name="usuarioIdPublico">Usuario del token (no del cuerpo), o null.</param>
     /// <param name="empresaIdPublico">Empresa activa del token, o null.</param>
     /// <returns>Verdadero si se aceptó; un error de validación si no.</returns>
-    Resultado<bool> Recibir(ErrorCliente error, Guid? usuarioIdPublico, Guid? empresaIdPublico);
+    ApiResponse<object> Recibir(ErrorCliente error, Guid? usuarioIdPublico, Guid? empresaIdPublico);
 }
 
 /// <inheritdoc />
@@ -33,13 +34,13 @@ public sealed partial class ErroresClienteService(IRegistroEventosTecnicos event
     public static readonly IReadOnlyList<string> Tipos = ["error", "promesa", "http"];
 
     /// <inheritdoc />
-    public Resultado<bool> Recibir(ErrorCliente error, Guid? usuarioIdPublico, Guid? empresaIdPublico)
+    public ApiResponse<object> Recibir(ErrorCliente error, Guid? usuarioIdPublico, Guid? empresaIdPublico)
     {
         var tipo = error?.Tipo?.Trim();
         var mensaje = Depurar(error?.Mensaje, 500);
         if (tipo is null || !Tipos.Contains(tipo) || string.IsNullOrEmpty(mensaje))
         {
-            return Resultado<bool>.Invalido("error", "Indica el tipo (error, promesa o http) y el mensaje del error.");
+            return ApiResponse<object>.Invalid("error", AppResponseMessages.BusinessErrors.Validation138, AppResponseCodes.Messages.BusinessErrors.Validation138);
         }
 
         var correlacion = error.Correlacion?.Trim();
@@ -49,7 +50,7 @@ public sealed partial class ErroresClienteService(IRegistroEventosTecnicos event
         }
 
         var version = Depurar(error.Version, 30);
-        var aceptado = eventos.Registrar(new EventoTecnico
+        eventos.Registrar(new EventoTecnico
         {
             Fecha = reloj.GetUtcNow().UtcDateTime,
             Origen = EventosTecnicos.OrigenNavegador,
@@ -64,7 +65,7 @@ public sealed partial class ErroresClienteService(IRegistroEventosTecnicos event
         });
 
         // Aunque la cola esté llena, el navegador no tiene nada que hacer: se responde igual.
-        return Resultado<bool>.Ok(aceptado);
+        return ApiResponse<object>.Ok(null, AppResponseMessages.EndpointOperations.TelemetryReceived, AppResponseCodes.Messages.EndpointOperations.TelemetryReceived);
     }
 
     /// <summary>

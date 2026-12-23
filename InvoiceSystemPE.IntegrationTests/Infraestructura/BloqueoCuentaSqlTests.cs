@@ -38,11 +38,11 @@ public sealed class BloqueoCuentaSqlTests
         try
         {
             await db.Database.MigrateAsync();
-            var demo = await db.Planes.SingleAsync(x => x.Codigo == "PRUEBA");
+            var planPrueba = await db.Planes.SingleAsync(x => x.Codigo == "PRUEBA");
             var cuenta = new Cuenta { Nombre = "Cuenta", CorreoContacto = "titular@example.invalid", Activo = true };
             var titular = new Usuario { Correo = "titular@example.invalid", Nombres = "Titular", ApellidoPaterno = "Prueba", ApellidoMaterno = "Prueba", PasswordHash = "hash-ficticio", Activo = true };
             var empresa = new Empresa { Cuenta = cuenta, Ruc = "20131312955", RazonSocial = "Empresa", Direccion = "Dirección", Departamento = "Lima", Provincia = "Lima", Distrito = "Lima", Ubigeo = "150101" };
-            db.AddRange(empresa, new CuentaUsuario { Cuenta = cuenta, Usuario = titular, EsPropietario = true }, new Suscripcion { Cuenta = cuenta, Plan = demo, Estado = EstadoSuscripcion.Prueba, FechaInicio = DateTime.UtcNow.AddDays(-1), FinPrueba = DateTime.UtcNow.AddDays(10) });
+            db.AddRange(empresa, new CuentaUsuario { Cuenta = cuenta, Usuario = titular, EsPropietario = true }, new Suscripcion { Cuenta = cuenta, Plan = planPrueba, Estado = EstadoSuscripcion.Prueba, FechaInicio = DateTime.UtcNow.AddDays(-1), FinPrueba = DateTime.UtcNow.AddDays(10) });
             await db.SaveChangesAsync();
             await using var bloqueo = new AppDbContext(opciones, new EmpresaActual());
             await using var operacion = new AppDbContext(opciones, new EmpresaActual());
@@ -54,28 +54,34 @@ public sealed class BloqueoCuentaSqlTests
             var cambios = new CotizacionCambioService(empresas, seguridad, suscripciones, TimeProvider.System, cupones);
             var servicio = new OrdenesContratacionService(empresas, seguridad, suscripciones, new OrdenesContratacionRepository(operacion), new AplicacionPagosRepository(operacion), cupones, cotizacion, cambios, new OpcionesCheckout { MinutosVigencia = 60 }, TimeProvider.System);
             await using var tx = await bloqueo.Database.BeginTransactionAsync();
-            await bloqueo.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
+            await bloqueo.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
             var pendiente = servicio.CrearAsync(empresa.Id, titular.IdPublico, new SolicitudOrdenContratacion("BASICO", CicloFacturacion.Mensual, 39, Guid.NewGuid()));
             await Task.Delay(150);
             Assert.That(pendiente.IsCompleted, Is.False);
             await bloqueo.CuentasUsuarios.Where(x => x.CuentaId == cuenta.Id).ExecuteUpdateAsync(x => x.SetProperty(c => c.EsPropietario, false));
             await tx.CommitAsync();
-            Assert.That((await pendiente.WaitAsync(TimeSpan.FromSeconds(20))).Exito, Is.False);
-            Assert.That(await db.Set<OrdenContratacion>().CountAsync(), Is.Zero);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((await pendiente.WaitAsync(TimeSpan.FromSeconds(20))).Status, Is.False);
+                Assert.That(await db.Set<OrdenContratacion>().CountAsync(), Is.Zero);
+            }
             await db.CuentasUsuarios.Where(x => x.CuentaId == cuenta.Id).ExecuteUpdateAsync(x => x.SetProperty(c => c.EsPropietario, true));
             var autorizada = await servicio.CrearAsync(empresa.Id, titular.IdPublico, new SolicitudOrdenContratacion("BASICO", CicloFacturacion.Mensual, 39, Guid.NewGuid()));
-            Assert.That(autorizada.Exito, Is.True, autorizada.Mensaje);
-            Assert.That(await db.Set<OrdenContratacion>().CountAsync(), Is.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(autorizada.Status, Is.True, autorizada.Message);
+                Assert.That(await db.Set<OrdenContratacion>().CountAsync(), Is.EqualTo(1));
+            }
             await using (var bloqueoAceptacion = new AppDbContext(opciones, new EmpresaActual()))
             await using (var txAceptacion = await bloqueoAceptacion.Database.BeginTransactionAsync())
             {
-                await bloqueoAceptacion.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
-                var aceptacion = servicio.AceptarCambioAsync(empresa.Id, titular.IdPublico, autorizada.Valor.IdPublico, new SolicitudAceptacionCambio(true, autorizada.Valor));
+                await bloqueoAceptacion.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
+                var aceptacion = servicio.AceptarCambioAsync(empresa.Id, titular.IdPublico, autorizada.Value.IdPublico, new SolicitudAceptacionCambio(true, autorizada.Value));
                 await Task.Delay(150);
                 Assert.That(aceptacion.IsCompleted, Is.False);
                 await bloqueoAceptacion.CuentasUsuarios.Where(x => x.CuentaId == cuenta.Id).ExecuteUpdateAsync(x => x.SetProperty(c => c.EsPropietario, false));
                 await txAceptacion.CommitAsync();
-                Assert.That((await aceptacion.WaitAsync(TimeSpan.FromSeconds(20))).Error, Is.EqualTo(InvoiceSystemPE.Application.Comun.TipoError.Prohibido));
+                Assert.That((await aceptacion.WaitAsync(TimeSpan.FromSeconds(20))).FailureType, Is.EqualTo(InvoiceSystemPE.Application.Comun.ErrorType.Forbidden));
             }
             await db.CuentasUsuarios.Where(x => x.CuentaId == cuenta.Id).ExecuteUpdateAsync(x => x.SetProperty(c => c.EsPropietario, true));
             var ordenGuardada = await db.Set<OrdenContratacion>().SingleAsync();
@@ -86,20 +92,26 @@ public sealed class BloqueoCuentaSqlTests
             await using var reserva = new AppDbContext(opciones, new EmpresaActual());
             await using var carga = new AppDbContext(opciones, new EmpresaActual());
             await using var txPrecio = await bloqueoPrecio.Database.BeginTransactionAsync();
-            await bloqueoPrecio.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
+            await bloqueoPrecio.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
             var intento = new IntentoPago { OrdenContratacionId = ordenGuardada.Id, AceptadoPor = titular.IdPublico, AceptadoEl = DateTime.UtcNow, ExpiraEl = DateTime.UtcNow.AddMinutes(10), Estado = EstadoIntentoPago.Preparando };
             var reservaPendiente = new IntentosPagoRepository(reserva).ReservarAsync(cuenta.Id, intento);
             var voucher = new VoucherTransferencia { CuentaId = cuenta.Id, OrdenContratacionId = ordenGuardada.Id, DestinoTransferenciaId = destino.Id, EnviadoPor = titular.IdPublico, Ruta = "prueba", HashSha256 = new string('A', 64), TipoContenido = "image/png", Tamano = 8 };
             var voucherPendiente = new VouchersTransferenciaRepository(carga, new AlmacenTemporal()).RegistrarAsync(voucher, [137, 80, 78, 71, 13, 10, 26, 10]);
             await Task.Delay(150);
-            Assert.That(reservaPendiente.IsCompleted, Is.False);
-            Assert.That(voucherPendiente.IsCompleted, Is.False);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(reservaPendiente.IsCompleted, Is.False);
+                Assert.That(voucherPendiente.IsCompleted, Is.False);
+            }
             await bloqueoPrecio.Planes.Where(x => x.Codigo == "BASICO").ExecuteUpdateAsync(x => x.SetProperty(plan => plan.PrecioMensual, 45m));
             await txPrecio.CommitAsync();
-            Assert.That(await reservaPendiente.WaitAsync(TimeSpan.FromSeconds(20)), Is.EqualTo(ResultadoReservaPago.ExisteOtraOrdenPendiente));
-            Assert.That(await voucherPendiente.WaitAsync(TimeSpan.FromSeconds(20)), Is.Null);
-            Assert.That(await db.Set<IntentoPago>().CountAsync(), Is.Zero);
-            Assert.That(await db.Set<VoucherTransferencia>().CountAsync(), Is.Zero);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(await reservaPendiente.WaitAsync(TimeSpan.FromSeconds(20)), Is.EqualTo(ResultadoReservaPago.ExisteOtraOrdenPendiente));
+                Assert.That(await voucherPendiente.WaitAsync(TimeSpan.FromSeconds(20)), Is.Null);
+                Assert.That(await db.Set<IntentoPago>().CountAsync(), Is.Zero);
+                Assert.That(await db.Set<VoucherTransferencia>().CountAsync(), Is.Zero);
+            }
         }
         finally
         {
@@ -120,11 +132,11 @@ public sealed class BloqueoCuentaSqlTests
         {
             await db.Database.EnsureCreatedAsync();
             var ahora = DateTime.UtcNow;
-            var demo = await db.Planes.SingleAsync(x => x.Codigo == "PRUEBA");
+            var planPrueba = await db.Planes.SingleAsync(x => x.Codigo == "PRUEBA");
             var cuenta = new Cuenta { Nombre = "Cuenta", CorreoContacto = "titular@example.invalid", Activo = true };
             var titular = new Usuario { Correo = "titular@example.invalid", Nombres = "Titular", ApellidoPaterno = "Prueba", ApellidoMaterno = "Prueba", PasswordHash = "hash-ficticio", Activo = true };
             db.CuentasUsuarios.Add(new CuentaUsuario { Cuenta = cuenta, Usuario = titular, EsPropietario = true });
-            db.Suscripciones.Add(new Suscripcion { Cuenta = cuenta, PlanId = demo.Id, Estado = EstadoSuscripcion.Prueba, FechaInicio = ahora.AddDays(-1), FinPrueba = ahora.AddDays(10) });
+            db.Suscripciones.Add(new Suscripcion { Cuenta = cuenta, PlanId = planPrueba.Id, Estado = EstadoSuscripcion.Prueba, FechaInicio = ahora.AddDays(-1), FinPrueba = ahora.AddDays(10) });
             db.Set<CuponPromocional>().Add(new CuponPromocional { Codigo = "GRATIS", Porcentaje = 100, VigenteDesde = ahora.AddMinutes(-1), VigenteHasta = ahora.AddHours(1), DuracionMeses = 3, MaxUsos = 1 });
             await db.SaveChangesAsync();
             var reserva = await new CuponesRepository(db).ReservarOrdenAsync(new SolicitudReservaCupon(cuenta.Id, titular.IdPublico, "BASICO", CicloFacturacion.Mensual, "GRATIS", 39, 39, Guid.NewGuid(), ahora.AddMinutes(30)));
@@ -186,14 +198,14 @@ public sealed class BloqueoCuentaSqlTests
         {
             await db.Database.EnsureCreatedAsync();
             var ahora = DateTime.UtcNow;
-            var demo = await db.Planes.SingleAsync(x => x.Codigo == "PRUEBA");
+            var planPrueba = await db.Planes.SingleAsync(x => x.Codigo == "PRUEBA");
             var cuenta = new Cuenta { Nombre = "Cuenta", CorreoContacto = "titular@example.invalid", Activo = true };
             var titular = new Usuario { Correo = "titular@example.invalid", Nombres = "Titular", ApellidoPaterno = "Prueba", ApellidoMaterno = "Prueba", PasswordHash = "hash-ficticio", Activo = true };
             var operador = new Usuario { Correo = "operador@example.invalid", Nombres = "Operador", ApellidoPaterno = "Prueba", ApellidoMaterno = "Prueba", PasswordHash = "hash-ficticio", Activo = true, MfaHabilitado = true };
             db.CuentasUsuarios.Add(new CuentaUsuario { Cuenta = cuenta, Usuario = titular, EsPropietario = true });
             db.Usuarios.Add(operador);
             db.Set<PermisoPlataformaUsuario>().Add(new PermisoPlataformaUsuario { Usuario = operador, Codigo = InvoiceSystemPE.Common.Seguridad.PermisosPlataforma.PagosResolver });
-            db.Suscripciones.Add(new Suscripcion { Cuenta = cuenta, PlanId = demo.Id, Estado = EstadoSuscripcion.Prueba, FechaInicio = ahora.AddDays(-1), FinPrueba = ahora.AddDays(10) });
+            db.Suscripciones.Add(new Suscripcion { Cuenta = cuenta, PlanId = planPrueba.Id, Estado = EstadoSuscripcion.Prueba, FechaInicio = ahora.AddDays(-1), FinPrueba = ahora.AddDays(10) });
             db.Set<CuponPromocional>().Add(new CuponPromocional { Codigo = "PROMO", Porcentaje = 10, VigenteDesde = ahora.AddMinutes(-1), VigenteHasta = ahora.AddHours(1), DuracionMeses = 1, MaxUsos = 1 });
             var banco = new EntidadFinanciera { Codigo = "BANCO", Nombre = "Entidad de prueba", Activa = true };
             var otroBanco = new EntidadFinanciera { Codigo = "BANCO-OTRO", Nombre = "Otra entidad", Activa = true };
@@ -210,14 +222,17 @@ public sealed class BloqueoCuentaSqlTests
             await using (var registroSinTitular = new AppDbContext(opciones, new EmpresaActual()))
             await using (var txTitular = await bloqueoTitular.Database.BeginTransactionAsync())
             {
-                await bloqueoTitular.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
+                await bloqueoTitular.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
                 var pendiente = new VouchersTransferenciaRepository(registroSinTitular, almacenamiento).RegistrarAsync(voucher, [137, 80, 78, 71, 13, 10, 26, 10]);
                 await Task.Delay(150);
                 Assert.That(pendiente.IsCompleted, Is.False);
                 await bloqueoTitular.CuentasUsuarios.Where(x => x.CuentaId == cuenta.Id).ExecuteUpdateAsync(x => x.SetProperty(c => c.EsPropietario, false));
                 await txTitular.CommitAsync();
-                Assert.That(await pendiente.WaitAsync(TimeSpan.FromSeconds(20)), Is.Null);
-                Assert.That(await db.Set<VoucherTransferencia>().CountAsync(), Is.Zero);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(await pendiente.WaitAsync(TimeSpan.FromSeconds(20)), Is.Null);
+                    Assert.That(await db.Set<VoucherTransferencia>().CountAsync(), Is.Zero);
+                }
             }
             await db.CuentasUsuarios.Where(x => x.CuentaId == cuenta.Id).ExecuteUpdateAsync(x => x.SetProperty(c => c.EsPropietario, true));
 
@@ -225,7 +240,7 @@ public sealed class BloqueoCuentaSqlTests
             await using (var registro = new AppDbContext(opciones, new EmpresaActual()))
             await using (var transaccion = await bloqueoDestino.Database.BeginTransactionAsync())
             {
-                await bloqueoDestino.Set<DestinoTransferencia>().FromSqlInterpolated($"SELECT * FROM [DestinoTransferencia] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {destino.Id}").SingleAsync();
+                await bloqueoDestino.Set<DestinoTransferencia>().FromSql($"SELECT * FROM [DestinoTransferencia] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {destino.Id}").SingleAsync();
                 var pendiente = new VouchersTransferenciaRepository(registro, almacenamiento).RegistrarAsync(voucher, [137, 80, 78, 71, 13, 10, 26, 10]);
                 await Task.Delay(150);
                 Assert.That(pendiente.IsCompleted, Is.False);
@@ -238,7 +253,7 @@ public sealed class BloqueoCuentaSqlTests
             await using (var revisionBloqueada = new AppDbContext(opciones, new EmpresaActual()))
             await using (var txPermiso = await bloqueador.Database.BeginTransactionAsync())
             {
-                await bloqueador.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
+                await bloqueador.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
                 var pendiente = new VouchersTransferenciaRepository(revisionBloqueada, almacenamiento).ResolverAsync(voucher.IdPublico, operador.IdPublico, true, "Abono confirmado", banco.Id, new string('E', 64), 35.10m, DateTime.UtcNow);
                 await Task.Delay(150);
                 Assert.That(pendiente.IsCompleted, Is.False);
@@ -250,11 +265,14 @@ public sealed class BloqueoCuentaSqlTests
             await db.Set<PermisoPlataformaUsuario>().Where(x => x.UsuarioId == operador.Id).ExecuteUpdateAsync(x => x.SetProperty(p => p.Activo, true));
 
             var rechazo = await new VouchersTransferenciaRepository(db, almacenamiento).ResolverAsync(voucher.IdPublico, operador.IdPublico, true, "Abono confirmado", otroBanco.Id, new string('C', 64), 35.10m, DateTime.UtcNow);
-            Assert.That(rechazo, Is.EqualTo(ResultadoResolucionVoucher.Conflicto));
-            Assert.That(await db.Set<PeriodoContratado>().CountAsync(x => x.VoucherTransferenciaId == voucher.Id), Is.Zero);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(rechazo, Is.EqualTo(ResultadoResolucionVoucher.Conflicto));
+                Assert.That(await db.Set<PeriodoContratado>().CountAsync(x => x.VoucherTransferenciaId == voucher.Id), Is.Zero);
+            }
 
-            var revisiones = await new VouchersTransferenciaRepository(db, almacenamiento).ListarPendientesAsync(1, 20);
-            Assert.That(revisiones.Items.Single().DestinoTransferencia.Activo, Is.False);
+            var (Items, _) = await new VouchersTransferenciaRepository(db, almacenamiento).ListarPendientesAsync(1, 20);
+            Assert.That(Items.Single().DestinoTransferencia.Activo, Is.False);
             await using var primero = new AppDbContext(opciones, new EmpresaActual());
             await using var segundo = new AppDbContext(opciones, new EmpresaActual());
 
@@ -286,7 +304,7 @@ public sealed class BloqueoCuentaSqlTests
         {
             await preparacion.Database.EnsureCreatedAsync();
             var ahora = DateTime.UtcNow;
-            var demo = await preparacion.Planes.SingleAsync(x => x.Codigo == "PRUEBA");
+            var planPrueba = await preparacion.Planes.SingleAsync(x => x.Codigo == "PRUEBA");
             var cuentas = new List<Cuenta>();
             var usuarios = new List<Usuario>();
             for (var i = 0; i < 2; i++)
@@ -294,7 +312,7 @@ public sealed class BloqueoCuentaSqlTests
                 var cuenta = new Cuenta { Nombre = $"Cuenta {i}", CorreoContacto = $"prueba{i}@example.invalid", Activo = true };
                 var usuario = new Usuario { Correo = $"prueba{i}@example.invalid", Nombres = "Usuario", ApellidoPaterno = "Prueba", ApellidoMaterno = "Prueba", PasswordHash = "hash-ficticio", Activo = true };
                 preparacion.CuentasUsuarios.Add(new CuentaUsuario { Cuenta = cuenta, Usuario = usuario, EsPropietario = true });
-                preparacion.Suscripciones.Add(new Suscripcion { Cuenta = cuenta, PlanId = demo.Id, Estado = EstadoSuscripcion.Prueba, FechaInicio = ahora.AddDays(-1), FinPrueba = ahora.AddDays(10) });
+                preparacion.Suscripciones.Add(new Suscripcion { Cuenta = cuenta, PlanId = planPrueba.Id, Estado = EstadoSuscripcion.Prueba, FechaInicio = ahora.AddDays(-1), FinPrueba = ahora.AddDays(10) });
                 cuentas.Add(cuenta);
                 usuarios.Add(usuario);
             }
@@ -368,8 +386,11 @@ public sealed class BloqueoCuentaSqlTests
             Auditoria Audit() => new() { UsuarioId = operador.Id, Accion = "plataforma.planes.beneficios", Entidad = nameof(Plan), EntidadId = "BASICO", Fecha = DateTime.UtcNow };
 
             await preparacion.Set<PermisoPlataformaUsuario>().Where(x => x.UsuarioId == operador.Id).ExecuteUpdateAsync(x => x.SetProperty(p => p.Activo, false));
-            Assert.That(await new PlanesComercialesRepository(primero).ActualizarBeneficiosAsync("BASICO", a, Audit()), Is.False);
-            Assert.That(await preparacion.Auditorias.CountAsync(x => x.Accion == "plataforma.planes.beneficios"), Is.Zero);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(await new PlanesComercialesRepository(primero).ActualizarBeneficiosAsync("BASICO", a, Audit()), Is.False);
+                Assert.That(await preparacion.Auditorias.CountAsync(x => x.Accion == "plataforma.planes.beneficios"), Is.Zero);
+            }
             await preparacion.Set<PermisoPlataformaUsuario>().Where(x => x.UsuarioId == operador.Id).ExecuteUpdateAsync(x => x.SetProperty(p => p.Activo, true));
 
             var resultados = await Task.WhenAll(new PlanesComercialesRepository(primero).ActualizarBeneficiosAsync("BASICO", a, Audit()), new PlanesComercialesRepository(segundo).ActualizarBeneficiosAsync("BASICO", b, Audit())).WaitAsync(TimeSpan.FromSeconds(20));
@@ -548,7 +569,7 @@ public sealed class BloqueoCuentaSqlTests
             var operacion2 = ConsultarConBloqueoDeEmisionAsync();
             try
             {
-                Assert.That(await Task.WhenAny(entroSegundo.Task, Task.Delay(500)), Is.Not.EqualTo(entroSegundo.Task));
+                await Assert.ThrowsAsync<TimeoutException>(async () => await entroSegundo.Task.WaitAsync(TimeSpan.FromMilliseconds(500)));
             }
             finally
             {

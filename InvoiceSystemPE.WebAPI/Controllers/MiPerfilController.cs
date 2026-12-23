@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.MiPerfil;
 
 using Microsoft.AspNetCore.Authorization;
@@ -18,10 +21,19 @@ public class MiPerfilController(IMiPerfilService perfil) : ApiController
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
-    [ProducesResponseType<PerfilUsuario>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<PerfilUsuario>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Obtener(CancellationToken cancellationToken)
     {
-        return Responder(await perfil.ObtenerAsync(UsuarioActual, cancellationToken), Ok);
+        var operationResponse = await perfil.ObtenerAsync(UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -31,10 +43,19 @@ public class MiPerfilController(IMiPerfilService perfil) : ApiController
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpPut]
-    [ProducesResponseType<PerfilUsuario>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<PerfilUsuario>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Actualizar(DatosPerfil datos, CancellationToken cancellationToken)
     {
-        return Responder(await perfil.ActualizarAsync(UsuarioActual, datos, cancellationToken), Ok);
+        var operationResponse = await perfil.ActualizarAsync(UsuarioActual, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

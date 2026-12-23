@@ -56,13 +56,16 @@ public sealed class CuentaInvitadaSqlTests
 
             var resultados = await Task.WhenAll(primero.ServiceProvider.GetRequiredService<IEmpresasService>().RegistrarAsync(usuario.IdPublico, datos), segundo.ServiceProvider.GetRequiredService<IEmpresasService>().RegistrarAsync(usuario.IdPublico, datos)).WaitAsync(TimeSpan.FromSeconds(30));
 
-            Assert.That(resultados.Count(x => x.Exito), Is.EqualTo(1));
+            Assert.That(resultados.Count(x => x.Status), Is.EqualTo(1));
             var cuentas = await db.Cuentas.AsNoTracking().Where(x => x.Usuarios.Any(u => u.UsuarioId == usuario.Id && u.EsPropietario)).ToListAsync();
             Assert.That(cuentas, Has.Count.EqualTo(1));
             var prueba = await db.Suscripciones.AsNoTracking().SingleAsync(x => x.CuentaId == cuentas[0].Id);
-            Assert.That(prueba.Estado, Is.EqualTo(EstadoSuscripcion.Prueba));
-            Assert.That(prueba.LimitePruebaComprobantes, Is.GreaterThan(0));
-            Assert.That(await db.Empresas.IgnoreQueryFilters().CountAsync(x => x.CuentaId == cuentas[0].Id), Is.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(prueba.Estado, Is.EqualTo(EstadoSuscripcion.Prueba));
+                Assert.That(prueba.LimitePruebaComprobantes, Is.GreaterThan(0));
+                Assert.That(await db.Empresas.IgnoreQueryFilters().CountAsync(x => x.CuentaId == cuentas[0].Id), Is.EqualTo(1));
+            }
 
             var empresaCreada = await db.Empresas.IgnoreQueryFilters().SingleAsync(x => x.CuentaId == cuentas[0].Id);
             using (var propiedad = fabrica.Services.CreateScope())
@@ -103,7 +106,7 @@ public sealed class CuentaInvitadaSqlTests
                     var permitido = await servicio.PuedeEmitirAsync(empresaCreada.Id);
                     await transaccion.ConfirmarAsync();
 
-                    return permitido.Exito;
+                    return permitido.Status;
                 }
 
                 var consulta = ConsultarCupoAsync();
@@ -119,11 +122,11 @@ public sealed class CuentaInvitadaSqlTests
             {
                 planScope.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
                 var servicioPlan = planScope.ServiceProvider.GetRequiredService<ISuscripcionesService>();
-                Assert.That((await servicioPlan.PuedeEmitirAsync(empresaCreada.Id)).Exito, Is.True);
+                Assert.That((await servicioPlan.PuedeEmitirAsync(empresaCreada.Id)).Status, Is.True);
                 await db.Suscripciones.Where(x => x.Id == prueba.Id).ExecuteUpdateAsync(x => x.SetProperty(s => s.Estado, EstadoSuscripcion.Suspendida));
-                Assert.That((await servicioPlan.PuedeEmitirAsync(empresaCreada.Id)).Exito, Is.False);
+                Assert.That((await servicioPlan.PuedeEmitirAsync(empresaCreada.Id)).Status, Is.False);
                 await db.Suscripciones.Where(x => x.Id == prueba.Id).ExecuteUpdateAsync(x => x.SetProperty(s => s.Estado, EstadoSuscripcion.Prueba));
-                Assert.That((await servicioPlan.PuedeEmitirAsync(empresaCreada.Id)).Exito, Is.True);
+                Assert.That((await servicioPlan.PuedeEmitirAsync(empresaCreada.Id)).Status, Is.True);
             }
 
             var perfil = await db.Perfiles.AsNoTracking().FirstAsync(x => x.CuentaId == cuentas[0].Id && x.EsAdministrador);
@@ -133,20 +136,23 @@ public sealed class CuentaInvitadaSqlTests
                 perfiles.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
                 var servicio = perfiles.ServiceProvider.GetRequiredService<ISeguridadService>();
                 var creado = await servicio.CrearPerfilAsync(empresaCreada.Id, usuario.IdPublico, datosPerfil);
-                Assert.That(creado.Exito, Is.True, creado.Mensaje);
+                Assert.That(creado.Status, Is.True, creado.Message);
                 await using var bloqueo = new AppDbContext(opciones, new EmpresaActual());
                 await using var transaccion = await bloqueo.Database.BeginTransactionAsync();
-                await bloqueo.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentas[0].Id}").SingleAsync();
-                var cambio = servicio.ActualizarPerfilAsync(empresaCreada.Id, usuario.IdPublico, creado.Valor.IdPublico, datosPerfil with { Nombre = "Perfil cambiado" });
+                await bloqueo.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentas[0].Id}").SingleAsync();
+                var cambio = servicio.ActualizarPerfilAsync(empresaCreada.Id, usuario.IdPublico, creado.Value.IdPublico, datosPerfil with { Nombre = "Perfil cambiado" });
                 await Task.Delay(150);
                 Assert.That(cambio.IsCompleted, Is.False);
                 await bloqueo.EmpresasUsuarios.IgnoreQueryFilters().Where(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == usuario.Id).ExecuteUpdateAsync(x => x.SetProperty(a => a.Activo, false));
                 await transaccion.CommitAsync();
-                Assert.That((await cambio.WaitAsync(TimeSpan.FromSeconds(20))).Error, Is.EqualTo(InvoiceSystemPE.Application.Comun.TipoError.Prohibido));
-                Assert.That((await servicio.EliminarPerfilAsync(empresaCreada.Id, usuario.IdPublico, creado.Valor.IdPublico)).Error, Is.EqualTo(InvoiceSystemPE.Application.Comun.TipoError.Prohibido));
-                Assert.That(await db.Perfiles.AsNoTracking().AnyAsync(x => x.IdPublico == creado.Valor.IdPublico && x.Nombre == datosPerfil.Nombre), Is.True);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That((await cambio.WaitAsync(TimeSpan.FromSeconds(20))).FailureType, Is.EqualTo(InvoiceSystemPE.Application.Comun.ErrorType.Forbidden));
+                    Assert.That((await servicio.EliminarPerfilAsync(empresaCreada.Id, usuario.IdPublico, creado.Value.IdPublico)).FailureType, Is.EqualTo(InvoiceSystemPE.Application.Comun.ErrorType.Forbidden));
+                    Assert.That(await db.Perfiles.AsNoTracking().AnyAsync(x => x.IdPublico == creado.Value.IdPublico && x.Nombre == datosPerfil.Nombre), Is.True);
+                }
                 await db.EmpresasUsuarios.IgnoreQueryFilters().Where(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == usuario.Id).ExecuteUpdateAsync(x => x.SetProperty(a => a.Activo, true));
-                Assert.That((await servicio.EliminarPerfilAsync(empresaCreada.Id, usuario.IdPublico, creado.Valor.IdPublico)).Exito, Is.True);
+                Assert.That((await servicio.EliminarPerfilAsync(empresaCreada.Id, usuario.IdPublico, creado.Value.IdPublico)).Status, Is.True);
             }
 
             using (var seguridadScope = fabrica.Services.CreateScope())
@@ -155,7 +161,7 @@ public sealed class CuentaInvitadaSqlTests
                 var seguridad = seguridadScope.ServiceProvider.GetRequiredService<ISeguridadService>();
                 await using var bloqueo = new AppDbContext(opciones, new EmpresaActual());
                 await using var transaccion = await bloqueo.Database.BeginTransactionAsync();
-                await bloqueo.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentas[0].Id}").SingleAsync();
+                await bloqueo.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentas[0].Id}").SingleAsync();
                 var datosAcceso = new DatosNuevoAcceso("nuevo-invitado@example.invalid", "Nuevo", "Invitado", "Prueba", perfil.IdPublico);
                 var solicitud = seguridad.AgregarUsuarioAsync(empresaCreada.Id, usuario.IdPublico, datosAcceso);
                 await Task.Delay(150);
@@ -163,9 +169,12 @@ public sealed class CuentaInvitadaSqlTests
                 await bloqueo.Empresas.IgnoreQueryFilters().Where(x => x.Id == empresaCreada.Id).ExecuteUpdateAsync(x => x.SetProperty(e => e.Activo, false));
                 await transaccion.CommitAsync();
                 var resultadoAcceso = await solicitud.WaitAsync(TimeSpan.FromSeconds(20));
-                Assert.That(resultadoAcceso.Exito, Is.False);
-                Assert.That(resultadoAcceso.Error, Is.EqualTo(InvoiceSystemPE.Application.Comun.TipoError.NoEncontrado));
-                Assert.That(await db.Usuarios.AsNoTracking().AnyAsync(x => x.Correo == datosAcceso.Correo), Is.False);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(resultadoAcceso.Status, Is.False);
+                    Assert.That(resultadoAcceso.FailureType, Is.EqualTo(InvoiceSystemPE.Application.Comun.ErrorType.NotFound));
+                    Assert.That(await db.Usuarios.AsNoTracking().AnyAsync(x => x.Correo == datosAcceso.Correo), Is.False);
+                }
             }
 
             // Se restablece solo el dato de la base temporal para probar la cuenta inactiva.
@@ -176,7 +185,7 @@ public sealed class CuentaInvitadaSqlTests
                 var seguridad = permisosScope.ServiceProvider.GetRequiredService<ISeguridadService>();
                 await using var bloqueo = new AppDbContext(opciones, new EmpresaActual());
                 await using var transaccion = await bloqueo.Database.BeginTransactionAsync();
-                await bloqueo.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentas[0].Id}").SingleAsync();
+                await bloqueo.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentas[0].Id}").SingleAsync();
                 var datosAcceso = new DatosNuevoAcceso("nuevo-invitado@example.invalid", "Nuevo", "Invitado", "Prueba", perfil.IdPublico);
                 var solicitud = seguridad.AgregarUsuarioAsync(empresaCreada.Id, usuario.IdPublico, datosAcceso);
                 await Task.Delay(150);
@@ -184,9 +193,12 @@ public sealed class CuentaInvitadaSqlTests
                 await bloqueo.EmpresasUsuarios.IgnoreQueryFilters().Where(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == usuario.Id).ExecuteUpdateAsync(x => x.SetProperty(a => a.Activo, false));
                 await transaccion.CommitAsync();
                 var sinPermiso = await solicitud.WaitAsync(TimeSpan.FromSeconds(20));
-                Assert.That(sinPermiso.Exito, Is.False);
-                Assert.That(sinPermiso.Error, Is.EqualTo(InvoiceSystemPE.Application.Comun.TipoError.Prohibido));
-                Assert.That(await db.Usuarios.AsNoTracking().AnyAsync(x => x.Correo == datosAcceso.Correo), Is.False);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(sinPermiso.Status, Is.False);
+                    Assert.That(sinPermiso.FailureType, Is.EqualTo(InvoiceSystemPE.Application.Comun.ErrorType.Forbidden));
+                    Assert.That(await db.Usuarios.AsNoTracking().AnyAsync(x => x.Correo == datosAcceso.Correo), Is.False);
+                }
             }
 
             await db.EmpresasUsuarios.IgnoreQueryFilters().Where(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == usuario.Id).ExecuteUpdateAsync(x => x.SetProperty(a => a.Activo, true));
@@ -195,7 +207,7 @@ public sealed class CuentaInvitadaSqlTests
                 control.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
                 var datosAcceso = new DatosNuevoAcceso("nuevo-invitado@example.invalid", "Nuevo", "Invitado", "Prueba", perfil.IdPublico);
                 var resultado = await control.ServiceProvider.GetRequiredService<ISeguridadService>().AgregarUsuarioAsync(empresaCreada.Id, usuario.IdPublico, datosAcceso);
-                Assert.That(resultado.Exito, Is.True, resultado.Mensaje);
+                Assert.That(resultado.Status, Is.True, resultado.Message);
             }
 
             var segundoAdmin = await db.Usuarios.AsNoTracking().SingleAsync(x => x.Correo == "nuevo-invitado@example.invalid");
@@ -209,8 +221,11 @@ public sealed class CuentaInvitadaSqlTests
             {
                 alcance.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
                 var intento = await alcance.ServiceProvider.GetRequiredService<ISeguridadService>().RestablecerAccesoAsync(empresaCreada.Id, usuario.IdPublico, segundoAdmin.IdPublico);
-                Assert.That(intento.Error, Is.EqualTo(InvoiceSystemPE.Application.Comun.TipoError.Prohibido));
-                Assert.That(await db.Usuarios.AsNoTracking().Where(x => x.Id == segundoAdmin.Id).Select(x => x.PasswordHash).SingleAsync(), Is.EqualTo(segundoAdmin.PasswordHash));
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(intento.FailureType, Is.EqualTo(InvoiceSystemPE.Application.Comun.ErrorType.Forbidden));
+                    Assert.That(await db.Usuarios.AsNoTracking().Where(x => x.Id == segundoAdmin.Id).Select(x => x.PasswordHash).SingleAsync(), Is.EqualTo(segundoAdmin.PasswordHash));
+                }
             }
 
             // Se elimina únicamente el vínculo de la base temporal para probar los casos sin otras cuentas.
@@ -221,13 +236,16 @@ public sealed class CuentaInvitadaSqlTests
                 perfiles.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
                 var servicio = perfiles.ServiceProvider.GetRequiredService<ISeguridadService>();
                 var creado = await servicio.CrearPerfilAsync(empresaCreada.Id, usuario.IdPublico, datosPerfil);
-                Assert.That(creado.Exito, Is.True, creado.Mensaje);
-                var perfilHistorico = await db.Perfiles.AsNoTracking().SingleAsync(x => x.IdPublico == creado.Valor.IdPublico);
+                Assert.That(creado.Status, Is.True, creado.Message);
+                var perfilHistorico = await db.Perfiles.AsNoTracking().SingleAsync(x => x.IdPublico == creado.Value.IdPublico);
                 await db.EmpresasUsuarios.IgnoreQueryFilters().Where(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == segundoAdmin.Id).ExecuteUpdateAsync(x => x.SetProperty(a => a.PerfilId, perfilHistorico.Id).SetProperty(a => a.Activo, false).SetProperty(a => a.BajaEl, DateTime.UtcNow));
-                var eliminacion = await servicio.EliminarPerfilAsync(empresaCreada.Id, usuario.IdPublico, creado.Valor.IdPublico);
+                var eliminacion = await servicio.EliminarPerfilAsync(empresaCreada.Id, usuario.IdPublico, creado.Value.IdPublico);
 
-                Assert.That(eliminacion.Error, Is.EqualTo(InvoiceSystemPE.Application.Comun.TipoError.Conflicto));
-                Assert.That(await db.EmpresasUsuarios.IgnoreQueryFilters().AnyAsync(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == segundoAdmin.Id && x.PerfilId == perfilHistorico.Id && x.BajaEl != null), Is.True);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(eliminacion.FailureType, Is.EqualTo(InvoiceSystemPE.Application.Comun.ErrorType.Conflict));
+                    Assert.That(await db.EmpresasUsuarios.IgnoreQueryFilters().AnyAsync(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == segundoAdmin.Id && x.PerfilId == perfilHistorico.Id && x.BajaEl != null), Is.True);
+                }
                 await db.EmpresasUsuarios.IgnoreQueryFilters().Where(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == segundoAdmin.Id).ExecuteUpdateAsync(x => x.SetProperty(a => a.PerfilId, perfil.Id).SetProperty(a => a.Activo, true).SetProperty(a => a.BajaEl, (DateTime?)null));
             }
 
@@ -241,7 +259,7 @@ public sealed class CuentaInvitadaSqlTests
                 restablecimiento.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
                 await using var bloqueo = new AppDbContext(opciones, new EmpresaActual());
                 await using var transaccion = await bloqueo.Database.BeginTransactionAsync();
-                await bloqueo.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentas[0].Id}").SingleAsync();
+                await bloqueo.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentas[0].Id}").SingleAsync();
                 var solicitud = restablecimiento.ServiceProvider.GetRequiredService<ISeguridadService>().RestablecerAccesoAsync(empresaCreada.Id, usuario.IdPublico, segundoAdmin.IdPublico);
                 await Task.Delay(150);
                 Assert.That(solicitud.IsCompleted, Is.False);
@@ -249,11 +267,14 @@ public sealed class CuentaInvitadaSqlTests
                 await transaccion.CommitAsync();
                 var rechazado = await solicitud.WaitAsync(TimeSpan.FromSeconds(20));
 
-                Assert.That(rechazado.Exito, Is.False);
-                Assert.That(rechazado.Error, Is.EqualTo(InvoiceSystemPE.Application.Comun.TipoError.Prohibido));
-                Assert.That(await db.Usuarios.AsNoTracking().Where(x => x.Id == segundoAdmin.Id).Select(x => x.PasswordHash).SingleAsync(), Is.EqualTo(segundoAdmin.PasswordHash));
-                Assert.That(await db.CodigosVerificacion.AsNoTracking().Where(x => x.Id == codigoAnterior.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Null);
-                Assert.That(await db.DesafiosMfa.AsNoTracking().Where(x => x.Id == desafioAnterior.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Null);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(rechazado.Status, Is.False);
+                    Assert.That(rechazado.FailureType, Is.EqualTo(InvoiceSystemPE.Application.Comun.ErrorType.Forbidden));
+                    Assert.That(await db.Usuarios.AsNoTracking().Where(x => x.Id == segundoAdmin.Id).Select(x => x.PasswordHash).SingleAsync(), Is.EqualTo(segundoAdmin.PasswordHash));
+                    Assert.That(await db.CodigosVerificacion.AsNoTracking().Where(x => x.Id == codigoAnterior.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Null);
+                    Assert.That(await db.DesafiosMfa.AsNoTracking().Where(x => x.Id == desafioAnterior.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Null);
+                }
             }
 
             await db.EmpresasUsuarios.IgnoreQueryFilters().Where(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == usuario.Id).ExecuteUpdateAsync(x => x.SetProperty(a => a.Activo, true));
@@ -261,10 +282,13 @@ public sealed class CuentaInvitadaSqlTests
             {
                 restablecimiento.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
                 var aceptado = await restablecimiento.ServiceProvider.GetRequiredService<ISeguridadService>().RestablecerAccesoAsync(empresaCreada.Id, usuario.IdPublico, segundoAdmin.IdPublico);
-                Assert.That(aceptado.Exito, Is.True, aceptado.Mensaje);
-                Assert.That(await db.Usuarios.AsNoTracking().Where(x => x.Id == segundoAdmin.Id).Select(x => x.PasswordHash).SingleAsync(), Is.Not.EqualTo(segundoAdmin.PasswordHash));
-                Assert.That(await db.CodigosVerificacion.AsNoTracking().Where(x => x.Id == codigoAnterior.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
-                Assert.That(await db.DesafiosMfa.AsNoTracking().Where(x => x.Id == desafioAnterior.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(aceptado.Status, Is.True, aceptado.Message);
+                    Assert.That(await db.Usuarios.AsNoTracking().Where(x => x.Id == segundoAdmin.Id).Select(x => x.PasswordHash).SingleAsync(), Is.Not.EqualTo(segundoAdmin.PasswordHash));
+                    Assert.That(await db.CodigosVerificacion.AsNoTracking().Where(x => x.Id == codigoAnterior.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
+                    Assert.That(await db.DesafiosMfa.AsNoTracking().Where(x => x.Id == desafioAnterior.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
+                }
             }
 
             var codigoSoporte = new CodigoVerificacion { UsuarioId = segundoAdmin.Id, Proposito = PropositoCodigoVerificacion.RecuperacionClave, HashCodigo = "hash-ficticio", CreadoEl = DateTime.UtcNow, Expira = DateTime.UtcNow.AddMinutes(10) };
@@ -275,9 +299,12 @@ public sealed class CuentaInvitadaSqlTests
             using (var soporte = fabrica.Services.CreateScope())
             {
                 var resultado = await soporte.ServiceProvider.GetRequiredService<ISoporteCuentasService>().RestablecerAccesoAsync(segundoAdmin.Correo, "TICKET-PRUEBA");
-                Assert.That(resultado.Exito, Is.True, resultado.Mensaje);
-                Assert.That(await db.CodigosVerificacion.AsNoTracking().Where(x => x.Id == codigoSoporte.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
-                Assert.That(await db.DesafiosMfa.AsNoTracking().Where(x => x.Id == desafioSoporte.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(resultado.Status, Is.True, resultado.Message);
+                    Assert.That(await db.CodigosVerificacion.AsNoTracking().Where(x => x.Id == codigoSoporte.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
+                    Assert.That(await db.DesafiosMfa.AsNoTracking().Where(x => x.Id == desafioSoporte.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
+                }
 
                 var codigoPerfil = new CodigoVerificacion { UsuarioId = segundoAdmin.Id, Proposito = PropositoCodigoVerificacion.RecuperacionClave, HashCodigo = "hash-ficticio", CreadoEl = DateTime.UtcNow, Expira = DateTime.UtcNow.AddMinutes(10) };
                 var desafioPerfil = new DesafioMfa { UsuarioId = segundoAdmin.Id, Expira = DateTime.UtcNow.AddMinutes(10) };
@@ -286,12 +313,15 @@ public sealed class CuentaInvitadaSqlTests
                 await db.SaveChangesAsync();
                 await db.Usuarios.Where(x => x.Id == segundoAdmin.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.HashTokenRecuperacionClave, "hash-ficticio").SetProperty(u => u.TokenRecuperacionClaveExpira, DateTime.UtcNow.AddMinutes(10)));
                 using var perfilScope = fabrica.Services.CreateScope();
-                var cambio = await perfilScope.ServiceProvider.GetRequiredService<IMiPerfilService>().CambiarClaveAsync(segundoAdmin.IdPublico, new CambioClave(resultado.Valor.ClaveTemporal, "ClaveNuevaPrueba2026!"), null);
+                var cambio = await perfilScope.ServiceProvider.GetRequiredService<IMiPerfilService>().CambiarClaveAsync(segundoAdmin.IdPublico, new CambioClave(resultado.Value.ClaveTemporal, "ClaveNuevaPrueba2026!"), null);
 
-                Assert.That(cambio.Exito, Is.True, cambio.Mensaje);
-                Assert.That(await db.CodigosVerificacion.AsNoTracking().Where(x => x.Id == codigoPerfil.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
-                Assert.That(await db.DesafiosMfa.AsNoTracking().Where(x => x.Id == desafioPerfil.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
-                Assert.That(await db.Usuarios.AsNoTracking().Where(x => x.Id == segundoAdmin.Id).Select(x => x.HashTokenRecuperacionClave).SingleAsync(), Is.Null);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(cambio.Status, Is.True, cambio.Message);
+                    Assert.That(await db.CodigosVerificacion.AsNoTracking().Where(x => x.Id == codigoPerfil.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
+                    Assert.That(await db.DesafiosMfa.AsNoTracking().Where(x => x.Id == desafioPerfil.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
+                    Assert.That(await db.Usuarios.AsNoTracking().Where(x => x.Id == segundoAdmin.Id).Select(x => x.HashTokenRecuperacionClave).SingleAsync(), Is.Null);
+                }
             }
 
             var codigosMfa = CodigosRecuperacion.Generar(2);
@@ -307,9 +337,12 @@ public sealed class CuentaInvitadaSqlTests
                     primeroMfa.ServiceProvider.GetRequiredService<ISeguridadCuentaService>().DesactivarAsync(segundoAdmin.IdPublico, new SolicitudDesactivarMfa("ClaveNuevaPrueba2026!", codigosMfa[0])),
                     segundoMfa.ServiceProvider.GetRequiredService<ISeguridadCuentaService>().DesactivarAsync(segundoAdmin.IdPublico, new SolicitudDesactivarMfa("ClaveNuevaPrueba2026!", codigosMfa[1]))).WaitAsync(TimeSpan.FromSeconds(30));
 
-                Assert.That(desactivaciones.Count(x => x.Exito), Is.EqualTo(1));
-                Assert.That(await db.DesafiosMfa.AsNoTracking().Where(x => x.Id == desafioDesactivacion.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
-                Assert.That(await db.CodigosRecuperacionMfa.AsNoTracking().AnyAsync(x => x.UsuarioId == segundoAdmin.Id), Is.False);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(desactivaciones.Count(x => x.Status), Is.EqualTo(1));
+                    Assert.That(await db.DesafiosMfa.AsNoTracking().Where(x => x.Id == desafioDesactivacion.Id).Select(x => x.ConsumidoEl).SingleAsync(), Is.Not.Null);
+                    Assert.That(await db.CodigosRecuperacionMfa.AsNoTracking().AnyAsync(x => x.UsuarioId == segundoAdmin.Id), Is.False);
+                }
             }
 
             using (var adminUno = fabrica.Services.CreateScope())
@@ -321,8 +354,11 @@ public sealed class CuentaInvitadaSqlTests
                     adminUno.ServiceProvider.GetRequiredService<ISeguridadService>().QuitarAccesoAsync(empresaCreada.Id, usuario.IdPublico, segundoAdmin.IdPublico),
                     adminDos.ServiceProvider.GetRequiredService<ISeguridadService>().QuitarAccesoAsync(empresaCreada.Id, segundoAdmin.IdPublico, usuario.IdPublico)).WaitAsync(TimeSpan.FromSeconds(30));
 
-                Assert.That(retiros.Count(x => x.Exito), Is.EqualTo(1));
-                Assert.That(await db.EmpresasUsuarios.IgnoreQueryFilters().CountAsync(x => x.EmpresaId == empresaCreada.Id && x.Activo && x.BajaEl == null && x.Usuario.Activo && x.Perfil.EsAdministrador), Is.EqualTo(1));
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(retiros.Count(x => x.Status), Is.EqualTo(1));
+                    Assert.That(await db.EmpresasUsuarios.IgnoreQueryFilters().CountAsync(x => x.EmpresaId == empresaCreada.Id && x.Activo && x.BajaEl == null && x.Usuario.Activo && x.Perfil.EsAdministrador), Is.EqualTo(1));
+                }
             }
 
             await db.EmpresasUsuarios.IgnoreQueryFilters().Where(x => x.EmpresaId == empresaCreada.Id).ExecuteUpdateAsync(x => x.SetProperty(a => a.Activo, true).SetProperty(a => a.BajaEl, (DateTime?)null));
@@ -335,8 +371,11 @@ public sealed class CuentaInvitadaSqlTests
                     adminUno.ServiceProvider.GetRequiredService<IEmpresasService>().SalirAsync(empresaCreada.Id, usuario.IdPublico),
                     adminDos.ServiceProvider.GetRequiredService<IEmpresasService>().SalirAsync(empresaCreada.Id, segundoAdmin.IdPublico)).WaitAsync(TimeSpan.FromSeconds(30));
 
-                Assert.That(salidas.Count(x => x.Exito), Is.EqualTo(1));
-                Assert.That(await db.EmpresasUsuarios.IgnoreQueryFilters().CountAsync(x => x.EmpresaId == empresaCreada.Id && x.Activo && x.BajaEl == null && x.Usuario.Activo && x.Perfil.EsAdministrador), Is.EqualTo(1));
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(salidas.Count(x => x.Status), Is.EqualTo(1));
+                    Assert.That(await db.EmpresasUsuarios.IgnoreQueryFilters().CountAsync(x => x.EmpresaId == empresaCreada.Id && x.Activo && x.BajaEl == null && x.Usuario.Activo && x.Perfil.EsAdministrador), Is.EqualTo(1));
+                }
             }
 
             // Un administrador con usuario inactivo no debe contar como alternativa de acceso.
@@ -346,8 +385,11 @@ public sealed class CuentaInvitadaSqlTests
             {
                 ultimoAdmin.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
                 var salida = await ultimoAdmin.ServiceProvider.GetRequiredService<IEmpresasService>().SalirAsync(empresaCreada.Id, usuario.IdPublico);
-                Assert.That(salida.Exito, Is.False);
-                Assert.That(salida.Error, Is.EqualTo(InvoiceSystemPE.Application.Comun.TipoError.Conflicto));
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(salida.Status, Is.False);
+                    Assert.That(salida.FailureType, Is.EqualTo(InvoiceSystemPE.Application.Comun.ErrorType.Conflict));
+                }
             }
 
             await db.Usuarios.Where(x => x.Id == segundoAdmin.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.Activo, true));
@@ -357,9 +399,12 @@ public sealed class CuentaInvitadaSqlTests
             Assert.That(primero.ServiceProvider.GetRequiredService<AppDbContext>().Cuentas.Local.Single(x => x.Id == cuentas[0].Id).Activo, Is.True);
             var segundaEmpresa = datos with { Ruc = "20601030013", RazonSocial = "Otra empresa" };
             var intentoConCuentaInactiva = await primero.ServiceProvider.GetRequiredService<IEmpresasService>().RegistrarAsync(usuario.IdPublico, segundaEmpresa);
-            Assert.That(intentoConCuentaInactiva.Exito, Is.False);
-            Assert.That(intentoConCuentaInactiva.Error, Is.EqualTo(InvoiceSystemPE.Application.Comun.TipoError.Prohibido));
-            Assert.That(await db.Empresas.IgnoreQueryFilters().CountAsync(x => x.CuentaId == cuentas[0].Id), Is.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(intentoConCuentaInactiva.Status, Is.False);
+                Assert.That(intentoConCuentaInactiva.FailureType, Is.EqualTo(InvoiceSystemPE.Application.Comun.ErrorType.Forbidden));
+                Assert.That(await db.Empresas.IgnoreQueryFilters().CountAsync(x => x.CuentaId == cuentas[0].Id), Is.EqualTo(1));
+            }
         }
         finally
         {

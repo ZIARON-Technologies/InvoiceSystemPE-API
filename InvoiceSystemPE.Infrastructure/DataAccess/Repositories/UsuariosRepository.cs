@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
@@ -67,16 +68,16 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La actualización de seguridad requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message056);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken) : null;
         if (db.Database.IsSqlServer())
         {
-            var existe = await db.Usuarios.FromSqlInterpolated($"SELECT * FROM [Usuario] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {usuario.Id}").AsNoTracking().AnyAsync(cancellationToken);
+            var existe = await db.Usuarios.FromSql($"SELECT * FROM [Usuario] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {usuario.Id}").AsNoTracking().AnyAsync(cancellationToken);
             if (!existe)
             {
-                throw new InvalidOperationException("El usuario ya no existe.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message057);
             }
 
             await db.Entry(usuario).ReloadAsync(cancellationToken);

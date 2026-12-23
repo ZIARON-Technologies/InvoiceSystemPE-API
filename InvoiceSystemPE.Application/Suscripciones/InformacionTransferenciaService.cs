@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -7,11 +8,11 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public sealed class InformacionTransferenciaService(IRepositorioEmpresas empresas, IRepositorioDestinosTransferencia destinos, OpcionesTransferencia opciones, IAnalizadorArchivos analizador)
 {
     /// <summary>Consulta destinos sin registrar ni aprobar pagos.</summary>
-    public async Task<Resultado<InformacionTransferencia>> ObtenerAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<InformacionTransferencia>> ObtenerAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
         if (!await empresas.EsPropietarioAsync(empresaId, usuarioId, cancellationToken))
         {
-            return Resultado<InformacionTransferencia>.Prohibido("Solo el propietario de la cuenta puede consultar los datos de pago.");
+            return ApiResponse<InformacionTransferencia>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden027, AppResponseCodes.Messages.BusinessErrors.Forbidden027);
         }
 
         var cuentas = (await destinos.ListarAsync(false, cancellationToken)).Select(x => new CuentaDestinoTransferencia
@@ -26,7 +27,7 @@ public sealed class InformacionTransferenciaService(IRepositorioEmpresas empresa
         }).Where(Valida).ToList();
         var configurada = opciones.Habilitado && opciones.MaxBytesVoucher > 0 && opciones.MaxBytesSolicitudVoucher > opciones.MaxBytesVoucher && cuentas.Count > 0 && analizador.EstaConfigurado();
 
-        return Resultado<InformacionTransferencia>.Ok(new InformacionTransferencia(configurada, configurada ? opciones.MaxBytesVoucher : 0, configurada ? cuentas : []));
+        return ApiResponse<InformacionTransferencia>.Ok(new InformacionTransferencia(configurada, configurada ? opciones.MaxBytesVoucher : 0, configurada ? cuentas : []), AppResponseMessages.EndpointOperations.SuscripcionConsultarTransferencia, AppResponseCodes.Messages.EndpointOperations.SuscripcionConsultarTransferencia);
     }
 
     internal static bool Valida(CuentaDestinoTransferencia cuenta)

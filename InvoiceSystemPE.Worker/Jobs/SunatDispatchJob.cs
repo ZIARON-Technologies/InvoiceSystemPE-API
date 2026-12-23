@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.Lotes;
 using InvoiceSystemPE.Common.Observabilidad;
@@ -32,7 +33,7 @@ public class SunatDispatchJob(IServiceScopeFactory scopes, OpcionesEmision opcio
     {
         if (logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("SunatDispatchJob iniciado (cada {Intervalo}).", Intervalo);
+            logger.LogInformation(AppResponseMessages.TechnicalLogs.Message046, Intervalo);
         }
 
         using var timer = new PeriodicTimer(Intervalo);
@@ -48,7 +49,7 @@ public class SunatDispatchJob(IServiceScopeFactory scopes, OpcionesEmision opcio
             {
                 ciclo.Fallo(eventos, ex);
                 // Un error inesperado (por ejemplo, la base de datos caída) no detiene el proceso: se reintenta en la siguiente vuelta.
-                logger.LogError(ex, "SunatDispatchJob: error al procesar los envíos pendientes.");
+                logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message047);
             }
             finally
             {
@@ -76,7 +77,7 @@ public class SunatDispatchJob(IServiceScopeFactory scopes, OpcionesEmision opcio
         {
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("SunatDispatchJob: {Cantidad} comprobante(s) por enviar.", pendientes.Count);
+                logger.LogInformation(AppResponseMessages.TechnicalLogs.Message048, pendientes.Count);
             }
             foreach (var idPublico in pendientes)
             {
@@ -87,7 +88,7 @@ public class SunatDispatchJob(IServiceScopeFactory scopes, OpcionesEmision opcio
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    logger.LogError(ex, "SunatDispatchJob: no se pudo enviar el comprobante {Comprobante}.", idPublico);
+                    logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message049, idPublico);
                 }
             }
         }

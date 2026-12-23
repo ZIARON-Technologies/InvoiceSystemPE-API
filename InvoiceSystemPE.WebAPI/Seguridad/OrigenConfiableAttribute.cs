@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -13,7 +14,7 @@ namespace InvoiceSystemPE.WebAPI.Seguridad;
 public sealed class OrigenConfiableAttribute : Attribute, IAuthorizationFilter
 {
     /// <summary>Código del error para el frontend.</summary>
-    public const string Codigo = "origen-no-permitido";
+    public const string Codigo = AppResponseCodes.OriginNotAllowed;
 
     /// <inheritdoc />
     public void OnAuthorization(AuthorizationFilterContext context)
@@ -29,9 +30,10 @@ public sealed class OrigenConfiableAttribute : Attribute, IAuthorizationFilter
         var problema = new ProblemDetails
         {
             Status = StatusCodes.Status403Forbidden,
-            Title = "La solicitud no viene de la aplicación. Abre la aplicación desde su dirección y vuelve a intentarlo."
+            Title = AppResponseMessages.HttpErrors.Message007
         };
         problema.Extensions["codigo"] = Codigo;
+        problema.Extensions["messageCode"] = AppResponseCodes.Messages.HttpErrors.Message007;
         context.Result = new ObjectResult(problema) { StatusCode = StatusCodes.Status403Forbidden };
     }
 

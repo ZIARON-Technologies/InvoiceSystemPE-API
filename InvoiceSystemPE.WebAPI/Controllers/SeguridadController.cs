@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Seguridad;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -20,10 +23,19 @@ public class SeguridadController(ISeguridadService seguridad) : ApiController
     /// </summary>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("permisos")]
-    [ProducesResponseType<IReadOnlyList<ModuloPermisos>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<ModuloPermisos>>>(StatusCodes.Status200OK)]
     public IActionResult ListarPermisos()
     {
-        return Ok(Permisos.Modulos);
+        var response = seguridad.ListarPermisos();
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>
@@ -32,10 +44,19 @@ public class SeguridadController(ISeguridadService seguridad) : ApiController
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("perfiles")]
-    [ProducesResponseType<IReadOnlyList<PerfilDetalle>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<PerfilDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListarPerfiles(CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.PerfilesAsync(EmpresaActual, cancellationToken), Ok);
+        var operationResponse = await seguridad.PerfilesAsync(EmpresaActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -46,10 +67,19 @@ public class SeguridadController(ISeguridadService seguridad) : ApiController
     /// <returns>El resultado de la operación.</returns>
     [HttpPost("perfiles")]
     [RequiereReautenticacion]
-    [ProducesResponseType<PerfilDetalle>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiResponse<PerfilDetalle>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> CrearPerfil(DatosPerfilAcceso datos, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.CrearPerfilAsync(EmpresaActual, UsuarioActual, datos, cancellationToken), p => StatusCode(StatusCodes.Status201Created, p));
+        var operationResponse = await seguridad.CrearPerfilAsync(EmpresaActual, UsuarioActual, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return StatusCode(StatusCodes.Status201Created, operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -61,10 +91,19 @@ public class SeguridadController(ISeguridadService seguridad) : ApiController
     /// <returns>El resultado de la operación.</returns>
     [HttpPut("perfiles/{idPublico:guid}")]
     [RequiereReautenticacion]
-    [ProducesResponseType<PerfilDetalle>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<PerfilDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ActualizarPerfil(Guid idPublico, DatosPerfilAcceso datos, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.ActualizarPerfilAsync(EmpresaActual, UsuarioActual, idPublico, datos, cancellationToken), Ok);
+        var operationResponse = await seguridad.ActualizarPerfilAsync(EmpresaActual, UsuarioActual, idPublico, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -78,7 +117,16 @@ public class SeguridadController(ISeguridadService seguridad) : ApiController
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> EliminarPerfil(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.EliminarPerfilAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken), _ => NoContent());
+        var operationResponse = await seguridad.EliminarPerfilAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return NoContent();
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -87,10 +135,19 @@ public class SeguridadController(ISeguridadService seguridad) : ApiController
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("usuarios")]
-    [ProducesResponseType<IReadOnlyList<UsuarioEmpresa>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<UsuarioEmpresa>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListarUsuarios(CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.UsuariosAsync(EmpresaActual, UsuarioActual, cancellationToken), Ok);
+        var operationResponse = await seguridad.UsuariosAsync(EmpresaActual, UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -102,10 +159,19 @@ public class SeguridadController(ISeguridadService seguridad) : ApiController
     /// <returns>El resultado de la operación.</returns>
     [HttpPost("usuarios")]
     [RequiereReautenticacion]
-    [ProducesResponseType<UsuarioAgregado>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiResponse<UsuarioAgregado>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> AgregarUsuario(DatosNuevoAcceso datos, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.AgregarUsuarioAsync(EmpresaActual, UsuarioActual, datos, cancellationToken), u => StatusCode(StatusCodes.Status201Created, u));
+        var operationResponse = await seguridad.AgregarUsuarioAsync(EmpresaActual, UsuarioActual, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return StatusCode(StatusCodes.Status201Created, operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -117,10 +183,19 @@ public class SeguridadController(ISeguridadService seguridad) : ApiController
     /// <returns>El resultado de la operación.</returns>
     [HttpPut("usuarios/{idPublico:guid}")]
     [RequiereReautenticacion]
-    [ProducesResponseType<UsuarioEmpresa>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<UsuarioEmpresa>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ActualizarAcceso(Guid idPublico, DatosAcceso datos, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.ActualizarAccesoAsync(EmpresaActual, UsuarioActual, idPublico, datos, cancellationToken), Ok);
+        var operationResponse = await seguridad.ActualizarAccesoAsync(EmpresaActual, UsuarioActual, idPublico, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -136,7 +211,16 @@ public class SeguridadController(ISeguridadService seguridad) : ApiController
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> QuitarAcceso(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.QuitarAccesoAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken), _ => NoContent());
+        var operationResponse = await seguridad.QuitarAccesoAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return NoContent();
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -149,10 +233,19 @@ public class SeguridadController(ISeguridadService seguridad) : ApiController
     /// <returns>La contraseña temporal nueva.</returns>
     [HttpPost("usuarios/{idPublico:guid}/restablecer-acceso")]
     [RequiereReautenticacion]
-    [ProducesResponseType<AccesoRestablecido>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiResponse<AccesoRestablecido>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> RestablecerAcceso(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.RestablecerAccesoAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken), Ok);
+        var operationResponse = await seguridad.RestablecerAccesoAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

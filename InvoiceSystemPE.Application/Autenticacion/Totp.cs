@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -119,7 +120,7 @@ public static class Totp
             var indice = AlfabetoBase32.IndexOf(char.ToUpperInvariant(caracter));
             if (indice < 0)
             {
-                throw new ArgumentException("La semilla TOTP no es válida.", nameof(valor));
+                throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message008, nameof(valor));
             }
 
             buffer = (buffer << 5) | indice;

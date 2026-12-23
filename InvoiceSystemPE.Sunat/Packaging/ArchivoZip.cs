@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using System.IO.Compression;
 
 namespace InvoiceSystemPE.Sunat.Packaging;
@@ -53,7 +54,7 @@ public static class ArchivoZip
 
         if (entrada.Length > TamanoMaximoDescomprimido)
         {
-            throw new InvalidDataException("El archivo de respuesta de SUNAT es demasiado grande.");
+            throw new InvalidDataException(AppResponseMessages.TechnicalErrors.Message112);
         }
 
         using var origen = entrada.Open();

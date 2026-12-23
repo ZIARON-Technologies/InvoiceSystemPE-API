@@ -10,53 +10,13 @@ que en peajes (no usar instrucciones de nivel superior).
 
 ## Estado
 
-**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 39 tablas; una migración
-base `ModeloInicial`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
-carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
-catálogos y búsqueda de productos (`GET /api/catalogos/...`).
-
-**Etapa 1 hecha** (integrada en `develop`): cálculo de totales y XML
-de factura y boleta. Contexto en `docs/ETAPA-1-CONTEXTO.md` (la sección 12 lleva el avance) y `docs/sunat/`.
-Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`, `ComprobanteCalculado`),
-`Domain/Validacion` (`ValidadorComprobante`, `Ruc`) y `Sunat/Ubl/FacturaBoletaXmlBuilder` (XML UBL 2.1 sin
-firma, validado en pruebas contra los XSD oficiales).
-
-**Etapa 2 cerrada** (13 nov 2026, rama `feature/sunat-emision`, PR a `develop`): series, firma XMLDSig, envío a SUNAT
-(`sendBill`), lectura del CDR, estados, reintentos en el Worker, fecha de emisión anterior, factura al crédito y
-endpoints para emitir, listar, reenviar y descargar (`docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real contra SUNAT beta
-(se hace en la PC de Wilmer: el entorno en la nube no llega a SUNAT).
-
-**Etapa 3 cerrada en código e integrada en `develop`** (PR #7): notas, comunicación de baja, resumen diario,
-tickets en el Worker y PDF con QR. Las pruebas manuales, visuales y beta se difirieron para la validación integral.
-
-**Etapa 4 cerrada en código** (rama `feature/etapa-4`): productos, suscripciones y límites, credenciales de
-producción en Key Vault y API pública v1 mediante API keys. Las pruebas integrales, la validación con un Key Vault
-real y el despliegue quedan diferidos y trazados en `docs/PENDIENTES.md`.
-
-**Etapa 5 cerrada en código:** panel con datos reales y multiempresa, reportes/exportación, alertas, catálogo de
-planes y configuración guiada quedaron implementados. El panel interno para catálogos, promociones y cotizaciones
-se difiere de forma intencional hasta modelar identidades de plataforma, MFA y auditoría (`docs/MODELO-COMERCIAL.md`).
-Las pruebas integrales se ejecutarán al finalizar todas las etapas. Consultar el plan y `docs/PENDIENTES.md` antes de
-crear una rama nueva.
-
-**Etapa 6 cerrada en lo funcional** (rama `feature/etapa-6`, 19 nov 2026): confirmación y recuperación por enlace o
-código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos,
-celular de respaldo, plantillas de correo, comprobante por correo y alertas
-(`docs/ETAPA-6-CONTEXTO.md`). La **Etapa 7** cierra lo funcional del MVP: guía rápida, documentación de integración
-pública, enlaces compartibles y correcciones halladas de las etapas 1 a 6. El proveedor real de correo, Azure y pase
-a producción permanecen en la última instancia.
-
-**Etapa 8 cerrada en lo funcional** (rama `feature/etapa-8`, 20 nov 2026): GRE remitente y transportista (XML GRE 2.0
-completo, validado contra el XSD), webhooks, descarga masiva, SIRE (RVIE oficial), salida y desactivación de empresas,
-y operaciones tributarias de la factura: detracción, percepción, retención del IGV, anticipos y exportación
-(`docs/ETAPA-8-CONTEXTO.md`). Las mejoras funcionales de seguridad, suscripciones y pagos se desarrollan en la rama
-actual `feature/etapa-8`, por indicación de Wilmer (`docs/PLAN-SEGURIDAD-COBROS.md`). Azure, despliegue, proveedores
-reales y pruebas integrales/SUNAT beta pasan a la etapa final posterior, prevista como Etapa 10.
-
-**Usuarios, empresas y seguridad** (integrado en `develop`): sesión (`AuthController`,
-`Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con
-permisos y usuarios por empresa (`Application/Seguridad`), clientes (`Application/Clientes`) y ubigeos.
-Pendientes en `docs/PENDIENTES.md`, sección E (verificación por correo, recuperar contraseña).
+Etapas 0 a 8 cerradas en código (rama `feature/etapa-8`): modelo y catálogos SUNAT en tablas maestras; emisión de
+factura, boleta, notas, baja y resumen diario con firma, envío, CDR, reintentos y PDF (`docs/EMISION-SUNAT.md`);
+productos, suscripciones, credenciales de producción y API pública v1; panel, reportes y configuración guiada;
+correo con plantillas, MFA, reautenticación y auditoría de seguridad; enlaces compartibles; GRE remitente y
+transportista (`docs/GUIAS-REMISION.md`), webhooks, descarga masiva, SIRE y operaciones de la factura; suscripciones y
+cobros con pasarelas apagadas y panel de plataforma (`docs/COBROS.md`). Lo que falta es validación externa (SUNAT beta,
+proveedores de pago, correo y SMS, Azure) y pruebas integrales, en la etapa final.
 
 **Pendientes y dudas por confirmar: `docs/PENDIENTES.md`** (leer siempre; mantenerlo al día: cada duda
 o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
@@ -168,7 +128,7 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   cuotas hasta el **neto pendiente** (total − detracción − retención). Códigos solo con las constantes de `Codigos.cs`
   (`TipoOperacion`, `CargoDescuento`, `TipoDocumentoRelacionado`).
 - **GRE:** reglas en `ReglasGuiaRemision` (las replica `guia-remision.model.ts` de la UI) y contrato en
-  `docs/ETAPA-8-GRE-INTEGRACION.md`. Los errores de listas van como `items[0].cantidad`.
+  `docs/GUIAS-REMISION.md`. Los errores de listas van como `items[0].cantidad`.
 - **Correos:** solo con `IServicioCorreo.EnviarAsync(MensajeCorreo)`. Correo nuevo = un `record` en `Domain/Correo` y
   su plantilla (`Infrastructure/Correo/Plantillas/<nombre>.html` y `.txt`, dentro de `base`), registrado en
   `PlantillasCorreo`. Nunca HTML armado en la lógica ni remitentes, URLs o claves en el código (sección `Correo`). El
@@ -198,8 +158,15 @@ archivo: Opciones → C# → Avanzado → análisis en segundo plano: "Toda la s
 | Constantes (`const`) y campos `static readonly` | PascalCase (no MAYÚSCULAS) | `ClaveMaximo`, `OpcionesJson` |
 | Variables locales, parámetros y elementos de tuplas desarmadas | camelCase | `total`, `var (items, total) = ...` |
 | Campos privados de instancia | `_camelCase` | `_protector` |
+| Records posicionales: propiedades generadas | PascalCase | `record EmpresaDetalle(string RazonSocial)` |
+| Propiedades JSON de la API | camelCase | `razonSocial`, `idPublico` |
 
 Además:
+
+- Los nombres de records posicionales representan propiedades públicas y usan PascalCase, aunque aparezcan entre paréntesis. En los demás parámetros de métodos y constructores se usa camelCase.
+- Respetar los nombres exigidos por SUNAT y otros proveedores (JSON, XML, SOAP y cabeceras). Al normalizar C#, conservar el nombre serializado mediante el atributo o mapeo adecuado y no cambiar contratos existentes sin revisar frontend e integradores.
+- Un método o constructor con más de siete parámetros merece revisión; cinco o seis también si dificultan su uso. No es un límite del lenguaje. Agrupar en un tipo con significado cuando los datos pertenezcan al mismo concepto; no agrupar artificialmente dependencias ni cambiar firmas públicas sin analizar compatibilidad. Considerar el token de cancelación y los parámetros del framework al valorar el caso.
+- Documentar con `/// <summary>` los métodos y propiedades cuando ayude a entender su propósito; en contratos públicos documentar parámetros y retornos cuando aporten información. Usar `inheritdoc` cuando corresponda y evitar comentarios genéricos o que solo repitan el nombre. El código generado se mantiene al margen.
 
 - `namespace X;` de archivo (sin llaves). `sealed` en clases que no se heredan y `record` para datos de entrada y salida.
 - **Listas:** como pide Visual Studio (IDE0305), una consulta LINQ se materializa con la expresión de colección
@@ -210,7 +177,8 @@ Además:
 - Constructores primarios cuando la clase solo guarda dependencias (`public sealed class X(IRepo repo)`).
 - Logs con valores calculados dentro de `if (logger.IsEnabled(LogLevel.Information))`; `JsonSerializerOptions` en un campo
   `static readonly`, nunca creado en cada llamada.
-- Pruebas: `using (Assert.EnterMultipleScope()) { ... }` para agrupar aserciones; arreglos esperados en campos
+- Pruebas: dos o más `Assert` seguidos van SIEMPRE dentro de `using (Assert.EnterMultipleScope()) { ... }` (evita el
+  mensaje NUnit2045), también después de leer un dato de la base; arreglos esperados en campos
   `static readonly` con nombre claro (`ErroresPagador`); dependencias entre pruebas con `[DependsOnTest]` (no `Order`).
 - DTO de un servicio externo: propiedades en PascalCase con `[JsonPropertyName("nombre_externo")]`.
 - Las migraciones (`Migrations/*.cs`) son código generado: no se analizan ni se editan a mano.

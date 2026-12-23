@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 
 using Microsoft.Extensions.Logging;
@@ -16,7 +17,7 @@ public sealed class VerificacionDeshabilitada(ILogger<VerificacionDeshabilitada>
     /// <inheritdoc />
     public Task<bool> EnviarCodigoAsync(string destino, CanalVerificacion canal, CancellationToken cancellationToken = default)
     {
-        logger.LogWarning("No se envió el código de verificación ({Canal}) porque no hay proveedor configurado.", canal);
+        logger.LogWarning(AppResponseMessages.TechnicalLogs.Message028, canal);
         return Task.FromResult(false);
     }
 

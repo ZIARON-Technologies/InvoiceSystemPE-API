@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using Azure.Identity;
 
 using Microsoft.AspNetCore.DataProtection;
@@ -51,7 +52,7 @@ public static class ProteccionDatos
         {
             if (string.IsNullOrWhiteSpace(opciones.UrlLlaveKeyVault))
             {
-                throw new InvalidOperationException("ProteccionDatos:UrlLlaveKeyVault es obligatoria cuando las llaves se guardan en un blob.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message106);
             }
 
             var credencial = new DefaultAzureCredential();
@@ -64,7 +65,7 @@ public static class ProteccionDatos
         }
         else if (!entorno.IsDevelopment())
         {
-            throw new InvalidOperationException("Configura ProteccionDatos:UrlBlobLlaves y UrlLlaveKeyVault (Azure) o ProteccionDatos:CarpetaLlaves: sin un lugar persistente, las llaves se pierden al reiniciar.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message107);
         }
 
         return services;

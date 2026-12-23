@@ -17,10 +17,10 @@ public sealed class NotificacionesCulqiTests
     {
         public string EventoId { get; private set; }
 
-        public Task<Resultado<bool>> ProcesarAsync(string eventoId, CancellationToken cancellationToken = default)
+        public Task<ApiResponse<bool>> ProcesarAsync(string eventoId, CancellationToken cancellationToken = default)
         {
             EventoId = eventoId;
-            return Task.FromResult(Resultado<bool>.Ok(true));
+            return Task.FromResult(ApiResponse<bool>.Ok(true));
         }
     }
 

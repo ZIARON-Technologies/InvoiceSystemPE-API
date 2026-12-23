@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -8,36 +9,36 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public sealed class CotizacionCuponService(ICotizacionPlanesService cotizaciones, IRepositorioSeguridad seguridad, IRepositorioCupones cupones, TimeProvider reloj) : ICotizacionCuponService
 {
     /// <inheritdoc />
-    public async Task<Resultado<CotizacionCupon>> ConsultarAsync(int empresaId, Guid usuarioIdPublico, SolicitudCotizacionCupon solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<CotizacionCupon>> ConsultarAsync(int empresaId, Guid usuarioIdPublico, SolicitudCotizacionCupon solicitud, CancellationToken cancellationToken = default)
     {
         var codigo = solicitud?.CodigoCupon?.Trim().ToUpperInvariant();
         if (solicitud is null || string.IsNullOrWhiteSpace(codigo) || codigo.Length > 40 || codigo.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))
         {
-            return Resultado<CotizacionCupon>.Invalido("cupon", "Indica un código de cupón válido.");
+            return ApiResponse<CotizacionCupon>.Invalid("cupon", AppResponseMessages.BusinessErrors.Validation085, AppResponseCodes.Messages.BusinessErrors.Validation085);
         }
 
         var basePlan = await cotizaciones.ConsultarAsync(empresaId, usuarioIdPublico, new SolicitudCotizacionPlan(solicitud.CodigoPlan, solicitud.Ciclo), cancellationToken);
-        if (!basePlan.Exito)
+        if (!basePlan.Status)
         {
-            return basePlan.Error switch
+            return basePlan.FailureType switch
             {
-                TipoError.Prohibido => Resultado<CotizacionCupon>.Prohibido(basePlan.Mensaje),
-                TipoError.NoEncontrado => Resultado<CotizacionCupon>.NoEncontrado(basePlan.Mensaje),
-                TipoError.Invalido => Resultado<CotizacionCupon>.Invalido(basePlan.Errores),
-                _ => Resultado<CotizacionCupon>.Conflicto(basePlan.Mensaje ?? "No se puede consultar ese plan.")
+                ErrorType.Forbidden => ApiResponse<CotizacionCupon>.Forbidden(basePlan.Message, basePlan.MessageCode),
+                ErrorType.NotFound => ApiResponse<CotizacionCupon>.NotFound(basePlan.Message, basePlan.MessageCode),
+                ErrorType.Invalid => ApiResponse<CotizacionCupon>.Invalid(basePlan.FieldErrors, basePlan.MessageCode, basePlan.MessageCodes),
+                _ => ApiResponse<CotizacionCupon>.Conflict(basePlan.Message ?? AppResponseMessages.Availability.PlanConsultationFailed, basePlan.MessageCode ?? (basePlan.Message is null ? AppResponseCodes.Messages.Availability.PlanConsultationFailed : null))
             };
         }
 
         var cuentaId = await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken);
         var ahora = reloj.GetUtcNow().UtcDateTime;
-        var cupon = cuentaId is null ? null : await cupones.ObtenerDisponibleAsync(codigo, cuentaId.Value, basePlan.Valor.CodigoPlan, ahora, cancellationToken);
+        var cupon = cuentaId is null ? null : await cupones.ObtenerDisponibleAsync(codigo, cuentaId.Value, basePlan.Value.CodigoPlan, ahora, cancellationToken);
         if (cupon is null)
         {
-            return Resultado<CotizacionCupon>.NoEncontrado("El cupón no está disponible para esta contratación.");
+            return ApiResponse<CotizacionCupon>.NotFound(AppResponseMessages.BusinessErrors.NotFound028, AppResponseCodes.Messages.BusinessErrors.NotFound028);
         }
 
-        var (descuento, fin, finCobertura) = CalculoDescuentoCupon.Calcular(cupon, solicitud.Ciclo, basePlan.Valor.ImporteReferencial, ahora);
+        var (descuento, fin, finCobertura) = CalculoDescuentoCupon.Calcular(cupon, solicitud.Ciclo, basePlan.Value.ImporteReferencial, ahora);
 
-        return Resultado<CotizacionCupon>.Ok(new CotizacionCupon(basePlan.Valor.CodigoPlan, basePlan.Valor.NombrePlan, solicitud.Ciclo, cupon.Codigo, cupon.Porcentaje, basePlan.Valor.ImporteReferencial, descuento, basePlan.Valor.ImporteReferencial - descuento, ahora, fin, finCobertura, true));
+        return ApiResponse<CotizacionCupon>.Ok(new CotizacionCupon(basePlan.Value.CodigoPlan, basePlan.Value.NombrePlan, solicitud.Ciclo, cupon.Codigo, cupon.Porcentaje, basePlan.Value.ImporteReferencial, descuento, basePlan.Value.ImporteReferencial - descuento, ahora, fin, finCobertura, true), AppResponseMessages.EndpointOperations.SuscripcionCotizarCupon, AppResponseCodes.Messages.EndpointOperations.SuscripcionCotizarCupon);
     }
 }

@@ -14,6 +14,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// Solo HTTPS, cuerpo acotado y firma HMAC obligatoria; nada del navegador acredita un pago. No se guarda el cuerpo.
 /// </summary>
 [AllowAnonymous]
+[SkipStatusCodePages]
 [Route("api/notificaciones/izipay")]
 public sealed class NotificacionesIzipayController(IOptions<OpcionesSesionIzipay> opciones, IProcesadorNotificacionesIzipay procesador) : ControllerBase
 {
@@ -68,11 +69,18 @@ public sealed class NotificacionesIzipayController(IOptions<OpcionesSesionIzipay
         }
 
         var resultado = await procesador.ProcesarAsync(notificacion, cancellationToken);
-        if (resultado.Error == TipoError.Invalido)
+        if (resultado.FailureType == ErrorType.Invalid)
         {
             return BadRequest();
         }
 
-        return resultado.Exito ? Ok() : StatusCode(StatusCodes.Status503ServiceUnavailable);
+        if (resultado.Status)
+        {
+            return Ok();
+        }
+        else
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
     }
 }

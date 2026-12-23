@@ -60,8 +60,11 @@ public sealed class BloqueoUsuarioSqlTests
             }
 
             var resultados = await Task.WhenAll(RenovarAsync(), RenovarAsync()).WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(resultados.Count(x => x == HttpStatusCode.OK), Is.EqualTo(1));
-            Assert.That(resultados.Count(x => x == HttpStatusCode.Unauthorized), Is.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(resultados.Count(x => x == HttpStatusCode.OK), Is.EqualTo(1));
+                Assert.That(resultados.Count(x => x == HttpStatusCode.Unauthorized), Is.EqualTo(1));
+            }
             var usuario = await db.Usuarios.SingleAsync(x => x.Correo == correo);
             Assert.That(await db.TokensRefresco.CountAsync(x => x.UsuarioId == usuario.Id && x.RevocadoEl == null), Is.Zero);
 
@@ -77,8 +80,11 @@ public sealed class BloqueoUsuarioSqlTests
             }
 
             var cierreYRenovacion = await Task.WhenAll(CerrarAsync(), RenovarAsync()).WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(cierreYRenovacion[0], Is.EqualTo(HttpStatusCode.NoContent));
-            Assert.That(await db.TokensRefresco.CountAsync(x => x.UsuarioId == usuario.Id && x.RevocadoEl == null), Is.Zero);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(cierreYRenovacion[0], Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That(await db.TokensRefresco.CountAsync(x => x.UsuarioId == usuario.Id && x.RevocadoEl == null), Is.Zero);
+            }
 
             var enlace = TokensUnSoloUso.Generar();
             usuario.HashTokenRecuperacionClave = TokensUnSoloUso.Hash(enlace);
@@ -91,8 +97,11 @@ public sealed class BloqueoUsuarioSqlTests
             }
 
             var cambios = await Task.WhenAll(RestablecerAsync("PrimeraClave2027"), RestablecerAsync("SegundaClave2027")).WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(cambios.Count(x => x == HttpStatusCode.NoContent), Is.EqualTo(1));
-            Assert.That(cambios.Count(x => x == HttpStatusCode.BadRequest), Is.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(cambios.Count(x => x == HttpStatusCode.NoContent), Is.EqualTo(1));
+                Assert.That(cambios.Count(x => x == HttpStatusCode.BadRequest), Is.EqualTo(1));
+            }
             var hashFinal = await db.Usuarios.AsNoTracking().Where(x => x.Id == usuario.Id).Select(x => x.PasswordHash).SingleAsync();
             using var scope = fabrica.Services.CreateScope();
             var hasher = scope.ServiceProvider.GetRequiredService<IHasherClave>();
@@ -115,9 +124,12 @@ public sealed class BloqueoUsuarioSqlTests
             }
 
             var respuestasMfa = await Task.WhenAll(codigos.Select(CompletarMfaAsync)).WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(respuestasMfa.Count(x => x == HttpStatusCode.OK), Is.EqualTo(1));
-            Assert.That(respuestasMfa.Count(x => x == HttpStatusCode.Unauthorized), Is.EqualTo(1));
-            Assert.That(await db.CodigosRecuperacionMfa.CountAsync(x => x.UsuarioId == usuario.Id && x.UsadoEl != null), Is.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(respuestasMfa.Count(x => x == HttpStatusCode.OK), Is.EqualTo(1));
+                Assert.That(respuestasMfa.Count(x => x == HttpStatusCode.Unauthorized), Is.EqualTo(1));
+                Assert.That(await db.CodigosRecuperacionMfa.CountAsync(x => x.UsuarioId == usuario.Id && x.UsadoEl != null), Is.EqualTo(1));
+            }
         }
         finally
         {
@@ -149,8 +161,11 @@ public sealed class BloqueoUsuarioSqlTests
             }
 
             var resultados = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => ConsumirAsync())).WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(resultados.Count(x => x), Is.EqualTo(1));
-            Assert.That((await db.Usuarios.AsNoTracking().SingleAsync(x => x.Id == usuario.Id)).UltimoIntervaloTotpAceptado, Is.EqualTo(12345));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(resultados.Count(x => x), Is.EqualTo(1));
+                Assert.That((await db.Usuarios.AsNoTracking().SingleAsync(x => x.Id == usuario.Id)).UltimoIntervaloTotpAceptado, Is.EqualTo(12345));
+            }
 
             db.CodigosRecuperacionMfa.Add(new CodigoRecuperacionMfa { UsuarioId = usuario.Id, HashCodigo = "hash-ficticio" });
             await db.SaveChangesAsync();
@@ -178,11 +193,17 @@ public sealed class BloqueoUsuarioSqlTests
 
             var consumos = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => ConsumirDesafioAsync(desafio.Id, false))).WaitAsync(TimeSpan.FromSeconds(20));
             var fallos = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => ConsumirDesafioAsync(desafioFallos.Id, true))).WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(consumos.Count(x => x), Is.EqualTo(1));
-            Assert.That(fallos.Count(x => x), Is.EqualTo(3));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(consumos.Count(x => x), Is.EqualTo(1));
+                Assert.That(fallos.Count(x => x), Is.EqualTo(3));
+            }
             var finalFallos = await db.DesafiosMfa.AsNoTracking().SingleAsync(x => x.Id == desafioFallos.Id);
-            Assert.That(finalFallos.Intentos, Is.EqualTo(3));
-            Assert.That(finalFallos.ConsumidoEl, Is.Not.Null);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(finalFallos.Intentos, Is.EqualTo(3));
+                Assert.That(finalFallos.ConsumidoEl, Is.Not.Null);
+            }
         }
         finally
         {
@@ -270,8 +291,11 @@ public sealed class BloqueoUsuarioSqlTests
             }
 
             var rotaciones = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => RotarAsync())).WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(rotaciones.Count(x => x), Is.EqualTo(1));
-            Assert.That(await db.TokensRefresco.CountAsync(x => x.Sesion == refresco.Sesion && x.RevocadoEl == null), Is.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(rotaciones.Count(x => x), Is.EqualTo(1));
+                Assert.That(await db.TokensRefresco.CountAsync(x => x.Sesion == refresco.Sesion && x.RevocadoEl == null), Is.EqualTo(1));
+            }
         }
         finally
         {

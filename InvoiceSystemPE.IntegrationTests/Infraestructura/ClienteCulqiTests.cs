@@ -326,9 +326,9 @@ public sealed class ClienteCulqiTests
         var cuerpos = new List<string>();
         var manejador = new ManejadorFalso
         {
-            Responder = async (solicitud, _) =>
+            Responder = async (solicitud, cancellationToken) =>
             {
-                cuerpos.Add(await solicitud.Content.ReadAsStringAsync());
+                cuerpos.Add(await solicitud.Content.ReadAsStringAsync(cancellationToken));
                 return new HttpResponseMessage(HttpStatusCode.Created) { Content = JsonContent.Create(new { id = "chr_test_123", amount = 3900, current_amount = 3900, amount_refunded = 0, currency_code = "PEN", capture = true, paid = true, dispute = false, metadata = new { order_id = ordenId.ToString("N") } }) };
             }
         };
@@ -387,9 +387,9 @@ public sealed class ClienteCulqiTests
         var desafio = true;
         var manejador = new ManejadorFalso
         {
-            Responder = async (solicitud, _) =>
+            Responder = async (solicitud, cancellationToken) =>
             {
-                cuerpos.Add(await solicitud.Content.ReadAsStringAsync());
+                cuerpos.Add(await solicitud.Content.ReadAsStringAsync(cancellationToken));
                 return desafio
                     ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { action_code = "REVIEW" }) }
                     : new HttpResponseMessage(HttpStatusCode.Created) { Content = JsonContent.Create(new { id = "chr_test_3ds", amount = 3900, current_amount = 3900, amount_refunded = 0, currency_code = "PEN", capture = true, paid = true, dispute = false, metadata = new { order_id = ordenId.ToString("N") } }) };

@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -21,10 +24,20 @@ public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPerson
     /// <returns>Solicitud registrada o existente.</returns>
     [HttpPost]
     [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<SolicitudPlanPersonalizadoDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Registrar(SolicitudPlanPersonalizadoEntrada entrada, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await solicitudes.RegistrarAsync(EmpresaActual, UsuarioActual, entrada, cancellationToken), Ok);
+        var operationResponse = await solicitudes.RegistrarAsync(EmpresaActual, UsuarioActual, entrada, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Retira una solicitud sin propuesta aceptada.</summary>
@@ -34,10 +47,20 @@ public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPerson
     [HttpPost("{solicitudId:guid}/retirar")]
     [RequierePermiso(Permisos.EmpresaEditar)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Retirar(Guid solicitudId, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await solicitudes.RetirarAsync(EmpresaActual, UsuarioActual, solicitudId, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await solicitudes.RetirarAsync(EmpresaActual, UsuarioActual, solicitudId, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Obtiene la propuesta asociada a una solicitud propia.</summary>
@@ -46,10 +69,20 @@ public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPerson
     /// <returns>Propuesta comercial sin contratación.</returns>
     [HttpGet("{solicitudId:guid}/propuesta")]
     [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<PropuestaPersonalizadaDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerPropuesta(Guid solicitudId, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await propuestas.ObtenerAsync(EmpresaActual, UsuarioActual, solicitudId, cancellationToken), Ok);
+        var operationResponse = await propuestas.ObtenerAsync(EmpresaActual, UsuarioActual, solicitudId, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista las versiones de propuesta de una solicitud propia.</summary>
@@ -60,10 +93,20 @@ public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPerson
     /// <returns>Versiones vigentes y reemplazadas.</returns>
     [HttpGet("{solicitudId:guid}/propuestas")]
     [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<PropuestaPersonalizadaDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Historial(Guid solicitudId, int antesVersion = 0, int limite = 20, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await propuestas.HistorialAsync(EmpresaActual, UsuarioActual, solicitudId, antesVersion, limite, cancellationToken), Ok);
+        var operationResponse = await propuestas.HistorialAsync(EmpresaActual, UsuarioActual, solicitudId, antesVersion, limite, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Simula el importe de una mejora inmediata a una propuesta aceptada.</summary>
@@ -72,10 +115,20 @@ public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPerson
     /// <returns>Cálculo informativo sin contratación ni pago.</returns>
     [HttpGet("{solicitudId:guid}/cotizacion-inmediata")]
     [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<CotizacionPropuestaInmediata>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CotizarInmediata(Guid solicitudId, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await cotizaciones.ConsultarAsync(EmpresaActual, UsuarioActual, solicitudId, cancellationToken), Ok);
+        var operationResponse = await cotizaciones.ConsultarAsync(EmpresaActual, UsuarioActual, solicitudId, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Acepta una propuesta vigente sin contratar ni pagar.</summary>
@@ -86,10 +139,20 @@ public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPerson
     [HttpPost("propuestas/{propuestaId:guid}/aceptar")]
     [RequierePermiso(Permisos.EmpresaEditar)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<PropuestaPersonalizadaDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Aceptar(Guid propuestaId, AceptarPropuestaPersonalizada entrada, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await propuestas.AceptarAsync(EmpresaActual, UsuarioActual, propuestaId, entrada?.Acepta == true, cancellationToken), Ok);
+        var operationResponse = await propuestas.AceptarAsync(EmpresaActual, UsuarioActual, propuestaId, entrada?.Acepta == true, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Crea una orden para una propuesta aceptada sin iniciar un pago.</summary>
@@ -100,10 +163,20 @@ public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPerson
     [HttpPost("propuestas/{propuestaId:guid}/ordenes")]
     [RequierePermiso(Permisos.EmpresaEditar)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<OrdenContratacionDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CrearOrden(Guid propuestaId, OrdenPropuestaPersonalizadaEntrada entrada, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await propuestas.CrearOrdenAsync(EmpresaActual, UsuarioActual, propuestaId, entrada?.ClaveIdempotencia ?? Guid.Empty, cancellationToken), Ok);
+        var operationResponse = await propuestas.CrearOrdenAsync(EmpresaActual, UsuarioActual, propuestaId, entrada?.ClaveIdempotencia ?? Guid.Empty, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Crea una orden inmediata con el desglose confirmado por el titular.</summary>
@@ -113,10 +186,20 @@ public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPerson
     [HttpPost("propuestas/ordenes-inmediatas")]
     [RequierePermiso(Permisos.EmpresaEditar)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<OrdenContratacionDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CrearOrdenInmediata(OrdenInmediataPersonalizadaEntrada entrada, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await propuestas.CrearOrdenInmediataAsync(EmpresaActual, UsuarioActual, entrada, cancellationToken), Ok);
+        var operationResponse = await propuestas.CrearOrdenInmediataAsync(EmpresaActual, UsuarioActual, entrada, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Aplica una propuesta gratuita aceptada sin crear un pago.</summary>
@@ -127,10 +210,20 @@ public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPerson
     [HttpPost("ordenes/{ordenId:guid}/aplicar-gratis")]
     [RequierePermiso(Permisos.EmpresaEditar)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> AplicarGratuita(Guid ordenId, AceptarPropuestaPersonalizada entrada, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await propuestas.AplicarGratuitaAsync(EmpresaActual, UsuarioActual, ordenId, entrada?.Acepta == true, cancellationToken), resultado => Ok(resultado));
+        var operationResponse = await propuestas.AplicarGratuitaAsync(EmpresaActual, UsuarioActual, ordenId, entrada?.Acepta == true, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista las solicitudes del titular de la cuenta.</summary>
@@ -140,9 +233,19 @@ public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPerson
     /// <returns>Solicitudes de la cuenta ordenadas de forma descendente.</returns>
     [HttpGet]
     [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<SolicitudPlanPersonalizadoDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(long antesDe = 0, int limite = 20, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = SinAlmacenamiento;
-        return Responder(await solicitudes.ListarAsync(EmpresaActual, UsuarioActual, antesDe, limite, cancellationToken), Ok);
+        var operationResponse = await solicitudes.ListarAsync(EmpresaActual, UsuarioActual, antesDe, limite, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

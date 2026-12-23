@@ -82,8 +82,8 @@ public class SeguridadCuentaTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(codigo, Does.Match("^[0-9]{6}$"));
-            Assert.That(errado.Errores["codigo"], Is.EqualTo(inexistente.Errores["codigo"]), "No revela si el correo existe.");
-            Assert.That(correcto.Exito, Is.True);
+            Assert.That(errado.FieldErrors["codigo"], Is.EqualTo(inexistente.FieldErrors["codigo"]), "No revela si el correo existe.");
+            Assert.That(correcto.Status, Is.True);
             Assert.That(_usuario.CorreoConfirmado, Is.True);
             Assert.That(_seguridad.Codigos.All(c => c.ConsumidoEl != null), Is.True);
             Assert.That(_auditoria.Registros.Select(a => a.Accion), Does.Contain(AccionesAuditoria.CorreoConfirmado));
@@ -132,8 +132,8 @@ public class SeguridadCuentaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(errada.Error, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
-            Assert.That(correcta.Exito, Is.True);
+            Assert.That(errada.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
+            Assert.That(correcta.Status, Is.True);
             Assert.That(_emisor.UltimaSesion, Is.EqualTo(sesion));
             Assert.That(_emisor.UltimaReautenticacion, Is.EqualTo(_reloj.Ahora));
             Assert.That(_usuario.IntentosFallidos, Is.Zero, "Al acertar se limpian los intentos.");
@@ -145,17 +145,17 @@ public class SeguridadCuentaTests
     [Test]
     public async Task Reautenticar_con_verificacion_pide_el_codigo()
     {
-        var configuracion = (await _cuenta.IniciarConfiguracionAsync(_usuario.IdPublico)).Valor;
+        var configuracion = (await _cuenta.IniciarConfiguracionAsync(_usuario.IdPublico)).Value;
         var secreto = configuracion.ClaveManual.Replace(" ", "");
-        var codigos = (await _cuenta.ConfirmarConfiguracionAsync(_usuario.IdPublico, new SolicitudCodigoMfa(Totp.CalcularCodigo(secreto, _reloj.Ahora)))).Valor.Codigos;
+        var codigos = (await _cuenta.ConfirmarConfiguracionAsync(_usuario.IdPublico, new SolicitudCodigoMfa(Totp.CalcularCodigo(secreto, _reloj.Ahora)))).Value.Codigos;
 
         var sinCodigo = await _autenticacion.ReautenticarAsync(_usuario.IdPublico, Guid.NewGuid(), null, new SolicitudReautenticacion(Clave, null));
         var conRecuperacion = await _autenticacion.ReautenticarAsync(_usuario.IdPublico, Guid.NewGuid(), null, new SolicitudReautenticacion(Clave, codigos[0]));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(sinCodigo.Error, Is.EqualTo(ErrorAutenticacion.SegundoFactorInvalido));
-            Assert.That(conRecuperacion.Exito, Is.True);
+            Assert.That(sinCodigo.AuthenticationError, Is.EqualTo(ErrorAutenticacion.SegundoFactorInvalido));
+            Assert.That(conRecuperacion.Status, Is.True);
         }
     }
 
@@ -167,11 +167,11 @@ public class SeguridadCuentaTests
         await _autenticacion.IniciarSesionAsync(new SolicitudInicioSesion(Correo, "errada"), Firefox);
         await _autenticacion.IniciarSesionAsync(new SolicitudInicioSesion(Correo, Clave), Firefox);
         _reloj.Ahora = _reloj.Ahora.AddMinutes(1);
-        var configuracion = (await _cuenta.IniciarConfiguracionAsync(_usuario.IdPublico)).Valor;
+        var configuracion = (await _cuenta.IniciarConfiguracionAsync(_usuario.IdPublico)).Value;
         await _cuenta.ConfirmarConfiguracionAsync(_usuario.IdPublico, new SolicitudCodigoMfa(Totp.CalcularCodigo(configuracion.ClaveManual.Replace(" ", ""), _reloj.Ahora)));
 
         var avisos = _correo.Enviados.OfType<CorreoAvisoSeguridad>().Select(a => a.Tipo).ToList();
-        var actividad = (await _cuenta.ActividadAsync(_usuario.IdPublico)).Valor;
+        var actividad = (await _cuenta.ActividadAsync(_usuario.IdPublico)).Value;
 
         using (Assert.EnterMultipleScope())
         {
@@ -199,14 +199,14 @@ public class SeguridadCuentaTests
     [Test]
     public async Task Sin_proveedor_no_se_verifica_el_celular()
     {
-        var estado = (await _cuenta.ObtenerEstadoAsync(_usuario.IdPublico)).Valor;
+        var estado = (await _cuenta.ObtenerEstadoAsync(_usuario.IdPublico)).Value;
         var envio = await _cuenta.EnviarCodigoTelefonoAsync(_usuario.IdPublico, new SolicitudCodigoTelefono(CanalVerificacion.Sms));
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(estado.CanalesTelefono, Is.Empty);
             Assert.That(estado.TelefonoEnmascarado, Is.EqualTo("••• ••• 321"));
-            Assert.That(envio.Error, Is.EqualTo(TipoError.Conflicto));
+            Assert.That(envio.FailureType, Is.EqualTo(ErrorType.Conflict));
             Assert.That(_verificacion.Envios, Is.Empty);
         }
     }
@@ -216,35 +216,35 @@ public class SeguridadCuentaTests
     public async Task Verifica_el_celular_y_sirve_de_respaldo_al_iniciar_sesion()
     {
         _verificacion.Habilitado = true;
-        var canales = (await _cuenta.ObtenerEstadoAsync(_usuario.IdPublico)).Valor.CanalesTelefono;
+        var canales = (await _cuenta.ObtenerEstadoAsync(_usuario.IdPublico)).Value.CanalesTelefono;
         var porWhatsApp = await _cuenta.EnviarCodigoTelefonoAsync(_usuario.IdPublico, new SolicitudCodigoTelefono(CanalVerificacion.WhatsApp));
         var envio = await _cuenta.EnviarCodigoTelefonoAsync(_usuario.IdPublico, new SolicitudCodigoTelefono(CanalVerificacion.Llamada));
         var errado = await _cuenta.VerificarTelefonoAsync(_usuario.IdPublico, new SolicitudCodigoMfa("111111"));
         var verificado = await _cuenta.VerificarTelefonoAsync(_usuario.IdPublico, new SolicitudCodigoMfa(VerificacionSimulada.CodigoValido));
 
-        var configuracion = (await _cuenta.IniciarConfiguracionAsync(_usuario.IdPublico)).Valor;
+        var configuracion = (await _cuenta.IniciarConfiguracionAsync(_usuario.IdPublico)).Value;
         await _cuenta.ConfirmarConfiguracionAsync(_usuario.IdPublico, new SolicitudCodigoMfa(Totp.CalcularCodigo(configuracion.ClaveManual.Replace(" ", ""), _reloj.Ahora)));
         var paso1 = await _autenticacion.IniciarSesionAsync(new SolicitudInicioSesion(Correo, Clave), Chrome);
-        var sinPedir = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1.Desafio.Desafio, VerificacionSimulada.CodigoValido), Chrome);
+        var sinPedir = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1.Challenge.Desafio, VerificacionSimulada.CodigoValido), Chrome);
         var paso1b = await _autenticacion.IniciarSesionAsync(new SolicitudInicioSesion(Correo, Clave), Chrome);
-        var pedido = await _autenticacion.EnviarCodigoTelefonoDesafioAsync(new SolicitudCodigoTelefonoDesafio(paso1b.Desafio.Desafio, CanalVerificacion.Sms));
-        var segundoPedido = await _autenticacion.EnviarCodigoTelefonoDesafioAsync(new SolicitudCodigoTelefonoDesafio(paso1b.Desafio.Desafio, CanalVerificacion.Sms));
-        var conCelular = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1b.Desafio.Desafio, VerificacionSimulada.CodigoValido), Chrome);
+        var pedido = await _autenticacion.EnviarCodigoTelefonoDesafioAsync(new SolicitudCodigoTelefonoDesafio(paso1b.Challenge.Desafio, CanalVerificacion.Sms));
+        var segundoPedido = await _autenticacion.EnviarCodigoTelefonoDesafioAsync(new SolicitudCodigoTelefonoDesafio(paso1b.Challenge.Desafio, CanalVerificacion.Sms));
+        var conCelular = await _autenticacion.VerificarSegundoFactorAsync(new SolicitudSegundoFactor(paso1b.Challenge.Desafio, VerificacionSimulada.CodigoValido), Chrome);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(canales, Is.EqualTo([CanalVerificacion.Sms, CanalVerificacion.Llamada]));
-            Assert.That(porWhatsApp.Error, Is.EqualTo(TipoError.Conflicto));
-            Assert.That(envio.Valor, Is.EqualTo("••• ••• 321"));
+            Assert.That(porWhatsApp.FailureType, Is.EqualTo(ErrorType.Conflict));
+            Assert.That(envio.Value.Destino, Is.EqualTo("••• ••• 321"));
             Assert.That(_verificacion.Envios[0], Is.EqualTo(("+51987654321", CanalVerificacion.Llamada)));
-            Assert.That(errado.Exito, Is.False);
-            Assert.That(verificado.Exito, Is.True);
+            Assert.That(errado.Status, Is.False);
+            Assert.That(verificado.Status, Is.True);
             Assert.That(_usuario.TelefonoVerificado, Is.True);
-            Assert.That(paso1.Desafio.TelefonoEnmascarado, Is.EqualTo("••• ••• 321"));
-            Assert.That(sinPedir.Error, Is.EqualTo(ErrorAutenticacion.SegundoFactorInvalido), "Sin pedir el código al celular, ese código no sirve.");
-            Assert.That(pedido.Exito, Is.True);
-            Assert.That(segundoPedido.Error, Is.EqualTo(ErrorAutenticacion.DesafioVencido), "Un solo envío por desafío.");
-            Assert.That(conCelular.Exito, Is.True);
+            Assert.That(paso1.Challenge.TelefonoEnmascarado, Is.EqualTo("••• ••• 321"));
+            Assert.That(sinPedir.AuthenticationError, Is.EqualTo(ErrorAutenticacion.SegundoFactorInvalido), "Sin pedir el código al celular, ese código no sirve.");
+            Assert.That(pedido.Status, Is.True);
+            Assert.That(segundoPedido.AuthenticationError, Is.EqualTo(ErrorAutenticacion.DesafioVencido), "Un solo envío por desafío.");
+            Assert.That(conCelular.Status, Is.True);
         }
     }
 
@@ -258,6 +258,6 @@ public class SeguridadCuentaTests
     [TestCase(null, null)]
     public void Convierte_el_celular_a_e164(string telefono, string esperado)
     {
-        Assert.That(Telefonos.AE164(telefono), Is.EqualTo(esperado));
+        Assert.That(PhoneHelper.ToE164(telefono), Is.EqualTo(esperado));
     }
 }

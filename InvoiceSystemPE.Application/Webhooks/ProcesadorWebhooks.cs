@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -62,7 +63,7 @@ public sealed class ProcesadorWebhooks(IRepositorioWebhooks repositorio, IProtec
             entrega.Intentos++;
             entrega.Respuesta = Recortar(ex.Message);
             Reintentar(entrega, ahora);
-            logger.LogWarning(ex, "Falló entrega webhook {Entrega}.", entrega.IdPublico);
+            logger.LogWarning(ex, AppResponseMessages.TechnicalLogs.Message018, entrega.IdPublico);
         }
 
         await repositorio.GuardarCambiosAsync(cancellationToken);

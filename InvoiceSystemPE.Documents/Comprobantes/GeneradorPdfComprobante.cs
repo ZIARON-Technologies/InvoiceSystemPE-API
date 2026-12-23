@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -55,9 +56,9 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                     tabla.ColumnsDefinition(columnas => { columnas.RelativeColumn(5); columnas.RelativeColumn(1); columnas.RelativeColumn(2); });
                     tabla.Header(cabecera =>
                     {
-                        cabecera.Cell().Text("Descripción").Bold();
-                        cabecera.Cell().AlignRight().Text("Cant.").Bold();
-                        cabecera.Cell().AlignRight().Text("Total").Bold();
+                        cabecera.Cell().Text(AppResponseMessages.DocumentLabels.Description).Bold();
+                        cabecera.Cell().AlignRight().Text(AppResponseMessages.DocumentLabels.QuantityShort).Bold();
+                        cabecera.Cell().AlignRight().Text(AppResponseMessages.DocumentLabels.Total).Bold();
                     });
                     foreach (var item in comprobante.Items.OrderBy(x => x.Orden))
                     {
@@ -86,8 +87,8 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                 }
 
                 columna.Item().AlignCenter().Width(formato == FormatoPdfComprobante.Ticket ? 110 : 130).Image(Qr(comprobante, empresa));
-                columna.Item().PaddingTop(4).Text($"Hash: {comprobante.CodigoHash ?? "Pendiente"}").FontSize(7);
-                columna.Item().AlignCenter().Text($"Representación impresa de la {Nombre(comprobante.TipoDocumento)}").FontSize(7);
+                columna.Item().PaddingTop(4).Text(string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.Hash, comprobante.CodigoHash ?? AppResponseMessages.DocumentLabels.Pending)).FontSize(7);
+                columna.Item().AlignCenter().Text(string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.PrintedDocument, Nombre(comprobante.TipoDocumento))).FontSize(7);
             });
         })).GeneratePdf();
     }
@@ -101,11 +102,11 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     {
         return tipo switch
         {
-            "01" => "Factura electrónica",
-            "03" => "Boleta electrónica",
-            "07" => "Nota de crédito electrónica",
-            "08" => "Nota de débito electrónica",
-            _ => "Comprobante electrónico"
+            "01" => AppResponseMessages.DocumentLabels.Invoice,
+            "03" => AppResponseMessages.DocumentLabels.Receipt,
+            "07" => AppResponseMessages.DocumentLabels.CreditNote,
+            "08" => AppResponseMessages.DocumentLabels.DebitNote,
+            _ => AppResponseMessages.DocumentLabels.ElectronicDocument
         };
     }
 
@@ -119,39 +120,39 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     {
         if (c.EsAnticipo)
         {
-            yield return "Comprobante por anticipo recibido.";
+            yield return AppResponseMessages.DocumentNotices.AdvanceReceipt;
         }
 
         foreach (var anticipo in c.Anticipos.OrderBy(a => a.Orden))
         {
-            yield return $"Anticipo deducido: {anticipo.SerieNumero} del {anticipo.FechaPago.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} por {c.Moneda} {anticipo.Total:0.00}";
+            yield return string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.AdvanceDeducted, anticipo.SerieNumero, anticipo.FechaPago.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), c.Moneda, anticipo.Total);
         }
 
         if (c.TotalExportacion > 0)
         {
-            yield return "Exportación: operación no gravada con el IGV.";
+            yield return AppResponseMessages.DocumentNotices.ExportExempt;
         }
 
         if (c.TipoCambio is > 0 && c.Moneda != Moneda.Soles)
         {
-            yield return $"Tipo de cambio: {c.TipoCambio.Value.ToString("0.000", CultureInfo.InvariantCulture)}";
+            yield return string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.ExchangeRate, c.TipoCambio.Value.ToString("0.000", CultureInfo.InvariantCulture));
         }
 
         if (c.DetraccionCodigo is not null)
         {
-            yield return "Operación sujeta al Sistema de Pago de Obligaciones Tributarias (SPOT).";
-            yield return $"Bien o servicio: {c.DetraccionCodigo} · {c.DetraccionPorcentaje:0.##} % · Detracción S/ {c.DetraccionMonto:0.00} · Cuenta Banco de la Nación {c.DetraccionCuenta}";
+            yield return AppResponseMessages.DocumentNotices.DetractionNotice;
+            yield return string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.DetractionDetails, c.DetraccionCodigo, c.DetraccionPorcentaje, c.DetraccionMonto, c.DetraccionCuenta);
         }
 
         if (c.PercepcionCodigo is not null)
         {
-            yield return "Comprobante de percepción.";
-            yield return $"Percepción {c.PercepcionPorcentaje:0.##} %: S/ {c.PercepcionMonto:0.00} · Total a cobrar con percepción: S/ {c.PercepcionTotal:0.00}";
+            yield return AppResponseMessages.DocumentNotices.PerceptionNotice;
+            yield return string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.PerceptionDetails, c.PercepcionPorcentaje, c.PercepcionMonto, c.PercepcionTotal);
         }
 
         if (c.RetencionMonto is > 0)
         {
-            yield return $"Retención del IGV {c.RetencionPorcentaje:0.##} %: {c.Moneda} {c.RetencionMonto:0.00} (base {c.Moneda} {c.RetencionBase:0.00})";
+            yield return string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.RetentionDetails, c.RetencionPorcentaje, c.Moneda, c.RetencionMonto, c.RetencionBase);
         }
     }
 

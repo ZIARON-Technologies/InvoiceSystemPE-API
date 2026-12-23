@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Application.Series;
@@ -26,7 +27,7 @@ public interface ICorreoComprobantesService
     /// <param name="solicitud">Correo de destino (opcional).</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>El correo al que se envió.</returns>
-    Task<Resultado<string>> EnviarAsync(int empresaId, Guid usuarioIdPublico, Guid idPublico, SolicitudEnvioCorreo solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<DestinoRespuesta>> EnviarAsync(int empresaId, Guid usuarioIdPublico, Guid idPublico, SolicitudEnvioCorreo solicitud, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -42,41 +43,41 @@ public sealed class CorreoComprobantesService(
     TimeProvider reloj) : ICorreoComprobantesService
 {
     /// <inheritdoc />
-    public async Task<Resultado<string>> EnviarAsync(int empresaId, Guid usuarioIdPublico, Guid idPublico, SolicitudEnvioCorreo solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<DestinoRespuesta>> EnviarAsync(int empresaId, Guid usuarioIdPublico, Guid idPublico, SolicitudEnvioCorreo solicitud, CancellationToken cancellationToken = default)
     {
         if (!correo.Disponible)
         {
-            return Resultado<string>.Conflicto("El envío de correos todavía no está configurado. Descarga el PDF y compártelo por otro medio.");
+            return ApiResponse<DestinoRespuesta>.Conflict(AppResponseMessages.BusinessErrors.Conflict012, AppResponseCodes.Messages.BusinessErrors.Conflict012);
         }
 
         var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
         if (comprobante is null || comprobante.EmpresaId != empresaId)
         {
-            return Resultado<string>.NoEncontrado("No encontramos el comprobante.");
+            return ApiResponse<DestinoRespuesta>.NotFound(AppResponseMessages.BusinessErrors.NotFound001, AppResponseCodes.Messages.BusinessErrors.NotFound001);
         }
 
         if (comprobante.Estado is not (EstadoComprobante.Aceptado or EstadoComprobante.AceptadoConObservaciones))
         {
-            return Resultado<string>.Conflicto("Solo se envían por correo los comprobantes aceptados por SUNAT.");
+            return ApiResponse<DestinoRespuesta>.Conflict(AppResponseMessages.BusinessErrors.Conflict013, AppResponseCodes.Messages.BusinessErrors.Conflict013);
         }
 
         var destino = ReglasCuenta.NormalizarCorreo(string.IsNullOrWhiteSpace(solicitud?.Correo) ? comprobante.ClienteCorreo : solicitud.Correo);
         if (!ReglasCuenta.EsCorreoValido(destino))
         {
-            return Resultado<string>.Invalido("correo", "Escribe el correo del cliente. Ejemplo: cliente@empresa.pe");
+            return ApiResponse<DestinoRespuesta>.Invalid("correo", AppResponseMessages.BusinessErrors.Validation036, AppResponseCodes.Messages.BusinessErrors.Validation036);
         }
 
         var empresa = await empresas.ObtenerAsync(comprobante.EmpresaId, cancellationToken);
         var xml = comprobante.RutaXml is null ? null : await almacenamiento.LeerAsync(comprobante.RutaXml, cancellationToken);
         if (empresa is null || xml is null)
         {
-            return Resultado<string>.Conflicto("No encontramos el XML del comprobante. Descárgalo e intenta de nuevo más tarde.");
+            return ApiResponse<DestinoRespuesta>.Conflict(AppResponseMessages.BusinessErrors.Conflict014, AppResponseCodes.Messages.BusinessErrors.Conflict014);
         }
 
         var serieNumero = $"{comprobante.Serie}-{comprobante.Numero:00000000}";
         var nombreBase = $"{empresa.Ruc}-{comprobante.TipoDocumento}-{serieNumero}";
         var pdf = generadorPdf.Generar(comprobante, empresa, FormatoPdfComprobante.A4);
-        var tipo = ReglasSerie.TiposDocumento.TryGetValue(comprobante.TipoDocumento, out var nombreTipo) ? nombreTipo : "Comprobante electrónico";
+        var tipo = ReglasSerie.TiposDocumento.TryGetValue(comprobante.TipoDocumento, out var nombreTipo) ? nombreTipo : AppResponseMessages.DocumentMessages.Message005;
 
         await correo.EnviarAsync(new CorreoComprobante(
             destino,
@@ -103,6 +104,6 @@ public sealed class CorreoComprobantesService(
             Fecha = reloj.GetUtcNow().UtcDateTime
         }, cancellationToken);
 
-        return Resultado<string>.Ok(destino);
+        return ApiResponse<DestinoRespuesta>.Ok(new DestinoRespuesta(destino), AppResponseMessages.DocumentOperations.EmailRequestProcessed, AppResponseCodes.Messages.DocumentOperations.EmailRequestProcessed);
     }
 }

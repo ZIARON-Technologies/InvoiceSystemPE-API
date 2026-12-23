@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using Microsoft.Extensions.Configuration;
 
 namespace InvoiceSystemPE.Infrastructure.Correo;
@@ -70,18 +71,18 @@ public sealed class OpcionesEnvioCorreo
 
         if (opciones.Transporte == TransporteCorreo.CarpetaLocal && !esDesarrollo)
         {
-            throw new InvalidOperationException("Correo:Transporte = CarpetaLocal solo se permite en Development.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message018);
         }
 
         if (string.IsNullOrWhiteSpace(opciones.NombreRemitente)
             || (opciones.Transporte != TransporteCorreo.CarpetaLocal && string.IsNullOrWhiteSpace(opciones.Remitente)))
         {
-            throw new InvalidOperationException("Configura Correo:Remitente y Correo:NombreRemitente para enviar correos.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message019);
         }
 
         if (!Uri.TryCreate(opciones.UrlAplicacion, UriKind.Absolute, out var url) || url.Scheme is not ("https" or "http") || opciones.UrlAplicacion.EndsWith('/'))
         {
-            throw new InvalidOperationException("Correo:UrlAplicacion debe ser una dirección absoluta sin barra final (por ejemplo, la del frontend).");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message020);
         }
 
         return opciones;

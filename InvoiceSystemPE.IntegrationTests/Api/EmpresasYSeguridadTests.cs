@@ -89,16 +89,16 @@ public class EmpresasYSeguridadTests
 
         var resultado = await servicio.RegistrarAsync(usuario.IdPublico, new DatosEmpresa("20131312955", "Empresa propia", null, "Av. Prueba 123", null, "150122", null, null));
 
-        Assert.That(resultado.Exito, Is.True, resultado.Mensaje);
+        Assert.That(resultado.Status, Is.True, resultado.Message);
         var cuenta = await db.Cuentas.Include(x => x.Suscripciones).SingleAsync(x => x.Usuarios.Any(u => u.UsuarioId == usuario.Id && u.EsPropietario));
         var prueba = cuenta.Suscripciones.Single();
-        var empresa = await db.Empresas.IgnoreQueryFilters().SingleAsync(x => x.IdPublico == resultado.Valor.IdPublico);
+        var empresa = await db.Empresas.IgnoreQueryFilters().SingleAsync(x => x.IdPublico == resultado.Value.IdPublico);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(prueba.Estado, Is.EqualTo(EstadoSuscripcion.Prueba));
             Assert.That(prueba.FinPrueba.Value - prueba.FechaInicio, Is.EqualTo(TimeSpan.FromDays(30)));
             Assert.That(prueba.LimitePruebaComprobantes, Is.EqualTo(50));
-            Assert.That((await scope.ServiceProvider.GetRequiredService<ISuscripcionesService>().PuedeUsarApiAsync(empresa.Id)).Exito, Is.False);
+            Assert.That((await scope.ServiceProvider.GetRequiredService<ISuscripcionesService>().PuedeUsarApiAsync(empresa.Id)).Status, Is.False);
         }
     }
 
@@ -244,8 +244,16 @@ public class EmpresasYSeguridadTests
             ubigeo = "999999"
         });
         Assert.That(invalida.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-        var errores = Errores(await Json(invalida));
-        Assert.That(CamposObligatoriosEmpresa.All(c => errores.TryGetProperty(c, out _)), Is.True);
+        var respuestaInvalida = await Json(invalida);
+        var errores = Errores(respuestaInvalida);
+        var codigos = respuestaInvalida.GetProperty("messageCodes");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(CamposObligatoriosEmpresa.All(c => errores.TryGetProperty(c, out _)), Is.True);
+            Assert.That(codigos.GetProperty("ruc")[0].GetString(), Is.EqualTo("CompanyValidation.InvalidRucChecksum"));
+            Assert.That(codigos.GetProperty("razonSocial")[0].GetString(), Is.EqualTo("CompanyAndVoucher.RequiredLegalName"));
+            Assert.That(codigos.GetProperty("direccion")[0].GetString(), Is.EqualTo("CompanyAndVoucher.RequiredAddress"));
+        }
 
         var registro = await duena.PostAsJsonAsync("/api/empresas", new
         {
@@ -254,8 +262,15 @@ public class EmpresasYSeguridadTests
             direccion = "Av. Larco 123",
             ubigeo = "150122"
         });
-        Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-        var empresa = await Json(registro);
+        var envoltorio = await registro.Content.ReadFromJsonAsync<JsonElement>();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(envoltorio.GetProperty("message").GetString(), Is.EqualTo("Empresa registrada correctamente."));
+            Assert.That(envoltorio.GetProperty("messageCode").GetString(), Is.EqualTo("Operations.CompanyCreated"));
+        }
+
+        var empresa = envoltorio.GetProperty("value");
         using (Assert.EnterMultipleScope())
         {
             Assert.That(empresa.GetProperty("razonSocial").GetString(), Is.EqualTo("Pollería El Buen Sabor S.A.C."));
@@ -269,7 +284,13 @@ public class EmpresasYSeguridadTests
             direccion = "X",
             ubigeo = "150122"
         });
-        Assert.That(duplicada.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        var errorDuplicado = await duplicada.Content.ReadFromJsonAsync<JsonElement>();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(duplicada.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            Assert.That(errorDuplicado.GetProperty("errorCode").GetString(), Is.EqualTo("409"));
+            Assert.That(errorDuplicado.GetProperty("messageCode").GetString(), Is.EqualTo("BusinessErrors.Conflict016"));
+        }
 
         // 2. Pasa a trabajar con la empresa: el token trae su perfil y todos los permisos.
         sesion = await Json(await duena.PostAsJsonAsync("/api/auth/empresa", new
@@ -283,6 +304,16 @@ public class EmpresasYSeguridadTests
         }
         ConToken(duena, sesion);
 
+        using (var documentoInvalido = await duena.GetAsync("/api/clientes/consultar?tipoDocumento=9&numero=123"))
+        {
+            var detalleDocumento = await Json(documentoInvalido);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(documentoInvalido.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+                Assert.That(detalleDocumento.GetProperty("messageCode").GetString(), Is.EqualTo("Error.InvalidData"));
+                Assert.That(detalleDocumento.GetProperty("messageCodes").GetProperty("tipoDocumento")[0].GetString(), Is.EqualTo("Customer.ChooseDocumentType"));
+            }
+        }
         using (var anonimo = Navegador())
         {
             Assert.That((await anonimo.GetAsync("/api/configuracion/plan/medios-pago")).StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
@@ -332,7 +363,13 @@ public class EmpresasYSeguridadTests
             numeroDocumento = "20131312955",
             nombre = "Cliente Uno S.A.C."
         });
-        Assert.That(cliente.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var respuestaCliente = await cliente.Content.ReadFromJsonAsync<JsonElement>();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cliente.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(respuestaCliente.GetProperty("message").GetString(), Is.EqualTo(InvoiceSystemPE.Common.AppResponseMessages.Operations.CustomerCreated));
+            Assert.That(respuestaCliente.GetProperty("messageCode").GetString(), Is.EqualTo(InvoiceSystemPE.Common.AppResponseCodes.Messages.Operations.CustomerCreated));
+        }
         var repetido = await duena.PostAsJsonAsync("/api/clientes", new
         {
             tipoDocumento = "6",
@@ -346,7 +383,12 @@ public class EmpresasYSeguridadTests
             numeroDocumento = "123",
             nombre = "Juan"
         });
-        Assert.That(Errores(await Json(dniMalo)).GetProperty("numeroDocumento")[0].GetString(), Is.EqualTo("El DNI debe tener 8 dígitos."));
+        var dniInvalido = await Json(dniMalo);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Errores(dniInvalido).GetProperty("numeroDocumento")[0].GetString(), Is.EqualTo("El DNI debe tener 8 dígitos."));
+            Assert.That(dniInvalido.GetProperty("messageCodes").GetProperty("numeroDocumento")[0].GetString(), Is.EqualTo("CustomerValidation.DniLength"));
+        }
         await duena.PostAsJsonAsync("/api/clientes", new
         {
             tipoDocumento = "1",
@@ -372,7 +414,13 @@ public class EmpresasYSeguridadTests
             Assert.That(respuestaReautenticacion.GetProperty("metadata").GetProperty("requiereCodigo").GetBoolean(), Is.False);
         }
         var claveMala = await duena.PostAsJsonAsync("/api/perfil/seguridad/reautenticar", new { clave = "otra" });
-        Assert.That(claveMala.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "Una contraseña errada no cierra la sesión (no es 401).");
+        var detalleClaveMala = await Json(claveMala);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(claveMala.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "Una contraseña errada no cierra la sesión (no es 401).");
+            Assert.That(detalleClaveMala.GetProperty("messageCode").GetString(), Is.EqualTo("Error.InvalidData"));
+            Assert.That(detalleClaveMala.GetProperty("messageCodes").GetProperty("clave")[0].GetString(), Is.EqualTo("ControllerValidation.Message004"));
+        }
         ConToken(duena, await Json(await duena.PostAsJsonAsync("/api/perfil/seguridad/reautenticar", new { clave = Clave })));
         Assert.That(perfiles.EnumerateArray().Select(p => p.GetProperty("nombre").GetString()), Is.EqualTo(["Administrador", "Emisor", "Solo lectura"]));
         var caja = await duena.PostAsJsonAsync("/api/seguridad/perfiles", new

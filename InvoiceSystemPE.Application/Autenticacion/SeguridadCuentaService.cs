@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
@@ -67,31 +68,31 @@ public sealed record SolicitudDesactivarMfa(string ClaveActual, string Codigo);
 public interface ISeguridadCuentaService
 {
     /// <summary>Estado de la protección de la cuenta.</summary>
-    Task<Resultado<EstadoSeguridad>> ObtenerEstadoAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<EstadoSeguridad>> ObtenerEstadoAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 
     /// <summary>Genera una clave nueva pendiente de confirmar y devuelve la URI para el QR.</summary>
-    Task<Resultado<ConfiguracionMfa>> IniciarConfiguracionAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ConfiguracionMfa>> IniciarConfiguracionAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 
     /// <summary>Activa MFA si el primer código es correcto y entrega los códigos de recuperación.</summary>
-    Task<Resultado<CodigosRecuperacionGenerados>> ConfirmarConfiguracionAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<CodigosRecuperacionGenerados>> ConfirmarConfiguracionAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default);
 
     /// <summary>Reemplaza los códigos de recuperación (los anteriores dejan de servir). Pide un código vigente.</summary>
-    Task<Resultado<CodigosRecuperacionGenerados>> RegenerarCodigosAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<CodigosRecuperacionGenerados>> RegenerarCodigosAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default);
 
     /// <summary>Desactiva MFA tras comprobar la contraseña y un código.</summary>
-    Task<Resultado<bool>> DesactivarAsync(Guid usuarioIdPublico, SolicitudDesactivarMfa solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> DesactivarAsync(Guid usuarioIdPublico, SolicitudDesactivarMfa solicitud, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Pide al proveedor enviar un código al celular del perfil por el canal elegido. 409 si no hay proveedor para ese
     /// canal o el celular ya está verificado; 400 si el perfil no tiene un celular válido.
     /// </summary>
-    Task<Resultado<string>> EnviarCodigoTelefonoAsync(Guid usuarioIdPublico, SolicitudCodigoTelefono solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<DestinoRespuesta>> EnviarCodigoTelefonoAsync(Guid usuarioIdPublico, SolicitudCodigoTelefono solicitud, CancellationToken cancellationToken = default);
 
     /// <summary>Verifica el celular con el código recibido.</summary>
-    Task<Resultado<bool>> VerificarTelefonoAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> VerificarTelefonoAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default);
 
     /// <summary>Últimos eventos de seguridad de la cuenta (inicios de sesión, intentos fallidos, cambios).</summary>
-    Task<Resultado<IReadOnlyList<EventoSeguridad>>> ActividadAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<IReadOnlyList<EventoSeguridad>>> ActividadAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 }
 
 [SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
@@ -109,41 +110,41 @@ public sealed class SeguridadCuentaService(
     TimeProvider reloj,
     ILogger<SeguridadCuentaService> logger) : ISeguridadCuentaService
 {
-    private const string NoEncontrado = "No encontramos tu usuario. Vuelve a iniciar sesión.";
+    private const string NoEncontrado = AppResponseMessages.SharedErrors.UserNotFound;
     private const string CampoCodigo = "codigo";
-    private const string CodigoIncorrecto = "El código no es correcto o ya se usó. Escribe el que muestra ahora tu aplicación.";
+    private const string CodigoIncorrecto = AppResponseMessages.SharedErrors.AuthenticatorCodeInvalid;
 
     /// <summary>Eventos que muestra "Actividad reciente".</summary>
     private const int CantidadActividad = 20;
 
     /// <inheritdoc />
-    public async Task<Resultado<EstadoSeguridad>> ObtenerEstadoAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<EstadoSeguridad>> ObtenerEstadoAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<EstadoSeguridad>.NoEncontrado(NoEncontrado);
+            return ApiResponse<EstadoSeguridad>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound);
         }
 
         var codigos = usuario.MfaHabilitado ? (await seguridad.ObtenerCodigosRecuperacionDisponiblesAsync(usuario.Id, cancellationToken)).Count : 0;
 
-        return Resultado<EstadoSeguridad>.Ok(new EstadoSeguridad(usuario.CorreoConfirmado, correo.Disponible, usuario.MfaHabilitado, codigos,
-            !string.IsNullOrWhiteSpace(usuario.Telefono), usuario.TelefonoVerificado, Telefonos.Enmascarar(usuario.Telefono),
-            [.. Enum.GetValues<CanalVerificacion>().Where(verificacion.EstaDisponible)]));
+        return ApiResponse<EstadoSeguridad>.Ok(new EstadoSeguridad(usuario.CorreoConfirmado, correo.Disponible, usuario.MfaHabilitado, codigos,
+            !string.IsNullOrWhiteSpace(usuario.Telefono), usuario.TelefonoVerificado, PhoneHelper.Mask(usuario.Telefono),
+            [.. Enum.GetValues<CanalVerificacion>().Where(verificacion.EstaDisponible)]), AppResponseMessages.EndpointOperations.SeguridadCuentaEstado, AppResponseCodes.Messages.EndpointOperations.SeguridadCuentaEstado);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<ConfiguracionMfa>> IniciarConfiguracionAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ConfiguracionMfa>> IniciarConfiguracionAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<ConfiguracionMfa>.NoEncontrado(NoEncontrado);
+            return ApiResponse<ConfiguracionMfa>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound);
         }
 
         if (usuario.MfaHabilitado)
         {
-            return Resultado<ConfiguracionMfa>.Conflicto("La verificación en dos pasos ya está activa. Desactívala primero si quieres usar otro teléfono.");
+            return ApiResponse<ConfiguracionMfa>.Conflict(AppResponseMessages.BusinessErrors.Conflict001, AppResponseCodes.Messages.BusinessErrors.Conflict001);
         }
 
         // Cada intento genera una clave nueva: una anterior que no se confirmó deja de servir.
@@ -156,33 +157,33 @@ public sealed class SeguridadCuentaService(
         var uri = Totp.CrearUriProvisionamiento(opciones.Emisor, usuario.Correo, secreto);
         var imagen = "data:image/png;base64," + Convert.ToBase64String(qr.GenerarPng(uri));
 
-        return Resultado<ConfiguracionMfa>.Ok(new ConfiguracionMfa(uri, imagen, Agrupar(secreto), expira));
+        return ApiResponse<ConfiguracionMfa>.Ok(new ConfiguracionMfa(uri, imagen, Agrupar(secreto), expira), AppResponseMessages.EndpointOperations.SeguridadCuentaIniciarMfa, AppResponseCodes.Messages.EndpointOperations.SeguridadCuentaIniciarMfa);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<CodigosRecuperacionGenerados>> ConfirmarConfiguracionAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<CodigosRecuperacionGenerados>> ConfirmarConfiguracionAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<CodigosRecuperacionGenerados>.NoEncontrado(NoEncontrado);
+            return ApiResponse<CodigosRecuperacionGenerados>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound);
         }
 
         if (usuario.MfaHabilitado)
         {
-            return Resultado<CodigosRecuperacionGenerados>.Conflicto("La verificación en dos pasos ya está activa.");
+            return ApiResponse<CodigosRecuperacionGenerados>.Conflict(AppResponseMessages.BusinessErrors.Conflict002, AppResponseCodes.Messages.BusinessErrors.Conflict002);
         }
 
         var ahora = Ahora();
         if (usuario.SecretoTotpPendienteProtegido is null || usuario.TotpPendienteExpira is not { } expira || expira <= ahora)
         {
-            return Resultado<CodigosRecuperacionGenerados>.Conflicto("El código QR venció. Vuelve a empezar para generar uno nuevo.");
+            return ApiResponse<CodigosRecuperacionGenerados>.Conflict(AppResponseMessages.BusinessErrors.Conflict003, AppResponseCodes.Messages.BusinessErrors.Conflict003);
         }
 
         var secreto = protector.Desproteger(usuario.SecretoTotpPendienteProtegido);
         if (!Totp.IntentarValidar(secreto, CodigosVerificacion.Normalizar(solicitud?.Codigo), ahora, null, out var intervalo))
         {
-            return Resultado<CodigosRecuperacionGenerados>.Invalido(CampoCodigo, CodigoIncorrecto + " Revisa también que la hora de tu teléfono sea automática.");
+            return ApiResponse<CodigosRecuperacionGenerados>.Invalid(CampoCodigo, AppResponseMessages.SharedErrors.AuthenticatorCodeInvalidClock, AppResponseCodes.Messages.SharedErrors.AuthenticatorCodeInvalidClock);
         }
 
         usuario.SecretoTotpProtegido = usuario.SecretoTotpPendienteProtegido;
@@ -193,61 +194,61 @@ public sealed class SeguridadCuentaService(
         var codigos = await GenerarCodigosAsync(usuario, cancellationToken);
         if (logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Usuario {UsuarioId} activó la verificación en dos pasos", usuario.IdPublico);
+            logger.LogInformation(AppResponseMessages.TechnicalLogs.Message007, usuario.IdPublico);
         }
         await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.VerificacionDosPasosActivada, Ahora(), cancellationToken);
 
-        return Resultado<CodigosRecuperacionGenerados>.Ok(codigos);
+        return ApiResponse<CodigosRecuperacionGenerados>.Ok(codigos, AppResponseMessages.EndpointOperations.SeguridadCuentaConfirmarMfa, AppResponseCodes.Messages.EndpointOperations.SeguridadCuentaConfirmarMfa);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<CodigosRecuperacionGenerados>> RegenerarCodigosAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<CodigosRecuperacionGenerados>> RegenerarCodigosAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<CodigosRecuperacionGenerados>.NoEncontrado(NoEncontrado);
+            return ApiResponse<CodigosRecuperacionGenerados>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound);
         }
 
         if (!usuario.MfaHabilitado)
         {
-            return Resultado<CodigosRecuperacionGenerados>.Conflicto("Activa primero la verificación en dos pasos.");
+            return ApiResponse<CodigosRecuperacionGenerados>.Conflict(AppResponseMessages.BusinessErrors.Conflict004, AppResponseCodes.Messages.BusinessErrors.Conflict004);
         }
 
         if (!await ValidarTotpAsync(usuario, solicitud?.Codigo, cancellationToken))
         {
-            return Resultado<CodigosRecuperacionGenerados>.Invalido(CampoCodigo, CodigoIncorrecto);
+            return ApiResponse<CodigosRecuperacionGenerados>.Invalid(CampoCodigo, CodigoIncorrecto, AppResponseCodes.Messages.SharedErrors.AuthenticatorCodeInvalid);
         }
 
         var codigos = await GenerarCodigosAsync(usuario, cancellationToken);
         if (logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Usuario {UsuarioId} generó nuevos códigos de recuperación", usuario.IdPublico);
+            logger.LogInformation(AppResponseMessages.TechnicalLogs.Message008, usuario.IdPublico);
         }
         await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.CodigosRecuperacionNuevos, Ahora(), cancellationToken);
 
-        return Resultado<CodigosRecuperacionGenerados>.Ok(codigos);
+        return ApiResponse<CodigosRecuperacionGenerados>.Ok(codigos, AppResponseMessages.EndpointOperations.SeguridadCuentaRegenerarCodigos, AppResponseCodes.Messages.EndpointOperations.SeguridadCuentaRegenerarCodigos);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<bool>> DesactivarAsync(Guid usuarioIdPublico, SolicitudDesactivarMfa solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> DesactivarAsync(Guid usuarioIdPublico, SolicitudDesactivarMfa solicitud, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<bool>.NoEncontrado(NoEncontrado);
+            return ApiResponse<bool>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound);
         }
 
         var resultado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
         {
             if (!usuario.Activo || !usuario.MfaHabilitado)
             {
-                return Resultado<bool>.Conflicto("La verificación en dos pasos no está disponible para esta cuenta.");
+                return ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict005, AppResponseCodes.Messages.BusinessErrors.Conflict005);
             }
 
             if (!hasher.Verificar(usuario.PasswordHash, solicitud?.ClaveActual ?? string.Empty))
             {
-                return Resultado<bool>.Invalido("claveActual", "La contraseña no es correcta.");
+                return ApiResponse<bool>.Invalid("claveActual", AppResponseMessages.BusinessErrors.Validation004, AppResponseCodes.Messages.BusinessErrors.Validation004);
             }
 
             var codigoValido = CodigosRecuperacion.TieneFormato(solicitud?.Codigo)
@@ -255,7 +256,7 @@ public sealed class SeguridadCuentaService(
                 : await ValidarTotpAsync(usuario, solicitud?.Codigo, cancellationToken);
             if (!codigoValido)
             {
-                return Resultado<bool>.Invalido(CampoCodigo, "El código no es correcto. Escribe el de tu aplicación o un código de recuperación.");
+                return ApiResponse<bool>.Invalid(CampoCodigo, AppResponseMessages.BusinessErrors.Validation005, AppResponseCodes.Messages.BusinessErrors.Validation005);
             }
 
             usuario.MfaHabilitado = false;
@@ -267,12 +268,12 @@ public sealed class SeguridadCuentaService(
             await seguridad.InvalidarDesafiosAsync(usuario.Id, Ahora(), cancellationToken);
             await usuarios.GuardarCambiosAsync(cancellationToken);
 
-            return Resultado<bool>.Ok(true);
+            return ApiResponse<bool>.Ok(true);
         }, cancellationToken);
 
-        if (resultado.Exito)
+        if (resultado.Status)
         {
-            logger.LogWarning("Usuario {UsuarioId} desactivó la verificación en dos pasos", usuario.IdPublico);
+            logger.LogWarning(AppResponseMessages.TechnicalLogs.Message009, usuario.IdPublico);
             await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.VerificacionDosPasosDesactivada, Ahora(), cancellationToken);
         }
 
@@ -280,77 +281,77 @@ public sealed class SeguridadCuentaService(
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<string>> EnviarCodigoTelefonoAsync(Guid usuarioIdPublico, SolicitudCodigoTelefono solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<DestinoRespuesta>> EnviarCodigoTelefonoAsync(Guid usuarioIdPublico, SolicitudCodigoTelefono solicitud, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<string>.NoEncontrado(NoEncontrado);
+            return ApiResponse<DestinoRespuesta>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound);
         }
 
         if (usuario.TelefonoVerificado)
         {
-            return Resultado<string>.Conflicto("Tu celular ya está verificado.");
+            return ApiResponse<DestinoRespuesta>.Conflict(AppResponseMessages.BusinessErrors.Conflict006, AppResponseCodes.Messages.BusinessErrors.Conflict006);
         }
 
-        if (Telefonos.AE164(usuario.Telefono) is not { } destino)
+        if (PhoneHelper.ToE164(usuario.Telefono) is not { } destino)
         {
-            return Resultado<string>.Invalido("telefono", "Registra en tu perfil un celular válido. Ejemplo: 987 654 321");
+            return ApiResponse<DestinoRespuesta>.Invalid("telefono", AppResponseMessages.BusinessErrors.Validation006, AppResponseCodes.Messages.BusinessErrors.Validation006);
         }
 
         var canal = solicitud?.Canal ?? CanalVerificacion.Sms;
         if (!Enum.IsDefined(canal) || !verificacion.EstaDisponible(canal))
         {
-            return Resultado<string>.Conflicto("La verificación por ese medio todavía no está disponible.");
+            return ApiResponse<DestinoRespuesta>.Conflict(AppResponseMessages.BusinessErrors.Conflict007, AppResponseCodes.Messages.BusinessErrors.Conflict007);
         }
 
         if (!await verificacion.EnviarCodigoAsync(destino, canal, cancellationToken))
         {
-            return Resultado<string>.Conflicto("No pudimos enviar el código. Intenta de nuevo en unos minutos.");
+            return ApiResponse<DestinoRespuesta>.Conflict(AppResponseMessages.BusinessErrors.Conflict008, AppResponseCodes.Messages.BusinessErrors.Conflict008);
         }
 
-        return Resultado<string>.Ok(Telefonos.Enmascarar(usuario.Telefono));
+        return ApiResponse<DestinoRespuesta>.Ok(new DestinoRespuesta(PhoneHelper.Mask(usuario.Telefono)), AppResponseMessages.EndpointOperations.SeguridadCuentaEnviarCodigoTelefono, AppResponseCodes.Messages.EndpointOperations.SeguridadCuentaEnviarCodigoTelefono);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<bool>> VerificarTelefonoAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> VerificarTelefonoAsync(Guid usuarioIdPublico, SolicitudCodigoMfa solicitud, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<bool>.NoEncontrado(NoEncontrado);
+            return ApiResponse<bool>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound);
         }
 
-        if (Telefonos.AE164(usuario.Telefono) is not { } destino)
+        if (PhoneHelper.ToE164(usuario.Telefono) is not { } destino)
         {
-            return Resultado<bool>.Invalido("telefono", "Registra en tu perfil un celular válido.");
+            return ApiResponse<bool>.Invalid("telefono", AppResponseMessages.BusinessErrors.Validation007, AppResponseCodes.Messages.BusinessErrors.Validation007);
         }
 
         var codigo = CodigosVerificacion.Normalizar(solicitud?.Codigo);
         if (codigo.Length != 6 || !await verificacion.ComprobarCodigoAsync(destino, codigo, cancellationToken))
         {
-            return Resultado<bool>.Invalido(CampoCodigo, "El código no es correcto o ya venció. Pide uno nuevo si lo necesitas.");
+            return ApiResponse<bool>.Invalid(CampoCodigo, AppResponseMessages.BusinessErrors.Validation008, AppResponseCodes.Messages.BusinessErrors.Validation008);
         }
 
         usuario.TelefonoVerificado = true;
         await usuarios.GuardarCambiosAsync(cancellationToken);
         await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.TelefonoVerificado, Ahora(), cancellationToken);
 
-        return Resultado<bool>.Ok(true);
+        return ApiResponse<bool>.Ok(true);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<IReadOnlyList<EventoSeguridad>>> ActividadAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<IReadOnlyList<EventoSeguridad>>> ActividadAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<IReadOnlyList<EventoSeguridad>>.NoEncontrado(NoEncontrado);
+            return ApiResponse<IReadOnlyList<EventoSeguridad>>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.UserNotFound);
         }
 
         var eventos = await auditoria.RecientesAsync(usuario.Id, AccionesAuditoria.PrefijoCuenta, CantidadActividad, cancellationToken);
 
-        return Resultado<IReadOnlyList<EventoSeguridad>>.Ok([.. eventos.Select(e => new EventoSeguridad(e.Accion, Describir(e), e.Fecha, e.Ip, EsAlerta(e.Accion)))]);
+        return ApiResponse<IReadOnlyList<EventoSeguridad>>.Ok([.. eventos.Select(e => new EventoSeguridad(e.Accion, Describir(e), e.Fecha, e.Ip, EsAlerta(e.Accion)))], AppResponseMessages.EndpointOperations.SeguridadCuentaActividad, AppResponseCodes.Messages.EndpointOperations.SeguridadCuentaActividad);
     }
 
     /// <summary>Texto claro de cada evento de seguridad.</summary>
@@ -358,21 +359,21 @@ public sealed class SeguridadCuentaService(
     {
         return evento.Accion switch
         {
-            AccionesAuditoria.SesionIniciada => "Iniciaste sesión",
-            AccionesAuditoria.SesionNuevoEquipo => "Iniciaste sesión desde un navegador o equipo nuevo",
+            AccionesAuditoria.SesionIniciada => AppResponseMessages.SecurityActivity.SignedIn,
+            AccionesAuditoria.SesionNuevoEquipo => AppResponseMessages.SecurityActivity.NewDevice,
             AccionesAuditoria.IntentoFallido => evento.Detalle?.Contains("codigo", StringComparison.Ordinal) == true
-                ? "Código de verificación incorrecto al iniciar sesión"
-                : "Contraseña incorrecta al iniciar sesión",
-            AccionesAuditoria.CuentaBloqueada => "Tu cuenta se bloqueó por intentos fallidos",
-            AccionesAuditoria.ClaveCambiada => "Cambiaste tu contraseña",
-            AccionesAuditoria.CorreoConfirmado => "Confirmaste tu correo",
-            AccionesAuditoria.VerificacionActivada => "Activaste la verificación en dos pasos",
-            AccionesAuditoria.VerificacionDesactivada => "Desactivaste la verificación en dos pasos",
-            AccionesAuditoria.CodigosNuevos => "Generaste códigos de recuperación nuevos",
-            AccionesAuditoria.Reautenticacion => "Confirmaste tu contraseña para una acción protegida",
-            AccionesAuditoria.TelefonoVerificado => "Verificaste tu celular",
-            AccionesAuditoria.AccesoRestablecido => "Se restableció el acceso a tu cuenta",
-            _ => "Cambio de seguridad en tu cuenta"
+                ? AppResponseMessages.SecurityActivity.IncorrectCode
+                : AppResponseMessages.SecurityActivity.IncorrectCredential,
+            AccionesAuditoria.CuentaBloqueada => AppResponseMessages.SecurityActivity.AccountLocked,
+            AccionesAuditoria.ClaveCambiada => AppResponseMessages.SecurityActivity.CredentialChanged,
+            AccionesAuditoria.CorreoConfirmado => AppResponseMessages.SecurityActivity.EmailConfirmed,
+            AccionesAuditoria.VerificacionActivada => AppResponseMessages.SecurityActivity.MfaEnabled,
+            AccionesAuditoria.VerificacionDesactivada => AppResponseMessages.SecurityActivity.MfaDisabled,
+            AccionesAuditoria.CodigosNuevos => AppResponseMessages.SecurityActivity.RecoveryCodesCreated,
+            AccionesAuditoria.Reautenticacion => AppResponseMessages.SecurityActivity.Reauthenticated,
+            AccionesAuditoria.TelefonoVerificado => AppResponseMessages.SecurityActivity.PhoneVerified,
+            AccionesAuditoria.AccesoRestablecido => AppResponseMessages.SecurityActivity.AccessRestored,
+            _ => AppResponseMessages.SecurityActivity.SecurityChange
         };
     }
 

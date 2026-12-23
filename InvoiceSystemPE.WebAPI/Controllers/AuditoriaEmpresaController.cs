@@ -1,3 +1,7 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Domain.Trazabilidad;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Trazabilidad;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -30,10 +34,20 @@ public sealed class AuditoriaEmpresaController(IConsultaAuditoriaService consult
     [HttpGet]
     [RequiereReautenticacion]
     [SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
+    [ProducesResponseType<ApiResponse<PaginaConsulta<RegistroAuditoriaConsulta>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar([FromQuery] Guid? usuarioId, [FromQuery] string accion, [FromQuery] string resultado, [FromQuery] DateTime? desde, [FromQuery] DateTime? hasta, [FromQuery] int numeroPagina = 1, [FromQuery] int tamano = 50, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = "no-store";
         var filtros = new ConsultaAuditoria(null, null, usuarioId, accion, resultado, desde, hasta, null, numeroPagina, tamano);
-        return Responder(await consulta.ListarEmpresaAsync(EmpresaActual, filtros, cancellationToken), Ok);
+        var operationResponse = await consulta.ListarEmpresaAsync(EmpresaActual, filtros, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

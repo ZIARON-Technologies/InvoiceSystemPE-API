@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Interfaces;
 using Microsoft.Extensions.Options;
@@ -22,7 +23,7 @@ public sealed class EnvioWebhooks(HttpClient cliente, IOptions<OpcionesWebhooks>
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !DireccionesRed.EsHostPublico(uri.Host))
         {
-            throw new HttpRequestException("La URL del webhook no es una dirección HTTPS pública.");
+            throw new HttpRequestException(AppResponseMessages.TechnicalErrors.Message109);
         }
 
         using var solicitud = new HttpRequestMessage(HttpMethod.Post, uri)
@@ -74,7 +75,7 @@ public sealed class EnvioWebhooks(HttpClient cliente, IOptions<OpcionesWebhooks>
             : await (resolver ?? Dns.GetHostAddressesAsync)(limpio, cancellationToken);
         if (direcciones.Length == 0 || direcciones.Any(d => !DireccionesRed.EsPublica(d)))
         {
-            throw new HttpRequestException("La URL del webhook apunta a una dirección que no es pública.");
+            throw new HttpRequestException(AppResponseMessages.TechnicalErrors.Message110);
         }
 
         return direcciones;

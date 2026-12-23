@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
@@ -50,16 +51,16 @@ public sealed class EmpresasRepository(AppDbContext db) : IRepositorioEmpresas
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("El registro de empresas requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message034);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         if (db.Database.IsSqlServer())
         {
-            var existe = await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").AsNoTracking().AnyAsync(cancellationToken);
+            var existe = await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").AsNoTracking().AnyAsync(cancellationToken);
             if (!existe)
             {
-                throw new InvalidOperationException("La cuenta ya no existe.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message030);
             }
         }
 

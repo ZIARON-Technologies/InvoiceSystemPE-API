@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Common;
+
 namespace InvoiceSystemPE.Domain.Interfaces;
 
 /// <summary>
@@ -7,7 +9,7 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 public sealed class DesafioAutenticacionException : Exception
 {
     /// <summary>Crea la excepción con un mensaje genérico.</summary>
-    public DesafioAutenticacionException() : base("El proveedor requiere autenticación 3DS.")
+    public DesafioAutenticacionException() : base(AppResponseMessages.ValidationFragments.ThreeDsRequired)
     {
     }
 

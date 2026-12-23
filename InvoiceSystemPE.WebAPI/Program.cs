@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.ServiceCollection;
@@ -56,9 +58,7 @@ public class Program
     /// </summary>
     /// <param name="args">Valor de entrada 'args'.</param>
     /// <returns>El resultado de la operación.</returns>
-#pragma warning disable S3776
     public static async Task Main(string[] args)
-#pragma warning restore S3776
     {
         var builder = WebApplication.CreateBuilder(args);
         // Sin "Server: Kestrel" en las respuestas (no revela la tecnología). Límites de tamaño en la sección Kestrel.
@@ -79,7 +79,7 @@ public class Program
         }
 
         var limites = builder.Configuration.GetSection(OpcionesRateLimit.Seccion).Get<OpcionesRateLimit>()
-            ?? throw new InvalidOperationException("Falta la sección RateLimit de configuración.");
+            ?? throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message125);
         limites.Validar();
         builder.Services.AddSingleton(limites);
         builder.Services.AddSingleton<LimiteApiKey>();
@@ -124,11 +124,11 @@ public class Program
         opcionesCorreo.Validar();
         builder.Services.AddSingleton(opcionesCorreo);
         var seguridadCuenta = builder.Configuration.GetSection(OpcionesSeguridadCuenta.Seccion).Get<OpcionesSeguridadCuenta>()
-            ?? throw new InvalidOperationException("Falta la sección SeguridadCuenta de configuración.");
+            ?? throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message126);
         seguridadCuenta.Validar();
         builder.Services.AddSingleton(seguridadCuenta);
         var opcionesMfa = builder.Configuration.GetSection(OpcionesMfa.Seccion).Get<OpcionesMfa>()
-            ?? throw new InvalidOperationException("Falta la sección Mfa de configuración.");
+            ?? throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message127);
         opcionesMfa.Validar();
         builder.Services.AddSingleton(opcionesMfa);
         builder.Services.AddSingleton(builder.Configuration.GetSection("Sesion").Get<OpcionesSesion>() ?? new OpcionesSesion());
@@ -137,8 +137,9 @@ public class Program
         builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesCompartirComprobantes.Seccion).Get<OpcionesCompartirComprobantes>() ?? new OpcionesCompartirComprobantes());
 
         // Enumeraciones como texto en el JSON ("Administrador", no 1).
-        builder.Services.AddControllers(o => o.Filters.Add<FiltroRespuestaApi>())
-            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        builder.Services.AddControllers(o => o.Filters.Add<ApiResponseFilter>())
+            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+            .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ModelValidationResponseFactory.Create);
 
         // ----------------------------
         // 🔐 Autenticación: token de acceso JWT (Authorization: Bearer). La clave viene de OpcionesJwt.
@@ -165,7 +166,7 @@ public class Program
             o.AddPolicy(LimiteErroresCliente, context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip", _ => ConfiguracionLimites.CrearLimitador(limites.ErroresClientePorVentana, limites.VentanaSegundos)));
             o.OnRejected = async (context, cancellationToken) =>
             {
-                await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, "Demasiados intentos seguidos. Espera y vuelve a intentarlo.", "429"), cancellationToken);
+                await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, AppResponseMessages.Error.TooManyAttempts, AppResponseCodes.TooManyRequests, messageCode: AppResponseCodes.Messages.Error.TooManyAttempts), cancellationToken);
             };
         });
 
@@ -177,15 +178,15 @@ public class Program
         {
             c.SwaggerDoc("v1", new OpenApiInfo
             {
-                Title = "InvoiceSystemPE API",
+                Title = AppResponseMessages.ApiDocumentation.InternalTitle,
                 Version = "v1",
-                Description = "API de facturación electrónica SUNAT (Perú): facturas, boletas, notas de crédito y débito."
+                Description = AppResponseMessages.ApiDocumentation.InternalDescription
             });
             c.SwaggerDoc("publico-v1", new OpenApiInfo
             {
-                Title = "InvoiceSystemPE API pública",
+                Title = AppResponseMessages.ApiDocumentation.PublicTitle,
                 Version = "v1",
-                Description = "API versionada para integradores. Usa la cabecera X-Api-Key; sus contratos se mantienen compatibles dentro de v1."
+                Description = AppResponseMessages.ApiDocumentation.PublicDescription
             });
             // La API interna conserva /api/... y la de integradores nace aislada bajo /api/v1/....
             c.DocInclusionPredicate((documento, descripcion) => documento == "publico-v1"
@@ -202,14 +203,14 @@ public class Program
                 Type = SecuritySchemeType.Http,
                 Scheme = "bearer",
                 BearerFormat = "JWT",
-                Description = "Token de acceso (accessToken) que devuelve POST /api/auth/iniciar-sesion."
+                Description = AppResponseMessages.ApiDocumentation.BearerDescription
             });
             c.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
             {
                 Type = SecuritySchemeType.ApiKey,
                 Name = "X-Api-Key",
                 In = ParameterLocation.Header,
-                Description = "API key de sandbox o producción. Nunca la envíes desde código JavaScript público."
+                Description = AppResponseMessages.ApiDocumentation.ApiKeyDescription
             });
             c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
             {
@@ -232,12 +233,12 @@ public class Program
         var jwt = app.Services.GetRequiredService<OpcionesJwt>();   // Sin clave fuera de desarrollo, no arranca.
         if (jwt.ClaveTemporal)
         {
-            app.Logger.LogWarning("Jwt:Clave no está configurada: se usa una clave temporal. Las sesiones se cierran al reiniciar la API (ver README).");
+            app.Logger.LogWarning(AppResponseMessages.TechnicalLogs.Message039);
         }
 
         if (opcionesCorreo.RequiereConfirmacion && !app.Services.GetRequiredService<IServicioCorreo>().Disponible)
         {
-            throw new InvalidOperationException("Correo:RequiereConfirmacion requiere configurar un proveedor de correo que entregue los enlaces.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message128);
         }
 
         await InicializacionBaseDatos.AvisarMigracionesPendientesAsync(app);
@@ -254,8 +255,8 @@ public class Program
             app.UseSwagger();
             app.UseSwaggerUI(c =>
             {
-                c.SwaggerEndpoint("/swagger/v1/swagger.json", "API interna");
-                c.SwaggerEndpoint("/swagger/publico-v1/swagger.json", "API pública v1");
+                c.SwaggerEndpoint("/swagger/v1/swagger.json", AppResponseMessages.ApiDocumentation.InternalMenu);
+                c.SwaggerEndpoint("/swagger/publico-v1/swagger.json", AppResponseMessages.ApiDocumentation.PublicMenu);
             });
         }
 
@@ -271,13 +272,15 @@ public class Program
         app.UseStatusCodePages(async estado =>
         {
             var respuesta = estado.HttpContext.Response;
-            if (respuesta.StatusCode is StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden)
+            var (mensaje, codigoMensaje) = respuesta.StatusCode switch
             {
-                var mensaje = respuesta.StatusCode == StatusCodes.Status401Unauthorized
-                    ? "Inicia sesión o proporciona una credencial válida."
-                    : "No tienes permiso para realizar esta operación.";
-                await respuesta.WriteAsJsonAsync(new ApiResponse<object>(false, null, mensaje, respuesta.StatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture)), estado.HttpContext.RequestAborted);
-            }
+                StatusCodes.Status401Unauthorized => (AppResponseMessages.PublicApi.AuthenticationRequired, AppResponseCodes.Messages.PublicApi.AuthenticationRequired),
+                StatusCodes.Status403Forbidden => (AppResponseMessages.PublicApi.PermissionDenied, AppResponseCodes.Messages.PublicApi.PermissionDenied),
+                StatusCodes.Status404NotFound => (AppResponseMessages.Error.RouteNotFound, AppResponseCodes.Messages.Error.RouteNotFound),
+                StatusCodes.Status405MethodNotAllowed => (AppResponseMessages.Error.MethodNotAllowed, AppResponseCodes.Messages.Error.MethodNotAllowed),
+                _ => (AppResponseMessages.Error.Operation, AppResponseCodes.Messages.Error.Operation)
+            };
+            await respuesta.WriteAsJsonAsync(new ApiResponse<object>(false, null, mensaje, respuesta.StatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture), messageCode: codigoMensaje), estado.HttpContext.RequestAborted);
         });
         app.UseAuthentication();                    // Lee el token de acceso
         app.UseMiddleware<TrazabilidadSolicitudMiddleware>(); // Duración, solicitudes lentas y accesos denegados

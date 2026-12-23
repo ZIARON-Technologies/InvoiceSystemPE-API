@@ -392,6 +392,30 @@ public class EmisionTests
         return cuerpo;
     }
 
+    /// <summary>La validación JSON devuelve la ruta y el código del campo anidado inválido.</summary>
+    [Test]
+    public async Task Validacion_json_identifica_cantidad_anidada()
+    {
+        var respuesta = await _cliente.PostAsJsonAsync("/api/comprobantes", new
+        {
+            tipoDocumento = "01",
+            serie = "F001",
+            items = new[] { new { descripcion = "Producto", cantidad = "invalida", precioUnitario = 10 } }
+        });
+        var cuerpo = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        var errores = cuerpo.GetProperty("metadata");
+        var codigos = cuerpo.GetProperty("messageCodes");
+        var campo = errores.EnumerateObject().Single(e => e.Name.Contains("cantidad", StringComparison.OrdinalIgnoreCase)).Name;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(campo, Is.EqualTo("$.items[0].cantidad").IgnoreCase);
+            Assert.That(errores.GetProperty(campo)[0].GetString(), Is.Not.Empty);
+            Assert.That(codigos.GetProperty(campo)[0].GetString(), Is.EqualTo(InvoiceSystemPE.Common.AppResponseCodes.Messages.Error.InvalidFieldValue));
+        }
+    }
+
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
@@ -400,16 +424,22 @@ public class EmisionTests
     public async Task Las_series_se_crean_y_validan()
     {
         var sinSerie = await EmitirAsync(Factura(), HttpStatusCode.BadRequest);
-        Assert.That(Errores(sinSerie).GetProperty("serie")[0].GetString(), Does.Contain("Créala en Configuración > Series"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Errores(sinSerie).GetProperty("serie")[0].GetString(), Does.Contain("Créala en Configuración > Series"));
+            Assert.That(sinSerie.GetProperty("messageCodes").GetProperty("serie")[0].GetString(), Is.EqualTo("Dynamic.SeriesNotConfigured"));
+        }
 
         var mala = await _cliente.PostAsJsonAsync("/api/series", new
         {
             tipoDocumento = "01",
             codigo = "B001"
         });
+        var malaJson = await Json(mala);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Errores(await Json(mala)).GetProperty("codigo")[0].GetString(), Does.Contain("empieza con F"));
+            Assert.That(Errores(malaJson).GetProperty("codigo")[0].GetString(), Does.Contain("empieza con F"));
+            Assert.That(malaJson.GetProperty("messageCodes").GetProperty("codigo")[0].GetString(), Is.EqualTo("SeriesLabels.Message009"));
 
             Assert.That((await _cliente.PostAsJsonAsync("/api/series", new
             {
@@ -535,8 +565,8 @@ public class EmisionTests
         var errores = Errores(conDni);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(errores.TryGetProperty("items[1].descripcion", out _), Is.True);
-            Assert.That(errores.TryGetProperty("items[1].cantidad", out _), Is.True);
+            Assert.That(errores.TryGetProperty("items[0].descripcion", out _), Is.True);
+            Assert.That(errores.TryGetProperty("items[0].cantidad", out _), Is.True);
             Assert.That(await SiguienteNumeroAsync("01", "F001"), Is.EqualTo(antes));
         }
     }
@@ -614,9 +644,15 @@ public class EmisionTests
         {
             Assert.That(rechazado.GetProperty("estado").GetString(), Is.EqualTo("Rechazado"));
             Assert.That(rechazado.GetProperty("sunatCodigo").GetString(), Is.EqualTo("3244"));
+            Assert.That(rechazado.GetProperty("sunatMensaje").GetString(), Is.EqualTo("SUNAT: Debe consignar la informacion del tipo de transaccion del comprobante (código 3244)."));
         }
         var reenvio = await _cliente.PostAsync($"/api/comprobantes/{rechazado.GetProperty("idPublico").GetGuid()}/reenviar", null);
-        Assert.That((await Json(reenvio)).GetProperty("message").GetString(), Does.Contain("Emite uno nuevo"));
+        var conflicto = await Json(reenvio);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(conflicto.GetProperty("message").GetString(), Does.Contain("Emite uno nuevo"));
+            Assert.That(conflicto.GetProperty("messageCode").GetString(), Is.EqualTo("DocumentMessages.Message003"));
+        }
     }
 
     /// <summary>
@@ -801,6 +837,7 @@ public class EmisionTests
         {
             Assert.That(anterior.GetProperty("fechaEmision").GetString(), Does.StartWith(hoy.AddDays(-2).ToString("yyyy-MM-dd")));
             Assert.That(Errores(muyAntigua).GetProperty("fechaEmision")[0].GetString(), Does.Contain("3 días"));
+            Assert.That(muyAntigua.GetProperty("messageCodes").GetProperty("fechaEmision")[0].GetString(), Is.EqualTo("ValidationDetails.EmissionDateLimit"));
             Assert.That(Errores(futura).GetProperty("fechaEmision")[0].GetString(), Does.Contain("posterior a hoy"));
         }
     }

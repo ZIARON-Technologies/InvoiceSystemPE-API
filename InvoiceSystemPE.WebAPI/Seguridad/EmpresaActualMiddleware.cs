@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.Seguridad;
@@ -25,7 +27,7 @@ public class EmpresaActualMiddleware(RequestDelegate next)
     /// <summary>
     /// Código del 409 cuando la empresa de la pantalla no es la de la sesión.
     /// </summary>
-    public const string CodigoEmpresaCambiada = "empresa-cambiada";
+    public const string CodigoEmpresaCambiada = AppResponseCodes.CompanyChangedError;
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -45,7 +47,7 @@ public class EmpresaActualMiddleware(RequestDelegate next)
         {
             context.Response.StatusCode = StatusCodes.Status409Conflict;
             await context.Response.WriteAsJsonAsync(
-                new ApiResponse<object>(false, null, "Cambiaste de empresa en otra pestaña. Revisa los datos de la pantalla antes de continuar: no se guardó nada.", CodigoEmpresaCambiada),
+                new ApiResponse<object>(false, null, AppResponseMessages.Error.CompanyChanged, CodigoEmpresaCambiada, messageCode: AppResponseCodes.Messages.Error.CompanyChanged),
                 options: new JsonSerializerOptions(JsonSerializerDefaults.Web),
                 contentType: "application/json",
                 cancellationToken: context.RequestAborted);

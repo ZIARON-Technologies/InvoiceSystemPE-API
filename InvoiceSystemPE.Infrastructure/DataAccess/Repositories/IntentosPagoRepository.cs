@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -84,16 +85,16 @@ public sealed class IntentosPagoRepository(AppDbContext db, TimeProvider reloj =
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La reserva de pagos requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message035);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         if (cuenta is null || !cuenta.Activo)
         {
-            throw new InvalidOperationException("La cuenta no está disponible para reservar el pago.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message036);
         }
 
         var propietarioVigente = intento.AceptadoPor is not null && await db.CuentasUsuarios.AnyAsync(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.Activo && x.Usuario.IdPublico == intento.AceptadoPor, cancellationToken);
@@ -113,7 +114,7 @@ public sealed class IntentosPagoRepository(AppDbContext db, TimeProvider reloj =
         if (redencion is not null)
         {
             cupon = db.Database.IsSqlServer()
-                ? await db.Set<CuponPromocional>().FromSqlInterpolated($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {redencion.CuponId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+                ? await db.Set<CuponPromocional>().FromSql($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {redencion.CuponId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
                 : await db.Set<CuponPromocional>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == redencion.CuponId, cancellationToken);
         }
 
@@ -123,7 +124,7 @@ public sealed class IntentosPagoRepository(AppDbContext db, TimeProvider reloj =
         var suscripcion = await db.Suscripciones.AsNoTracking().Include(x => x.PeriodoContratado).Where(x => x.CuentaId == cuentaId).OrderByDescending(x => x.FechaInicio).ThenByDescending(x => x.Id).FirstOrDefaultAsync(cancellationToken);
         if (orden is null)
         {
-            throw new InvalidOperationException("La orden no pertenece a la cuenta.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message037);
         }
 
         if (orden.CambioAlFinalizar == false && orden.PeriodoOrigenId is { } origenId && await new SuscripcionesRepository(db).CreditoObservadoAsync(cuentaId, origenId, cancellationToken))
@@ -266,7 +267,7 @@ public sealed class IntentosPagoRepository(AppDbContext db, TimeProvider reloj =
         }
 
         return await db.Set<IntentoPago>().FirstOrDefaultAsync(x => x.Id == intentoId, cancellationToken)
-            ?? throw new InvalidOperationException("El intento de pago ya no existe.");
+            ?? throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message038);
     }
     private static bool IdentificadorIzipayValido(string valor, int minimo, int maximo)
     {
@@ -311,13 +312,13 @@ public sealed class IntentosPagoRepository(AppDbContext db, TimeProvider reloj =
 
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La continuación de pagos requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message039);
         }
 
         // El bloqueo de cuenta serializa la toma con las operaciones que cambian accesos, pagos y órdenes.
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         var cuentaActiva = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").AsNoTracking().AnyAsync(x => x.Activo, cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").AsNoTracking().AnyAsync(x => x.Activo, cancellationToken)
             : await db.Cuentas.AsNoTracking().AnyAsync(x => x.Id == cuentaId && x.Activo, cancellationToken);
         var empresaActiva = await db.Empresas.IgnoreQueryFilters().AsNoTracking().AnyAsync(x => x.Id == empresaId && x.CuentaId == cuentaId && x.Activo, cancellationToken);
         var propietarioVigente = await db.CuentasUsuarios.AsNoTracking().AnyAsync(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.Activo && x.Usuario.IdPublico == usuarioIdPublico, cancellationToken);
@@ -329,7 +330,7 @@ public sealed class IntentosPagoRepository(AppDbContext db, TimeProvider reloj =
         // También se bloquea el intento antes de leer la hora: puede estar ocupado por una actualización concurrente.
         if (db.Database.IsSqlServer())
         {
-            await db.Set<IntentoPago>().FromSqlInterpolated($"SELECT * FROM [IntentoPago] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {intentoId}")
+            await db.Set<IntentoPago>().FromSql($"SELECT * FROM [IntentoPago] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {intentoId}")
                 .AsNoTracking().SingleOrDefaultAsync(cancellationToken);
         }
         // Se obtiene la hora después de esperar el bloqueo, para no aceptar un intento vencido durante la espera.
@@ -369,7 +370,7 @@ public sealed class IntentosPagoRepository(AppDbContext db, TimeProvider reloj =
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("El cierre de intentos requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message040);
         }
 
         var cuentaId = await db.Set<OrdenContratacion>().AsNoTracking().Where(x => x.IdPublico == ordenId).Select(x => (int?)x.CuentaId).FirstOrDefaultAsync(cancellationToken);
@@ -382,7 +383,7 @@ public sealed class IntentosPagoRepository(AppDbContext db, TimeProvider reloj =
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         if (db.Database.IsSqlServer())
         {
-            await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+            await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").AsNoTracking().SingleOrDefaultAsync(cancellationToken);
         }
 
         var operador = await db.Usuarios.AsNoTracking().Where(x => x.IdPublico == operadorId && x.Activo && x.MfaHabilitado).Select(x => (int?)x.Id).FirstOrDefaultAsync(cancellationToken);

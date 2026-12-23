@@ -62,7 +62,7 @@ public sealed class Continuacion3DSSqlTests
             await using (var operacion = new AppDbContext(opciones, new EmpresaActual()))
             await using (var transaccion = await bloqueo.Database.BeginTransactionAsync())
             {
-                await bloqueo.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
+                await bloqueo.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
                 var pendiente = new IntentosPagoRepository(operacion, reloj).TomarContinuacionAutenticacionAsync(cuenta.Id, empresa.Id, titular.IdPublico, intento.Id, huella);
                 await Task.Delay(150);
                 Assert.That(pendiente.IsCompleted, Is.False);
@@ -76,7 +76,7 @@ public sealed class Continuacion3DSSqlTests
             await using (var operacion = new AppDbContext(opciones, new EmpresaActual()))
             await using (var transaccion = await bloqueo.Database.BeginTransactionAsync())
             {
-                await bloqueo.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
+                await bloqueo.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
                 var pendiente = new IntentosPagoRepository(operacion, reloj).TomarContinuacionAutenticacionAsync(cuenta.Id, empresa.Id, titular.IdPublico, intento.Id, huella);
                 await Task.Delay(150);
                 Assert.That(pendiente.IsCompleted, Is.False);

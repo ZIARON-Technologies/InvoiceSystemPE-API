@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
+using InvoiceSystemPE.WebAPI.Respuestas;
 using InvoiceSystemPE.Application.Trazabilidad;
 using InvoiceSystemPE.WebAPI.Seguridad;
 
@@ -26,10 +29,19 @@ public sealed class TelemetriaController(IErroresClienteService errores) : ApiCo
     [OrigenConfiable]
     [EnableRateLimiting(Program.LimiteErroresCliente)]
     [RequestSizeLimit(BytesMaximos)]
-    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status202Accepted)]
     public IActionResult RegistrarError(ErrorCliente error)
     {
         var empresa = Guid.TryParse(User.FindFirst(Infrastructure.Seguridad.ClaimsSesion.Empresa)?.Value, out var id) ? id : (Guid?)null;
-        return Responder(errores.Recibir(error, User.UsuarioIdPublico(), empresa), _ => Accepted());
+        var operationResponse = errores.Recibir(error, User.UsuarioIdPublico(), empresa);
+
+        if (operationResponse.Status)
+        {
+            return Accepted(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

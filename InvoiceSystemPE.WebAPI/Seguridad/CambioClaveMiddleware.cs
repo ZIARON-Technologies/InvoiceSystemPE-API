@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Infrastructure.Seguridad;
 using InvoiceSystemPE.WebAPI.Respuestas;
 
@@ -21,7 +23,7 @@ public class CambioClaveMiddleware(RequestDelegate next)
         if (!permitida && context.User.HasClaim(ClaimsSesion.DebeCambiarClave, "true"))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await context.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, "Cambia tu contraseña temporal para continuar.", "403"), context.RequestAborted);
+            await context.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, AppResponseMessages.Error.ChangeTemporaryCredential, AppResponseCodes.Forbidden, messageCode: AppResponseCodes.Messages.Error.ChangeTemporaryCredential), context.RequestAborted);
             return;
         }
 

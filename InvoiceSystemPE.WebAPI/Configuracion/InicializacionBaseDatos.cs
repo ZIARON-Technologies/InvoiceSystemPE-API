@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 using Microsoft.EntityFrameworkCore;
@@ -33,13 +34,13 @@ internal static class InicializacionBaseDatos
             if (pendientes.Count > 0)
             {
                 app.Logger.LogError(
-                    "La base de datos no está al día. Migraciones pendientes: {Migraciones}. Ejecuta: dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI",
+                    AppResponseMessages.TechnicalLogs.Message034,
                     string.Join(", ", pendientes));
             }
         }
         catch (Exception ex)
         {
-            app.Logger.LogError(ex, "No se pudo revisar si la base de datos tiene las migraciones al día.");
+            app.Logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message035);
         }
     }
 
@@ -64,7 +65,7 @@ internal static class InicializacionBaseDatos
         }
         catch (Exception ex)
         {
-            app.Logger.LogError(ex, "No se pudieron cargar los catálogos SUNAT. ¿Se aplicó la migración (dotnet ef database update)?");
+            app.Logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message036);
         }
     }
 }

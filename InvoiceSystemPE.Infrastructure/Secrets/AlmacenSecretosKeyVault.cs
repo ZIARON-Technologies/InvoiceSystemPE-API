@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 
@@ -62,7 +63,7 @@ public sealed class AlmacenSecretosKeyVault(IOptions<OpcionesKeyVault> opciones)
     {
         if (string.IsNullOrWhiteSpace(opciones.Uri))
         {
-            throw new InvalidOperationException("Configura KeyVault:Uri para registrar credenciales de producción.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message104);
         }
 
         return new SecretClient(new Uri(opciones.Uri), new DefaultAzureCredential());

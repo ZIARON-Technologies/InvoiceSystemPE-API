@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Common;
+
 namespace InvoiceSystemPE.Domain.Interfaces;
 
 /// <summary>
@@ -27,6 +29,6 @@ public sealed record DatosAutenticacion3DS(string Eci, string Xid, string Cavv, 
     /// <returns>Texto sin los valores.</returns>
     public override string ToString()
     {
-        return "Autenticación 3DS [protegida]";
+        return AppResponseMessages.ProtectedDescriptions.ThreeDsData;
     }
 }

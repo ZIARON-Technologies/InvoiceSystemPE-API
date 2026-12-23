@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Panel;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -17,18 +20,38 @@ public sealed class PanelController(IPanelService panel) : ApiController
     /// <returns>Indicadores del día, del mes y de la semana.</returns>
     [HttpGet]
     [RequierePermiso(Permisos.ComprobantesVer)]
+    [ProducesResponseType<ApiResponse<PanelEmpresa>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerEmpresa(CancellationToken cancellationToken)
     {
-        return Responder(await panel.ObtenerEmpresaAsync(EmpresaActual, cancellationToken), Ok);
+        var operationResponse = await panel.ObtenerEmpresaAsync(EmpresaActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Devuelve el resumen del mes de cada empresa a la que el usuario autenticado tiene acceso.</summary>
     /// <param name="cancellationToken">Token para cancelar la consulta.</param>
     /// <returns>Totales y alertas por empresa, sin exponer empresas ajenas.</returns>
     [HttpGet("multiempresa")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<ResumenEmpresaPanel>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerMultiempresa(CancellationToken cancellationToken)
     {
-        return Responder(await panel.ObtenerMultiempresaAsync(UsuarioActual, cancellationToken), Ok);
+        var operationResponse = await panel.ObtenerMultiempresaAsync(UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Devuelve el reporte de ventas de la empresa activa en el período solicitado.</summary>
@@ -38,9 +61,19 @@ public sealed class PanelController(IPanelService panel) : ApiController
     /// <returns>Totales y comprobantes del período.</returns>
     [HttpGet("ventas")]
     [RequierePermiso(Permisos.ReportesVer)]
+    [ProducesResponseType<ApiResponse<ReporteVentas>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerVentas(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
     {
-        return Responder(await panel.ObtenerReporteVentasAsync(EmpresaActual, desde, hasta, cancellationToken), Ok);
+        var operationResponse = await panel.ObtenerReporteVentasAsync(EmpresaActual, desde, hasta, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Descarga el registro de ventas en CSV UTF-8, compatible con Microsoft Excel.</summary>
@@ -49,11 +82,20 @@ public sealed class PanelController(IPanelService panel) : ApiController
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <returns>Archivo CSV descargable.</returns>
     [HttpGet("ventas/exportar")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
     [RequierePermiso(Permisos.ReportesVer)]
     public async Task<IActionResult> ExportarVentas(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
     {
         var resultado = await panel.ExportarVentasAsync(EmpresaActual, desde, hasta, cancellationToken);
-        return Responder(resultado, archivo => File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre));
+        if (resultado.Status)
+        {
+            return File(resultado.Value.Contenido, resultado.Value.TipoContenido, resultado.Value.Nombre);
+        }
+        else
+        {
+            return StatusCode(resultado.HttpStatusCode, resultado);
+        }
     }
 
     /// <summary>
@@ -65,11 +107,21 @@ public sealed class PanelController(IPanelService panel) : ApiController
     /// <param name="cancellationToken">Cancela la generación.</param>
     /// <returns>Archivo TXT UTF-8 con el nombre que pide SUNAT (LE…140400…).</returns>
     [HttpGet("ventas/exportar-sire")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
     [RequierePermiso(Permisos.ReportesVer)]
     public async Task<IActionResult> ExportarSire(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
     {
         var resultado = await panel.ExportarSireAsync(EmpresaActual, desde, hasta, cancellationToken);
 
-        return Responder(resultado, archivo => File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre));
+        if (resultado.Status)
+        {
+            return File(resultado.Value.Contenido, resultado.Value.TipoContenido, resultado.Value.Nombre);
+        }
+        else
+        {
+            return StatusCode(resultado.HttpStatusCode, resultado);
+        }
     }
 }

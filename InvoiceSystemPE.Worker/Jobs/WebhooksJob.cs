@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Webhooks;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
@@ -24,7 +25,7 @@ public sealed class WebhooksJob(IServiceScopeFactory scopes, IRegistroEventosTec
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 ciclo.Fallo(eventos, ex);
-                logger.LogError(ex, "WebhooksJob: error al procesar entregas.");
+                logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message050);
             }
         }
         while (await temporizador.WaitForNextTickAsync(stoppingToken));

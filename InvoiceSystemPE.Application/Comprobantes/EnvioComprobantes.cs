@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Webhooks;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
@@ -93,7 +94,7 @@ public sealed class EnvioComprobantes(
         {
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("El comprobante {Comprobante} ya lo está enviando otro proceso.", idPublico);
+                logger.LogInformation(AppResponseMessages.TechnicalLogs.Message011, idPublico);
             }
             return null;
         }
@@ -103,7 +104,7 @@ public sealed class EnvioComprobantes(
         if (acceso is null)
         {
             var sinCredenciales = new RespuestaSunat(ResultadoEnvio.NoRecibido, null,
-                "Falta configurar el certificado digital y el usuario SOL de la empresa para enviar a SUNAT.", null, [], null, 0);
+                AppResponseMessages.AdditionalMessages.MissingSunatCredentials, null, [], null, 0);
             await RegistrarAsync(comprobante, sinCredenciales, cancellationToken);
             return sinCredenciales;
         }
@@ -129,14 +130,14 @@ public sealed class EnvioComprobantes(
             }
             catch (IOException ex)
             {
-                logger.LogError(ex, "No se pudo guardar el CDR de {Archivo}.", documento.NombreArchivo);
+                logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message012, documento.NombreArchivo);
             }
         }
 
         await RegistrarAsync(comprobante, respuesta, cancellationToken);
         if (logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Comprobante {Archivo}: {Resultado} {Codigo} en {Duracion} ms.",
+            logger.LogInformation(AppResponseMessages.TechnicalLogs.Message013,
                 documento.NombreArchivo, respuesta.Resultado, respuesta.Codigo, respuesta.DuracionMs);
         }
 
@@ -162,7 +163,7 @@ public sealed class EnvioComprobantes(
             return new DocumentoFirmado(nombre, guardado, comprobante.CodigoHash ?? string.Empty);
         }
 
-        logger.LogWarning("No se encontró el XML de {Archivo}; se vuelve a generar.", nombre);
+        logger.LogWarning(AppResponseMessages.TechnicalLogs.Message014, nombre);
         var documento = generador.GenerarFirmado(comprobante, empresa, acceso.Certificado);
         await almacenamiento.GuardarAsync(ruta, documento.Xml, cancellationToken);
         comprobante.RutaXml = ruta;
@@ -214,7 +215,7 @@ public sealed class EnvioComprobantes(
                 }
                 else
                 {
-                    comprobante.SunatMensaje = Recortar($"{respuesta.Mensaje} Se agotaron los reintentos automáticos: usa \"Reenviar\" cuando SUNAT esté disponible.");
+                    comprobante.SunatMensaje = Recortar(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.AdditionalMessages.RetriesExhausted, respuesta.Mensaje));
                 }
 
                 break;
@@ -234,7 +235,7 @@ public sealed class EnvioComprobantes(
 
         if (!await comprobantes.GuardarCambiosAsync(cancellationToken))
         {
-            logger.LogWarning("No se pudo guardar la respuesta de SUNAT del comprobante {Comprobante}: otro proceso lo modificó.", comprobante.IdPublico);
+            logger.LogWarning(AppResponseMessages.TechnicalLogs.Message015, comprobante.IdPublico);
         }
 
         await webhooks.PublicarEstadoComprobanteAsync(comprobante.EmpresaId, comprobante.IdPublico, comprobante.Estado.ToString(), comprobante.SunatCodigo, cancellationToken);

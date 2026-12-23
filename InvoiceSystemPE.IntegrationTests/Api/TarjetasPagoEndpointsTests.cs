@@ -62,9 +62,12 @@ public sealed class TarjetasPagoEndpointsTests
         var condiciones = await cliente.GetAsync("/api/configuracion/plan/tarjetas/condiciones");
         Assert.That(condiciones.Headers.CacheControl?.NoStore, Is.True);
         var condicionesPublicadas = await Valor(condiciones);
-        Assert.That(condicionesPublicadas.GetProperty("version").GetString(), Is.EqualTo("prueba-1"));
-        Assert.That(condicionesPublicadas.GetProperty("texto").GetString(), Is.EqualTo("Condiciones de prueba"));
-        Assert.That(condicionesPublicadas.GetProperty("huella").GetString(), Is.EqualTo(solicitud.huellaCondiciones));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(condicionesPublicadas.GetProperty("version").GetString(), Is.EqualTo("prueba-1"));
+            Assert.That(condicionesPublicadas.GetProperty("texto").GetString(), Is.EqualTo("Condiciones de prueba"));
+            Assert.That(condicionesPublicadas.GetProperty("huella").GetString(), Is.EqualTo(solicitud.huellaCondiciones));
+        }
         var sinReautenticar = await cliente.PostAsJsonAsync("/api/configuracion/plan/tarjetas", solicitud);
         using (Assert.EnterMultipleScope())
         {
@@ -75,8 +78,11 @@ public sealed class TarjetasPagoEndpointsTests
         Token(cliente, sesion);
         var condicionesAnteriores = new { solicitud.claveIdempotencia, solicitud.aceptaCondiciones, solicitud.versionCondiciones, huellaCondiciones = new string('0', 64), solicitud.token, solicitud.contacto };
         var rechazada = await cliente.PostAsJsonAsync("/api/configuracion/plan/tarjetas", condicionesAnteriores);
-        Assert.That(rechazada.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-        Assert.That(pasarela.Creaciones, Is.Zero);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rechazada.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            Assert.That(pasarela.Creaciones, Is.Zero);
+        }
         var respuesta = await cliente.PostAsJsonAsync("/api/configuracion/plan/tarjetas", solicitud);
         var contenido = await respuesta.Content.ReadAsStringAsync();
         using (Assert.EnterMultipleScope())

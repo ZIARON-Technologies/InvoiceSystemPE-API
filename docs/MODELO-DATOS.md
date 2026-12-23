@@ -320,7 +320,7 @@ En el panel se muestran como semáforo: verde (aceptado), ámbar (pendiente / co
 
 Desde la Etapa 2 la emisión guarda el comprobante ya firmado directamente en `PendienteEnvio` (no pasa por
 `Borrador` ni `Generado`). `ErrorEnvio` con `ProximoIntento` lo reintenta el Worker; sin `ProximoIntento` espera a
-que se corrija algo y se use "Reenviar". Detalle en `docs/ETAPA-2-CONTEXTO.md`, sección 3.
+que se corrija algo y se use "Reenviar". Detalle en `docs/EMISION-SUNAT.md`, sección 2.1.
 
 ### EnlaceCompartirComprobante
 

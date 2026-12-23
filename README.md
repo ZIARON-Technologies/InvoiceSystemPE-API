@@ -11,18 +11,18 @@ crédito y débito, resumen diario y comunicación de baja, con **panel web mult
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0 | Estructura de la solución | Hecho (en `develop`) |
-| 0 | Modelo de datos: 25 tablas y migraciones | Hecho y probado en SQL Server |
+| 0 | Modelo de datos y migración inicial única | Hecho y probado en SQL Server |
 | 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras, con consulta por API | Hecho y probado |
-| 1 | Cálculo de totales y XML de factura y boleta | Hecho (en `develop`): cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/ETAPA-1-CONTEXTO.md`, sección 12) |
+| 1 | Cálculo de totales y XML de factura y boleta | Hecho (en `develop`): cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/EMISION-SUNAT.md`, sección 1) |
 | 4 (adelantado) | Usuarios y sesión, registro de empresas, perfiles y permisos, usuarios por empresa, Mi perfil, clientes, ubigeos | Hecho (en `develop`); confirmación y recuperación de cuenta implementadas posteriormente en la etapa 6 |
-| 2 | Series, firma, envío a SUNAT, CDR, reintentos y endpoints de emisión; fecha anterior y factura al crédito | **Cerrada** (13 nov 2026, `docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real en SUNAT beta (`docs/PENDIENTES.md`, F1) |
+| 2 | Series, firma, envío a SUNAT, CDR, reintentos y endpoints de emisión; fecha anterior y factura al crédito | **Cerrada** (13 nov 2026, `docs/EMISION-SUNAT.md`). Queda la prueba real en SUNAT beta (`docs/PENDIENTES.md`, sección 3) |
 | 3 | Notas de crédito y débito, comunicación de baja, resumen diario, tickets en el Worker, PDF A4 y ticket con QR | **Cerrada en código** (integrada en `develop`); validación integral diferida |
 | 4 | Productos, suscripciones y límites, credenciales de producción mediante Key Vault y API pública v1 con API keys | **Cerrada en código** (rama `feature/etapa-4`); faltan pruebas integrales, Key Vault real y despliegue |
 | 5 | Panel con datos reales, multiempresa, alertas, reporte/exportación, catálogo de planes y configuración guiada | **Cerrada en código**; pruebas integrales diferidas. Operaciones comerciales/pagos: `docs/MODELO-COMERCIAL.md` |
-| 6 | Correo, seguridad operativa y preparación Azure | **Cerrada en lo funcional** (local): confirmación y recuperación por enlace o código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos, celular de respaldo, plantillas de correo, comprobante por correo y alertas de certificado. Proveedores, Azure y validaciones externas al final (`docs/ETAPA-6-CONTEXTO.md`) |
+| 6 | Correo, seguridad operativa y preparación Azure | **Cerrada en lo funcional** (local): confirmación y recuperación por enlace o código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos, celular de respaldo, plantillas de correo, comprobante por correo y alertas de certificado. Proveedores, Azure y validaciones externas al final (`docs/SEGURIDAD.md`, `docs/PLANTILLAS-CORREO.md`) |
 | 7 | Cierre funcional del MVP: guía rápida, guía de integración pública, enlaces compartibles y correcciones funcionales | Integrada en `develop`. Proveedores, Azure y pase a producción siguen diferidos |
-| 8 | GRE remitente y transportista, webhooks, descarga masiva, SIRE, salida y desactivación de empresas | Cerrada en lo funcional (`feature/etapa-8`, 20 nov 2026); validación SFS/SUNAT diferida a la etapa final (`docs/ETAPA-8-CONTEXTO.md`) |
-| Mejoras funcionales | Seguridad, suscripciones y pagos por bloques | Trabajo en `feature/etapa-8`; checklist en `docs/PLAN-SEGURIDAD-COBROS.md`. Azure, despliegue y pruebas integrales quedan para la etapa final posterior |
+| 8 | GRE remitente y transportista, webhooks, descarga masiva, SIRE, salida y desactivación de empresas | Cerrada en lo funcional (`feature/etapa-8`, 20 nov 2026); validación SFS/SUNAT diferida a la etapa final (`docs/GUIAS-REMISION.md`, `docs/EMISION-SUNAT.md` sección 4) |
+| 8 | Suscripciones, cobros (pasarelas apagadas), panel de plataforma, auditoría y observabilidad | Hecho en código (`feature/etapa-8`); validación con proveedores pendiente (`docs/COBROS.md`) |
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
@@ -118,7 +118,7 @@ Con sesión (token), y el permiso indicado en la empresa activa:
 | `/api/seguridad/permisos`, `/perfiles`, `/usuarios` | `seguridad.administrar` | Perfiles con sus permisos y usuarios con acceso a la empresa. Quitar un acceso es una baja lógica (se conserva el historial) |
 | `POST /api/seguridad/usuarios/{id}/restablecer-acceso` | `seguridad.administrar` | Contraseña temporal nueva para quien perdió su contraseña o su teléfono (solo cuentas que administra); desactiva su verificación en dos pasos y cierra sus sesiones |
 | `POST /api/comprobantes/{id}/enviar-correo` | `comprobantes.emitir` | Envía al cliente el comprobante aceptado, con PDF y XML |
-| `/api/guias-remision` (crear, listar, detalle, `enviar`, `xml`, `cdr`, `pdf`) | `comprobantes.emitir` / `comprobantes.ver` | Guías de remisión remitente y transportista. Contrato en `docs/ETAPA-8-GRE-INTEGRACION.md` |
+| `/api/guias-remision` (crear, listar, detalle, `enviar`, `xml`, `cdr`, `pdf`) | `comprobantes.emitir` / `comprobantes.ver` | Guías de remisión remitente y transportista. Contrato en `docs/GUIAS-REMISION.md` |
 | `GET /api/comprobantes/descargas-masivas` | `comprobantes.ver` | ZIP con XML, CDR y PDF de un período (hasta 12 meses) |
 | `GET /api/panel/ventas/exportar-sire` | `reportes.ver` | Archivo de reemplazo de la propuesta del RVIE (SIRE) del mes: TXT con el nombre y los 33 campos del Anexo 3 de la R.S. 112-2021/SUNAT |
 | `/api/webhooks` (listar, `eventos`, crear, editar, `{id}/entregas`, `regenerar-secreto`, eliminar) | `empresa.editar` | Avisos firmados (`X-InvoiceSystem-Signature`, HMAC-SHA256) cuando cambia el estado de un comprobante o una guía |
@@ -149,7 +149,7 @@ recuperar contraseña, y 30 emisiones o reenvíos por minuto por usuario.
 Por defecto cada empresa emite en el **ambiente beta** de SUNAT, con el usuario de prueba `MODDATOS` y un
 certificado autofirmado que la API genera en memoria: no hace falta configurar nada para probar. Los XML firmados y
 los CDR se guardan en `%LOCALAPPDATA%\InvoiceSystemPE\archivos` (configurable en `Almacenamiento:RutaLocal`).
-Detalle, configuración y pasos de prueba: `docs/ETAPA-2-CONTEXTO.md`.
+Detalle, configuración y pasos de prueba: `docs/EMISION-SUNAT.md`.
 
 | Endpoint | Permiso | Qué hace |
 |---|---|---|

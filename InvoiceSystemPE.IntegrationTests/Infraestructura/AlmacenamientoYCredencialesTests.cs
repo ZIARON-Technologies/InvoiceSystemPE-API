@@ -57,7 +57,7 @@ public class AlmacenamientoYCredencialesTests
             var resultado = await servicio.GuardarAsync(empresa.Id, new DatosCredencialEmpresa("SOL", "clave-ficticia", pfx, "prueba"));
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(resultado.Exito, Is.False);
+                Assert.That(resultado.Status, Is.False);
                 Assert.That(await db.EmpresasCredenciales.IgnoreQueryFilters().AsNoTracking().CountAsync(), Is.Zero);
             }
         }
@@ -78,13 +78,13 @@ public class AlmacenamientoYCredencialesTests
         await db.SaveChangesAsync();
         var servicio = new CredencialesEmpresaService(new CredencialesEmpresaRepository(db), new AlmacenFalso([]), new RegistroAuditoriaRepository(db, new ClienteSinSolicitud(), TimeProvider.System), TimeProvider.System);
 
-        Assert.That((await servicio.ObtenerAsync(1)).Valor.Configurada, Is.False);
+        Assert.That((await servicio.ObtenerAsync(1)).Value.Configurada, Is.False);
         credencial.SecretoCertificado = "referencia-certificado";
         await db.SaveChangesAsync();
-        Assert.That((await servicio.ObtenerAsync(1)).Valor.Configurada, Is.True);
+        Assert.That((await servicio.ObtenerAsync(1)).Value.Configurada, Is.True);
         credencial.CertificadoVence = null;
         await db.SaveChangesAsync();
-        Assert.That((await servicio.ObtenerAsync(1)).Valor.Configurada, Is.False);
+        Assert.That((await servicio.ObtenerAsync(1)).Value.Configurada, Is.False);
     }
 
     /// <summary>El límite de bytes también se comprueba después de decodificar Base64.</summary>
@@ -101,8 +101,8 @@ public class AlmacenamientoYCredencialesTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Exito, Is.False);
-            Assert.That(resultado.Errores["certificadoBase64"], Does.Contain("100 KB"));
+            Assert.That(resultado.Status, Is.False);
+            Assert.That(resultado.FieldErrors["certificadoBase64"], Does.Contain("100 KB"));
             Assert.That(valores, Is.Empty);
         }
     }
@@ -118,7 +118,7 @@ public class AlmacenamientoYCredencialesTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Exito, Is.False);
+            Assert.That(resultado.Status, Is.False);
             Assert.That(valores, Is.Empty);
             Assert.That(await db.EmpresasCredenciales.CountAsync(), Is.Zero);
         }
@@ -178,7 +178,7 @@ public class AlmacenamientoYCredencialesTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Exito, Is.False);
+            Assert.That(resultado.Status, Is.False);
             Assert.That(await db.EmpresasCredenciales.AsNoTracking().CountAsync(), Is.Zero);
         }
     }
@@ -337,7 +337,7 @@ public class AlmacenamientoYCredencialesTests
         using var certificado = CertificadoPrueba.Crear("20123456789", "EMPRESA S.A.C.");
         var pfx = Convert.ToBase64String(certificado.Export(X509ContentType.Pkcs12, "prueba"));
         var primera = await servicio.GuardarAsync(1, new DatosCredencialEmpresa("SOL1", "clave-anterior", pfx, "prueba"));
-        Assert.That(primera.Exito, Is.True);
+        Assert.That(primera.Status, Is.True);
         var referenciaAnterior = (await db.EmpresasCredenciales.SingleAsync()).SecretoClaveSol;
         almacen.FallarAlGuardarCertificado = true;
 
@@ -368,7 +368,7 @@ public class AlmacenamientoYCredencialesTests
         var resultado = await servicio.GuardarAsync(1, new DatosCredencialEmpresa("SOL", "clave-ficticia", pfx, "prueba"));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Exito, Is.False);
+            Assert.That(resultado.Status, Is.False);
             Assert.That(valores, Is.Empty);
         }
     }

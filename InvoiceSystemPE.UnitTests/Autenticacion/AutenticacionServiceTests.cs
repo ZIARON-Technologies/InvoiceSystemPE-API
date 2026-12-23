@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Seguridad;
@@ -77,7 +78,7 @@ public class AutenticacionServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Exito, Is.True);
+            Assert.That(resultado.Status, Is.True);
             Assert.That(prueba.PlanId, Is.EqualTo(17));
             Assert.That(prueba.LimitePruebaComprobantes, Is.EqualTo(45));
             Assert.That(prueba.FinPrueba, Is.EqualTo(prueba.FechaInicio.AddDays(12)));
@@ -98,12 +99,12 @@ public class AutenticacionServiceTests
     /// </summary>
     /// <param name="correo">Valor de entrada 'correo'.</param>
     /// <returns>El resultado de la operación.</returns>
-    private async Task<ResultadoAutenticacion<Sesion>> RegistrarAsync(string correo = "  Wilmer@Ejemplo.PE ")
+    private async Task<ApiResponse<Sesion>> RegistrarAsync(string correo = "  Wilmer@Ejemplo.PE ")
     {
         var registro = await _servicio.RegistrarAsync(new SolicitudRegistro(" Wilmer ", " Gómez ", " Prado ", correo, Clave));
-        if (!registro.Exito)
+        if (!registro.Status)
         {
-            return ResultadoAutenticacion<Sesion>.Falla(registro.Error.Value);
+            return ApiResponse<Sesion>.AuthenticationFailure(registro.AuthenticationError.Value);
         }
 
         return await _servicio.IniciarSesionAsync(new SolicitudInicioSesion(correo, Clave), Navegador);
@@ -142,7 +143,7 @@ public class AutenticacionServiceTests
     {
         var resultado = await _servicio.RegistrarAsync(new SolicitudRegistro(" Wilmer ", " Gómez ", " Prado ", "  Wilmer@Ejemplo.PE ", Clave));
 
-        Assert.That(resultado.Exito, Is.True);
+        Assert.That(resultado.Status, Is.True);
         var usuario = _repo.Usuarios.Single();
         using (Assert.EnterMultipleScope())
         {
@@ -154,7 +155,7 @@ public class AutenticacionServiceTests
             Assert.That(usuario.CorreoConfirmado, Is.False);
             Assert.That(_repo.Cuentas.Single().Nombre, Is.EqualTo("Wilmer Gómez Prado"));
             Assert.That(_repo.Cuentas.Single().Perfiles.Select(p => p.Nombre), Is.EquivalentTo(PerfilesIniciales));
-            Assert.That(resultado.Valor, Is.True);
+            Assert.That(resultado.Value, Is.Null);
             Assert.That(_repo.Tokens, Is.Empty);
         }
     }
@@ -170,8 +171,8 @@ public class AutenticacionServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Error, Is.EqualTo(ErrorAutenticacion.DatosInvalidos));
-            Assert.That(resultado.Errores.Keys, Is.EquivalentTo(CamposObligatoriosRegistro));
+            Assert.That(resultado.AuthenticationError, Is.EqualTo(ErrorAutenticacion.DatosInvalidos));
+            Assert.That(resultado.FieldErrors.Keys, Is.EquivalentTo(CamposObligatoriosRegistro));
             Assert.That(_repo.Usuarios, Is.Empty);
         }
     }
@@ -187,7 +188,7 @@ public class AutenticacionServiceTests
 
         var resultado = await RegistrarAsync("WILMER@ejemplo.pe");
 
-        Assert.That(resultado.Error, Is.EqualTo(ErrorAutenticacion.CorreoRegistrado));
+        Assert.That(resultado.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CorreoRegistrado));
     }
 
     /// <summary>
@@ -205,8 +206,8 @@ public class AutenticacionServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Valor.Empresa.RazonSocial, Is.EqualTo("Unica S.A.C."));
-            Assert.That(resultado.Valor.TotalEmpresas, Is.EqualTo(1));
+            Assert.That(resultado.Value.Empresa.RazonSocial, Is.EqualTo("Unica S.A.C."));
+            Assert.That(resultado.Value.TotalEmpresas, Is.EqualTo(1));
             Assert.That(_emisor.UltimaEmpresa, Is.EqualTo(unica));
         }
     }
@@ -227,9 +228,9 @@ public class AutenticacionServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Exito, Is.True);
-            Assert.That(resultado.Valor.Empresa, Is.Null);
-            Assert.That(resultado.Valor.TotalEmpresas, Is.EqualTo(2));
+            Assert.That(resultado.Status, Is.True);
+            Assert.That(resultado.Value.Empresa, Is.Null);
+            Assert.That(resultado.Value.TotalEmpresas, Is.EqualTo(2));
             Assert.That(_emisor.UltimaEmpresa, Is.Null);
         }
     }
@@ -253,9 +254,9 @@ public class AutenticacionServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(primera.Items.Select(e => e.RazonSocial), Is.EqualTo(["Empresa 1 S.A.C.", "Empresa 2 S.A.C."]));
-            Assert.That(segunda.Items.Select(e => e.RazonSocial), Is.EqualTo(["Empresa 3 S.A.C."]));
-            Assert.That(segunda.Total, Is.EqualTo(3));
+            Assert.That(primera.Value.Items.Select(e => e.RazonSocial), Is.EqualTo(["Empresa 1 S.A.C.", "Empresa 2 S.A.C."]));
+            Assert.That(segunda.Value.Items.Select(e => e.RazonSocial), Is.EqualTo(["Empresa 3 S.A.C."]));
+            Assert.That(segunda.Value.Total, Is.EqualTo(3));
         }
     }
 
@@ -266,10 +267,10 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Iniciar_sesion_en_otro_navegador_cierra_la_sesion_anterior_sin_cerrar_la_nueva()
     {
-        var primera = (await RegistrarAsync()).Valor;
+        var primera = (await RegistrarAsync()).Value;
         var sesionPrimera = _emisor.UltimaSesion;
 
-        var segunda = (await _servicio.IniciarSesionAsync(new SolicitudInicioSesion("wilmer@ejemplo.pe", Clave), Navegador)).Valor;
+        var segunda = (await _servicio.IniciarSesionAsync(new SolicitudInicioSesion("wilmer@ejemplo.pe", Clave), Navegador)).Value;
         var sesionSegunda = _emisor.UltimaSesion;
         var renovarPrimera = await _servicio.RenovarAsync(primera.TokenRefresco, Navegador);
         var renovarSegunda = await _servicio.RenovarAsync(segunda.TokenRefresco, Navegador);
@@ -281,8 +282,8 @@ public class AutenticacionServiceTests
             Assert.That(sesionSegunda, Is.Not.EqualTo(sesionPrimera));
             Assert.That(primeraVigente, Is.False);
             // La primera recibe el aviso (no se toma como robo): la segunda sigue abierta.
-            Assert.That(renovarPrimera.Error, Is.EqualTo(ErrorAutenticacion.SesionReemplazada));
-            Assert.That(renovarSegunda.Exito, Is.True);
+            Assert.That(renovarPrimera.AuthenticationError, Is.EqualTo(ErrorAutenticacion.SesionReemplazada));
+            Assert.That(renovarSegunda.Status, Is.True);
             Assert.That(_emisor.UltimaSesion, Is.EqualTo(sesionSegunda));
             Assert.That(segundaVigente, Is.True);
         }
@@ -296,11 +297,11 @@ public class AutenticacionServiceTests
     public async Task Sin_sesion_unica_se_pueden_tener_varias_sesiones()
     {
         var servicio = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad, new OpcionesCorreo(), Mfa(), SeguridadCuenta(), new OpcionesSesion { SesionUnica = false }, _reloj);
-        var primera = (await RegistrarAsync()).Valor;
+        var primera = (await RegistrarAsync()).Value;
 
         await servicio.IniciarSesionAsync(new SolicitudInicioSesion("wilmer@ejemplo.pe", Clave), Navegador);
 
-        Assert.That((await servicio.RenovarAsync(primera.TokenRefresco, Navegador)).Exito, Is.True);
+        Assert.That((await servicio.RenovarAsync(primera.TokenRefresco, Navegador)).Status, Is.True);
     }
 
     /// <summary>
@@ -317,8 +318,8 @@ public class AutenticacionServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(noExiste.Error, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
-            Assert.That(claveMala.Error, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
+            Assert.That(noExiste.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
+            Assert.That(claveMala.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
         }
     }
 
@@ -333,7 +334,7 @@ public class AutenticacionServiceTests
         var mala = new SolicitudInicioSesion("wilmer@ejemplo.pe", "Otra2027");
         for (var i = 0; i < 4; i++)
         {
-            Assert.That((await _servicio.IniciarSesionAsync(mala, Navegador)).Error, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
+            Assert.That((await _servicio.IniciarSesionAsync(mala, Navegador)).AuthenticationError, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
         }
 
         var quinto = await _servicio.IniciarSesionAsync(mala, Navegador);
@@ -343,10 +344,10 @@ public class AutenticacionServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(quinto.Error, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
-            Assert.That(quinto.BloqueadoHasta, Is.EqualTo(_reloj.Ahora.AddMinutes(-16).AddMinutes(15)));
-            Assert.That(conLaClaveCorrecta.Error, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
-            Assert.That(despues.Exito, Is.True);
+            Assert.That(quinto.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
+            Assert.That(quinto.LockedUntil, Is.EqualTo(_reloj.Ahora.AddMinutes(-16).AddMinutes(15)));
+            Assert.That(conLaClaveCorrecta.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
+            Assert.That(despues.Status, Is.True);
             Assert.That(_repo.Usuarios[0].IntentosFallidos, Is.Zero);
         }
     }
@@ -359,34 +360,34 @@ public class AutenticacionServiceTests
         var mala = new SolicitudInicioSesion("wilmer@ejemplo.pe", "Otra2027");
 
         var primerBloqueo = await FallarHastaBloquearAsync(mala);
-        _reloj.Ahora = primerBloqueo.BloqueadoHasta.Value.AddSeconds(1);
+        _reloj.Ahora = primerBloqueo.LockedUntil.Value.AddSeconds(1);
         var segundoBloqueo = await FallarHastaBloquearAsync(mala);
-        _reloj.Ahora = segundoBloqueo.BloqueadoHasta.Value.AddSeconds(1);
+        _reloj.Ahora = segundoBloqueo.LockedUntil.Value.AddSeconds(1);
         var tercerBloqueo = await FallarHastaBloquearAsync(mala);
-        _reloj.Ahora = tercerBloqueo.BloqueadoHasta.Value.AddSeconds(1);
+        _reloj.Ahora = tercerBloqueo.LockedUntil.Value.AddSeconds(1);
         var acceso = await _servicio.IniciarSesionAsync(new SolicitudInicioSesion("wilmer@ejemplo.pe", Clave), Navegador);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(primerBloqueo.BloqueadoHasta, Is.EqualTo(new DateTime(2027, 1, 15, 14, 15, 0, DateTimeKind.Utc)));
-            Assert.That(segundoBloqueo.BloqueadoHasta, Is.EqualTo(new DateTime(2027, 1, 15, 15, 15, 1, DateTimeKind.Utc)));
-            Assert.That(tercerBloqueo.BloqueadoHasta, Is.EqualTo(new DateTime(2027, 1, 16, 15, 15, 2, DateTimeKind.Utc)));
-            Assert.That(acceso.Exito, Is.True);
+            Assert.That(primerBloqueo.LockedUntil, Is.EqualTo(new DateTime(2027, 1, 15, 14, 15, 0, DateTimeKind.Utc)));
+            Assert.That(segundoBloqueo.LockedUntil, Is.EqualTo(new DateTime(2027, 1, 15, 15, 15, 1, DateTimeKind.Utc)));
+            Assert.That(tercerBloqueo.LockedUntil, Is.EqualTo(new DateTime(2027, 1, 16, 15, 15, 2, DateTimeKind.Utc)));
+            Assert.That(acceso.Status, Is.True);
             Assert.That(_repo.Usuarios[0].BloqueosConsecutivos, Is.Zero);
             Assert.That(_repo.Usuarios[0].UltimoIntentoFallido, Is.Null);
         }
     }
 
     /// <summary>Acumula el número configurado de errores y devuelve el bloqueo que se produzca.</summary>
-    private async Task<ResultadoAutenticacion<Sesion>> FallarHastaBloquearAsync(SolicitudInicioSesion solicitud)
+    private async Task<ApiResponse<Sesion>> FallarHastaBloquearAsync(SolicitudInicioSesion solicitud)
     {
-        ResultadoAutenticacion<Sesion> resultado = null;
+        ApiResponse<Sesion> resultado = null;
         for (var i = 0; i < 5; i++)
         {
             resultado = await _servicio.IniciarSesionAsync(solicitud, Navegador);
         }
 
-        Assert.That(resultado.Error, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
+        Assert.That(resultado.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CuentaBloqueada));
 
         return resultado;
     }
@@ -398,14 +399,14 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Renovar_cambia_el_token_y_revoca_el_anterior()
     {
-        var sesion = (await RegistrarAsync()).Valor;
+        var sesion = (await RegistrarAsync()).Value;
 
         var renovada = await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(renovada.Exito, Is.True);
-            Assert.That(renovada.Valor.TokenRefresco, Is.Not.EqualTo(sesion.TokenRefresco));
+            Assert.That(renovada.Status, Is.True);
+            Assert.That(renovada.Value.TokenRefresco, Is.Not.EqualTo(sesion.TokenRefresco));
             Assert.That(_repo.Tokens.Count(t => t.RevocadoEl is null), Is.EqualTo(1));
             // Cambia el token, no la sesión: el token de acceso sigue siendo de la misma sesión.
             Assert.That(_repo.Tokens.Select(t => t.Sesion).Distinct().Count(), Is.EqualTo(1));
@@ -419,16 +420,16 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Reusar_un_token_ya_renovado_cierra_todas_las_sesiones()
     {
-        var sesion = (await RegistrarAsync()).Valor;
-        var renovada = (await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador)).Valor;
+        var sesion = (await RegistrarAsync()).Value;
+        var renovada = (await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador)).Value;
 
         var reuso = await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador);
         var conElNuevo = await _servicio.RenovarAsync(renovada.TokenRefresco, Navegador);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(reuso.Error, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
-            Assert.That(conElNuevo.Error, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
+            Assert.That(reuso.AuthenticationError, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
+            Assert.That(conElNuevo.AuthenticationError, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
             Assert.That(_repo.Tokens.All(t => t.RevocadoEl is not null), Is.True);
         }
     }
@@ -437,11 +438,11 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Cierre_con_token_rotado_revoca_la_sesion_actual()
     {
-        var sesion = (await RegistrarAsync()).Valor;
-        var renovada = (await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador)).Valor;
+        var sesion = (await RegistrarAsync()).Value;
+        var renovada = (await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador)).Value;
         await _servicio.CerrarSesionAsync(sesion.TokenRefresco);
 
-        Assert.That((await _servicio.RenovarAsync(renovada.TokenRefresco, Navegador)).Exito, Is.False);
+        Assert.That((await _servicio.RenovarAsync(renovada.TokenRefresco, Navegador)).Status, Is.False);
     }
 
     /// <summary>
@@ -451,14 +452,14 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Renovar_falla_si_el_token_vencio_o_no_existe()
     {
-        var sesion = (await RegistrarAsync()).Valor;
+        var sesion = (await RegistrarAsync()).Value;
         _reloj.Ahora = _reloj.Ahora.AddDays(8);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador)).Error, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
-            Assert.That((await _servicio.RenovarAsync("inventado", Navegador)).Error, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
-            Assert.That((await _servicio.RenovarAsync(null, Navegador)).Error, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
+            Assert.That((await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador)).AuthenticationError, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
+            Assert.That((await _servicio.RenovarAsync("inventado", Navegador)).AuthenticationError, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
+            Assert.That((await _servicio.RenovarAsync(null, Navegador)).AuthenticationError, Is.EqualTo(ErrorAutenticacion.SesionInvalida));
         }
     }
 
@@ -469,11 +470,11 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Cerrar_sesion_revoca_el_token()
     {
-        var sesion = (await RegistrarAsync()).Valor;
+        var sesion = (await RegistrarAsync()).Value;
 
         await _servicio.CerrarSesionAsync(sesion.TokenRefresco);
 
-        Assert.That((await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador)).Exito, Is.False);
+        Assert.That((await _servicio.RenovarAsync(sesion.TokenRefresco, Navegador)).Status, Is.False);
     }
 
     /// <summary>
@@ -483,22 +484,22 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Cambiar_empresa_solo_a_una_del_usuario_y_la_marca_como_reciente()
     {
-        var sesion = (await RegistrarAsync()).Valor;
+        var sesion = (await RegistrarAsync()).Value;
         var usuarioId = _repo.Usuarios[0].Id;
         var propia = new AccesoEmpresa(5, Guid.NewGuid(), "20601234565", "Propia S.A.C.", "Administrador", ["seguridad.administrar"]);
         _repo.Accesos.Add((usuarioId, propia, null));
 
         var ajena = await _servicio.CambiarEmpresaAsync(sesion.TokenRefresco, Guid.NewGuid(), Navegador);
         var cambio = await _servicio.CambiarEmpresaAsync(sesion.TokenRefresco, propia.IdPublico, Navegador);
-        var renovada = await _servicio.RenovarAsync(cambio.Valor.TokenRefresco, Navegador);
+        var renovada = await _servicio.RenovarAsync(cambio.Value.TokenRefresco, Navegador);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ajena.Error, Is.EqualTo(ErrorAutenticacion.EmpresaNoPermitida));
-            Assert.That(cambio.Valor.Empresa.IdPublico, Is.EqualTo(propia.IdPublico));
+            Assert.That(ajena.AuthenticationError, Is.EqualTo(ErrorAutenticacion.EmpresaNoPermitida));
+            Assert.That(cambio.Value.Empresa.IdPublico, Is.EqualTo(propia.IdPublico));
             Assert.That(_repo.Accesos.Single().UltimoUso, Is.EqualTo(_reloj.Ahora));
             // La renovación conserva la empresa de la sesión.
-            Assert.That(renovada.Valor.Empresa.IdPublico, Is.EqualTo(propia.IdPublico));
+            Assert.That(renovada.Value.Empresa.IdPublico, Is.EqualTo(propia.IdPublico));
         }
     }
 
@@ -522,10 +523,10 @@ public class AutenticacionServiceTests
         {
             Assert.That(_correo.TokenConfirmacion, Is.Not.Empty);
             Assert.That(usuario.HashTokenConfirmacionCorreo, Is.Null);
-            Assert.That(antes.Error, Is.EqualTo(ErrorAutenticacion.CorreoSinConfirmar));
-            Assert.That(confirmado.Exito, Is.True);
-            Assert.That(repetido.Exito, Is.False);
-            Assert.That(despues.Exito, Is.True);
+            Assert.That(antes.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CorreoSinConfirmar));
+            Assert.That(confirmado.Status, Is.True);
+            Assert.That(repetido.Status, Is.False);
+            Assert.That(despues.Status, Is.True);
         }
     }
 
@@ -545,8 +546,8 @@ public class AutenticacionServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(segundoToken, Is.Not.EqualTo(primerToken));
-            Assert.That(anterior.Exito, Is.False);
-            Assert.That(actual.Exito, Is.True);
+            Assert.That(anterior.Status, Is.False);
+            Assert.That(actual.Status, Is.True);
         }
     }
 
@@ -556,7 +557,7 @@ public class AutenticacionServiceTests
     [Test]
     public async Task Restablecer_clave_consumo_unico_revoca_las_sesiones()
     {
-        var sesion = (await RegistrarAsync("recuperar@ejemplo.pe")).Valor;
+        var sesion = (await RegistrarAsync("recuperar@ejemplo.pe")).Value;
         await _servicio.SolicitarRecuperacionAsync("recuperar@ejemplo.pe");
         var usuario = _repo.Usuarios.Single();
 
@@ -569,12 +570,12 @@ public class AutenticacionServiceTests
         {
             Assert.That(_correo.TokenRecuperacion, Is.Not.Empty);
             Assert.That(usuario.HashTokenRecuperacionClave, Is.Null);
-            Assert.That(restablecida.Exito, Is.True);
-            Assert.That(repetida.Exito, Is.False);
+            Assert.That(restablecida.Status, Is.True);
+            Assert.That(repetida.Status, Is.False);
             Assert.That(_repo.Tokens.Single(t => t.Id == 1).RevocadoEl, Is.Not.Null);
             Assert.That(sesion.TokenRefresco, Is.Not.Empty);
-            Assert.That(anterior.Error, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
-            Assert.That(nueva.Exito, Is.True);
+            Assert.That(anterior.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
+            Assert.That(nueva.Status, Is.True);
         }
     }
 
@@ -590,7 +591,7 @@ public class AutenticacionServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Exito, Is.False);
+            Assert.That(resultado.Status, Is.False);
             Assert.That(_repo.Usuarios.Single().PasswordHash, Is.EqualTo("hash:" + Clave));
         }
     }

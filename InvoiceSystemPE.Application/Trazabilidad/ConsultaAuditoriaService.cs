@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Observabilidad;
 using InvoiceSystemPE.Common.Seguridad;
@@ -52,20 +53,20 @@ public interface IConsultaAuditoriaService
     /// <param name="consulta">Filtros.</param>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>La página pedida.</returns>
-    Task<Resultado<PaginaConsulta<RegistroAuditoriaConsulta>>> ListarPlataformaAsync(ConsultaAuditoria consulta, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PaginaConsulta<RegistroAuditoriaConsulta>>> ListarPlataformaAsync(ConsultaAuditoria consulta, CancellationToken cancellationToken = default);
 
     /// <summary>Auditoría de la empresa activa (administradores de la empresa); nunca ve otras empresas.</summary>
     /// <param name="empresaId">Empresa activa.</param>
     /// <param name="consulta">Filtros (se ignoran cuenta y empresa).</param>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>La página pedida.</returns>
-    Task<Resultado<PaginaConsulta<RegistroAuditoriaConsulta>>> ListarEmpresaAsync(int empresaId, ConsultaAuditoria consulta, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PaginaConsulta<RegistroAuditoriaConsulta>>> ListarEmpresaAsync(int empresaId, ConsultaAuditoria consulta, CancellationToken cancellationToken = default);
 
     /// <summary>Eventos técnicos de la plataforma.</summary>
     /// <param name="consulta">Filtros.</param>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>La página pedida.</returns>
-    Task<Resultado<PaginaConsulta<EventoTecnicoDetalle>>> ListarEventosAsync(ConsultaEventosTecnicos consulta, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PaginaConsulta<EventoTecnicoDetalle>>> ListarEventosAsync(ConsultaEventosTecnicos consulta, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -78,13 +79,13 @@ public sealed class ConsultaAuditoriaService(IRepositorioConsultaAuditoria repos
     private const string CampoPagina = "numeroPagina";
 
     /// <inheritdoc />
-    public async Task<Resultado<PaginaConsulta<RegistroAuditoriaConsulta>>> ListarPlataformaAsync(ConsultaAuditoria consulta, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PaginaConsulta<RegistroAuditoriaConsulta>>> ListarPlataformaAsync(ConsultaAuditoria consulta, CancellationToken cancellationToken = default)
     {
         var errores = ValidarComunes(consulta.Accion, consulta.Resultado, consulta.Correlacion, consulta.NumeroPagina, consulta.Tamano);
         var (desde, hasta) = Rango(consulta.Desde, consulta.Hasta, errores);
         if (errores.Count > 0)
         {
-            return Resultado<PaginaConsulta<RegistroAuditoriaConsulta>>.Invalido(errores);
+            return ApiResponse<PaginaConsulta<RegistroAuditoriaConsulta>>.Invalid(errores);
         }
 
         int? cuentaId = null;
@@ -109,17 +110,17 @@ public sealed class ConsultaAuditoriaService(IRepositorioConsultaAuditoria repos
         var pagina = await repositorio.ListarAuditoriaAsync(filtro, cancellationToken);
         await auditoria.RegistrarOperacionAsync(AccionesAuditoria.AuditoriaConsultada, null, nameof(Auditoria), null, ResumenFiltros(consulta, desde, hasta), cancellationToken);
 
-        return Resultado<PaginaConsulta<RegistroAuditoriaConsulta>>.Ok(pagina);
+        return ApiResponse<PaginaConsulta<RegistroAuditoriaConsulta>>.Ok(pagina, AppResponseMessages.EndpointOperations.PlataformaAuditoriaAuditoria, AppResponseCodes.Messages.EndpointOperations.PlataformaAuditoriaAuditoria);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<PaginaConsulta<RegistroAuditoriaConsulta>>> ListarEmpresaAsync(int empresaId, ConsultaAuditoria consulta, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PaginaConsulta<RegistroAuditoriaConsulta>>> ListarEmpresaAsync(int empresaId, ConsultaAuditoria consulta, CancellationToken cancellationToken = default)
     {
         var errores = ValidarComunes(consulta.Accion, consulta.Resultado, consulta.Correlacion, consulta.NumeroPagina, consulta.Tamano);
         var (desde, hasta) = Rango(consulta.Desde, consulta.Hasta, errores);
         if (errores.Count > 0)
         {
-            return Resultado<PaginaConsulta<RegistroAuditoriaConsulta>>.Invalido(errores);
+            return ApiResponse<PaginaConsulta<RegistroAuditoriaConsulta>>.Invalid(errores);
         }
 
         int? usuarioId = null;
@@ -134,27 +135,27 @@ public sealed class ConsultaAuditoriaService(IRepositorioConsultaAuditoria repos
         var sinIp = pagina.Items.Select(r => r with { Ip = null }).ToList();
         await auditoria.RegistrarOperacionAsync(AccionesAuditoria.AuditoriaEmpresaConsultada, empresaId, nameof(Auditoria), null, ResumenFiltros(consulta with { CuentaId = null, EmpresaId = null }, desde, hasta), cancellationToken);
 
-        return Resultado<PaginaConsulta<RegistroAuditoriaConsulta>>.Ok(pagina with { Items = sinIp });
+        return ApiResponse<PaginaConsulta<RegistroAuditoriaConsulta>>.Ok(pagina with { Items = sinIp }, AppResponseMessages.EndpointOperations.AuditoriaEmpresaListar, AppResponseCodes.Messages.EndpointOperations.AuditoriaEmpresaListar);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<PaginaConsulta<EventoTecnicoDetalle>>> ListarEventosAsync(ConsultaEventosTecnicos consulta, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PaginaConsulta<EventoTecnicoDetalle>>> ListarEventosAsync(ConsultaEventosTecnicos consulta, CancellationToken cancellationToken = default)
     {
         var errores = ValidarComunes(null, null, consulta.Correlacion, consulta.NumeroPagina, consulta.Tamano);
         if (Limpiar(consulta.Origen) is { } origen && !EventosTecnicos.Origenes.Contains(origen))
         {
-            errores["origen"] = "Elige un origen válido: " + string.Join(", ", EventosTecnicos.Origenes) + ".";
+            errores.SetError("origen", AppResponseMessages.ValidationDetails.ChooseOrigin(string.Join(", ", EventosTecnicos.Origenes)), AppResponseCodes.Messages.ValidationDetails.ChooseOrigin);
         }
 
         if (Limpiar(consulta.Tipo) is { } tipo && !EventosTecnicos.Tipos.Contains(tipo))
         {
-            errores["tipo"] = "Elige un tipo válido: " + string.Join(", ", EventosTecnicos.Tipos) + ".";
+            errores.SetError("tipo", AppResponseMessages.ValidationDetails.ChooseType(string.Join(", ", EventosTecnicos.Tipos)), AppResponseCodes.Messages.ValidationDetails.ChooseType);
         }
 
         var (desde, hasta) = Rango(consulta.Desde, consulta.Hasta, errores);
         if (errores.Count > 0)
         {
-            return Resultado<PaginaConsulta<EventoTecnicoDetalle>>.Invalido(errores);
+            return ApiResponse<PaginaConsulta<EventoTecnicoDetalle>>.Invalid(errores);
         }
 
         var filtro = new FiltroEventosTecnicos(Limpiar(consulta.Origen), Limpiar(consulta.Tipo), desde, hasta, Limpiar(consulta.Correlacion), consulta.NumeroPagina, consulta.Tamano);
@@ -163,7 +164,7 @@ public sealed class ConsultaAuditoriaService(IRepositorioConsultaAuditoria repos
             new { consulta.Origen, consulta.Tipo, desde, hasta, consulta.Correlacion, consulta.NumeroPagina, consulta.Tamano }, cancellationToken);
 
         var items = pagina.Items.Select(e => new EventoTecnicoDetalle(e.Fecha, e.Origen, e.Tipo, e.Ruta, e.Metodo, e.Codigo, e.DuracionMs, e.Mensaje, e.Detalle, e.Correlacion, e.UsuarioIdPublico, e.EmpresaIdPublico)).ToList();
-        return Resultado<PaginaConsulta<EventoTecnicoDetalle>>.Ok(new PaginaConsulta<EventoTecnicoDetalle>(items, pagina.NumeroPagina, pagina.Tamano, pagina.HaySiguiente));
+        return ApiResponse<PaginaConsulta<EventoTecnicoDetalle>>.Ok(new PaginaConsulta<EventoTecnicoDetalle>(items, pagina.NumeroPagina, pagina.Tamano, pagina.HaySiguiente), AppResponseMessages.EndpointOperations.PlataformaAuditoriaEventosTecnicos, AppResponseCodes.Messages.EndpointOperations.PlataformaAuditoriaEventosTecnicos);
     }
 
     /// <summary>
@@ -176,33 +177,33 @@ public sealed class ConsultaAuditoriaService(IRepositorioConsultaAuditoria repos
     /// <param name="tamano">Tamaño de página.</param>
     /// <returns>Errores por campo.</returns>
 #pragma warning disable S3776
-    private static Dictionary<string, string> ValidarComunes(string accion, string resultado, string correlacion, int numeroPagina, int tamano)
+    private static ValidationErrors ValidarComunes(string accion, string resultado, string correlacion, int numeroPagina, int tamano)
 #pragma warning restore S3776
     {
-        var errores = new Dictionary<string, string>();
+        var errores = new ValidationErrors();
         if (Limpiar(accion) is { } a && (a.Length > 80 || !a.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c is '.' or '-')))
         {
-            errores["accion"] = "La acción solo admite minúsculas, números, punto y guion (hasta 80 caracteres).";
+            errores.SetError("accion", AppResponseMessages.BusinessErrors.Validation133, AppResponseCodes.Messages.BusinessErrors.Validation133);
         }
 
         if (Limpiar(resultado) is { } r && !ResultadosAuditoria.Todos.Contains(r))
         {
-            errores["resultado"] = "Elige un resultado válido: " + string.Join(", ", ResultadosAuditoria.Todos) + ".";
+            errores.SetError("resultado", AppResponseMessages.ValidationDetails.ChooseResult(string.Join(", ", ResultadosAuditoria.Todos)), AppResponseCodes.Messages.ValidationDetails.ChooseResult);
         }
 
         if (Limpiar(correlacion) is { } c2 && (c2.Length > 64 || !c2.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or ':' or '.' or '|')))
         {
-            errores["correlacion"] = "El código de seguimiento no es válido.";
+            errores.SetError("correlacion", AppResponseMessages.BusinessErrors.Validation134, AppResponseCodes.Messages.BusinessErrors.Validation134);
         }
 
         if (numeroPagina < 1 || numeroPagina > 10_000)
         {
-            errores[CampoPagina] = "La página debe estar entre 1 y 10000.";
+            errores.SetError(CampoPagina, AppResponseMessages.BusinessErrors.Validation135, AppResponseCodes.Messages.BusinessErrors.Validation135);
         }
 
         if (tamano is < 1 or > 100)
         {
-            errores["tamano"] = "El tamaño de página debe estar entre 1 y 100.";
+            errores.SetError("tamano", AppResponseMessages.BusinessErrors.Validation136, AppResponseCodes.Messages.BusinessErrors.Validation136);
         }
 
         return errores;
@@ -215,18 +216,18 @@ public sealed class ConsultaAuditoriaService(IRepositorioConsultaAuditoria repos
     /// <param name="hasta">Hasta (UTC) pedido.</param>
     /// <param name="errores">Errores por campo.</param>
     /// <returns>El rango a consultar.</returns>
-    private (DateTime Desde, DateTime Hasta) Rango(DateTime? desde, DateTime? hasta, Dictionary<string, string> errores)
+    private (DateTime Desde, DateTime Hasta) Rango(DateTime? desde, DateTime? hasta, ValidationErrors errores)
     {
         var ahora = reloj.GetUtcNow().UtcDateTime;
         var fin = hasta ?? ahora;
         var inicio = desde ?? fin.AddDays(-7);
         if (inicio >= fin)
         {
-            errores[CampoFechas] = "La fecha inicial debe ser anterior a la final.";
+            errores.SetError(CampoFechas, AppResponseMessages.BusinessErrors.Validation137, AppResponseCodes.Messages.BusinessErrors.Validation137);
         }
         else if (fin - inicio > TimeSpan.FromDays(DiasMaximos))
         {
-            errores[CampoFechas] = $"El rango no puede pasar de {DiasMaximos} días.";
+            errores.SetError(CampoFechas, AppResponseMessages.Dynamic.MaximumDays(DiasMaximos), AppResponseCodes.Messages.Dynamic.MaximumDays);
         }
 
         return (inicio, fin);

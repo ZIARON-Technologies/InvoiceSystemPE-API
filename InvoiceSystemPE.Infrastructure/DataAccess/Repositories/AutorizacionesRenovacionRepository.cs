@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -21,12 +22,12 @@ public sealed class AutorizacionesRenovacionRepository(AppDbContext db) : IRepos
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La autorización requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message026);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var propietario = await db.CuentasUsuarios.Include(x => x.Usuario).FirstOrDefaultAsync(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.IdPublico == usuarioId && x.Usuario.Activo, cancellationToken);
         var tarjeta = await db.Set<TarjetaPago>().FirstOrDefaultAsync(x => x.CuentaId == cuentaId && x.IdPublico == tarjetaId && x.Estado == EstadoTarjetaPago.Activa && x.TarjetaProtegida != null, cancellationToken);
@@ -61,12 +62,12 @@ public sealed class AutorizacionesRenovacionRepository(AppDbContext db) : IRepos
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La revocación requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message027);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var propietario = await db.CuentasUsuarios.Include(x => x.Usuario).FirstOrDefaultAsync(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.IdPublico == usuarioId && x.Usuario.Activo, cancellationToken);
         var autorizacion = await db.Set<AutorizacionRenovacion>().FirstOrDefaultAsync(x => x.CuentaId == cuentaId && x.RevocadaEl == null, cancellationToken);

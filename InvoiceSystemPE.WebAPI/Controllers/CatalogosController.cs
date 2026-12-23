@@ -1,4 +1,7 @@
-using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Application.Catalogos;
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +14,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/catalogos")]
-public class CatalogosController(ICatalogosSunat catalogos) : ControllerBase
+public class CatalogosController(ICatalogosConsultaService catalogos) : ControllerBase
 {
     /// <summary>
     /// Devuelve un catálogo del Anexo 8 con sus códigos vigentes y activos.
@@ -20,19 +23,18 @@ public class CatalogosController(ICatalogosSunat catalogos) : ControllerBase
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("{numero}")]
+    [ProducesResponseType<ApiResponse<CatalogoDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Obtener(string numero, CancellationToken cancellationToken)
     {
-        var catalogo = await catalogos.ObtenerAsync(numero, cancellationToken);
-        if (catalogo is null)
-        {
-            return NotFound(new ProblemDetails { Title = $"No existe el catálogo SUNAT N.° {numero}.", Status = StatusCodes.Status404NotFound });
-        }
+        var response = await catalogos.ObtenerAsync(numero, cancellationToken);
 
-        return Ok(new
+        if (response.Status)
         {
-            catalogo.Numero,
-            catalogo.Nombre,
-            Items = catalogo.Items.Select(i => new { i.Codigo, i.Descripcion, i.VigenteDesde, i.VigenteHasta })
-        });
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 }

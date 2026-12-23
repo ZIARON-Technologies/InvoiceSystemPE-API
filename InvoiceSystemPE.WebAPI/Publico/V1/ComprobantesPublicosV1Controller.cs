@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.WebAPI.Publico.Seguridad;
@@ -11,7 +14,6 @@ namespace InvoiceSystemPE.WebAPI.Publico.V1;
 /// <summary>
 /// API pública v1 para integradores. Requiere una API key limitada a una empresa.
 /// </summary>
-[ApiController]
 [Authorize(AuthenticationSchemes = AutenticacionApiKeyHandler.Esquema)]
 [Route("api/v1/comprobantes")]
 public sealed class ComprobantesPublicosV1Controller(IComprobantesService comprobantes) : InvoiceSystemPE.WebAPI.Controllers.ApiController
@@ -25,14 +27,20 @@ public sealed class ComprobantesPublicosV1Controller(IComprobantesService compro
     [HttpPost]
     [Authorize(Policy = PermisosApiPublica.Emision)]
     [EnableRateLimiting(Program.LimiteEmision)]
+    [ProducesResponseType<ApiResponse<ComprobanteDetalle>>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Emitir(DatosEmision datos, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(datos?.ClaveIdempotencia))
-        {
-            return ValidationProblem(new ValidationProblemDetails(new Dictionary<string, string[]> { ["claveIdempotencia"] = ["Proporciona una clave única para identificar esta emisión y sus reintentos."] }));
-        }
+        var response = await comprobantes.EmitirPublicoAsync(EmpresaActual, datos, cancellationToken);
 
-        return Responder(await comprobantes.EmitirAsync(EmpresaActual, datos, cancellationToken), c => StatusCode(StatusCodes.Status201Created, c));
+        if (response.Status)
+        {
+            return StatusCode(StatusCodes.Status201Created, response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>
@@ -43,9 +51,20 @@ public sealed class ComprobantesPublicosV1Controller(IComprobantesService compro
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("{idPublico:guid}")]
     [Authorize(Policy = PermisosApiPublica.Consulta)]
+    [ProducesResponseType<ApiResponse<ComprobanteDetalle>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Obtener(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await comprobantes.ObtenerAsync(idPublico, cancellationToken), Ok);
+        var response = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>Descarga el XML firmado de un comprobante de la empresa asociada a la clave.</summary>
@@ -53,10 +72,22 @@ public sealed class ComprobantesPublicosV1Controller(IComprobantesService compro
     /// <param name="cancellationToken">Cancela la descarga.</param>
     /// <returns>XML firmado, si está disponible.</returns>
     [HttpGet("{idPublico:guid}/xml")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
     [Authorize(Policy = PermisosApiPublica.Consulta)]
     public async Task<IActionResult> DescargarXml(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await comprobantes.DescargarXmlAsync(idPublico, cancellationToken), archivo => File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre));
+        var response = await comprobantes.DescargarXmlAsync(idPublico, cancellationToken);
+
+        if (response.Status)
+        {
+            return File(response.Value.Contenido, response.Value.TipoContenido, response.Value.Nombre);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>Descarga el CDR de SUNAT de un comprobante de la empresa asociada a la clave.</summary>
@@ -64,10 +95,22 @@ public sealed class ComprobantesPublicosV1Controller(IComprobantesService compro
     /// <param name="cancellationToken">Cancela la descarga.</param>
     /// <returns>CDR en formato ZIP, si está disponible.</returns>
     [HttpGet("{idPublico:guid}/cdr")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
     [Authorize(Policy = PermisosApiPublica.Consulta)]
     public async Task<IActionResult> DescargarCdr(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await comprobantes.DescargarCdrAsync(idPublico, cancellationToken), archivo => File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre));
+        var response = await comprobantes.DescargarCdrAsync(idPublico, cancellationToken);
+
+        if (response.Status)
+        {
+            return File(response.Value.Contenido, response.Value.TipoContenido, response.Value.Nombre);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>Genera el PDF A4 o ticket de 80 mm de un comprobante de la empresa asociada a la clave.</summary>
@@ -76,9 +119,20 @@ public sealed class ComprobantesPublicosV1Controller(IComprobantesService compro
     /// <param name="cancellationToken">Cancela la generación.</param>
     /// <returns>Representación impresa en PDF.</returns>
     [HttpGet("{idPublico:guid}/pdf")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
     [Authorize(Policy = PermisosApiPublica.Consulta)]
     public async Task<IActionResult> GenerarPdf(Guid idPublico, [FromQuery] FormatoPdfComprobante formato = FormatoPdfComprobante.A4, CancellationToken cancellationToken = default)
     {
-        return Responder(await comprobantes.GenerarPdfAsync(idPublico, formato, cancellationToken), archivo => File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre));
+        var response = await comprobantes.GenerarPdfAsync(idPublico, formato, cancellationToken);
+
+        if (response.Status)
+        {
+            return File(response.Value.Contenido, response.Value.TipoContenido, response.Value.Nombre);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 }

@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.WebAPI.Respuestas;
 
@@ -18,14 +20,14 @@ public sealed class LimiteSolicitudVoucherAttribute : Attribute, IAsyncResourceF
         var limite = opciones.MaxBytesSolicitudVoucher;
         if (!opciones.Habilitado || opciones.MaxBytesVoucher <= 0 || limite <= opciones.MaxBytesVoucher)
         {
-            context.Result = new ObjectResult(new ApiResponse<object>(false, null, "La recepción de transferencias no está disponible o su límite no está configurado.", "409")) { StatusCode = StatusCodes.Status409Conflict };
+            context.Result = new ObjectResult(new ApiResponse<object>(false, null, AppResponseMessages.Error.TransferUnavailable, AppResponseCodes.Conflict, messageCode: AppResponseCodes.Messages.Error.TransferUnavailable)) { StatusCode = StatusCodes.Status409Conflict };
             return;
         }
 
         var solicitud = context.HttpContext.Request;
         if (solicitud.ContentLength > limite)
         {
-            context.Result = new ObjectResult(new ApiResponse<object>(false, null, "El formulario supera el tamaño permitido.", "413")) { StatusCode = StatusCodes.Status413PayloadTooLarge };
+            context.Result = new ObjectResult(new ApiResponse<object>(false, null, AppResponseMessages.Error.FormTooLarge, AppResponseCodes.PayloadTooLarge, messageCode: AppResponseCodes.Messages.Error.FormTooLarge)) { StatusCode = StatusCodes.Status413PayloadTooLarge };
             return;
         }
 
@@ -37,7 +39,7 @@ public sealed class LimiteSolicitudVoucherAttribute : Attribute, IAsyncResourceF
         else if (caracteristica?.MaxRequestBodySize is not long existente || existente > limite)
         {
             // Sin un límite verificable del servidor, no se procesa un cuerpo potencialmente ilimitado.
-            context.Result = new ObjectResult(new ApiResponse<object>(false, null, "No se pudo verificar el límite de carga. Inténtalo más tarde.", "503")) { StatusCode = StatusCodes.Status503ServiceUnavailable };
+            context.Result = new ObjectResult(new ApiResponse<object>(false, null, AppResponseMessages.Error.UploadLimitUnavailable, AppResponseCodes.ServiceUnavailable, messageCode: AppResponseCodes.Messages.Error.UploadLimitUnavailable)) { StatusCode = StatusCodes.Status503ServiceUnavailable };
             return;
         }
 

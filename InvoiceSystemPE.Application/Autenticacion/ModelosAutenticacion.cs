@@ -74,116 +74,6 @@ public enum ErrorAutenticacion
     EmpresaNoPermitida
 }
 
-/// <summary>
-/// Resultado de una operación de autenticación: el valor o el motivo del rechazo.
-/// </summary>
-public sealed class ResultadoAutenticacion<T>
-{
-    private ResultadoAutenticacion(T valor, ErrorAutenticacion? error, IReadOnlyDictionary<string, string> errores, DateTime? bloqueadoHasta, DesafioSegundoFactor desafio = null)
-    {
-        Desafio = desafio;
-        Valor = valor;
-        Error = error;
-        Errores = errores ?? new Dictionary<string, string>();
-        BloqueadoHasta = bloqueadoHasta;
-    }
-
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    public T Valor
-    {
-        get;
-    }
-
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    public ErrorAutenticacion? Error
-    {
-        get;
-    }
-
-    /// <summary>Errores por campo (nombre del campo → mensaje) cuando el error es <see cref="ErrorAutenticacion.DatosInvalidos"/>.</summary>
-    public IReadOnlyDictionary<string, string> Errores
-    {
-        get;
-    }
-
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    public DateTime? BloqueadoHasta
-    {
-        get;
-    }
-
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    /// <summary>
-    /// Si no es nulo, la contraseña fue correcta pero falta el segundo factor: no hay sesión todavía.
-    /// </summary>
-    public DesafioSegundoFactor Desafio
-    {
-        get;
-    }
-
-    public bool Exito
-    {
-        get
-        {
-            return Error is null;
-        }
-    }
-
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    /// <param name="valor">Valor de entrada 'valor'.</param>
-    /// <returns>El resultado de la operación.</returns>
-    public static ResultadoAutenticacion<T> Ok(T valor)
-    {
-        return new(valor, null, null, null);
-    }
-
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    /// <param name="error">Valor de entrada 'error'.</param>
-    /// <returns>El resultado de la operación.</returns>
-    public static ResultadoAutenticacion<T> Falla(ErrorAutenticacion error)
-    {
-        return new(default, error, null, null);
-    }
-
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    /// <param name="errores">Valor de entrada 'errores'.</param>
-    /// <returns>El resultado de la operación.</returns>
-    public static ResultadoAutenticacion<T> Invalido(IReadOnlyDictionary<string, string> errores)
-    {
-        return new(default, ErrorAutenticacion.DatosInvalidos, errores, null);
-    }
-
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    /// <param name="hasta">Valor de entrada 'hasta'.</param>
-    /// <returns>El resultado de la operación.</returns>
-    public static ResultadoAutenticacion<T> Bloqueada(DateTime hasta)
-    {
-        return new(default, ErrorAutenticacion.CuentaBloqueada, null, hasta);
-    }
-
-    /// <summary>La contraseña es correcta y falta el segundo factor.</summary>
-    public static ResultadoAutenticacion<T> SegundoFactor(DesafioSegundoFactor desafio)
-    {
-        return new(default, null, null, null, desafio);
-    }
-}
-
 /// <summary>Desafío temporal que se entrega después de una contraseña correcta cuando la cuenta tiene MFA.</summary>
 /// <param name="Desafio">Identificador del desafío (no da acceso por sí solo).</param>
 /// <param name="Expira">Vencimiento UTC del desafío.</param>
@@ -200,3 +90,27 @@ public sealed record SolicitudCodigoTelefonoDesafio(Guid Desafio, CanalVerificac
 /// <param name="Desafio">Desafío recibido al validar la contraseña.</param>
 /// <param name="Codigo">Seis dígitos de la aplicación autenticadora o un código de recuperación.</param>
 public sealed record SolicitudSegundoFactor(Guid Desafio, string Codigo);
+
+/// <summary>Empresa visible en el selector del usuario.</summary>
+public sealed record EmpresaResponse(Guid IdPublico, string Ruc, string RazonSocial, string Perfil);
+
+/// <summary>Página de empresas visibles para el usuario.</summary>
+public sealed record PaginaEmpresasResponse(IReadOnlyList<EmpresaResponse> Items, int Total);
+
+/// <summary>Token renovado tras confirmar nuevamente la identidad.</summary>
+public sealed record TokenReautenticado(string AccessToken, DateTime AccessTokenExpira);
+
+/// <summary>Datos de la sesión expuestos al cliente; el token de refresco solo se usa para la cookie.</summary>
+public sealed record SesionDatos(string AccessToken, DateTime ExpiraEl, UsuarioSesion Usuario, EmpresaSesion Empresa, int TotalEmpresas)
+{
+    /// <summary>Token reservado para la cookie segura.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string RefreshToken { get; init; }
+
+    /// <summary>Vencimiento del token reservado para la cookie segura.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DateTime RefreshTokenExpires { get; init; }
+}
+
+/// <summary>Datos públicos del desafío previo a completar el segundo factor.</summary>
+public sealed record DesafioSegundoFactorDatos(bool RequiereSegundoFactor, Guid Desafio, DateTime ExpiraEl, string TelefonoEnmascarado, IReadOnlyList<CanalVerificacion> CanalesTelefono);

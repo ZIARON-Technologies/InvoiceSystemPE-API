@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
@@ -24,7 +25,7 @@ public sealed class VouchersTransferenciaRepository(AppDbContext db, IAlmacenami
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La resolución de vouchers requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message058);
         }
 
         var cuentaId = await db.Set<VoucherTransferencia>().AsNoTracking().Where(x => x.IdPublico == idPublico).Select(x => (int?)x.CuentaId).SingleOrDefaultAsync(cancellationToken);
@@ -35,7 +36,7 @@ public sealed class VouchersTransferenciaRepository(AppDbContext db, IAlmacenami
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var voucher = await db.Set<VoucherTransferencia>().Include(x => x.DestinoTransferencia).Include(x => x.Orden).ThenInclude(x => x.PropuestaPersonalizada).ThenInclude(x => x.Solicitud).SingleOrDefaultAsync(x => x.IdPublico == idPublico && x.CuentaId == cuentaId, cancellationToken);
         var operador = await db.Usuarios.SingleOrDefaultAsync(x => x.IdPublico == operadorId && x.Activo && x.MfaHabilitado, cancellationToken);
@@ -192,12 +193,12 @@ public sealed class VouchersTransferenciaRepository(AppDbContext db, IAlmacenami
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La recepción de vouchers requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message059);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {voucher.CuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {voucher.CuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == voucher.CuentaId, cancellationToken);
         var orden = await db.Set<OrdenContratacion>().AsNoTracking().Include(x => x.PropuestaPersonalizada).ThenInclude(x => x.Solicitud).FirstOrDefaultAsync(x => x.Id == voucher.OrdenContratacionId && x.CuentaId == voucher.CuentaId, cancellationToken);
         var propietarioVigente = await db.CuentasUsuarios.AnyAsync(x => x.CuentaId == voucher.CuentaId && x.EsPropietario && x.Usuario.Activo && x.Usuario.IdPublico == voucher.EnviadoPor, cancellationToken);
@@ -211,7 +212,7 @@ public sealed class VouchersTransferenciaRepository(AppDbContext db, IAlmacenami
         if (redencion is not null)
         {
             cupon = db.Database.IsSqlServer()
-                ? await db.Set<CuponPromocional>().FromSqlInterpolated($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {redencion.CuponId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+                ? await db.Set<CuponPromocional>().FromSql($"SELECT * FROM [CuponPromocional] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {redencion.CuponId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
                 : await db.Set<CuponPromocional>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == redencion.CuponId, cancellationToken);
         }
 
@@ -223,7 +224,7 @@ public sealed class VouchersTransferenciaRepository(AppDbContext db, IAlmacenami
 
         var destinoId = voucher.DestinoTransferenciaId;
         var destinoExiste = destinoId > 0 && (db.Database.IsSqlServer()
-            ? await db.Set<DestinoTransferencia>().FromSqlInterpolated($"SELECT * FROM [DestinoTransferencia] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {destinoId}").AnyAsync(cancellationToken)
+            ? await db.Set<DestinoTransferencia>().FromSql($"SELECT * FROM [DestinoTransferencia] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {destinoId}").AnyAsync(cancellationToken)
             : await db.Set<DestinoTransferencia>().AnyAsync(x => x.Id == destinoId, cancellationToken));
         if (!destinoExiste)
         {

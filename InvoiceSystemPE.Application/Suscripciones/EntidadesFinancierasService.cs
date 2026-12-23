@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -8,74 +9,74 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public sealed class EntidadesFinancierasService(IRepositorioEntidadesFinancieras entidades, IRepositorioUsuarios usuarios, TimeProvider reloj) : IEntidadesFinancierasService
 {
     /// <inheritdoc />
-    public async Task<IReadOnlyList<EntidadFinancieraDetalle>> ListarAsync(CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<IReadOnlyList<EntidadFinancieraDetalle>>> ListarAsync(CancellationToken cancellationToken = default)
     {
         var lista = await entidades.ListarAsync(cancellationToken);
-        return [.. lista.Select(x => new EntidadFinancieraDetalle(x.IdPublico, x.Codigo, x.Nombre, x.Activa))];
+        return ApiResponse<IReadOnlyList<EntidadFinancieraDetalle>>.Ok([.. lista.Select(x => new EntidadFinancieraDetalle(x.IdPublico, x.Codigo, x.Nombre, x.Activa))], AppResponseMessages.EndpointOperations.PlataformaEntidadesFinancierasListar, AppResponseCodes.Messages.EndpointOperations.PlataformaEntidadesFinancierasListar);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<EntidadFinancieraDetalle>> CrearAsync(Guid operadorId, SolicitudEntidadFinanciera solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<EntidadFinancieraDetalle>> CrearAsync(Guid operadorId, SolicitudEntidadFinanciera solicitud, CancellationToken cancellationToken = default)
     {
         var codigo = solicitud?.Codigo?.Trim().ToUpperInvariant();
         var nombre = solicitud?.Nombre?.Trim();
         if (string.IsNullOrEmpty(codigo) || codigo.Length > 50 || codigo.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-') || !NombreValido(nombre))
         {
-            return Resultado<EntidadFinancieraDetalle>.Invalido("entidad", "Indica un código y nombre válidos para la entidad financiera.");
+            return ApiResponse<EntidadFinancieraDetalle>.Invalid("entidad", AppResponseMessages.BusinessErrors.Validation094, AppResponseCodes.Messages.BusinessErrors.Validation094);
         }
 
         var operador = await usuarios.ObtenerPorIdPublicoAsync(operadorId, cancellationToken);
         if (operador is not { Activo: true, MfaHabilitado: true })
         {
-            return Resultado<EntidadFinancieraDetalle>.Prohibido("El operador no está disponible.");
+            return ApiResponse<EntidadFinancieraDetalle>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden021, AppResponseCodes.Messages.BusinessErrors.Forbidden021);
         }
 
         var existentes = await entidades.ListarAsync(cancellationToken);
         if (existentes.Any(x => string.Equals(x.Codigo, codigo, StringComparison.OrdinalIgnoreCase) || string.Equals(x.Nombre, nombre, StringComparison.OrdinalIgnoreCase)))
         {
-            return Resultado<EntidadFinancieraDetalle>.Conflicto("Ya existe una entidad con ese código o nombre.");
+            return ApiResponse<EntidadFinancieraDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict100, AppResponseCodes.Messages.BusinessErrors.Conflict100);
         }
 
         var entidad = new EntidadFinanciera { Codigo = codigo, Nombre = nombre };
         var audit = new Auditoria { UsuarioId = operador.Id, Accion = "plataforma.entidades.crear", Entidad = nameof(EntidadFinanciera), EntidadId = entidad.IdPublico.ToString(), Fecha = reloj.GetUtcNow().UtcDateTime };
         if (!await entidades.CrearAsync(entidad, audit, cancellationToken))
         {
-            return Resultado<EntidadFinancieraDetalle>.Conflicto("No se pudo crear la entidad. Verifica que el permiso siga vigente y que el código y nombre no estén en uso.");
+            return ApiResponse<EntidadFinancieraDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict101, AppResponseCodes.Messages.BusinessErrors.Conflict101);
         }
 
-        return Resultado<EntidadFinancieraDetalle>.Ok(new EntidadFinancieraDetalle(entidad.IdPublico, entidad.Codigo, entidad.Nombre, entidad.Activa));
+        return ApiResponse<EntidadFinancieraDetalle>.Ok(new EntidadFinancieraDetalle(entidad.IdPublico, entidad.Codigo, entidad.Nombre, entidad.Activa), AppResponseMessages.EndpointOperations.PlataformaEntidadesFinancierasCrear, AppResponseCodes.Messages.EndpointOperations.PlataformaEntidadesFinancierasCrear);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<bool>> ActualizarAsync(Guid operadorId, Guid idPublico, ActualizacionEntidadFinanciera solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> ActualizarAsync(Guid operadorId, Guid idPublico, ActualizacionEntidadFinanciera solicitud, CancellationToken cancellationToken = default)
     {
         var nombre = solicitud?.Nombre?.Trim();
         if (idPublico == Guid.Empty || !NombreValido(nombre) || solicitud.Activa is null)
         {
-            return Resultado<bool>.Invalido("nombre", "Indica un nombre válido para la entidad financiera.");
+            return ApiResponse<bool>.Invalid("nombre", AppResponseMessages.BusinessErrors.Validation095, AppResponseCodes.Messages.BusinessErrors.Validation095);
         }
 
         var operador = await usuarios.ObtenerPorIdPublicoAsync(operadorId, cancellationToken);
         if (operador is not { Activo: true, MfaHabilitado: true })
         {
-            return Resultado<bool>.Prohibido("El operador no está disponible.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden021, AppResponseCodes.Messages.BusinessErrors.Forbidden021);
         }
 
         var existentes = await entidades.ListarAsync(cancellationToken);
         if (!existentes.Any(x => x.IdPublico == idPublico))
         {
-            return Resultado<bool>.NoEncontrado("No encontramos la entidad financiera.");
+            return ApiResponse<bool>.NotFound(AppResponseMessages.BusinessErrors.NotFound031, AppResponseCodes.Messages.BusinessErrors.NotFound031);
         }
 
         if (existentes.Any(x => x.IdPublico != idPublico && string.Equals(x.Nombre, nombre, StringComparison.OrdinalIgnoreCase)))
         {
-            return Resultado<bool>.Conflicto("Ya existe una entidad con ese nombre.");
+            return ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict102, AppResponseCodes.Messages.BusinessErrors.Conflict102);
         }
 
         var audit = new Auditoria { UsuarioId = operador.Id, Accion = "plataforma.entidades.actualizar", Entidad = nameof(EntidadFinanciera), EntidadId = idPublico.ToString(), Fecha = reloj.GetUtcNow().UtcDateTime };
         var actualizado = await entidades.ActualizarAsync(idPublico, nombre, solicitud.Activa.Value, audit, cancellationToken);
 
-        return actualizado ? Resultado<bool>.Ok(true) : Resultado<bool>.Conflicto("No se pudo actualizar la entidad. Verifica que el permiso siga vigente y que el nombre no esté en uso.");
+        return actualizado ? ApiResponse<bool>.Ok(true, AppResponseMessages.EndpointOperations.PlataformaEntidadesFinancierasActualizar, AppResponseCodes.Messages.EndpointOperations.PlataformaEntidadesFinancierasActualizar) : ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict103, AppResponseCodes.Messages.BusinessErrors.Conflict103);
     }
 
     private static bool NombreValido(string nombre)

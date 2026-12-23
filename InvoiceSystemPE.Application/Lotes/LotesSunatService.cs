@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
@@ -28,14 +29,14 @@ public interface ILotesSunatService
     /// <param name="solicitud">Datos solicitados para la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<LoteCreado>> AnularAsync(Guid comprobanteIdPublico, SolicitudAnulacion solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<LoteCreado>> AnularAsync(Guid comprobanteIdPublico, SolicitudAnulacion solicitud, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<IReadOnlyList<LoteSunatResumen>> ListarAsync(CancellationToken cancellationToken = default);
+    Task<ApiResponse<IReadOnlyList<LoteSunatResumen>>> ListarAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene la información solicitada.
@@ -43,7 +44,7 @@ public interface ILotesSunatService
     /// <param name="identificador">Valor de entrada 'identificador'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<LoteSunatDetalle>> ObtenerAsync(string identificador, CancellationToken cancellationToken = default);
+    Task<ApiResponse<LoteSunatDetalle>> ObtenerAsync(string identificador, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -57,9 +58,10 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRegistroAud
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public Task<IReadOnlyList<LoteSunatResumen>> ListarAsync(CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<IReadOnlyList<LoteSunatResumen>>> ListarAsync(CancellationToken cancellationToken = default)
     {
-        return lotes.ListarAsync(cancellationToken);
+        var resultado = await lotes.ListarAsync(cancellationToken);
+        return ApiResponse<IReadOnlyList<LoteSunatResumen>>.Ok(resultado, AppResponseMessages.EndpointOperations.LotesListar, AppResponseCodes.Messages.EndpointOperations.LotesListar);
     }
 
     /// <summary>
@@ -68,11 +70,11 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRegistroAud
     /// <param name="identificador">Valor de entrada 'identificador'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<LoteSunatDetalle>> ObtenerAsync(string identificador, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<LoteSunatDetalle>> ObtenerAsync(string identificador, CancellationToken cancellationToken = default)
     {
         var lote = await lotes.ObtenerAsync(identificador, cancellationToken);
 
-        return lote is null ? Resultado<LoteSunatDetalle>.NoEncontrado("No encontramos el lote.") : Resultado<LoteSunatDetalle>.Ok(lote);
+        return lote is null ? ApiResponse<LoteSunatDetalle>.NotFound(AppResponseMessages.BusinessErrors.NotFound014, AppResponseCodes.Messages.BusinessErrors.NotFound014) : ApiResponse<LoteSunatDetalle>.Ok(lote, AppResponseMessages.EndpointOperations.LotesObtener, AppResponseCodes.Messages.EndpointOperations.LotesObtener);
     }
 
     /// <summary>
@@ -82,23 +84,23 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRegistroAud
     /// <param name="solicitud">Datos solicitados para la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<LoteCreado>> AnularAsync(Guid comprobanteIdPublico, SolicitudAnulacion solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<LoteCreado>> AnularAsync(Guid comprobanteIdPublico, SolicitudAnulacion solicitud, CancellationToken cancellationToken = default)
     {
         var comprobante = await lotes.ObtenerComprobanteAsync(comprobanteIdPublico, cancellationToken);
         if (comprobante is null)
         {
-            return Resultado<LoteCreado>.NoEncontrado("No encontramos el comprobante.");
+            return ApiResponse<LoteCreado>.NotFound(AppResponseMessages.BusinessErrors.NotFound001, AppResponseCodes.Messages.BusinessErrors.NotFound001);
         }
 
         if (comprobante.Estado is not (EstadoComprobante.Aceptado or EstadoComprobante.AceptadoConObservaciones))
         {
-            return Resultado<LoteCreado>.Conflicto("Solo puedes anular un comprobante aceptado por SUNAT.");
+            return ApiResponse<LoteCreado>.Conflict(AppResponseMessages.BusinessErrors.Conflict023, AppResponseCodes.Messages.BusinessErrors.Conflict023);
         }
 
-        var motivo = Texto.Limpiar(solicitud?.Motivo);
+        var motivo = TextHelper.Clean(solicitud?.Motivo);
         if (motivo is null || motivo.Length > 100 || motivo.Any(char.IsControl))
         {
-            return Resultado<LoteCreado>.Invalido("motivo", "Escribe un motivo de hasta 100 caracteres, sin saltos de línea.");
+            return ApiResponse<LoteCreado>.Invalid("motivo", AppResponseMessages.BusinessErrors.Validation058, AppResponseCodes.Messages.BusinessErrors.Validation058);
         }
 
         var hoy = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime.AddHours(-5));
@@ -113,7 +115,7 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRegistroAud
             await lotes.GuardarCambiosAsync(cancellationToken);
             await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteAnulacionSolicitada, comprobante.EmpresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
                 new { Lote = id, comprobante.Serie, comprobante.Numero }, cancellationToken);
-            return Resultado<LoteCreado>.Ok(new LoteCreado("resumen", id, resumen.Estado));
+            return ApiResponse<LoteCreado>.Ok(new LoteCreado("resumen", id, resumen.Estado), AppResponseMessages.DocumentOperations.CancellationRequested, AppResponseCodes.Messages.DocumentOperations.CancellationRequested);
         }
 
         var numero = await lotes.SiguienteCorrelativoAsync(comprobante.EmpresaId, hoy, true, cancellationToken);
@@ -125,6 +127,6 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRegistroAud
         await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteAnulacionSolicitada, comprobante.EmpresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
             new { Lote = identificador, comprobante.Serie, comprobante.Numero, Motivo = motivo }, cancellationToken);
 
-        return Resultado<LoteCreado>.Ok(new LoteCreado("baja", identificador, baja.Estado));
+        return ApiResponse<LoteCreado>.Ok(new LoteCreado("baja", identificador, baja.Estado), AppResponseMessages.DocumentOperations.CancellationRequested, AppResponseCodes.Messages.DocumentOperations.CancellationRequested);
     }
 }

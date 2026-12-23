@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -11,21 +12,21 @@ namespace InvoiceSystemPE.Application.Panel;
 public interface IPanelService
 {
     /// <summary>Obtiene los indicadores operativos de la empresa activa.</summary>
-    Task<Resultado<PanelEmpresa>> ObtenerEmpresaAsync(int empresaId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PanelEmpresa>> ObtenerEmpresaAsync(int empresaId, CancellationToken cancellationToken = default);
 
     /// <summary>Obtiene la vista central de todas las empresas permitidas para el usuario.</summary>
-    Task<Resultado<IReadOnlyList<ResumenEmpresaPanel>>> ObtenerMultiempresaAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<IReadOnlyList<ResumenEmpresaPanel>>> ObtenerMultiempresaAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 
     /// <summary>Obtiene ventas de un período para visualizar o exportar.</summary>
-    Task<Resultado<ReporteVentas>> ObtenerReporteVentasAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ReporteVentas>> ObtenerReporteVentasAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
 
     /// <summary>Genera un CSV UTF-8 que Excel puede abrir, sin introducir una dependencia de licencia comercial.</summary>
-    Task<Resultado<ArchivoReporte>> ExportarVentasAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ArchivoReporte>> ExportarVentasAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Genera el archivo de reemplazo de la propuesta del Registro de Ventas e Ingresos Electrónico (SIRE) de un mes.
     /// </summary>
-    Task<Resultado<ArchivoReporte>> ExportarSireAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ArchivoReporte>> ExportarSireAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Datos que alimentan el panel de una empresa.</summary>
@@ -38,7 +39,7 @@ public sealed record VentaDiariaPanel(DateOnly Fecha, decimal Total);
 public sealed record ComprobantePanel(Guid IdPublico, string TipoDocumento, string SerieNumero, DateTime FechaEmision, string ClienteNombre, string ClienteNumeroDocumento, string Moneda, decimal Total, EstadoComprobante Estado);
 
 /// <summary>Alerta operativa no intrusiva para el panel.</summary>
-public sealed record AlertaPanel(string Tipo, string Titulo, string Mensaje, string Ruta);
+public sealed record AlertaPanel(string Tipo, string Titulo, string Mensaje, string Ruta, string TitleCode = null, string MessageCode = null);
 
 /// <summary>Empresa en la vista centralizada de un usuario.</summary>
 public sealed record ResumenEmpresaPanel(Guid IdPublico, string Ruc, string RazonSocial, decimal VentasMes, int Emitidos, int Pendientes, int Rechazados, DateTime? CertificadoVence, IReadOnlyList<AlertaPanel> Alertas);
@@ -60,7 +61,7 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
     private const int DiasAlertaCertificado = 30;
 
     /// <inheritdoc />
-    public async Task<Resultado<PanelEmpresa>> ObtenerEmpresaAsync(int empresaId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PanelEmpresa>> ObtenerEmpresaAsync(int empresaId, CancellationToken cancellationToken = default)
     {
         var ahora = HoraPeru.Ahora(reloj);
         var hoy = DateOnly.FromDateTime(ahora);
@@ -75,15 +76,15 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
             .ToList();
         var alertas = CrearAlertas(comprobantes, null, hoy);
 
-        return Resultado<PanelEmpresa>.Ok(new PanelEmpresa(
+        return ApiResponse<PanelEmpresa>.Ok(new PanelEmpresa(
             deHoy.Where(EsAceptado).Where(c => c.Moneda == "PEN").Sum(c => c.Total),
             aceptados.Where(c => c.Moneda == "PEN").Sum(c => c.Total), deHoy.Count,
             comprobantes.Count(EsPendiente), comprobantes.Count(c => c.Estado == EstadoComprobante.Rechazado),
-            ventasSemana, recientes, alertas));
+            ventasSemana, recientes, alertas), AppResponseMessages.EndpointOperations.PanelObtenerEmpresa, AppResponseCodes.Messages.EndpointOperations.PanelObtenerEmpresa);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<IReadOnlyList<ResumenEmpresaPanel>>> ObtenerMultiempresaAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<IReadOnlyList<ResumenEmpresaPanel>>> ObtenerMultiempresaAsync(Guid usuarioIdPublico, CancellationToken cancellationToken = default)
     {
         var hoy = DateOnly.FromDateTime(HoraPeru.Ahora(reloj));
         var desde = new DateOnly(hoy.Year, hoy.Month, 1).ToDateTime(TimeOnly.MinValue);
@@ -93,40 +94,40 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
             e.TotalVentas, e.Emitidos, e.Pendientes, e.Rechazados, e.CertificadoVence,
             CrearAlertas([], e.CertificadoVence, hoy))).ToList();
 
-        return Resultado<IReadOnlyList<ResumenEmpresaPanel>>.Ok(resultado);
+        return ApiResponse<IReadOnlyList<ResumenEmpresaPanel>>.Ok(resultado, AppResponseMessages.EndpointOperations.PanelObtenerMultiempresa, AppResponseCodes.Messages.EndpointOperations.PanelObtenerMultiempresa);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<ReporteVentas>> ObtenerReporteVentasAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ReporteVentas>> ObtenerReporteVentasAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
     {
         if (hasta < desde)
         {
-            return Resultado<ReporteVentas>.Invalido("hasta", "La fecha final debe ser igual o posterior a la inicial.");
+            return ApiResponse<ReporteVentas>.Invalid("hasta", AppResponseMessages.BusinessErrors.Validation063, AppResponseCodes.Messages.BusinessErrors.Validation063);
         }
 
         if (desde.AddMonths(13) <= hasta)
         {
-            return Resultado<ReporteVentas>.Invalido("desde", "Elige un período de hasta 12 meses para mantener el reporte ágil.");
+            return ApiResponse<ReporteVentas>.Invalid("desde", AppResponseMessages.BusinessErrors.Validation064, AppResponseCodes.Messages.BusinessErrors.Validation064);
         }
 
         var comprobantes = await panel.ListarComprobantesAsync(empresaId, desde.ToDateTime(TimeOnly.MinValue), hasta.AddDays(1).ToDateTime(TimeOnly.MinValue), cancellationToken);
         var filas = comprobantes.Select(MapearFilaReporte).ToList();
-        return Resultado<ReporteVentas>.Ok(new ReporteVentas(desde, hasta,
+        return ApiResponse<ReporteVentas>.Ok(new ReporteVentas(desde, hasta,
             comprobantes.Where(EsAceptado).Where(c => c.Moneda == "PEN").Sum(c => c.Total), comprobantes.Count,
-            comprobantes.Count(EsPendiente), comprobantes.Count(c => c.Estado == EstadoComprobante.Rechazado), filas));
+            comprobantes.Count(EsPendiente), comprobantes.Count(c => c.Estado == EstadoComprobante.Rechazado), filas), AppResponseMessages.EndpointOperations.PanelObtenerVentas, AppResponseCodes.Messages.EndpointOperations.PanelObtenerVentas);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<ArchivoReporte>> ExportarVentasAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ArchivoReporte>> ExportarVentasAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
     {
         var reporte = await ObtenerReporteVentasAsync(empresaId, desde, hasta, cancellationToken);
-        if (!reporte.Exito)
+        if (!reporte.Status)
         {
-            return Resultado<ArchivoReporte>.Invalido(reporte.Errores);
+            return ApiResponse<ArchivoReporte>.Invalid(reporte.FieldErrors, reporte.MessageCode, reporte.MessageCodes);
         }
 
         var contenido = new StringBuilder("\uFEFFFecha;Tipo;Comprobante;Cliente;Documento;Moneda;Total;Estado;Mensaje SUNAT\r\n");
-        foreach (var fila in reporte.Valor.Comprobantes)
+        foreach (var fila in reporte.Value.Comprobantes)
         {
             contenido.AppendLine(string.Join(';', Escapar(fila.Fecha), Escapar(fila.TipoDocumento), Escapar(fila.SerieNumero),
                 Escapar(fila.Cliente), Escapar(fila.DocumentoCliente), Escapar(fila.Moneda), fila.Total.ToString("0.00", CultureInfo.InvariantCulture),
@@ -134,21 +135,21 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
         }
 
         var nombre = $"registro-ventas-{desde:yyyyMMdd}-{hasta:yyyyMMdd}.csv";
-        return Resultado<ArchivoReporte>.Ok(new ArchivoReporte(nombre, "text/csv; charset=utf-8", Encoding.UTF8.GetBytes(contenido.ToString())));
+        return ApiResponse<ArchivoReporte>.Ok(new ArchivoReporte(nombre, "text/csv; charset=utf-8", Encoding.UTF8.GetBytes(contenido.ToString())));
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<ArchivoReporte>> ExportarSireAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ArchivoReporte>> ExportarSireAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
     {
         if (hasta < desde || hasta.Year != desde.Year || hasta.Month != desde.Month)
         {
-            return Resultado<ArchivoReporte>.Invalido("desde", "El registro del SIRE se genera por mes: elige fechas del mismo mes.");
+            return ApiResponse<ArchivoReporte>.Invalid("desde", AppResponseMessages.BusinessErrors.Validation065, AppResponseCodes.Messages.BusinessErrors.Validation065);
         }
 
         var empresa = await empresas.ObtenerAsync(empresaId, cancellationToken);
         if (empresa is null)
         {
-            return Resultado<ArchivoReporte>.NoEncontrado("No encontramos la empresa.");
+            return ApiResponse<ArchivoReporte>.NotFound(AppResponseMessages.BusinessErrors.NotFound009, AppResponseCodes.Messages.BusinessErrors.NotFound009);
         }
 
         var inicio = new DateOnly(desde.Year, desde.Month, 1);
@@ -156,7 +157,7 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
         var contenido = RegistroVentasSire.Generar(empresa.Ruc, empresa.RazonSocial, inicio, filas);
         var nombre = RegistroVentasSire.NombreArchivo(empresa.Ruc, inicio, contenido.Length > 0);
 
-        return Resultado<ArchivoReporte>.Ok(new ArchivoReporte(nombre, "text/plain; charset=utf-8", new UTF8Encoding(false).GetBytes(contenido)));
+        return ApiResponse<ArchivoReporte>.Ok(new ArchivoReporte(nombre, "text/plain; charset=utf-8", new UTF8Encoding(false).GetBytes(contenido)));
     }
 
     private static bool EsAceptado(FilaReporteComprobante comprobante) => comprobante.Estado is EstadoComprobante.Aceptado or EstadoComprobante.AceptadoConObservaciones;
@@ -174,18 +175,18 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
         var pendientes = comprobantes.Count(EsPendiente);
         if (rechazados > 0)
         {
-            alertas.Add(new AlertaPanel("error", "Comprobantes rechazados", $"Tienes {rechazados} comprobante(s) rechazado(s) que requieren revisión.", "/ventas/comprobantes/facturas"));
+            alertas.Add(new AlertaPanel("error", AppResponseMessages.DashboardAlerts.RejectedTitle, AppResponseMessages.DashboardAlerts.Rejected(rechazados), "/ventas/comprobantes/facturas", AppResponseCodes.Messages.DashboardAlerts.RejectedTitle, AppResponseCodes.Messages.DashboardAlerts.Rejected));
         }
         if (pendientes > 0)
         {
-            alertas.Add(new AlertaPanel("advertencia", "Envíos pendientes", $"Hay {pendientes} comprobante(s) esperando respuesta o reintento de SUNAT.", "/ventas/comprobantes/boletas"));
+            alertas.Add(new AlertaPanel("advertencia", AppResponseMessages.DashboardAlerts.PendingTitle, AppResponseMessages.DashboardAlerts.Pending(pendientes), "/ventas/comprobantes/boletas", AppResponseCodes.Messages.DashboardAlerts.PendingTitle, AppResponseCodes.Messages.DashboardAlerts.Pending));
         }
         if (certificadoVence is { } vence)
         {
             var dias = DateOnly.FromDateTime(vence).DayNumber - hoy.DayNumber;
             if (dias is >= 0 and <= DiasAlertaCertificado)
             {
-                alertas.Add(new AlertaPanel("advertencia", "Certificado próximo a vencer", $"Tu certificado digital vence en {dias} día(s). Renuévalo para no interrumpir la emisión.", "/configuracion/certificado"));
+                alertas.Add(new AlertaPanel("advertencia", AppResponseMessages.DashboardAlerts.CertificateTitle, AppResponseMessages.DashboardAlerts.CertificateExpires(dias), "/configuracion/certificado", AppResponseCodes.Messages.DashboardAlerts.CertificateTitle, AppResponseCodes.Messages.DashboardAlerts.CertificateExpires));
             }
         }
         return alertas;

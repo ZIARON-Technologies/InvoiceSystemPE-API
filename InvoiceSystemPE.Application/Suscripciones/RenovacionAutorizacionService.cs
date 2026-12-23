@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -10,76 +11,76 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 public sealed class RenovacionAutorizacionService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioAutorizacionesRenovacion autorizaciones, OpcionesTarjetasPago opciones, TimeProvider reloj)
 {
     /// <summary>Mensaje de autorización para la operación.</summary>
-    private const string MensajeSoloPropietario = "Solo el propietario puede administrar la renovación.";
+    private const string MensajeSoloPropietario = AppResponseMessages.SharedErrors.RenewalOwnerRequired;
 
     /// <summary>Presenta el enlace y versión de condiciones antes de solicitar su aceptación.</summary>
-    public async Task<Resultado<CondicionesRenovacionPublicadas>> CondicionesAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<CondicionesRenovacionPublicadas>> CondicionesAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
         if (await CuentaPropiaAsync(empresaId, usuarioId, cancellationToken) is null)
         {
-            return Resultado<CondicionesRenovacionPublicadas>.Prohibido(MensajeSoloPropietario);
+            return ApiResponse<CondicionesRenovacionPublicadas>.Forbidden(MensajeSoloPropietario, AppResponseCodes.Messages.SharedErrors.RenewalOwnerRequired);
         }
 
         if (!opciones.RenovacionPublicada())
         {
-            return Resultado<CondicionesRenovacionPublicadas>.Conflicto("Las condiciones de renovación aún no están publicadas.");
+            return ApiResponse<CondicionesRenovacionPublicadas>.Conflict(AppResponseMessages.BusinessErrors.Conflict142, AppResponseCodes.Messages.BusinessErrors.Conflict142);
         }
 
-        return Resultado<CondicionesRenovacionPublicadas>.Ok(new CondicionesRenovacionPublicadas(opciones.VersionCondicionesRenovacion, opciones.UrlCondicionesRenovacion, false, opciones.TextoCondicionesRenovacion, opciones.HuellaCondicionesRenovacion()));
+        return ApiResponse<CondicionesRenovacionPublicadas>.Ok(new CondicionesRenovacionPublicadas(opciones.VersionCondicionesRenovacion, opciones.UrlCondicionesRenovacion, false, opciones.TextoCondicionesRenovacion, opciones.HuellaCondicionesRenovacion()), AppResponseMessages.EndpointOperations.RenovacionAutorizacionCondiciones, AppResponseCodes.Messages.EndpointOperations.RenovacionAutorizacionCondiciones);
     }
 
     /// <summary>Consulta las condiciones actualmente aceptadas por el titular.</summary>
-    public async Task<Resultado<AutorizacionRenovacionDetalle>> ObtenerAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<AutorizacionRenovacionDetalle>> ObtenerAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
         var cuenta = await CuentaPropiaAsync(empresaId, usuarioId, cancellationToken);
         if (cuenta is null)
         {
-            return Resultado<AutorizacionRenovacionDetalle>.Prohibido(MensajeSoloPropietario);
+            return ApiResponse<AutorizacionRenovacionDetalle>.Forbidden(MensajeSoloPropietario, AppResponseCodes.Messages.SharedErrors.RenewalOwnerRequired);
         }
 
         var actual = await autorizaciones.VigenteAsync(cuenta.Value, cancellationToken);
         if (actual is not null && !EvidenciaIntegra(actual))
         {
-            return Resultado<AutorizacionRenovacionDetalle>.Conflicto("No se pudo verificar la integridad de las condiciones aceptadas.");
+            return ApiResponse<AutorizacionRenovacionDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict143, AppResponseCodes.Messages.BusinessErrors.Conflict143);
         }
 
-        return Resultado<AutorizacionRenovacionDetalle>.Ok(actual is null ? null : Detalle(actual));
+        return ApiResponse<AutorizacionRenovacionDetalle>.Ok(actual is null ? null : Detalle(actual), AppResponseMessages.EndpointOperations.RenovacionAutorizacionObtener, AppResponseCodes.Messages.EndpointOperations.RenovacionAutorizacionObtener);
     }
 
     /// <summary>Guarda condiciones expresas, sin efectuar ni programar un cobro.</summary>
-    public async Task<Resultado<AutorizacionRenovacionDetalle>> AutorizarAsync(int empresaId, Guid usuarioId, SolicitudAutorizacionRenovacion solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<AutorizacionRenovacionDetalle>> AutorizarAsync(int empresaId, Guid usuarioId, SolicitudAutorizacionRenovacion solicitud, CancellationToken cancellationToken = default)
     {
         if (solicitud is null || !solicitud.AceptaCondiciones || solicitud.TarjetaId == Guid.Empty || string.IsNullOrWhiteSpace(solicitud.CodigoPlan) || solicitud.CodigoPlan.Length > 30 || !Enum.IsDefined(solicitud.Ciclo) || solicitud.ImporteMaximo <= 0 || solicitud.ImporteMaximo > 9999999999999999.99m || decimal.Round(solicitud.ImporteMaximo, 2) != solicitud.ImporteMaximo || string.IsNullOrWhiteSpace(solicitud.Moneda) || solicitud.Moneda.Length != 3 || string.IsNullOrWhiteSpace(solicitud.VersionCondiciones) || solicitud.VersionCondiciones.Length > 40)
         {
-            return Resultado<AutorizacionRenovacionDetalle>.Invalido("condiciones", "Revisa y acepta las condiciones de renovación.");
+            return ApiResponse<AutorizacionRenovacionDetalle>.Invalid("condiciones", AppResponseMessages.BusinessErrors.Validation118, AppResponseCodes.Messages.BusinessErrors.Validation118);
         }
 
         var cuenta = await CuentaPropiaAsync(empresaId, usuarioId, cancellationToken);
         if (cuenta is null)
         {
-            return Resultado<AutorizacionRenovacionDetalle>.Prohibido(MensajeSoloPropietario);
+            return ApiResponse<AutorizacionRenovacionDetalle>.Forbidden(MensajeSoloPropietario, AppResponseCodes.Messages.SharedErrors.RenewalOwnerRequired);
         }
 
         if (!opciones.RenovacionPublicada() || !string.Equals(opciones.VersionCondicionesRenovacion, solicitud.VersionCondiciones.Trim(), StringComparison.Ordinal) || !string.Equals(opciones.HuellaCondicionesRenovacion(), solicitud.HuellaCondiciones, StringComparison.Ordinal))
         {
-            return Resultado<AutorizacionRenovacionDetalle>.Conflicto("Las condiciones de renovación no están disponibles o han cambiado.");
+            return ApiResponse<AutorizacionRenovacionDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict144, AppResponseCodes.Messages.BusinessErrors.Conflict144);
         }
 
         var resultado = await autorizaciones.RegistrarAsync(cuenta.Value, solicitud.TarjetaId, usuarioId, solicitud.CodigoPlan.Trim(), solicitud.Ciclo.ToString(), solicitud.ImporteMaximo, solicitud.Moneda.Trim(), solicitud.VersionCondiciones.Trim(), reloj.GetUtcNow().UtcDateTime, Encoding.UTF8.GetBytes(opciones.TextoCondicionesRenovacion), opciones.HuellaCondicionesRenovacion(), opciones.UrlCondicionesRenovacion, cancellationToken);
-        return resultado is null ? Resultado<AutorizacionRenovacionDetalle>.Conflicto("La tarjeta, el plan o el importe cambiaron, o ya existe una autorización vigente.") : Resultado<AutorizacionRenovacionDetalle>.Ok(Detalle(resultado));
+        return resultado is null ? ApiResponse<AutorizacionRenovacionDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict145, AppResponseCodes.Messages.BusinessErrors.Conflict145) : ApiResponse<AutorizacionRenovacionDetalle>.Ok(Detalle(resultado), AppResponseMessages.EndpointOperations.RenovacionAutorizacionAutorizar, AppResponseCodes.Messages.EndpointOperations.RenovacionAutorizacionAutorizar);
     }
 
     /// <summary>Revoca las condiciones para nuevos cobros y conserva el historial.</summary>
-    public async Task<Resultado<ResultadoRevocacionRenovacion>> RevocarAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ResultadoRevocacionRenovacion>> RevocarAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
         var cuenta = await CuentaPropiaAsync(empresaId, usuarioId, cancellationToken);
         if (cuenta is null)
         {
-            return Resultado<ResultadoRevocacionRenovacion>.Prohibido(MensajeSoloPropietario);
+            return ApiResponse<ResultadoRevocacionRenovacion>.Forbidden(MensajeSoloPropietario, AppResponseCodes.Messages.SharedErrors.RenewalOwnerRequired);
         }
 
         var revocada = await autorizaciones.RevocarAsync(cuenta.Value, usuarioId, reloj.GetUtcNow().UtcDateTime, cancellationToken);
-        return revocada.Revocada ? Resultado<ResultadoRevocacionRenovacion>.Ok(revocada) : Resultado<ResultadoRevocacionRenovacion>.Conflicto("No existe una autorización vigente para revocar.");
+        return revocada.Revocada ? ApiResponse<ResultadoRevocacionRenovacion>.Ok(revocada, AppResponseMessages.EndpointOperations.RenovacionAutorizacionRevocar, AppResponseCodes.Messages.EndpointOperations.RenovacionAutorizacionRevocar) : ApiResponse<ResultadoRevocacionRenovacion>.Conflict(AppResponseMessages.BusinessErrors.Conflict146, AppResponseCodes.Messages.BusinessErrors.Conflict146);
     }
 
     private async Task<int?> CuentaPropiaAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken)

@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Sunat;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -49,12 +50,12 @@ public static partial class LectorCdr
         }
 
         var respuesta = documento.Descendants(Cac + "DocumentResponse").Elements(Cac + "Response").FirstOrDefault()
-            ?? throw new FormatException("La respuesta de SUNAT no trae cac:DocumentResponse/cac:Response.");
+            ?? throw new FormatException(AppResponseMessages.TechnicalErrors.Message111);
 
         var textoCodigo = respuesta.Element(Cbc + "ResponseCode")?.Value.Trim();
         if (!int.TryParse(textoCodigo, out var codigo))
         {
-            throw new FormatException($"El código de respuesta del CDR no es numérico: '{textoCodigo}'.");
+            throw new FormatException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message016, (object)(textoCodigo)));
         }
 
         var descripcion = respuesta.Element(Cbc + "Description")?.Value.Trim() ?? string.Empty;

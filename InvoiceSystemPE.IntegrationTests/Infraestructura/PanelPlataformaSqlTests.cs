@@ -106,10 +106,13 @@ public sealed class PanelPlataformaSqlTests
             await db.SaveChangesAsync();
             var cargoDevuelto = new InvoiceSystemPE.Domain.Interfaces.CargoPasarela(pagoOrigen.ReferenciaProveedor, 1000, 0, "PEN", pagoOrigen.IntentoPago.Orden.IdPublico, true, true, false, 1000);
             var incidencias = new AplicacionPagosRepository(db);
-            Assert.That(await incidencias.RegistrarIncidenciaAsync(cargoDevuelto, ahora), Is.True);
-            Assert.That((await db.Set<PeriodoContratado>().AsNoTracking().SingleAsync(x => x.Id == periodoMejora.Id)).BloqueadoPorPago, Is.True);
-            Assert.That(await new SuscripcionesRepository(db).CreditoObservadoAsync(primera.Id, periodoMejora.Id), Is.True);
-            Assert.That(await new SuscripcionesRepository(db).CreditoObservadoAsync(segunda.Id, periodoMejora.Id), Is.True);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(await incidencias.RegistrarIncidenciaAsync(cargoDevuelto, ahora), Is.True);
+                Assert.That((await db.Set<PeriodoContratado>().AsNoTracking().SingleAsync(x => x.Id == periodoMejora.Id)).BloqueadoPorPago, Is.True);
+                Assert.That(await new SuscripcionesRepository(db).CreditoObservadoAsync(primera.Id, periodoMejora.Id), Is.True);
+                Assert.That(await new SuscripcionesRepository(db).CreditoObservadoAsync(segunda.Id, periodoMejora.Id), Is.True);
+            }
         }
         finally
         {
@@ -150,22 +153,25 @@ public sealed class PanelPlataformaSqlTests
             await using (var intentoContexto = new AppDbContext(opciones, new EmpresaActual()))
             await using (var txTitular = await bloqueador.Database.BeginTransactionAsync())
             {
-                await bloqueador.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
+                await bloqueador.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
                 var intento = new IntentoPago { OrdenContratacionId = mejora.Id, AceptadoPor = titular, AceptadoEl = ahora, ExpiraEl = ahora.AddMinutes(30), Estado = EstadoIntentoPago.Preparando };
                 var reservaPendiente = new IntentosPagoRepository(intentoContexto).ReservarAsync(cuenta.Id, intento);
                 await Task.Delay(150);
                 Assert.That(reservaPendiente.IsCompleted, Is.False);
                 await bloqueador.CuentasUsuarios.Where(x => x.CuentaId == cuenta.Id).ExecuteUpdateAsync(x => x.SetProperty(c => c.EsPropietario, false));
                 await txTitular.CommitAsync();
-                Assert.That(await reservaPendiente.WaitAsync(TimeSpan.FromSeconds(20)), Is.EqualTo(InvoiceSystemPE.Domain.Interfaces.ResultadoReservaPago.ExisteOtraOrdenPendiente));
-                Assert.That(await db.Set<IntentoPago>().AsNoTracking().AnyAsync(x => x.OrdenContratacionId == mejora.Id), Is.False);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(await reservaPendiente.WaitAsync(TimeSpan.FromSeconds(20)), Is.EqualTo(InvoiceSystemPE.Domain.Interfaces.ResultadoReservaPago.ExisteOtraOrdenPendiente));
+                    Assert.That(await db.Set<IntentoPago>().AsNoTracking().AnyAsync(x => x.OrdenContratacionId == mejora.Id), Is.False);
+                }
             }
             await db.CuentasUsuarios.Where(x => x.CuentaId == cuenta.Id).ExecuteUpdateAsync(x => x.SetProperty(c => c.EsPropietario, true));
 
             await using var devuelve = new AppDbContext(opciones, new EmpresaActual());
             await using var reserva = new AppDbContext(opciones, new EmpresaActual());
             await using var transaccion = await devuelve.Database.BeginTransactionAsync();
-            await devuelve.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
+            await devuelve.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuenta.Id}").SingleAsync();
             await devuelve.Set<PagoVerificado>().Where(x => x.Id == pago.Id).ExecuteUpdateAsync(x => x.SetProperty(y => y.CentimosDevueltos, 100));
             var intentoNuevo = new IntentoPago { OrdenContratacionId = mejora.Id, AceptadoPor = titular, AceptadoEl = ahora, ExpiraEl = ahora.AddMinutes(30), Estado = EstadoIntentoPago.Preparando };
             var pendiente = new IntentosPagoRepository(reserva).ReservarAsync(cuenta.Id, intentoNuevo);
@@ -174,8 +180,11 @@ public sealed class PanelPlataformaSqlTests
             await transaccion.CommitAsync();
             var resultado = await pendiente.WaitAsync(TimeSpan.FromSeconds(20));
 
-            Assert.That(resultado, Is.EqualTo(InvoiceSystemPE.Domain.Interfaces.ResultadoReservaPago.ExisteOtraOrdenPendiente));
-            Assert.That(await db.Set<IntentoPago>().AsNoTracking().AnyAsync(x => x.OrdenContratacionId == mejora.Id), Is.False);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(resultado, Is.EqualTo(InvoiceSystemPE.Domain.Interfaces.ResultadoReservaPago.ExisteOtraOrdenPendiente));
+                Assert.That(await db.Set<IntentoPago>().AsNoTracking().AnyAsync(x => x.OrdenContratacionId == mejora.Id), Is.False);
+            }
 
             var operador = new Usuario { Correo = "operador@example.invalid", Nombres = "Operador", ApellidoPaterno = "Prueba", ApellidoMaterno = "Prueba", PasswordHash = "ficticio", Activo = true, MfaHabilitado = true };
             var banco = new EntidadFinanciera { Codigo = "BANCO-PRUEBA", Nombre = "Banco de prueba", Activa = true };
@@ -191,8 +200,11 @@ public sealed class PanelPlataformaSqlTests
                 Assert.That(resultadoVoucher, Is.EqualTo(InvoiceSystemPE.Domain.Interfaces.ResultadoResolucionVoucher.Conflicto));
             }
 
-            Assert.That((await db.Set<VoucherTransferencia>().AsNoTracking().SingleAsync(x => x.Id == voucher.Id)).PendienteRevision, Is.True);
-            Assert.That(await db.Set<PeriodoContratado>().AsNoTracking().CountAsync(x => x.CuentaId == cuenta.Id), Is.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((await db.Set<VoucherTransferencia>().AsNoTracking().SingleAsync(x => x.Id == voucher.Id)).PendienteRevision, Is.True);
+                Assert.That(await db.Set<PeriodoContratado>().AsNoTracking().CountAsync(x => x.CuentaId == cuenta.Id), Is.EqualTo(1));
+            }
             db.Remove(voucher);
             await db.SaveChangesAsync();
 

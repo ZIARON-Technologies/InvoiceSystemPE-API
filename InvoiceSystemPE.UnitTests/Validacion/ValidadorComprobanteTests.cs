@@ -134,6 +134,9 @@ public class ValidadorComprobanteTests
         {
             Assert.That(errores.Select(e => e.Campo), Is.EquivalentTo(["serie", "numero", "moneda"]));
             Assert.That(errores.First(e => e.Campo == "serie").Mensaje, Does.Contain("empieza con F"));
+            Assert.That(errores.First(e => e.Campo == "serie").MessageCode, Is.EqualTo("DomainTemplates.Message008"));
+            Assert.That(errores.First(e => e.Campo == "numero").MessageCode, Is.EqualTo("DomainValidation.Message029"));
+            Assert.That(errores.First(e => e.Campo == "moneda").MessageCode, Is.EqualTo("DomainTemplates.Message009"));
         }
     }
 
@@ -247,7 +250,7 @@ public class ValidadorComprobanteTests
         primero.Descripcion = " ";
         primero.UnidadMedida = "unidad";
 
-        Assert.That(Campos(comprobante), Is.EquivalentTo(["items[1].descripcion", "items[1].unidadMedida", "items[2].codigoProductoSunat"]));
+        Assert.That(Campos(comprobante), Is.EquivalentTo(["items[0].descripcion", "items[0].unidadMedida", "items[1].codigoProductoSunat"]));
     }
 
     /// <summary>
@@ -267,10 +270,10 @@ public class ValidadorComprobanteTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Campos(igvMalCalculado), Is.EqualTo(["items[1].igv"]));
+            Assert.That(Campos(igvMalCalculado), Is.EqualTo(["items[0].igv"]));
             Assert.That(Campos(totalAlterado), Is.EqualTo(["total"]));
             Assert.That(Campos(tasaNoPermitida), Does.Contain("porcentajeIgv"));
-            Assert.That(Campos(exoneradoConIgv), Is.EqualTo(["items[1].igv"]));
+            Assert.That(Campos(exoneradoConIgv), Is.EqualTo(["items[0].igv"]));
         }
     }
 
@@ -286,6 +289,25 @@ public class ValidadorComprobanteTests
         Assert.That(Campos(comprobante), Does.Contain("items"));
     }
 
+    /// <summary>Las reglas de valor unitario identifican el caso gratuito y el caso ordinario.</summary>
+    [Test]
+    public void Valor_unitario_conserva_codigo_segun_la_operacion()
+    {
+        var ordinaria = Factura();
+        ordinaria.Items.First().ValorUnitario = 0;
+        var gratuita = Factura();
+        gratuita.Items.First().TipoAfectacionIgv = TipoAfectacionIgv.ExoneradoGratuito;
+        gratuita.Items.First().ValorUnitario = 1;
+
+        var errorOrdinario = ValidadorComprobante.Validar(ordinaria, EmpresaValida()).First(error => error.Campo.EndsWith(".valorUnitario", StringComparison.Ordinal));
+        var errorGratuito = ValidadorComprobante.Validar(gratuita, EmpresaValida()).First(error => error.Campo.EndsWith(".valorUnitario", StringComparison.Ordinal));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(errorOrdinario.MessageCode, Is.EqualTo("DomainTemplates.PositiveItemValue"));
+            Assert.That(errorGratuito.MessageCode, Is.EqualTo("DomainTemplates.FreeItemValue"));
+        }
+    }
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
@@ -308,6 +330,8 @@ public class ValidadorComprobanteTests
 
         var alContadoConCuotas = AlCredito((1, 300.00m, 15));
         alContadoConCuotas.FormaPago = FormaPago.Contado;
+        var conRetencion = AlCredito((1, 290.00m, 15));
+        conRetencion.RetencionMonto = 20m;
         var vencida = AlCredito((1, 300.00m, 15));
         vencida.Cuotas.First().FechaVencimiento = new DateOnly(2027, 1, 15);
 
@@ -316,6 +340,8 @@ public class ValidadorComprobanteTests
             Assert.That(Campos(AlCredito((1, 150.00m, 15), (2, 150.00m, 28))), Is.Empty);
             Assert.That(Campos(AlCredito()), Is.EqualTo(["cuotas"]), "Sin cuotas");
             Assert.That(Campos(AlCredito((1, 200.00m, 15), (2, 200.00m, 28))), Is.EqualTo(["cuotas"]), "Supera el total");
+            Assert.That(ValidadorComprobante.Validar(AlCredito((1, 200.00m, 15), (2, 200.00m, 28)), EmpresaValida()).Single().MessageCode, Is.EqualTo("DomainTemplates.InstallmentsAboveTotal"));
+            Assert.That(ValidadorComprobante.Validar(conRetencion, EmpresaValida()).Any(error => error.MessageCode == "DomainTemplates.InstallmentsAboveNet"), Is.True);
             Assert.That(Campos(AlCredito((1, 100.00m, 15), (3, 100.00m, 28))), Is.EqualTo(["cuotas"]), "Numeración con saltos");
             Assert.That(Campos(AlCredito((1, 0m, 15))), Is.EqualTo(["cuotas"]), "Monto en cero");
             Assert.That(Campos(vencida), Is.EqualTo(["cuotas"]), "Vence el mismo día de la emisión");
@@ -386,7 +412,7 @@ public class ValidadorComprobanteTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(sinErrores, Is.Empty);
-            Assert.That(errores.Select(e => e.Campo), Is.EquivalentTo(["tipoOperacion", "items[1].codigoProductoSunat"]));
+            Assert.That(errores.Select(e => e.Campo), Is.EquivalentTo(["tipoOperacion", "items[0].codigoProductoSunat"]));
         }
     }
 

@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -39,7 +40,7 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         var url = DireccionServicio(empresa);
         if (url is null)
         {
-            return Respuesta(ResultadoEnvio.NoRecibido, null, "La empresa envía por OSE, pero no tiene configurada la dirección del servicio de la OSE.", null, 0);
+            return Respuesta(ResultadoEnvio.NoRecibido, null, AppResponseMessages.Sunat.Message001, null, 0);
         }
 
         var zip = ArchivoZip.Comprimir(documento.NombreArchivo + ".xml", documento.Xml);
@@ -50,7 +51,7 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         if (respuesta.ErrorComunicacion is not null)
         {
             return Respuesta(ResultadoEnvio.ErrorTemporal, null,
-                "No pudimos comunicarnos con SUNAT. El comprobante quedó guardado y lo enviaremos de nuevo automáticamente.", respuesta.ErrorComunicacion, duracion);
+                AppResponseMessages.Sunat.Message002, respuesta.ErrorComunicacion, duracion);
         }
 
         if (respuesta.EsFalla)
@@ -74,7 +75,7 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         var url = DireccionServicio(empresa);
         if (url is null)
         {
-            return Lote(ResultadoEnvio.NoRecibido, null, null, "La empresa no tiene configurada la dirección SUNAT u OSE.", null, 0);
+            return Lote(ResultadoEnvio.NoRecibido, null, null, AppResponseMessages.Sunat.Message003, null, 0);
         }
 
         var reloj = Stopwatch.StartNew();
@@ -84,7 +85,7 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         var duracion = (int)reloj.ElapsedMilliseconds;
         if (respuesta.ErrorComunicacion is not null)
         {
-            return Lote(ResultadoEnvio.ErrorTemporal, null, null, "No pudimos comunicarnos con SUNAT. Reintentaremos el lote.", null, duracion);
+            return Lote(ResultadoEnvio.ErrorTemporal, null, null, AppResponseMessages.Sunat.Message035, null, duracion);
         }
 
         if (respuesta.EsFalla)
@@ -96,8 +97,8 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         var ticket = respuesta.Valor("ticket");
 
         return string.IsNullOrWhiteSpace(ticket)
-            ? Lote(ResultadoEnvio.ErrorTemporal, null, null, "SUNAT respondió sin ticket. Reintentaremos el lote.", null, duracion)
-            : Lote(ResultadoEnvio.Aceptado, ticket, null, "SUNAT recibió el lote; estamos consultando su resultado.", null, duracion);
+            ? Lote(ResultadoEnvio.ErrorTemporal, null, null, AppResponseMessages.Sunat.Message004, null, duracion)
+            : Lote(ResultadoEnvio.Aceptado, ticket, null, AppResponseMessages.Sunat.Message005, null, duracion);
     }
 
     /// <inheritdoc />
@@ -111,7 +112,7 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         var url = DireccionServicio(empresa);
         if (url is null)
         {
-            return Lote(ResultadoEnvio.NoRecibido, ticket, null, "La empresa no tiene configurada la dirección SUNAT u OSE.", null, 0);
+            return Lote(ResultadoEnvio.NoRecibido, ticket, null, AppResponseMessages.Sunat.Message003, null, 0);
         }
 
         var reloj = Stopwatch.StartNew();
@@ -119,18 +120,18 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         var duracion = (int)reloj.ElapsedMilliseconds;
         if (respuesta.ErrorComunicacion is not null)
         {
-            return Lote(ResultadoEnvio.ErrorTemporal, ticket, null, "No pudimos consultar el ticket de SUNAT. Reintentaremos.", null, duracion);
+            return Lote(ResultadoEnvio.ErrorTemporal, ticket, null, AppResponseMessages.Sunat.Message036, null, duracion);
         }
 
         var estado = respuesta.Valor("statusCode");
         if (estado == "98")
         {
-            return Lote(ResultadoEnvio.ErrorTemporal, ticket, "98", "SUNAT aún está procesando el lote.", null, duracion);
+            return Lote(ResultadoEnvio.ErrorTemporal, ticket, "98", AppResponseMessages.Sunat.Message006, null, duracion);
         }
 
         if (estado == "99")
         {
-            return Lote(ResultadoEnvio.Rechazado, ticket, "99", "SUNAT reportó errores al procesar el lote.", null, duracion);
+            return Lote(ResultadoEnvio.Rechazado, ticket, "99", AppResponseMessages.Sunat.Message007, null, duracion);
         }
 
         var cdr = LeerConstancia(respuesta.Valor("content"), ticket, duracion);
@@ -148,19 +149,19 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
     {
         if (empresa.Ambiente != AmbienteSunat.Produccion)
         {
-            return Respuesta(ResultadoEnvio.ErrorTemporal, "1033", "SUNAT indicó que el comprobante ya existe; en beta se volverá a consultar automáticamente.", null, 0);
+            return Respuesta(ResultadoEnvio.ErrorTemporal, "1033", AppResponseMessages.Sunat.Message008, null, 0);
         }
 
         var partes = documento.NombreArchivo.Split('-');
         if (partes.Length != 4)
         {
-            return Respuesta(ResultadoEnvio.NoRecibido, null, "No se puede consultar el CDR porque el nombre del comprobante no es válido.", null, 0);
+            return Respuesta(ResultadoEnvio.NoRecibido, null, AppResponseMessages.Sunat.Message009, null, 0);
         }
 
         var url = DireccionServicio(empresa);
         if (url is null)
         {
-            return Respuesta(ResultadoEnvio.NoRecibido, null, "La empresa no tiene configurada la dirección SUNAT u OSE.", null, 0);
+            return Respuesta(ResultadoEnvio.NoRecibido, null, AppResponseMessages.Sunat.Message003, null, 0);
         }
 
         var reloj = Stopwatch.StartNew();
@@ -169,7 +170,7 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         var duracion = (int)reloj.ElapsedMilliseconds;
         if (respuesta.ErrorComunicacion is not null)
         {
-            return Respuesta(ResultadoEnvio.ErrorTemporal, "1033", "No pudimos consultar la constancia del comprobante ya registrado. Reintentaremos.", respuesta.ErrorComunicacion, duracion);
+            return Respuesta(ResultadoEnvio.ErrorTemporal, "1033", AppResponseMessages.Sunat.Message037, respuesta.ErrorComunicacion, duracion);
         }
 
         if (respuesta.EsFalla)
@@ -207,7 +208,7 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         if (string.IsNullOrWhiteSpace(base64))
         {
             return Respuesta(ResultadoEnvio.ErrorTemporal, null,
-                "SUNAT respondió sin constancia de recepción. Lo volveremos a enviar automáticamente.", "applicationResponse vacío", duracion);
+                AppResponseMessages.Sunat.Message010, AppResponseMessages.Sunat.Message011, duracion);
         }
 
         byte[] zip;
@@ -215,14 +216,14 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         try
         {
             zip = Convert.FromBase64String(base64);
-            var (_, contenido) = ArchivoZip.ExtraerXml(zip) ?? throw new InvalidDataException("El ZIP de respuesta no trae el XML del CDR.");
+            var (_, contenido) = ArchivoZip.ExtraerXml(zip) ?? throw new InvalidDataException(AppResponseMessages.TechnicalErrors.Message114);
             cdr = LectorCdr.Leer(contenido);
         }
         catch (Exception ex) when (ex is FormatException or InvalidDataException or System.Xml.XmlException)
         {
-            logger.LogWarning(ex, "No se pudo leer el CDR de {Archivo}.", nombreArchivo);
+            logger.LogWarning(ex, AppResponseMessages.TechnicalLogs.Message033, nombreArchivo);
             return Respuesta(ResultadoEnvio.ErrorTemporal, null,
-                "No se pudo leer la constancia de SUNAT. Lo volveremos a enviar automáticamente.", ex.Message, duracion);
+                AppResponseMessages.Sunat.Message012, ex.Message, duracion);
         }
 
         var codigo = cdr.CodigoRespuesta.ToString("0000", System.Globalization.CultureInfo.InvariantCulture);
@@ -230,8 +231,8 @@ public sealed class ServicioSunat(ClienteSoapSunat cliente, IOptions<OpcionesSun
         {
             var observado = cdr.Observaciones.Count > 0;
             var mensaje = observado
-                ? $"SUNAT aceptó el comprobante con {cdr.Observaciones.Count} observación(es). Es válido y puedes entregarlo; revisa las observaciones para evitarlas en los próximos."
-                : "SUNAT aceptó el comprobante. Ya es válido y puedes entregarlo a tu cliente.";
+                ? string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.SunatTemplates.AcceptedWithObservations, cdr.Observaciones.Count)
+                : AppResponseMessages.ProviderMessages.DocumentAccepted;
             return new RespuestaSunat(observado ? ResultadoEnvio.AceptadoConObservaciones : ResultadoEnvio.Aceptado,
                 "0", mensaje, cdr.Descripcion, cdr.Observaciones, zip, duracion);
         }

@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -16,7 +17,7 @@ public sealed class RenovacionesPruebaJob(IServiceScopeFactory scopes, OpcionesR
 
         if (opciones.IntervaloSegundos is < 5 or > 86400 || opciones.AnticipacionHoras is < 1 or > 744 || opciones.TamanoLote is < 1 or > 100)
         {
-            logger.LogError("La configuración del proceso de renovación de prueba no es válida.");
+            logger.LogError(AppResponseMessages.TechnicalLogs.Message043);
             return;
         }
 
@@ -32,7 +33,7 @@ public sealed class RenovacionesPruebaJob(IServiceScopeFactory scopes, OpcionesR
                 cursor = resultado.Cursor;
                 if (resultado.Evaluadas > 0 && logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("Renovaciones de prueba: {Evaluadas} evaluadas, {Verificadas} verificadas, {Pendientes} pendientes y {Errores} errores.", resultado.Evaluadas, resultado.Verificadas, resultado.Pendientes, resultado.Errores);
+                    logger.LogInformation(AppResponseMessages.TechnicalLogs.Message044, resultado.Evaluadas, resultado.Verificadas, resultado.Pendientes, resultado.Errores);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -44,7 +45,7 @@ public sealed class RenovacionesPruebaJob(IServiceScopeFactory scopes, OpcionesR
                 ciclo.Fallo(eventos, ex);
                 // No se registran excepciones que puedan contener referencias de pago o datos personales.
 #pragma warning disable S6667
-                logger.LogError("No se pudo completar el recorrido de renovaciones de prueba.");
+                logger.LogError(AppResponseMessages.TechnicalLogs.Message045);
 #pragma warning restore S6667
             }
         }

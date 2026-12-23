@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -22,7 +23,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La renovación gratuita requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message043);
         }
 
         var cuentaId = await db.Set<ReservaRenovacion>().AsNoTracking().Where(x => x.IdPublico == reservaId).Select(x => (int?)x.CuentaId).FirstOrDefaultAsync(cancellationToken);
@@ -33,7 +34,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.AsNoTracking().SingleOrDefaultAsync(x => x.Id == cuentaId.Value, cancellationToken);
         var reserva = await db.Set<ReservaRenovacion>().AsNoTracking().Include(x => x.AutorizacionRenovacion).ThenInclude(x => x.TarjetaPago)
             .Include(x => x.PeriodoOrigen).ThenInclude(x => x.Suscripcion)
@@ -70,7 +71,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         var planId = origen.Suscripcion.PlanId;
         var plan = db.Database.IsSqlServer()
-            ? await db.Planes.FromSqlInterpolated($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {planId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+            ? await db.Planes.FromSql($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {planId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
             : await db.Planes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == planId, cancellationToken);
         if (plan is null || !plan.Activo || plan.Codigo != autorizacion.CodigoPlan
             || origen.PropuestaPersonalizadaId is null && (plan.MaxEmpresas != origen.MaxEmpresas || plan.MaxUsuarios != origen.MaxUsuarios || plan.MaxComprobantesMes != origen.MaxComprobantesMes || plan.PermiteApi != origen.PermiteApi))
@@ -152,7 +153,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La preparación de envío requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message044);
         }
 
         var cuentaId = await db.Set<ReservaRenovacion>().AsNoTracking().Where(x => x.IdPublico == reservaId).Select(x => (int?)x.CuentaId).FirstOrDefaultAsync(cancellationToken);
@@ -163,7 +164,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.AsNoTracking().SingleOrDefaultAsync(x => x.Id == cuentaId.Value, cancellationToken);
         var reserva = await db.Set<ReservaRenovacion>().AsNoTracking().Include(x => x.IntentoPago).ThenInclude(x => x.Orden)
             .Include(x => x.AutorizacionRenovacion).ThenInclude(x => x.TarjetaPago)
@@ -195,7 +196,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         var planId = periodo.Suscripcion.PlanId;
         var plan = db.Database.IsSqlServer()
-            ? await db.Planes.FromSqlInterpolated($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {planId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+            ? await db.Planes.FromSql($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {planId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
             : await db.Planes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == planId, cancellationToken);
         if (plan is null || !plan.Activo || plan.Codigo != autorizacion.CodigoPlan || !Enum.IsDefined(periodo.Ciclo)
             || periodo.PropuestaPersonalizadaId is null && (plan.MaxEmpresas != periodo.MaxEmpresas || plan.MaxUsuarios != periodo.MaxUsuarios || plan.MaxComprobantesMes != periodo.MaxComprobantesMes || plan.PermiteApi != periodo.PermiteApi)
@@ -256,7 +257,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La preparación de renovación requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message045);
         }
 
         var cuentaId = await db.Set<ReservaRenovacion>().AsNoTracking().Where(x => x.IdPublico == reservaId).Select(x => (int?)x.CuentaId).FirstOrDefaultAsync(cancellationToken);
@@ -267,7 +268,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId.Value, cancellationToken);
         var reserva = await db.Set<ReservaRenovacion>().Include(x => x.IntentoPago).ThenInclude(x => x.Orden)
             .Include(x => x.AutorizacionRenovacion).ThenInclude(x => x.TarjetaPago)
@@ -299,7 +300,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         var planId = periodo.Suscripcion.PlanId;
         var plan = db.Database.IsSqlServer()
-            ? await db.Planes.FromSqlInterpolated($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {planId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+            ? await db.Planes.FromSql($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {planId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
             : await db.Planes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == planId, cancellationToken);
         if (plan is null || !plan.Activo || plan.Codigo != autorizacion.CodigoPlan || !Enum.IsDefined(periodo.Ciclo)
             || periodo.PropuestaPersonalizadaId is null && (plan.MaxEmpresas != periodo.MaxEmpresas || plan.MaxUsuarios != periodo.MaxUsuarios || plan.MaxComprobantesMes != periodo.MaxComprobantesMes || plan.PermiteApi != periodo.PermiteApi))
@@ -347,7 +348,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La reserva de renovación requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message046);
         }
 
         var cuentaId = await db.Set<AutorizacionRenovacion>().AsNoTracking().Where(x => x.IdPublico == autorizacionId).Select(x => (int?)x.CuentaId).FirstOrDefaultAsync(cancellationToken);
@@ -358,7 +359,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId.Value, cancellationToken);
         var autorizacion = await db.Set<AutorizacionRenovacion>().AsNoTracking().Include(x => x.TarjetaPago).Include(x => x.PeriodoContratado).ThenInclude(x => x.Suscripcion).ThenInclude(x => x.Plan).Include(x => x.PeriodoContratado).ThenInclude(x => x.PropuestaPersonalizada).ThenInclude(x => x.Solicitud)
             .SingleOrDefaultAsync(x => x.IdPublico == autorizacionId && x.CuentaId == cuentaId.Value, cancellationToken);
@@ -394,7 +395,7 @@ public sealed class ReservasRenovacionRepository(AppDbContext db, OpcionesTarjet
 
         var planId = periodo.Suscripcion.PlanId;
         var plan = db.Database.IsSqlServer()
-            ? await db.Planes.FromSqlInterpolated($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {planId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+            ? await db.Planes.FromSql($"SELECT * FROM [Plan] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {planId}").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
             : await db.Planes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == planId, cancellationToken);
         if (plan is null || !plan.Activo || plan.Codigo != autorizacion.CodigoPlan)
         {

@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Common;
+
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>
@@ -31,6 +33,6 @@ public sealed class SolicitudAutenticacionCargo
     /// <returns>Texto protegido.</returns>
     public override string ToString()
     {
-        return "Solicitud de autenticación de cargo [protegida]";
+        return AppResponseMessages.ProtectedDescriptions.AuthenticationRequest;
     }
 }

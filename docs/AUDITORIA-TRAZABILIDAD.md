@@ -1,6 +1,6 @@
 # Auditoría y trazabilidad
 
-Estado al 04/12/2026 (backend implementado en local; frontend pendiente). Complementa `RELEVO-SEGURIDAD-COBROS-ETAPA-8.md` y `PENDIENTES.md`.
+Estado al 04/12/2026 (backend implementado en local; frontend pendiente). Pendientes en `PENDIENTES.md`.
 
 ## Dos registros separados
 

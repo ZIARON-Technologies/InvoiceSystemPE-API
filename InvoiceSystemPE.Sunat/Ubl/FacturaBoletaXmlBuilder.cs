@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
@@ -9,7 +10,7 @@ namespace InvoiceSystemPE.Sunat.Ubl;
 /// <summary>
 /// Genera el XML UBL 2.1 de una factura, boleta, nota de crédito o nota de débito a partir de un comprobante ya calculado.
 /// El XML sale sin firma: la firma digital se agrega después dentro de <c>ext:UBLExtensions</c>.
-/// Estructura y reglas: <c>docs/ETAPA-1-CONTEXTO.md</c> y <c>docs/sunat/REGLAS-FACTURA.md</c>.
+/// Estructura y reglas: <c>docs/EMISION-SUNAT.md</c> y <c>docs/sunat/REGLAS-FACTURA.md</c>.
 /// </summary>
 public static class FacturaBoletaXmlBuilder
 {
@@ -93,13 +94,13 @@ public static class FacturaBoletaXmlBuilder
 
         if (comprobante.TipoDocumento is not (TipoDocumento.Factura or TipoDocumento.Boleta or TipoDocumento.NotaCredito or TipoDocumento.NotaDebito))
         {
-            throw new ArgumentException($"Este generador no admite el tipo '{comprobante.TipoDocumento}'.", nameof(comprobante));
+            throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message019, (object)(comprobante.TipoDocumento)), nameof(comprobante));
         }
 
         var items = comprobante.Items.OrderBy(i => i.Orden).ToList();
         if (items.Count == 0)
         {
-            throw new ArgumentException("El comprobante no tiene ítems.", nameof(comprobante));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message117, nameof(comprobante));
         }
 
         var moneda = comprobante.Moneda;
@@ -169,7 +170,7 @@ public static class FacturaBoletaXmlBuilder
         if (c.DocModificadoTipo is null || c.DocModificadoSerie is null || c.DocModificadoNumero is null
             || c.MotivoCodigo is null || c.MotivoDescripcion is null)
         {
-            throw new ArgumentException("Una nota debe tener documento modificado, motivo y sustento.", nameof(c));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message118, nameof(c));
         }
 
         var documento = $"{c.DocModificadoSerie}-{c.DocModificadoNumero.Value.ToString(CultureInfo.InvariantCulture)}";

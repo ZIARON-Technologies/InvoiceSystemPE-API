@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
@@ -36,7 +37,7 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
 
         if (logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Catálogos SUNAT: se agregaron {Catalogos} catálogos, {Items} códigos, {Productos} códigos de producto y {Ubigeos} ubigeos.", catalogos, items, productos, ubigeos);
+            logger.LogInformation(AppResponseMessages.TechnicalLogs.Message023, catalogos, items, productos, ubigeos);
         }
 
         return new Resultado(catalogos, items, productos, ubigeos);

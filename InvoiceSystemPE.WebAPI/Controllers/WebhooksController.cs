@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Webhooks;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -16,10 +19,19 @@ public sealed class WebhooksController(IWebhooksService webhooks) : ApiControlle
     /// <summary>Eventos a los que se puede suscribir un webhook (código y descripción).</summary>
     /// <returns>La lista de eventos disponibles.</returns>
     [HttpGet("eventos")]
-    [ProducesResponseType<InvoiceSystemPE.WebAPI.Respuestas.ApiResponse<object>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<EventoWebhook>>>(StatusCodes.Status200OK)]
     public IActionResult Eventos()
     {
-        return Ok(webhooks.Eventos());
+        var response = webhooks.Eventos();
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>Historial de las últimas entregas de un webhook: evento, estado, intentos y respuesta HTTP.</summary>
@@ -27,18 +39,38 @@ public sealed class WebhooksController(IWebhooksService webhooks) : ApiControlle
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Las entregas más recientes primero.</returns>
     [HttpGet("{idPublico:guid}/entregas")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<EntregaWebhook>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Entregas(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await webhooks.EntregasAsync(idPublico, cancellationToken), Ok);
+        var operationResponse = await webhooks.EntregasAsync(idPublico, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista los webhooks de la empresa activa sin revelar secretos.</summary>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Los destinos configurados.</returns>
     [HttpGet]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<WebhookDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(CancellationToken cancellationToken)
     {
-        return Responder(await webhooks.ListarAsync(cancellationToken), Ok);
+        var operationResponse = await webhooks.ListarAsync(cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Crea un webhook HTTPS y devuelve su secreto una sola vez.</summary>
@@ -47,9 +79,19 @@ public sealed class WebhooksController(IWebhooksService webhooks) : ApiControlle
     /// <returns>El destino creado y el secreto para guardar en el integrador.</returns>
     [HttpPost]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<WebhookDetalle>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Crear(DatosWebhook datos, CancellationToken cancellationToken)
     {
-        return Responder(await webhooks.CrearAsync(EmpresaActual, datos, cancellationToken), x => StatusCode(StatusCodes.Status201Created, x));
+        var operationResponse = await webhooks.CrearAsync(EmpresaActual, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return StatusCode(StatusCodes.Status201Created, operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Actualiza URL, eventos o estado de un webhook.</summary>
@@ -59,9 +101,19 @@ public sealed class WebhooksController(IWebhooksService webhooks) : ApiControlle
     /// <returns>El destino actualizado.</returns>
     [HttpPut("{idPublico:guid}")]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<WebhookDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Actualizar(Guid idPublico, DatosWebhook datos, CancellationToken cancellationToken)
     {
-        return Responder(await webhooks.ActualizarAsync(idPublico, datos, cancellationToken), Ok);
+        var operationResponse = await webhooks.ActualizarAsync(idPublico, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Revoca el secreto anterior y devuelve el nuevo secreto una sola vez.</summary>
@@ -70,9 +122,19 @@ public sealed class WebhooksController(IWebhooksService webhooks) : ApiControlle
     /// <returns>El webhook con su secreto nuevo.</returns>
     [HttpPost("{idPublico:guid}/regenerar-secreto")]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<WebhookDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RegenerarSecreto(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await webhooks.RegenerarSecretoAsync(idPublico, cancellationToken), Ok);
+        var operationResponse = await webhooks.RegenerarSecretoAsync(idPublico, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Elimina un webhook y su historial de entregas.</summary>
@@ -83,6 +145,15 @@ public sealed class WebhooksController(IWebhooksService webhooks) : ApiControlle
     [RequiereReautenticacion]
     public async Task<IActionResult> Eliminar(Guid idPublico, CancellationToken cancellationToken)
     {
-        return Responder(await webhooks.EliminarAsync(idPublico, cancellationToken), _ => NoContent());
+        var operationResponse = await webhooks.EliminarAsync(idPublico, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return NoContent();
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

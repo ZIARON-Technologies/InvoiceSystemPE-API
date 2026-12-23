@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -15,12 +16,12 @@ public sealed class SolicitudesPlanPersonalizadoRepository(AppDbContext db) : IR
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("El registro requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message047);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {solicitud.CuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {solicitud.CuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == solicitud.CuentaId, cancellationToken);
         if (cuenta is null || !cuenta.Activo)
         {
@@ -55,7 +56,7 @@ public sealed class SolicitudesPlanPersonalizadoRepository(AppDbContext db) : IR
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("El cierre requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message048);
         }
 
         var cuentaId = await db.Set<SolicitudPlanPersonalizado>().Where(x => x.IdPublico == solicitudId).Select(x => (int?)x.CuentaId).SingleOrDefaultAsync(cancellationToken);
@@ -66,7 +67,7 @@ public sealed class SolicitudesPlanPersonalizadoRepository(AppDbContext db) : IR
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId.Value, cancellationToken);
         var solicitud = await db.Set<SolicitudPlanPersonalizado>().SingleOrDefaultAsync(x => x.IdPublico == solicitudId && x.CuentaId == cuentaId.Value, cancellationToken);
         var operador = await db.Usuarios.SingleOrDefaultAsync(x => x.IdPublico == operadorId && x.Activo && x.MfaHabilitado, cancellationToken);
@@ -95,12 +96,12 @@ public sealed class SolicitudesPlanPersonalizadoRepository(AppDbContext db) : IR
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("El retiro requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message049);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var propietario = await db.CuentasUsuarios.Include(x => x.Usuario).FirstOrDefaultAsync(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.IdPublico == usuarioId && x.Usuario.Activo, cancellationToken);
         var solicitud = await db.Set<SolicitudPlanPersonalizado>().SingleOrDefaultAsync(x => x.CuentaId == cuentaId && x.IdPublico == solicitudId, cancellationToken);
@@ -136,7 +137,7 @@ public sealed class SolicitudesPlanPersonalizadoRepository(AppDbContext db) : IR
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La publicación requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message050);
         }
 
         var cuentaId = await db.Set<SolicitudPlanPersonalizado>().AsNoTracking().Where(x => x.IdPublico == solicitudId).Select(x => (int?)x.CuentaId).SingleOrDefaultAsync(cancellationToken);
@@ -147,7 +148,7 @@ public sealed class SolicitudesPlanPersonalizadoRepository(AppDbContext db) : IR
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId.Value}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId.Value, cancellationToken);
         var solicitud = await db.Set<SolicitudPlanPersonalizado>().SingleOrDefaultAsync(x => x.IdPublico == solicitudId && x.CuentaId == cuentaId.Value, cancellationToken);
         var operador = await db.Usuarios.SingleOrDefaultAsync(x => x.IdPublico == propuesta.CreadoPor && x.Activo && x.MfaHabilitado, cancellationToken);
@@ -206,12 +207,12 @@ public sealed class SolicitudesPlanPersonalizadoRepository(AppDbContext db) : IR
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La aceptación requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message051);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var propietario = await db.CuentasUsuarios.Include(x => x.Usuario).FirstOrDefaultAsync(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.IdPublico == usuarioId && x.Usuario.Activo, cancellationToken);
         var propuesta = await db.Set<PropuestaPlanPersonalizado>().Include(x => x.Solicitud).SingleOrDefaultAsync(x => x.IdPublico == propuestaId && x.Solicitud.CuentaId == cuentaId, cancellationToken);
@@ -241,12 +242,12 @@ public sealed class SolicitudesPlanPersonalizadoRepository(AppDbContext db) : IR
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La creación de órdenes requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message052);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == cuentaId, cancellationToken);
         var propietario = await db.CuentasUsuarios.Include(x => x.Usuario).FirstOrDefaultAsync(x => x.CuentaId == cuentaId && x.EsPropietario && x.Usuario.IdPublico == usuarioId && x.Usuario.Activo, cancellationToken);
         var propuesta = await db.Set<PropuestaPlanPersonalizado>().Include(x => x.Solicitud).FirstOrDefaultAsync(x => x.IdPublico == propuestaId && x.Solicitud.CuentaId == cuentaId, cancellationToken);
@@ -302,12 +303,12 @@ public sealed class SolicitudesPlanPersonalizadoRepository(AppDbContext db) : IR
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("La creación de órdenes requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message052);
         }
 
         await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         var cuenta = db.Database.IsSqlServer()
-            ? await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {solicitud.CuentaId}").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {solicitud.CuentaId}").SingleOrDefaultAsync(cancellationToken)
             : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == solicitud.CuentaId, cancellationToken);
         var propietario = await db.CuentasUsuarios.Include(x => x.Usuario).FirstOrDefaultAsync(x => x.CuentaId == solicitud.CuentaId && x.EsPropietario && x.Usuario.IdPublico == solicitud.UsuarioId && x.Usuario.Activo, cancellationToken);
         var propuesta = await db.Set<PropuestaPlanPersonalizado>().Include(x => x.Solicitud).FirstOrDefaultAsync(x => x.IdPublico == solicitud.PropuestaId && x.Solicitud.CuentaId == solicitud.CuentaId, cancellationToken);

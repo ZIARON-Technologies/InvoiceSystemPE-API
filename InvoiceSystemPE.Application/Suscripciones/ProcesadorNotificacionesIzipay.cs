@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
@@ -22,7 +23,7 @@ public interface IProcesadorNotificacionesIzipay
     /// <param name="notificacion">Notificación recibida.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>Verdadero si quedó un pago registrado; falso si se descartó sin error (no aplica, rechazada o no coincide).</returns>
-    Task<Resultado<bool>> ProcesarAsync(NotificacionIzipayRecibida notificacion, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> ProcesarAsync(NotificacionIzipayRecibida notificacion, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -43,25 +44,25 @@ public sealed class ProcesadorNotificacionesIzipay(IVerificadorNotificacionIzipa
 
     /// <inheritdoc />
 #pragma warning disable S3776
-    public async Task<Resultado<bool>> ProcesarAsync(NotificacionIzipayRecibida notificacion, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> ProcesarAsync(NotificacionIzipayRecibida notificacion, CancellationToken cancellationToken = default)
 #pragma warning restore S3776
     {
         if (!verificador.Disponible())
         {
-            return Resultado<bool>.Conflicto("La recepción de notificaciones de Izipay no está habilitada.");
+            return ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict134, AppResponseCodes.Messages.BusinessErrors.Conflict134);
         }
 
         var cabecera = notificacion?.TransaccionCabecera;
         if (cabecera is not { Length: >= 5 and <= 40 } || cabecera != notificacion.TransaccionCuerpo || string.IsNullOrEmpty(notificacion.PayloadHttp) || string.IsNullOrEmpty(notificacion.Firma))
         {
-            return Resultado<bool>.Invalido("transactionId", "La notificación no trae una transacción válida.");
+            return ApiResponse<bool>.Invalid("transactionId", AppResponseMessages.BusinessErrors.Validation110, AppResponseCodes.Messages.BusinessErrors.Validation110);
         }
 
         var datos = verificador.Verificar(notificacion.PayloadHttp, notificacion.Firma);
         if (datos is null || datos.Transaccion != cabecera)
         {
             Common.Observabilidad.TelemetriaSistema.NotificacionesPago.Add(1, new KeyValuePair<string, object>("pasarela", "izipay"), new KeyValuePair<string, object>("resultado", "firma-invalida"));
-            return Resultado<bool>.Invalido("signature", "La firma de la notificación no es válida.");
+            return ApiResponse<bool>.Invalid("signature", AppResponseMessages.BusinessErrors.Validation111, AppResponseCodes.Messages.BusinessErrors.Validation111);
         }
 
         var intento = await intentos.ObtenerPorTransaccionIzipayAsync(datos.Transaccion, cancellationToken);
@@ -69,20 +70,20 @@ public sealed class ProcesadorNotificacionesIzipay(IVerificadorNotificacionIzipa
         {
             // Firmada pero sin intento local: se confirma la recepción para no recibir reintentos y se audita.
             await AuditarAsync(null, cabecera, ResultadosAuditoria.Fallido, "sin-intento", cancellationToken);
-            return Resultado<bool>.Ok(false);
+            return ApiResponse<bool>.Ok(false);
         }
 
         var cuentaId = intento.Orden.CuentaId;
         if (intento.SesionIzipay.NumeroOrden != datos.NumeroOrden || datos.Moneda != "PEN" || datos.Importe != intento.Orden.Importe)
         {
             await AuditarAsync(cuentaId, cabecera, ResultadosAuditoria.Fallido, "no-coincide", cancellationToken);
-            return Resultado<bool>.Ok(false);
+            return ApiResponse<bool>.Ok(false);
         }
 
         if (datos.Codigo != CodigoAutorizado)
         {
             await AuditarAsync(cuentaId, cabecera, ResultadosAuditoria.Fallido, "no-autorizado:" + datos.Codigo, cancellationToken);
-            return Resultado<bool>.Ok(false);
+            return ApiResponse<bool>.Ok(false);
         }
 
         var referencia = PrefijoReferencia + datos.Transaccion;
@@ -90,7 +91,7 @@ public sealed class ProcesadorNotificacionesIzipay(IVerificadorNotificacionIzipa
         if (previo is not null && previo.ReferenciaProveedor != referencia)
         {
             await AuditarAsync(cuentaId, cabecera, ResultadosAuditoria.Fallido, "otra-referencia", cancellationToken);
-            return Resultado<bool>.Conflicto("El intento ya tiene otro pago registrado.");
+            return ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict135, AppResponseCodes.Messages.BusinessErrors.Conflict135);
         }
 
         var pago = previo ?? await pagos.RegistrarAsync(new PagoVerificado
@@ -123,7 +124,7 @@ public sealed class ProcesadorNotificacionesIzipay(IVerificadorNotificacionIzipa
             await AuditarAsync(cuentaId, cabecera, ResultadosAuditoria.Exito, motivo, cancellationToken);
         }
 
-        return Resultado<bool>.Ok(true);
+        return ApiResponse<bool>.Ok(true);
     }
 
     /// <summary>

@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Infrastructure.Seguridad;
 
@@ -22,10 +25,19 @@ public class SeguridadCuentaController(ISeguridadCuentaService seguridad, IAuten
     /// </summary>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     [HttpGet]
-    [ProducesResponseType<EstadoSeguridad>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<EstadoSeguridad>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Estado(CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.ObtenerEstadoAsync(UsuarioActual, cancellationToken), Ok);
+        var operationResponse = await seguridad.ObtenerEstadoAsync(UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -36,11 +48,20 @@ public class SeguridadCuentaController(ISeguridadCuentaService seguridad, IAuten
     /// <param name="cancellationToken">Cancela la operación.</param>
     [HttpPost("mfa/iniciar")]
     [EnableRateLimiting(Program.LimiteAutenticacion)]
-    [ProducesResponseType<ConfiguracionMfa>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiResponse<ConfiguracionMfa>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> IniciarMfa(CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.IniciarConfiguracionAsync(UsuarioActual, cancellationToken), Ok);
+        var operationResponse = await seguridad.IniciarConfiguracionAsync(UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -51,12 +72,21 @@ public class SeguridadCuentaController(ISeguridadCuentaService seguridad, IAuten
     /// <param name="cancellationToken">Cancela la operación.</param>
     [HttpPost("mfa/confirmar")]
     [EnableRateLimiting(Program.LimiteAutenticacion)]
-    [ProducesResponseType<CodigosRecuperacionGenerados>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiResponse<CodigosRecuperacionGenerados>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> ConfirmarMfa(SolicitudCodigoMfa solicitud, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.ConfirmarConfiguracionAsync(UsuarioActual, solicitud, cancellationToken), Ok);
+        var operationResponse = await seguridad.ConfirmarConfiguracionAsync(UsuarioActual, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -67,12 +97,21 @@ public class SeguridadCuentaController(ISeguridadCuentaService seguridad, IAuten
     /// <param name="cancellationToken">Cancela la operación.</param>
     [HttpPost("mfa/codigos-recuperacion")]
     [EnableRateLimiting(Program.LimiteAutenticacion)]
-    [ProducesResponseType<CodigosRecuperacionGenerados>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiResponse<CodigosRecuperacionGenerados>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> RegenerarCodigos(SolicitudCodigoMfa solicitud, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.RegenerarCodigosAsync(UsuarioActual, solicitud, cancellationToken), Ok);
+        var operationResponse = await seguridad.RegenerarCodigosAsync(UsuarioActual, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -84,11 +123,20 @@ public class SeguridadCuentaController(ISeguridadCuentaService seguridad, IAuten
     [HttpPost("mfa/desactivar")]
     [EnableRateLimiting(Program.LimiteAutenticacion)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DesactivarMfa(SolicitudDesactivarMfa solicitud, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.DesactivarAsync(UsuarioActual, solicitud, cancellationToken), _ => NoContent());
+        var operationResponse = await seguridad.DesactivarAsync(UsuarioActual, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return NoContent();
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -100,12 +148,21 @@ public class SeguridadCuentaController(ISeguridadCuentaService seguridad, IAuten
     /// <returns>El celular enmascarado al que se envió.</returns>
     [HttpPost("telefono/codigo")]
     [EnableRateLimiting(Program.LimiteAutenticacion)]
-    [ProducesResponseType<string>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiResponse<DestinoRespuesta>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> EnviarCodigoTelefono(SolicitudCodigoTelefono solicitud, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.EnviarCodigoTelefonoAsync(UsuarioActual, solicitud, cancellationToken), destino => Ok(new { destino }));
+        var operationResponse = await seguridad.EnviarCodigoTelefonoAsync(UsuarioActual, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Verifica el celular con el código recibido.</summary>
@@ -115,10 +172,19 @@ public class SeguridadCuentaController(ISeguridadCuentaService seguridad, IAuten
     [HttpPost("telefono/verificar")]
     [EnableRateLimiting(Program.LimiteAutenticacion)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> VerificarTelefono(SolicitudCodigoMfa solicitud, CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.VerificarTelefonoAsync(UsuarioActual, solicitud, cancellationToken), _ => NoContent());
+        var operationResponse = await seguridad.VerificarTelefonoAsync(UsuarioActual, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return NoContent();
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -128,10 +194,19 @@ public class SeguridadCuentaController(ISeguridadCuentaService seguridad, IAuten
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Los últimos eventos.</returns>
     [HttpGet("actividad")]
-    [ProducesResponseType<IReadOnlyList<EventoSeguridad>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<EventoSeguridad>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Actividad(CancellationToken cancellationToken)
     {
-        return Responder(await seguridad.ActividadAsync(UsuarioActual, cancellationToken), Ok);
+        var operationResponse = await seguridad.ActividadAsync(UsuarioActual, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -145,49 +220,26 @@ public class SeguridadCuentaController(ISeguridadCuentaService seguridad, IAuten
     /// <returns>El token nuevo y su vencimiento.</returns>
     [HttpPost("reautenticar")]
     [EnableRateLimiting(Program.LimiteAutenticacion)]
-    [ProducesResponseType<TokenReautenticado>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status423Locked)]
+    [ProducesResponseType<ApiResponse<TokenReautenticado>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status423Locked)]
     public async Task<IActionResult> Reautenticar(SolicitudReautenticacion solicitud, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirst(ClaimsSesion.Sesion)?.Value, out var sesion))
         {
-            return Unauthorized();
+            var expired = ApiResponse<TokenReautenticado>.AuthenticationFailure(ErrorAutenticacion.SesionInvalida);
+            return StatusCode(expired.HttpStatusCode, expired);
         }
 
         var empresa = Guid.TryParse(User.FindFirst(ClaimsSesion.Empresa)?.Value, out var empresaId) ? empresaId : (Guid?)null;
         var resultado = await autenticacion.ReautenticarAsync(UsuarioActual, sesion, empresa, solicitud, cancellationToken);
-        if (resultado.Exito)
+        if (resultado.Status)
         {
-            return Ok(new TokenReautenticado(resultado.Valor.Token, resultado.Valor.Expira));
+            return Ok(resultado);
         }
-
-        if (resultado.BloqueadoHasta is not null)
+        else
         {
-            return StatusCode(StatusCodes.Status423Locked, new ProblemDetails
-            {
-                Status = StatusCodes.Status423Locked,
-                Title = "Por seguridad bloqueamos el acceso tras varios intentos fallidos. Espera unos minutos o recupera tu contraseña."
-            });
+            return StatusCode(resultado.HttpStatusCode, resultado);
         }
-
-        return resultado.Error switch
-        {
-            ErrorAutenticacion.SegundoFactorInvalido => ValidationProblem(Campo("codigo", "El código no es correcto. Escribe el que muestra ahora tu aplicación o usa un código de recuperación.")),
-            ErrorAutenticacion.CredencialesInvalidas => ValidationProblem(Campo("clave", "La contraseña no es correcta.")),
-            _ => Unauthorized()
-        };
-    }
-
-    private static Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary Campo(string campo, string mensaje)
-    {
-        var estado = new Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary();
-        estado.AddModelError(campo, mensaje);
-        return estado;
     }
 }
-
-/// <summary>Token de acceso emitido tras confirmar la contraseña.</summary>
-/// <param name="AccessToken">Token de acceso (JWT) con la marca de reautenticación.</param>
-/// <param name="AccessTokenExpira">Vencimiento del token (UTC).</param>
-public sealed record TokenReautenticado(string AccessToken, DateTime AccessTokenExpira);

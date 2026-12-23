@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
 
 using Microsoft.AspNetCore.Mvc;
@@ -32,13 +33,13 @@ public sealed class RequierePermisoAttribute(params string[] permisos) : Attribu
         var empresa = context.HttpContext.RequestServices.GetRequiredService<IEmpresaActual>();
         if (empresa.EmpresaId is null)
         {
-            context.Result = Prohibido("Primero elige o registra una empresa.");
+            context.Result = Prohibido(AppResponseMessages.Error.CompanyRequired, AppResponseCodes.Messages.Error.CompanyRequired);
             return;
         }
 
         if (!Permisos.Any(usuario.TienePermiso))
         {
-            context.Result = Prohibido("Tu perfil no tiene permiso para hacer esto. Pídeselo al administrador de la empresa.");
+            context.Result = Prohibido(AppResponseMessages.AccessMessages.Message006, AppResponseCodes.Messages.AccessMessages.Message006);
         }
     }
 
@@ -46,10 +47,11 @@ public sealed class RequierePermisoAttribute(params string[] permisos) : Attribu
     /// Ejecuta la operación correspondiente.
     /// </summary>
     /// <param name="titulo">Valor de entrada 'titulo'.</param>
+    /// <param name="messageCode">Código estable del mensaje.</param>
     /// <returns>El resultado de la operación.</returns>
-    private static ObjectResult Prohibido(string titulo)
+    private static ObjectResult Prohibido(string titulo, string messageCode)
     {
-        return new(new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = titulo })
+        return new(new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = titulo, Extensions = { ["messageCode"] = messageCode } })
         {
             StatusCode = StatusCodes.Status403Forbidden
         };

@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -20,10 +23,20 @@ public sealed class PlataformaSolicitudesPlanPersonalizadoController(Solicitudes
     [HttpPost("{solicitudId:guid}/cerrar")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConfigurar)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Cerrar(Guid solicitudId, SolicitudCierrePlanPersonalizado entrada, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Responder(await solicitudes.CerrarAsync(UsuarioActual, solicitudId, entrada?.Motivo, cancellationToken), valor => Ok(valor));
+        var operationResponse = await solicitudes.CerrarAsync(UsuarioActual, solicitudId, entrada?.Motivo, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Publica una versión inmutable de la propuesta de una solicitud.</summary>
@@ -34,10 +47,20 @@ public sealed class PlataformaSolicitudesPlanPersonalizadoController(Solicitudes
     [HttpPost("{solicitudId:guid}/propuesta")]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConfigurar)]
     [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<PropuestaPersonalizadaDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Proponer(Guid solicitudId, PropuestaPersonalizadaEntrada entrada, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Responder(await propuestas.ProponerAsync(UsuarioActual, solicitudId, entrada, cancellationToken), Ok);
+        var operationResponse = await propuestas.ProponerAsync(UsuarioActual, solicitudId, entrada, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>Lista solicitudes de cuentas para operadores autorizados de plataforma.</summary>
@@ -47,9 +70,19 @@ public sealed class PlataformaSolicitudesPlanPersonalizadoController(Solicitudes
     /// <returns>Solicitudes comerciales e identificadores públicos de cuenta.</returns>
     [HttpGet]
     [RequierePermisoPlataforma(PermisosPlataforma.PagosConsultar)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<SolicitudPlanPersonalizadoPlataforma>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(long antesDe = 0, int limite = 20, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = "no-store";
-        return Responder(await solicitudes.ListarAsync(UsuarioActual, antesDe, limite, cancellationToken), Ok);
+        var operationResponse = await solicitudes.ListarAsync(UsuarioActual, antesDe, limite, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

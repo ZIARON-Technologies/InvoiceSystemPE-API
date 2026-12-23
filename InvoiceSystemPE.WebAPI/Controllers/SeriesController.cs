@@ -1,3 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Series;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -28,9 +31,19 @@ public class SeriesController(ISeriesService series) : ApiController
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
     [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<SerieDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar([FromQuery] string tipoDocumento, CancellationToken cancellationToken)
     {
-        return Ok(await series.ListarAsync(tipoDocumento, cancellationToken));
+        var response = await series.ListarAsync(tipoDocumento, cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>
@@ -39,10 +52,19 @@ public class SeriesController(ISeriesService series) : ApiController
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("tipos-documento")]
     [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.EmpresaEditar)]
-    [ProducesResponseType<InvoiceSystemPE.WebAPI.Respuestas.ApiResponse<object>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<OpcionCatalogo>>>(StatusCodes.Status200OK)]
     public IActionResult TiposDocumento()
     {
-        return Ok(ReglasSerie.TiposDocumento.Select(t => new { Codigo = t.Key, Nombre = t.Value }));
+        var response = series.TiposDocumento();
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
     }
 
     /// <summary>
@@ -53,9 +75,19 @@ public class SeriesController(ISeriesService series) : ApiController
     /// <returns>El resultado de la operación.</returns>
     [HttpPost]
     [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<SerieDetalle>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Crear(DatosSerie datos, CancellationToken cancellationToken)
     {
-        return Responder(await series.CrearAsync(EmpresaActual, datos, cancellationToken), s => StatusCode(StatusCodes.Status201Created, s));
+        var operationResponse = await series.CrearAsync(EmpresaActual, datos, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return StatusCode(StatusCodes.Status201Created, operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -68,8 +100,18 @@ public class SeriesController(ISeriesService series) : ApiController
     /// <returns>El resultado de la operación.</returns>
     [HttpPut("{tipoDocumento}/{codigo}/estado")]
     [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<SerieDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CambiarEstado(string tipoDocumento, string codigo, EstadoSerieRequest request, CancellationToken cancellationToken)
     {
-        return Responder(await series.CambiarEstadoAsync(tipoDocumento, codigo, request.Activo, cancellationToken), Ok);
+        var operationResponse = await series.CambiarEstadoAsync(tipoDocumento, codigo, request.Activo, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

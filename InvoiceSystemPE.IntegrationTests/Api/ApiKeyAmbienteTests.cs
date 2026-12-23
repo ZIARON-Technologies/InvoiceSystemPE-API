@@ -57,8 +57,11 @@ public sealed class ApiKeyAmbienteTests
             db.AddRange(apiKey, new Suscripcion { Cuenta = cuenta, Plan = plan, Estado = EstadoSuscripcion.Activa, FechaInicio = DateTime.UtcNow.AddDays(-1), FechaFin = DateTime.UtcNow.AddDays(1) });
             await db.SaveChangesAsync();
             cliente.DefaultRequestHeaders.Add("X-Api-Key", clave);
-            Assert.That((await cliente.GetAsync($"/api/v1/comprobantes/{Guid.NewGuid()}")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-            Assert.That((await db.ApiKeys.AsNoTracking().SingleAsync(x => x.Id == apiKey.Id)).UltimoUso, Is.Not.Null);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((await cliente.GetAsync($"/api/v1/comprobantes/{Guid.NewGuid()}")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+                Assert.That((await db.ApiKeys.AsNoTracking().SingleAsync(x => x.Id == apiKey.Id)).UltimoUso, Is.Not.Null);
+            }
             plan.PermiteApi = false;
             await db.SaveChangesAsync();
             Assert.That((await cliente.GetAsync($"/api/v1/comprobantes/{Guid.NewGuid()}")).StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
@@ -138,8 +141,8 @@ public sealed class ApiKeyAmbienteTests
             await db.SaveChangesAsync();
         }
 
-        using var demo = await Consultar(segunda);
-        Assert.That(demo.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        using var consultaEnPrueba = await Consultar(segunda);
+        Assert.That(consultaEnPrueba.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
     /// <summary>Cada acción pública HTTP declara el permiso correspondiente al método.</summary>
@@ -225,7 +228,7 @@ public sealed class ApiKeyAmbienteTests
             db.Comprobantes.AddRange(
                 new Comprobante { IdPublico = propio, EmpresaId = 1, TipoDocumento = "01", Serie = "F001", Numero = 1, ClienteTipoDocumento = "6", ClienteNumeroDocumento = "20131312955", ClienteNombre = "Cliente", MontoEnLetras = "CERO SOLES", RutaXml = "propio.xml", RutaCdr = "propio.zip" },
                 new Comprobante { IdPublico = ajeno, EmpresaId = 2, TipoDocumento = "01", Serie = "F001", Numero = 1, ClienteTipoDocumento = "6", ClienteNumeroDocumento = "20131312955", ClienteNombre = "Cliente", MontoEnLetras = "CERO SOLES", RutaXml = "ajeno.xml", RutaCdr = "ajeno.zip" });
-            db.Set<GuiaRemision>().Add(new GuiaRemision { EmpresaId = 1, Tipo = TipoGuiaRemision.Remitente, Serie = "T001", Numero = 1, ClaveIdempotencia = datosGuia.ClaveIdempotencia, HuellaIdempotencia = HuellaSolicitud.Calcular(datosGuia), DestinatarioTipoDocumento = "6", DestinatarioNumeroDocumento = "20131312955", DestinatarioNombre = "Cliente", DireccionPartida = "Partida", DireccionLlegada = "Llegada", UbigeoPartida = "150101", UbigeoLlegada = "150101", MotivoTraslado = "01", ModalidadTransporte = "02", UnidadPeso = "KGM" });
+            db.Set<GuiaRemision>().Add(new GuiaRemision { EmpresaId = 1, Tipo = TipoGuiaRemision.Remitente, Serie = "T001", Numero = 1, ClaveIdempotencia = datosGuia.ClaveIdempotencia, HuellaIdempotencia = RequestFingerprint.Calculate(datosGuia), DestinatarioTipoDocumento = "6", DestinatarioNumeroDocumento = "20131312955", DestinatarioNombre = "Cliente", DireccionPartida = "Partida", DireccionLlegada = "Llegada", UbigeoPartida = "150101", UbigeoLlegada = "150101", MotivoTraslado = "01", ModalidadTransporte = "02", UnidadPeso = "KGM" });
             await db.SaveChangesAsync();
         }
 
@@ -243,8 +246,10 @@ public sealed class ApiKeyAmbienteTests
         using var respuestaSobredimensionada = await cliente.SendAsync(sobredimensionada);
         using var sinClaveGuia = await cliente.PostAsync("/api/v1/guias-remision", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"));
         var errorGuia = await sinClaveGuia.Content.ReadAsStringAsync();
+        using var errorGuiaJson = JsonDocument.Parse(errorGuia);
         using var guiaRepetida = await cliente.PostAsJsonAsync("/api/v1/guias-remision", datosGuia);
         using var guiaDistinta = await cliente.PostAsJsonAsync("/api/v1/guias-remision", datosGuia with { Observaciones = "Datos distintos" });
+        using var conflictoGuia = JsonDocument.Parse(await guiaDistinta.Content.ReadAsStringAsync());
 
         using (var scope = fabrica.Services.CreateScope())
         {
@@ -276,8 +281,13 @@ public sealed class ApiKeyAmbienteTests
             Assert.That(respuestaSobredimensionada.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That(sinClaveGuia.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(errorGuia, Does.Contain("claveIdempotencia"));
+            Assert.That(errorGuiaJson.RootElement.GetProperty("messageCode").GetString(), Is.EqualTo("Error.InvalidData"));
+            Assert.That(errorGuiaJson.RootElement.GetProperty("messageCodes").GetProperty("claveIdempotencia")[0].GetString(), Is.EqualTo("PublicApi.GuideIdempotencyRequired"));
             Assert.That(guiaRepetida.StatusCode, Is.EqualTo(HttpStatusCode.Created));
             Assert.That(guiaDistinta.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            Assert.That(conflictoGuia.RootElement.GetProperty("status").GetBoolean(), Is.False);
+            Assert.That(conflictoGuia.RootElement.GetProperty("message").GetString(), Is.Not.Empty);
+            Assert.That(conflictoGuia.RootElement.GetProperty("errorCode").GetString(), Is.EqualTo("409"));
             Assert.That(emisionSinPermiso.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
             Assert.That(guiaSinPermiso.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
             Assert.That(consultaSinPermiso.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));

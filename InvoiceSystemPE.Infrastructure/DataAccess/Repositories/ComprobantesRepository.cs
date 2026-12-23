@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -218,20 +219,20 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
-            throw new InvalidOperationException("El control de emisión requiere SQL Server.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message028);
         }
 
         if (db.Database.IsSqlServer())
         {
             if (db.Database.CurrentTransaction is null)
             {
-                throw new InvalidOperationException("El bloqueo requiere una transacción activa.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message029);
             }
 
-            var existe = await db.Cuentas.FromSqlInterpolated($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").AsNoTracking().AnyAsync(cancellationToken);
+            var existe = await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentaId}").AsNoTracking().AnyAsync(cancellationToken);
             if (!existe)
             {
-                throw new InvalidOperationException("La cuenta ya no existe.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message030);
             }
         }
     }

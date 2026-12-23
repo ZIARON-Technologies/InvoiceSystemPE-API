@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 namespace InvoiceSystemPE.Infrastructure.Observabilidad;
 
 /// <summary>
@@ -43,17 +44,17 @@ public sealed class OpcionesOpenTelemetry
 
         if (!Uri.TryCreate(Endpoint, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https") || !string.IsNullOrEmpty(url.UserInfo))
         {
-            throw new InvalidOperationException("OpenTelemetry:Endpoint debe ser una URL http(s) sin credenciales.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message061);
         }
 
         if (Protocolo is not ("grpc" or "http/protobuf"))
         {
-            throw new InvalidOperationException("OpenTelemetry:Protocolo debe ser grpc o http/protobuf.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message062);
         }
 
         if (FraccionMuestreo is < 0 or > 1 || double.IsNaN(FraccionMuestreo))
         {
-            throw new InvalidOperationException("OpenTelemetry:FraccionMuestreo debe estar entre 0 y 1.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message063);
         }
     }
 }

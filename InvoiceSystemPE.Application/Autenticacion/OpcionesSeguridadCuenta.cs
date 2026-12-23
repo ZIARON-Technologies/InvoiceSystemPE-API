@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 namespace InvoiceSystemPE.Application.Autenticacion;
 
 /// <summary>Opciones no sensibles de defensa ante intentos fallidos de inicio de sesión.</summary>
@@ -37,7 +38,7 @@ public sealed class OpcionesSeguridadCuenta
             || MinutosBloqueoMaximo < MinutosBloqueoIntermedio || BloqueosAntesDeMaximo < 2 || HorasSinFallosParaReiniciar < 1
             || MinutosReautenticacion is < 1 or > 15)
         {
-            throw new InvalidOperationException("La sección SeguridadCuenta contiene una política de bloqueo inválida.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message007);
         }
     }
 

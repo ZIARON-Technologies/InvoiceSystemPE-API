@@ -1,3 +1,5 @@
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using System.Net.Mail;
 
 namespace InvoiceSystemPE.Application.Autenticacion;
@@ -62,22 +64,30 @@ public static class ReglasCuenta
     /// <returns>El resultado de la operación.</returns>
     public static string ValidarClave(string clave)
     {
+        return ValidarClaveConCodigo(clave).Mensaje;
+    }
+
+    /// <summary>Valida la contraseña y devuelve el código estable asociado a cada regla.</summary>
+    /// <param name="clave">Contraseña que se validará.</param>
+    /// <returns>Mensaje y código de la primera regla incumplida, o valores nulos.</returns>
+    public static (string Mensaje, string Codigo) ValidarClaveConCodigo(string clave)
+    {
         if (string.IsNullOrEmpty(clave) || clave.Length < ClaveMinimo)
         {
-            return $"La contraseña debe tener al menos {ClaveMinimo} caracteres.";
+            return (AppResponseMessages.Password.MinimumLength(ClaveMinimo), AppResponseCodes.Messages.Password.MinimumLength);
         }
 
         if (clave.Length > ClaveMaximo)
         {
-            return $"La contraseña no puede tener más de {ClaveMaximo} caracteres.";
+            return (AppResponseMessages.Password.MaximumLength(ClaveMaximo), AppResponseCodes.Messages.Password.MaximumLength);
         }
 
         if (!clave.Any(char.IsLetter) || !clave.Any(char.IsDigit))
         {
-            return "La contraseña debe tener al menos una letra y un número.";
+            return (AppResponseMessages.Password.RequiresLettersAndNumbers, AppResponseCodes.Messages.Password.RequiresLettersAndNumbers);
         }
 
-        return null;
+        return (null, null);
     }
 
     /// <summary>
@@ -86,20 +96,21 @@ public static class ReglasCuenta
     /// <param name="solicitud">Datos solicitados para la operación.</param>
     /// <param name="correo">Valor de entrada 'correo'.</param>
     /// <returns>El resultado de la operación.</returns>
-    public static Dictionary<string, string> ValidarRegistro(SolicitudRegistro solicitud, string correo)
+    public static ValidationErrors ValidarRegistro(SolicitudRegistro solicitud, string correo)
     {
-        var errores = new Dictionary<string, string>();
-        ValidarNombre(errores, "nombres", solicitud.Nombres, "tus nombres");
-        ValidarApellidos(errores, solicitud.ApellidoPaterno, solicitud.ApellidoMaterno, "tu");
+        var errores = new ValidationErrors();
+        ValidarNombre(errores, "nombres", solicitud.Nombres, AppResponseMessages.ValidationFragments.YourNames);
+        ValidarApellidos(errores, solicitud.ApellidoPaterno, solicitud.ApellidoMaterno, AppResponseMessages.ValidationFragments.YourPossessive);
 
         if (!EsCorreoValido(correo))
         {
-            errores["correo"] = "Escribe un correo válido. Ejemplo: nombre@empresa.pe";
+            errores.AddError("correo", AppResponseMessages.BusinessErrors.Validation003, AppResponseCodes.Messages.BusinessErrors.Validation003);
         }
 
-        if (ValidarClave(solicitud.Clave) is { } errorClave)
+        var (Mensaje, Codigo) = ValidarClaveConCodigo(solicitud.Clave);
+        if (Mensaje is { } errorClave)
         {
-            errores["clave"] = errorClave;
+            errores.AddError("clave", errorClave, Codigo);
         }
 
         return errores;
@@ -115,8 +126,8 @@ public static class ReglasCuenta
     /// <param name="posesivo">"tu" cuando lo escribe la propia persona; "su" cuando lo escribe otra.</param>
     public static void ValidarApellidos(Dictionary<string, string> errores, string paterno, string materno, string posesivo)
     {
-        ValidarNombre(errores, "apellidoPaterno", paterno, $"{posesivo} apellido paterno");
-        ValidarNombre(errores, "apellidoMaterno", materno, $"{posesivo} apellido materno");
+        ValidarNombre(errores, "apellidoPaterno", paterno, string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.ValidationFragments.PaternalSurname, posesivo));
+        ValidarNombre(errores, "apellidoMaterno", materno, string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.ValidationFragments.MaternalSurname, posesivo));
     }
 
     /// <summary>
@@ -131,14 +142,26 @@ public static class ReglasCuenta
         var limpio = valor?.Trim() ?? string.Empty;
         if (limpio.Length == 0)
         {
-            errores[campo] = $"Escribe {texto}.";
+            AgregarError(errores, campo, AppResponseMessages.Dynamic.EnterValue(texto), AppResponseCodes.Messages.Dynamic.EnterValue);
         }
         else
         {
             if (limpio.Length > NombreMaximo)
             {
-                errores[campo] = $"Máximo {NombreMaximo} caracteres.";
+                AgregarError(errores, campo, AppResponseMessages.Dynamic.MaximumCharacters(NombreMaximo), AppResponseCodes.Messages.Dynamic.MaximumCharacters);
             }
+        }
+    }
+    /// <summary>Agrega un error manteniendo su código cuando el destino lo admite.</summary>
+    private static void AgregarError(Dictionary<string, string> errores, string campo, string mensaje, string codigo)
+    {
+        if (errores is ValidationErrors trazables)
+        {
+            trazables.AddError(campo, mensaje, codigo);
+        }
+        else
+        {
+            errores[campo] = mensaje;
         }
     }
 }
