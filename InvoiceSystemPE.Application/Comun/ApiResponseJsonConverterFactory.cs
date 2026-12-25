@@ -25,16 +25,16 @@ public sealed class ApiResponseJsonConverterFactory : JsonConverterFactory
         {
             using var document = JsonDocument.ParseValue(ref reader);
             var root = document.RootElement;
-            var status = root.GetProperty(Name(nameof(ApiResponse<T>.Status), options)).GetBoolean();
-            var valueElement = root.GetProperty(Name(nameof(ApiResponse<T>.Value), options));
+            var status = root.GetProperty(Name(nameof(ApiResponse<>.Status), options)).GetBoolean();
+            var valueElement = root.GetProperty(Name(nameof(ApiResponse<>.Value), options));
             var value = valueElement.ValueKind == JsonValueKind.Null ? default : valueElement.Deserialize<T>(options);
-            var message = ReadString(root, nameof(ApiResponse<T>.Message), options);
-            var errorCode = ReadString(root, nameof(ApiResponse<T>.ErrorCode), options);
-            var messageCode = ReadString(root, nameof(ApiResponse<T>.MessageCode), options);
-            object metadata = root.TryGetProperty(Name(nameof(ApiResponse<T>.Metadata), options), out var metadataElement) && metadataElement.ValueKind != JsonValueKind.Null
+            var message = ReadString(root, nameof(ApiResponse<>.Message), options);
+            var errorCode = ReadString(root, nameof(ApiResponse<>.ErrorCode), options);
+            var messageCode = ReadString(root, nameof(ApiResponse<>.MessageCode), options);
+            object metadata = root.TryGetProperty(Name(nameof(ApiResponse<>.Metadata), options), out var metadataElement) && metadataElement.ValueKind != JsonValueKind.Null
                 ? metadataElement.Clone()
                 : null;
-            var messageCodes = root.TryGetProperty(Name(nameof(ApiResponse<T>.MessageCodes), options), out var codesElement) && codesElement.ValueKind != JsonValueKind.Null
+            var messageCodes = root.TryGetProperty(Name(nameof(ApiResponse<>.MessageCodes), options), out var codesElement) && codesElement.ValueKind != JsonValueKind.Null
                 ? codesElement.Deserialize<Dictionary<string, string[]>>(options)
                 : null;
             return new ApiResponse<T>(status, value, message, errorCode, metadata, messageCode, messageCodes);
@@ -43,8 +43,8 @@ public sealed class ApiResponseJsonConverterFactory : JsonConverterFactory
         public override void Write(Utf8JsonWriter writer, ApiResponse<T> response, JsonSerializerOptions options)
         {
             writer.WriteStartObject();
-            writer.WriteBoolean(Name(nameof(ApiResponse<T>.Status), options), response.Status);
-            writer.WritePropertyName(Name(nameof(ApiResponse<T>.Value), options));
+            writer.WriteBoolean(Name(nameof(ApiResponse<>.Status), options), response.Status);
+            writer.WritePropertyName(Name(nameof(ApiResponse<>.Value), options));
             if (response.Status)
             {
                 JsonSerializer.Serialize(writer, response.Value, options);
@@ -54,18 +54,18 @@ public sealed class ApiResponseJsonConverterFactory : JsonConverterFactory
                 writer.WriteNullValue();
             }
 
-            writer.WriteString(Name(nameof(ApiResponse<T>.Message), options), response.Message);
-            writer.WriteString(Name(nameof(ApiResponse<T>.ErrorCode), options), response.ErrorCode);
-            writer.WritePropertyName(Name(nameof(ApiResponse<T>.Metadata), options));
+            writer.WriteString(Name(nameof(ApiResponse<>.Message), options), response.Message);
+            writer.WriteString(Name(nameof(ApiResponse<>.ErrorCode), options), response.ErrorCode);
+            writer.WritePropertyName(Name(nameof(ApiResponse<>.Metadata), options));
             JsonSerializer.Serialize(writer, response.Metadata, options);
             if (response.MessageCode is not null)
             {
-                writer.WriteString(Name(nameof(ApiResponse<T>.MessageCode), options), response.MessageCode);
+                writer.WriteString(Name(nameof(ApiResponse<>.MessageCode), options), response.MessageCode);
             }
 
             if (response.MessageCodes is not null)
             {
-                writer.WritePropertyName(Name(nameof(ApiResponse<T>.MessageCodes), options));
+                writer.WritePropertyName(Name(nameof(ApiResponse<>.MessageCodes), options));
                 JsonSerializer.Serialize(writer, response.MessageCodes, options);
             }
 
