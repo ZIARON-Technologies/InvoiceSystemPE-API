@@ -21,6 +21,9 @@ public interface IPanelPlataformaService
     /// <summary>Registra la revisión sin reactivar la suscripción.</summary>
     Task<ApiResponse<bool>> RevisarIncidenciaAsync(Guid operadorId, Guid pagoId, SolicitudRevisionIncidencia solicitud, CancellationToken cancellationToken = default);
 
+    /// <summary>Rehabilita los períodos bloqueados de una cuenta cuyas incidencias ya fueron revisadas.</summary>
+    Task<ApiResponse<int>> RehabilitarPeriodosAsync(Guid operadorId, Guid cuentaId, SolicitudRevisionIncidencia solicitud, CancellationToken cancellationToken = default);
+
     /// <summary>Lista las incidencias de pago pendientes y audita la consulta.</summary>
     Task<ApiResponse<Pagina<IncidenciaPagoDetalle>>> ListarIncidenciasAsync(Guid operadorId, int numeroPagina, int tamano, CancellationToken cancellationToken = default);
 

@@ -108,6 +108,7 @@ public static class DependencyInjection
         services.AddScoped<IRepositorioWebhooks, WebhooksRepository>();
         services.AddScoped<IRepositorioEnlacesCompartirComprobantes, EnlacesCompartirComprobantesRepository>();
         services.AddScoped<IRepositorioPanel, PanelRepository>();
+        services.AddScoped<IRepositorioAvisosRenovacion, AvisosRenovacionRepository>();
         services.AddScoped<IRepositorioLotesSunat, LotesSunatRepository>();
         services.Configure<OpcionesAlmacenamiento>(configuration.GetSection(OpcionesAlmacenamiento.Seccion));
         services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();

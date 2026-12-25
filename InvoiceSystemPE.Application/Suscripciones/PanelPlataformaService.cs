@@ -117,6 +117,25 @@ public sealed class PanelPlataformaService(IRepositorioPanelPlataforma panel, IR
     }
 
     /// <inheritdoc />
+    public async Task<ApiResponse<int>> RehabilitarPeriodosAsync(Guid operadorId, Guid cuentaId, SolicitudRevisionIncidencia solicitud, CancellationToken cancellationToken = default)
+    {
+        var motivo = solicitud?.Motivo?.Trim();
+        if (cuentaId == Guid.Empty || string.IsNullOrWhiteSpace(motivo) || motivo.Length > 500)
+        {
+            return ApiResponse<int>.Invalid("motivo", AppResponseMessages.BusinessErrors.Validation104, AppResponseCodes.Messages.BusinessErrors.Validation104);
+        }
+
+        var operador = await usuarios.ObtenerPorIdPublicoAsync(operadorId, cancellationToken);
+        if (operador is not { Activo: true, MfaHabilitado: true })
+        {
+            return ApiResponse<int>.Forbidden(MensajeOperadorNoDisponible, AppResponseCodes.Messages.SharedErrors.OperatorUnavailable);
+        }
+
+        var rehabilitados = await pagos.RehabilitarPeriodosAsync(cuentaId, operador.Id, motivo, reloj.GetUtcNow().UtcDateTime, cancellationToken);
+        return rehabilitados > 0 ? ApiResponse<int>.Ok(rehabilitados, AppResponseMessages.EndpointOperations.PlataformaPanelRehabilitarPeriodos, AppResponseCodes.Messages.EndpointOperations.PlataformaPanelRehabilitarPeriodos) : ApiResponse<int>.Conflict(AppResponseMessages.BusinessErrors.Conflict178, AppResponseCodes.Messages.BusinessErrors.Conflict178);
+    }
+
+    /// <inheritdoc />
     public async Task<ApiResponse<Pagina<IncidenciaPagoDetalle>>> ListarIncidenciasAsync(Guid operadorId, int numeroPagina, int tamano, CancellationToken cancellationToken = default)
     {
         if (numeroPagina < 1 || tamano is < 1 or > 100 || (long)(numeroPagina - 1) * tamano > int.MaxValue)

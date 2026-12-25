@@ -445,6 +445,51 @@ public sealed class AplicacionPagosRepository(AppDbContext db) : IRepositorioApl
     }
 
     /// <inheritdoc />
+    public async Task<int> RehabilitarPeriodosAsync(Guid cuentaId, int operadorId, string motivo, DateTime ahoraUtc, CancellationToken cancellationToken = default)
+    {
+        if (db.Database.IsRelational() && !db.Database.IsSqlServer())
+        {
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message025);
+        }
+
+        var id = await db.Cuentas.AsNoTracking().Where(c => c.IdPublico == cuentaId).Select(c => (int?)c.Id).FirstOrDefaultAsync(cancellationToken);
+        if (id is null)
+        {
+            return 0;
+        }
+
+        await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
+        var cuenta = db.Database.IsSqlServer()
+            ? await db.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {id.Value}").SingleOrDefaultAsync(cancellationToken)
+            : await db.Cuentas.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (cuenta is not { Activo: true } || await db.Set<PagoVerificado>().AnyAsync(p => p.RevisionRequerida && p.IntentoPago.Orden.CuentaId == id, cancellationToken))
+        {
+            return 0;
+        }
+
+        // Solo los períodos que aún no terminan; los pasados quedan como historial del bloqueo.
+        var periodos = await db.Set<PeriodoContratado>().Where(p => p.CuentaId == id && p.BloqueadoPorPago && p.Fin > ahoraUtc).ToListAsync(cancellationToken);
+        if (periodos.Count == 0)
+        {
+            return 0;
+        }
+
+        foreach (var periodo in periodos)
+        {
+            periodo.BloqueadoPorPago = false;
+        }
+
+        db.Auditorias.Add(new Auditoria { CuentaId = id, UsuarioId = operadorId, Accion = "plataforma.periodos.rehabilitar", Entidad = nameof(PeriodoContratado), EntidadId = cuentaId.ToString(), Fecha = ahoraUtc, Detalle = System.Text.Json.JsonSerializer.Serialize(new { motivo, periodos = periodos.Count }) });
+        await db.SaveChangesAsync(cancellationToken);
+        if (transaccion is not null)
+        {
+            await transaccion.CommitAsync(cancellationToken);
+        }
+
+        return periodos.Count;
+    }
+
+    /// <inheritdoc />
 #pragma warning disable S3776
     public async Task<bool> RegistrarIncidenciaAsync(CargoPasarela cargo, DateTime ahoraUtc, CancellationToken cancellationToken = default)
 #pragma warning restore S3776

@@ -142,6 +142,33 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
         }
     }
 
+    /// <summary>
+    /// Levanta el bloqueo de los períodos vigentes de una cuenta (por devolución, disputa o reversión) cuando todas sus
+    /// incidencias de pago ya fueron revisadas. La decisión es del operador y queda auditada con su motivo.
+    /// </summary>
+    /// <param name="cuentaId">Identificador público de la cuenta.</param>
+    /// <param name="solicitud">Motivo de la rehabilitación.</param>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>Cantidad de períodos rehabilitados.</returns>
+    [HttpPost("cuentas/{cuentaId:guid}/rehabilitar")]
+    [RequierePermisoPlataforma(PermisosPlataforma.PagosResolver)]
+    [RequiereReautenticacion]
+    [ProducesResponseType<ApiResponse<int>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> RehabilitarPeriodos(Guid cuentaId, SolicitudRevisionIncidencia solicitud, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        var operationResponse = await panel.RehabilitarPeriodosAsync(UsuarioActual, cuentaId, solicitud, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
+    }
+
     /// <summary>Lista intentos online que aún no tienen un período aplicado.</summary>
     /// <param name="numeroPagina">Página desde uno.</param>
     /// <param name="tamano">Resultados por página, entre uno y cien.</param>

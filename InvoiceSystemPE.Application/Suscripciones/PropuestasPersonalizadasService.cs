@@ -105,7 +105,7 @@ public sealed class PropuestasPersonalizadasService(IRepositorioSolicitudesPlanP
             return ApiResponse<OrdenContratacionDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict139, AppResponseCodes.Messages.BusinessErrors.Conflict139);
         }
 
-        return ApiResponse<OrdenContratacionDetalle>.Ok(new OrdenContratacionDetalle(orden.IdPublico, orden.CodigoPlan, orden.NombrePlan, Enum.Parse<InvoiceSystemPE.Common.Enums.CicloFacturacion>(orden.Ciclo), orden.Importe, orden.CreadoEl, orden.MaxEmpresas, orden.MaxUsuarios, orden.MaxComprobantesMes, orden.PermiteApi, orden.CambioAlFinalizar, orden.InicioPropuesto, orden.FinPropuesto, orden.CreditoPropuesto, orden.CostoPropuesto, orden.CotizacionVenceEl, orden.PrecioPeriodoPropuesto, orden.DescuentoPromocional), AppResponseMessages.EndpointOperations.SolicitudesPlanPersonalizadoCrearOrden, AppResponseCodes.Messages.EndpointOperations.SolicitudesPlanPersonalizadoCrearOrden);
+        return ApiResponse<OrdenContratacionDetalle>.Ok(new OrdenContratacionDetalle(orden.IdPublico, orden.CodigoPlan, orden.NombrePlan, Enum.Parse<InvoiceSystemPE.Common.Enums.CicloFacturacion>(orden.Ciclo), orden.Importe, orden.CreadoEl, orden.MaxEmpresas, orden.MaxUsuarios, orden.MaxComprobantesMes, orden.PermiteApi, orden.CambioAlFinalizar, orden.InicioPropuesto, orden.FinPropuesto, orden.CreditoPropuesto, orden.CostoPropuesto, orden.CotizacionVenceEl, orden.PrecioPeriodoPropuesto, orden.DescuentoPromocional, true), AppResponseMessages.EndpointOperations.SolicitudesPlanPersonalizadoCrearOrden, AppResponseCodes.Messages.EndpointOperations.SolicitudesPlanPersonalizadoCrearOrden);
     }
 
     /// <summary>Crea una orden inmediata tras confirmar y recalcular la cotización.</summary>
@@ -138,7 +138,7 @@ public sealed class PropuestasPersonalizadasService(IRepositorioSolicitudesPlanP
             return ApiResponse<OrdenContratacionDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict140, AppResponseCodes.Messages.BusinessErrors.Conflict140);
         }
 
-        return ApiResponse<OrdenContratacionDetalle>.Ok(new OrdenContratacionDetalle(orden.IdPublico, orden.CodigoPlan, orden.NombrePlan, Enum.Parse<InvoiceSystemPE.Common.Enums.CicloFacturacion>(orden.Ciclo), orden.Importe, orden.CreadoEl, orden.MaxEmpresas, orden.MaxUsuarios, orden.MaxComprobantesMes, orden.PermiteApi, orden.CambioAlFinalizar, orden.InicioPropuesto, orden.FinPropuesto, orden.CreditoPropuesto, orden.CostoPropuesto, orden.CotizacionVenceEl, orden.PrecioPeriodoPropuesto, orden.DescuentoPromocional), AppResponseMessages.EndpointOperations.SolicitudesPlanPersonalizadoCrearOrdenInmediata, AppResponseCodes.Messages.EndpointOperations.SolicitudesPlanPersonalizadoCrearOrdenInmediata);
+        return ApiResponse<OrdenContratacionDetalle>.Ok(new OrdenContratacionDetalle(orden.IdPublico, orden.CodigoPlan, orden.NombrePlan, Enum.Parse<InvoiceSystemPE.Common.Enums.CicloFacturacion>(orden.Ciclo), orden.Importe, orden.CreadoEl, orden.MaxEmpresas, orden.MaxUsuarios, orden.MaxComprobantesMes, orden.PermiteApi, orden.CambioAlFinalizar, orden.InicioPropuesto, orden.FinPropuesto, orden.CreditoPropuesto, orden.CostoPropuesto, orden.CotizacionVenceEl, orden.PrecioPeriodoPropuesto, orden.DescuentoPromocional, true), AppResponseMessages.EndpointOperations.SolicitudesPlanPersonalizadoCrearOrdenInmediata, AppResponseCodes.Messages.EndpointOperations.SolicitudesPlanPersonalizadoCrearOrdenInmediata);
     }
 
     /// <summary>Aplica una propuesta gratuita aceptada sin crear un pago.</summary>

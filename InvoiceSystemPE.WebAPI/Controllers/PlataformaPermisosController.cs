@@ -3,6 +3,7 @@ using InvoiceSystemPE.WebAPI.Respuestas;
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Seguridad;
 using InvoiceSystemPE.Common.Seguridad;
+using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.WebAPI.Seguridad;
 
 using Microsoft.AspNetCore.Authorization;
@@ -16,6 +17,48 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 [RequierePermisoPlataforma(PermisosPlataforma.PermisosAdministrar)]
 public sealed class PlataformaPermisosController(IPermisosPlataformaService servicio) : ApiController
 {
+    /// <summary>Lista a las personas con permisos de plataforma vigentes.</summary>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Personas y permisos vigentes.</returns>
+    [HttpGet("asignaciones")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<UsuarioPermisosPlataforma>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListarAsignados(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var response = await servicio.ListarAsignadosAsync(cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
+    }
+
+    /// <summary>Busca a una persona por su correo exacto; el correo va en el cuerpo para no quedar en registros de URL.</summary>
+    /// <param name="solicitud">Correo de la persona.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Persona y permisos vigentes.</returns>
+    [HttpPost("usuarios/buscar")]
+    [ProducesResponseType<ApiResponse<UsuarioPermisosPlataforma>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<UsuarioPermisosPlataforma>>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Buscar(SolicitudBusquedaUsuarioPlataforma solicitud, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var response = await servicio.BuscarAsync(UsuarioActual, solicitud, cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
+    }
+
     /// <summary>Consulta los permisos vigentes de un usuario activo con MFA.</summary>
     /// <param name="usuarioId">Identificador público del usuario.</param>
     /// <param name="cancellationToken">Cancela la consulta.</param>

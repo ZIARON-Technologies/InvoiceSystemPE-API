@@ -371,6 +371,15 @@ public static partial class AppResponseCodes
 
             /// <summary>Mensaje RenovacionAutorizacionRevocar.</summary>
             public const string RenovacionAutorizacionRevocar = "EndpointOperations.RenovacionAutorizacionRevocar";
+
+            /// <summary>Código de PlataformaPermisosBuscar.</summary>
+            public const string PlataformaPermisosBuscar = "EndpointOperations.PlataformaPermisosBuscar";
+
+            /// <summary>Código de PlataformaPermisosListarAsignados.</summary>
+            public const string PlataformaPermisosListarAsignados = "EndpointOperations.PlataformaPermisosListarAsignados";
+
+            /// <summary>Código de PlataformaPanelRehabilitarPeriodos.</summary>
+            public const string PlataformaPanelRehabilitarPeriodos = "EndpointOperations.PlataformaPanelRehabilitarPeriodos";
         }
     }
 }

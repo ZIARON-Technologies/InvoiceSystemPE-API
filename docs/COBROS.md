@@ -14,7 +14,16 @@ pasarelas están apagadas por configuración hasta validarlas con el proveedor.
 - Órdenes idempotentes (`claveIdempotencia`); el importe que vio el titular viaja en la orden y se revalida (precio,
   plan, cupón, titular) bajo el bloqueo antes de cobrar.
 - Devolución total, disputa o reversión bloquean el período afectado (y los que dependan de su crédito) para revisión;
-  no se levanta solo.
+  no se levanta solo. Un operador con `plataforma.pagos.resolver` y reautenticación lo levanta con
+  `POST /api/plataforma/panel/cuentas/{cuentaId}/rehabilitar` (motivo obligatorio, auditado), solo cuando todas las
+  incidencias de la cuenta ya se revisaron; se rehabilitan los períodos que aún no terminan.
+- Renovación manual: la orden de cambio "al finalizar" con el mismo plan es la renovación (el nuevo período empieza
+  cuando termina el actual). El Worker avisa por correo a los propietarios 7, 3 y 1 día antes y el mismo día
+  (`alerta.renovacion-Nd` en la auditoría, una vez por día), salvo que ya exista un período siguiente; el panel y la
+  pantalla del plan muestran el mismo aviso. No cobra ni renueva nada por sí solo.
+- Reservas de cupón: el Worker libera cada hora las reservas vencidas hace más de una hora cuya orden no tiene
+  intentos de pago abiertos ni vouchers pendientes o aprobados (`suscripcion.cupon.liberar-vencida`), para devolver el
+  cupo del cupón.
 
 ## Configuración (todo apagado por defecto)
 
@@ -45,7 +54,7 @@ pasarelas están apagadas por configuración hasta validarlas con el proveedor.
 - El listado de órdenes incluye estado del intento, pago verificado, período aplicado, cupón, voucher opcional e incidenciaPago opcional. PagoVerificado es confirmación histórica de pasarela y no significa ausencia de disputa, reversión o devolución posterior. Una transferencia se presenta mediante voucher.
 - Voucher: POST y GET /api/configuracion/plan/ordenes/{id}/voucher. La carga requiere aceptar condiciones y está sujeta a tamaño y análisis. Mostrar pendiente, aprobado o rechazado y su motivo. Para otra evidencia tras rechazo, solicitar una nueva orden; no reemplazar silenciosamente el archivo.
 - API keys: GET/POST /api/configuracion/api-keys y POST /api/configuracion/api-keys/{id}/revocar. Respetar plan, permisos, ambiente, reautenticación y la entrega única del secreto.
-- Plan personalizado: /api/configuracion/plan/personalizado y sus rutas para solicitudes, propuestas, aceptación, cotización y órdenes. Aceptar una propuesta no equivale a pagar ni activar el plan.
+- Plan personalizado: /api/configuracion/plan/personalizado y sus rutas para solicitudes, propuestas, aceptación, cotización y órdenes. Aceptar una propuesta no equivale a pagar ni activar el plan. Con un plan pagado vigente, la propuesta aceptada se aplica al terminar el período (`propuestas/{id}/ordenes`) o de inmediato (`{solicitudId}/cotizacion-inmediata` y `propuestas/ordenes-inmediatas`, que cobran la diferencia); una orden de importe cero desde el acceso inicial se aplica con `ordenes/{id}/aplicar-gratis`. Las órdenes indican `dePropuesta`.
 - Tarjetas: /api/configuracion/plan/tarjetas, condiciones, aceptación y retiro; renovación: /api/configuracion/plan/renovacion, condiciones, proyección, autorización y revocación. La autorización es opcional. Al revocarla, informar si el servidor devuelve cargoPendiente: un cargo ya iniciado puede requerir conciliación.
 
 ## Checkout y seguimiento del titular
@@ -60,7 +69,7 @@ pasarelas están apagadas por configuración hasta validarlas con el proveedor.
 - GET /api/plataforma/panel y /cuentas; por cuenta, /cuentas/{cuentaId}/periodos y /pagos. Los importes de períodos aplicados no equivalen a ingresos conciliados; el historial de pagos omite referencias de proveedor y muestra devoluciones e incidencias.
 - Seguimiento: `GET /api/plataforma/panel/intentos-pendientes`, `tarjetas-pendientes` e `incidencias-pago`. Las acciones de conciliación y revisión exigen permisos de resolución y reautenticación; verificar las firmas en `PlataformaPanelController` y no reenviar cobros automáticamente.
 - /api/plataforma/vouchers lista pendientes; /resueltos admite cuentaId y aprobado; /{id}/archivo descarga evidencia y /{id}/resolver requiere decisión, motivo y datos bancarios verificados cuando se aprueba. La revisión debe ser de otro operador distinto de quien envió el voucher.
-- /api/plataforma/planes y /api/plataforma/cupones administran el catálogo y promociones; /api/plataforma/planes-personalizados/solicitudes gestiona propuestas y cierres. Consultar también permisos y entidades financieras en los controladores correspondientes.
+- /api/plataforma/planes y /api/plataforma/cupones administran el catálogo y promociones; /api/plataforma/planes-personalizados/solicitudes gestiona propuestas y cierres. Permisos de plataforma: `GET /api/plataforma/permisos/asignaciones`, `POST /usuarios/buscar` (correo en el cuerpo, auditado) y `POST /usuarios/{id}` para asignar o retirar con motivo; nadie cambia sus propios permisos y solo reciben permisos personas con MFA.
 
 ## Integración en el frontend
 

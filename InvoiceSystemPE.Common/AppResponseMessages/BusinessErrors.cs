@@ -1246,5 +1246,11 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje Validation138.</summary>
         public const string Validation138 = "Indica el tipo (error, promesa o http) y el mensaje del error.";
+
+        /// <summary>Usuario de plataforma no encontrado por correo.</summary>
+        public const string NotFound041 = "No encontramos un usuario con ese correo.";
+
+        /// <summary>Rehabilitación de períodos no disponible.</summary>
+        public const string Conflict178 = "No hay períodos bloqueados para rehabilitar o la cuenta tiene incidencias de pago sin revisar.";
     }
 }

@@ -125,6 +125,41 @@ public sealed class CuponesRepository(AppDbContext db, TimeProvider reloj = null
     }
 
     /// <inheritdoc />
+    public async Task<int> LiberarReservasVencidasAsync(DateTime vencidasAntesDe, int maximo, DateTime ahoraUtc, CancellationToken cancellationToken = default)
+    {
+        if (db.Database.IsRelational() && !db.Database.IsSqlServer())
+        {
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message031);
+        }
+
+        await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken) : null;
+        var reservas = await db.Set<RedencionCupon>().Include(x => x.Orden)
+            .Where(x => x.Estado == EstadoRedencionCupon.Reservada && x.ReservaVenceEl != null && x.ReservaVenceEl < vencidasAntesDe
+                && !db.Set<IntentoPago>().Any(i => i.OrdenContratacionId == x.OrdenId && i.Estado != EstadoIntentoPago.CerradoSinPago)
+                && !db.Set<VoucherTransferencia>().Any(v => v.OrdenContratacionId == x.OrdenId && (v.PendienteRevision || v.Aprobado != false)))
+            .OrderBy(x => x.ReservaVenceEl).ThenBy(x => x.Id)
+            .Take(maximo)
+            .ToListAsync(cancellationToken);
+        foreach (var reserva in reservas)
+        {
+            reserva.Estado = EstadoRedencionCupon.Liberada;
+            db.Auditorias.Add(new Auditoria { CuentaId = reserva.CuentaId, Accion = "suscripcion.cupon.liberar-vencida", Entidad = nameof(OrdenContratacion), EntidadId = reserva.Orden.IdPublico.ToString(), Fecha = ahoraUtc });
+        }
+
+        if (reservas.Count > 0)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        if (transaccion is not null)
+        {
+            await transaccion.CommitAsync(cancellationToken);
+        }
+
+        return reservas.Count;
+    }
+
+    /// <inheritdoc />
     public Task<bool> OrdenTieneCuponAsync(long ordenId, CancellationToken cancellationToken = default)
     {
         return db.Set<RedencionCupon>().AnyAsync(x => x.OrdenId == ordenId, cancellationToken);

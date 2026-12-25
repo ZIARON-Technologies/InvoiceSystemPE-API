@@ -1,13 +1,14 @@
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Panel;
+using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Domain.Interfaces;
 
 namespace InvoiceSystemPE.Worker.Jobs;
 
 /// <summary>
-/// Envía las alertas por correo a los administradores (hoy: certificado digital por vencer). Corre al iniciar y
-/// luego cada <c>Alertas:HorasEntreRevisiones</c> horas; cada alerta sale una sola vez por empresa y día. Sin medio
-/// de correo configurado no hace nada.
+/// Envía las alertas por correo: certificado digital por vencer (a los administradores de cada empresa) y plan por
+/// vencer (a los propietarios de la cuenta). Corre al iniciar y luego cada <c>Alertas:HorasEntreRevisiones</c> horas;
+/// cada alerta sale una sola vez por día. Sin medio de correo configurado no hace nada.
 /// </summary>
 public class AlertasCorreoJob(IServiceScopeFactory scopes, IConfiguration configuration, IRegistroEventosTecnicos eventos, ILogger<AlertasCorreoJob> logger) : BackgroundService
 {
@@ -26,6 +27,7 @@ public class AlertasCorreoJob(IServiceScopeFactory scopes, IConfiguration config
             {
                 using var scope = scopes.CreateScope();
                 var enviados = await scope.ServiceProvider.GetRequiredService<IAlertasCorreoService>().EnviarPendientesAsync(stoppingToken);
+                enviados += await scope.ServiceProvider.GetRequiredService<IAvisosRenovacionService>().EnviarPendientesAsync(stoppingToken);
                 if (enviados > 0 && logger.IsEnabled(LogLevel.Information))
                 {
                     logger.LogInformation(AppResponseMessages.TechnicalLogs.Message040, enviados);

@@ -2,19 +2,11 @@
 
 Única lista de lo que falta y de lo que hay que **confirmar antes de darlo por cierto**. Al resolver algo: quitarlo de
 aquí y pasar la conclusión, con su fuente, al documento que corresponda (`EMISION-SUNAT.md`, `COBROS.md`,
-`SEGURIDAD.md`…). Última depuración: 05/12/2026.
+`SEGURIDAD.md`…). Última depuración: 25/12/2026.
 
 **Orden de trabajo (decisión de Wilmer):** primero todo lo funcional, con implementaciones locales o deshabilitadas;
 proveedores, infraestructura, pruebas integrales y pase a producción, en la etapa final. Conectar un proveedor debe ser
 solo agregar su adaptador y su configuración.
-
-## Migración del contrato de respuestas
-
-Implementado en código: `ApiResponse<T>` reside en Application y reemplaza `OperationResult<T>` y `AuthenticationResult<T>`. Los controladores usan respuestas preparadas en Application y códigos HTTP explícitos; se eliminaron los helpers y atributos de mensaje, y las propiedades compartidas usan nombres en inglés. La revisión semántica de resultados de servicios identificó respuestas sin mensaje solamente en descargas, operaciones 204, procesos internos y protocolos de pasarela. El frontend conserva el contrato completo de errores y sus campos de compatibilidad. Las respuestas de sesión y MFA se preparan en Application; el token de refresco se entrega exclusivamente en la cookie y se comprobó que no aparezca en JSON ni Swagger. Pendientes para el cierre global: pruebas integrales reales, SQL Server y proveedores externos; conservar las excepciones para archivos, 204/205 y notificaciones de pasarelas.
-
-## Centralización de mensajes y validaciones posteriores
-
-Los textos propios están en `AppResponseMessages` y sus códigos en `AppResponseCodes.Messages`. Las respuestas JSON usan `ApiResponse`, con `errorCode`, `messageCode` y `messageCodes` cuando corresponden; los errores HTTP sin cuerpo, incluidos 404 y 405, también reciben mensajes catalogados; los consumidores deben adaptarse a la envoltura. Las descargas, respuestas 204/205 y notificaciones de pasarelas conservan sus contratos; pruebas HTTP verifican las respuestas vacías de Culqi (200 y 401) e Izipay (400). Las acciones con mensajes específicos declaran respuestas de éxito en Swagger; las descargas revisadas documentan sus errores. El frontend conserva los metadatos de reautenticación, muestra identificadores válidos de seguimiento para errores 500, normaliza rutas anidadas de validación y recupera los mensajes JSON de errores al descargar archivos. El interceptor solo procesa solicitudes dirigidas a la API configurada. Se centralizaron los mensajes de las plantillas de correo conservando sus diseños. Se verificaron los códigos de validación, incluidas las rutas anidadas JSON y de las reglas de comprobantes con índices desde cero, y un rechazo de comprobante SUNAT. Una prueba del servicio de guías también verifica la conservación del código y mensaje mediante una respuesta simulada; la validación con SUNAT real y la revisión funcional de las pantallas aún no cubiertas quedan para las pruebas integrales finales.
 
 ## 1. Decisiones requeridas (afectan dinero o cumplimiento)
 
@@ -26,8 +18,9 @@ Los textos propios están en `AppResponseMessages` y sus códigos en `AppRespons
 3. **Saldo a favor y crédito:** cómo se usa en la siguiente compra, si vence y si se muestra al titular. Hoy el crédito
    de un período con devolución parcial no se usa (protección provisional).
 4. **Reembolsos:** parciales o totales, plazos, quién los aprueba y si suspenden el período.
-5. **Disputas (contracargos):** suspender de inmediato o tras un plazo, y cómo se levanta. Hoy devolución total,
-   disputa o reversión bloquean el período para revisión y no hay rehabilitación controlada.
+5. **Disputas (contracargos):** suspender de inmediato o tras un plazo, y cuándo se levanta. Hoy devolución total,
+   disputa o reversión bloquean el período; un operador lo rehabilita manualmente (con motivo, tras revisar las
+   incidencias). Falta definir la política: plazos y casos en que procede.
 6. **Política comercial:** precio y beneficios definitivos, si incluyen IGV, comprobante de la suscripción, prorrateo,
    descuentos en renovaciones, cambio de plan con límites excedidos, combinabilidad de promociones, referidos.
 7. **Cupo mensual:** cada guía de remisión consume cupo igual que un comprobante; el mes se cuenta por fecha de registro
@@ -38,9 +31,11 @@ Los textos propios están en `AppResponseMessages` y sus códigos en `AppRespons
    para planes de ejecución.
 10. **Registro con correo existente** (M5): hoy responde 409 "Ese correo ya tiene una cuenta" (permite saber si un correo
     existe). Alternativa: responder siempre igual y avisar por correo al dueño.
-11. **Sesión única:** si algún cliente necesita sesiones simultáneas (PC y celular), decidir si se permite por plan o
+11. **Avisos de renovación:** hoy salen a 7, 3 y 1 día y el mismo día, y no hay período de gracia tras el
+    vencimiento. Confirmar los días y si habrá gracia (y cuántos días).
+12. **Sesión única:** si algún cliente necesita sesiones simultáneas (PC y celular), decidir si se permite por plan o
     por usuario.
-12. **OAuth/PKCE y scopes** para integradores, y si el intercambio API key → token breve aporta algo.
+13. **OAuth/PKCE y scopes** para integradores, y si el intercambio API key → token breve aporta algo.
 
 ## 2. Dudas con la norma o SUNAT
 
@@ -91,6 +86,8 @@ Los textos propios están en `AppResponseMessages` y sus códigos en `AppRespons
 - **Consulta de RUC/DNI:** token de Decolecta en user-secrets y confirmar campos de la respuesta y límite gratuito.
 - **Frontend:** flujo completo contra la API real (incluida la revisión de constancias por otro operador), capturas en
   claro, oscuro y de 320 px a 4K.
+- **Contrato de respuestas (`ApiResponse`):** revisar con la API real las pantallas que aún no se recorrieron y el
+  rechazo real de SUNAT; las descargas, respuestas 204/205 y notificaciones de pasarelas conservan su contrato propio.
 
 ## 4. Infraestructura y despliegue (etapa final)
 
@@ -110,14 +107,10 @@ Los textos propios están en `AppResponseMessages` y sus códigos en `AppRespons
 
 ## 5. Funcional pendiente
 
-- Rehabilitación controlada de un período bloqueado por devolución o disputa.
-- Recuperación de reservas de cupón abandonadas.
 - Detectar la misma clave de idempotencia con contenido distinto en guías bajo concurrencia SQL.
 - Permisos de API key más específicos.
 - Panel de plataforma: indicadores con tendencias y conciliación contable.
 - Portal de soporte o tickets (definir si es módulo interno).
-- Buscar usuario por correo en plataforma (`api/plataforma/permisos/usuarios/{id}` pide el identificador): necesario
-  para la pantalla de permisos de plataforma.
 - Frontend pendiente: tarjetas guardadas, autorización de renovación (con el aviso `cargoPendiente` al revocar) y
   tarjetas pendientes de conciliar en plataforma; esperan la validación en sandbox.
 - Pago con Izipay en el frontend (hecho en código, 05/12/2026): validar en sandbox los campos obligatorios del

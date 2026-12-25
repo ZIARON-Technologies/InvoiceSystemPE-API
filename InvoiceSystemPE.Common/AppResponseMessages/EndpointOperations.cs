@@ -369,5 +369,14 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje RenovacionAutorizacionRevocar.</summary>
         public const string RenovacionAutorizacionRevocar = "Revocación de renovación procesada.";
+
+        /// <summary>Mensaje PlataformaPermisosBuscar.</summary>
+        public const string PlataformaPermisosBuscar = "Usuario encontrado.";
+
+        /// <summary>Mensaje PlataformaPermisosListarAsignados.</summary>
+        public const string PlataformaPermisosListarAsignados = "Asignaciones de plataforma consultadas correctamente.";
+
+        /// <summary>Mensaje PlataformaPanelRehabilitarPeriodos.</summary>
+        public const string PlataformaPanelRehabilitarPeriodos = "Períodos rehabilitados correctamente.";
     }
 }

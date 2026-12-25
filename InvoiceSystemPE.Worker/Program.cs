@@ -42,6 +42,7 @@ public static class Program
         builder.Services.AddHostedService<WebhooksJob>();
         builder.Services.AddHostedService<GuiasRemisionJob>();
         builder.Services.AddHostedService<RenovacionesPruebaJob>();
+        builder.Services.AddHostedService<ReservasCuponJob>();
 
         var host = builder.Build();
         await host.RunAsync();

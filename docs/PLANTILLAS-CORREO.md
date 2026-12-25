@@ -34,7 +34,7 @@ Para cambiar un texto, modifica el catálogo y conserva sus marcadores de datos,
 | `codigo` | `{{nombre}}`, `{{codigo}}`, `{{minutos}}`, `{{proposito}}` |
 | `aviso-seguridad` | `{{nombre}}`, `{{titulo}}`, `{{descripcion}}`, `{{fecha}}`, `{{origen}}`, `{{enlace}}` |
 | `comprobante` | `{{nombre}}`, `{{tipo}}`, `{{tipoMinuscula}}`, `{{serieNumero}}`, `{{emisor}}`, `{{ruc}}`, `{{fecha}}`, `{{total}}` |
-| `alerta` | `{{nombre}}`, `{{titulo}}`, `{{mensaje}}`, `{{boton}}` |
+| `alerta` | `{{nombre}}`, `{{titulo}}`, `{{mensaje}}`, `{{boton}}` (certificado por vencer y aviso de renovación del plan) |
 
 En la plantilla base se usan `{{asunto}}`, `{{resumen}}`, `{{marca}}`, `{{empresa}}`, `{{contenido}}` y
 `{{soporte}}`. Antes de introducir un marcador, se debe añadir su valor en `PlantillasCorreo`; un marcador sin valor

@@ -24,6 +24,15 @@ public static partial class AppResponseCodes
 
             /// <summary>Mensaje SupportHtml.</summary>
             public const string SupportHtml = "NotificationEmail.SupportHtml";
+
+            /// <summary>Código de RenewalTitle.</summary>
+            public const string RenewalTitle = "NotificationEmail.RenewalTitle";
+
+            /// <summary>Código de RenewalExpiresToday.</summary>
+            public const string RenewalExpiresToday = "NotificationEmail.RenewalExpiresToday";
+
+            /// <summary>Código de RenewalExpiresIn.</summary>
+            public const string RenewalExpiresIn = "NotificationEmail.RenewalExpiresIn";
         }
     }
 }

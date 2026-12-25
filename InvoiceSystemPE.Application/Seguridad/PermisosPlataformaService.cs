@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Common;
+using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -23,6 +24,29 @@ public sealed class PermisosPlataformaService(IRepositorioPermisosPlataforma per
     {
         var resultado = await permisos.ListarVigentesAsync(usuarioIdPublico, reloj.GetUtcNow().UtcDateTime, cancellationToken);
         return ApiResponse<IReadOnlyList<string>>.Ok(resultado, AppResponseMessages.EndpointOperations.PlataformaPermisosListar, AppResponseCodes.Messages.EndpointOperations.PlataformaPermisosListar);
+    }
+
+    /// <inheritdoc />
+    public async Task<ApiResponse<UsuarioPermisosPlataforma>> BuscarAsync(Guid actorId, SolicitudBusquedaUsuarioPlataforma solicitud, CancellationToken cancellationToken = default)
+    {
+        var correo = ReglasCuenta.NormalizarCorreo(solicitud?.Correo);
+        var arroba = correo.IndexOf('@');
+        if (actorId == Guid.Empty || correo.Length > 254 || arroba < 1 || arroba == correo.Length - 1 || correo.Any(char.IsWhiteSpace))
+        {
+            return ApiResponse<UsuarioPermisosPlataforma>.Invalid("correo", AppResponseMessages.BusinessErrors.Validation003, AppResponseCodes.Messages.BusinessErrors.Validation003);
+        }
+
+        var usuario = await permisos.BuscarPorCorreoAsync(actorId, correo, reloj.GetUtcNow().UtcDateTime, cancellationToken);
+        return usuario is null
+            ? ApiResponse<UsuarioPermisosPlataforma>.NotFound(AppResponseMessages.BusinessErrors.NotFound041, AppResponseCodes.Messages.BusinessErrors.NotFound041)
+            : ApiResponse<UsuarioPermisosPlataforma>.Ok(usuario, AppResponseMessages.EndpointOperations.PlataformaPermisosBuscar, AppResponseCodes.Messages.EndpointOperations.PlataformaPermisosBuscar);
+    }
+
+    /// <inheritdoc />
+    public async Task<ApiResponse<IReadOnlyList<UsuarioPermisosPlataforma>>> ListarAsignadosAsync(CancellationToken cancellationToken = default)
+    {
+        var asignados = await permisos.ListarAsignadosAsync(reloj.GetUtcNow().UtcDateTime, cancellationToken);
+        return ApiResponse<IReadOnlyList<UsuarioPermisosPlataforma>>.Ok(asignados, AppResponseMessages.EndpointOperations.PlataformaPermisosListarAsignados, AppResponseCodes.Messages.EndpointOperations.PlataformaPermisosListarAsignados);
     }
 
     /// <inheritdoc />

@@ -154,5 +154,14 @@ public static partial class AppResponseMessages
 
         /// <summary>Plantilla de registro Message050.</summary>
         public const string Message050 = "WebhooksJob: error al procesar entregas.";
+
+        /// <summary>Plantilla de registro Message051.</summary>
+        public const string Message051 = "No se pudo enviar el aviso de renovación de la cuenta {CuentaId}";
+
+        /// <summary>Plantilla de registro Message052.</summary>
+        public const string Message052 = "ReservasCuponJob: {Cantidad} reserva(s) de cupón vencida(s) liberada(s).";
+
+        /// <summary>Plantilla de registro Message053.</summary>
+        public const string Message053 = "ReservasCuponJob: error al liberar las reservas vencidas.";
     }
 }

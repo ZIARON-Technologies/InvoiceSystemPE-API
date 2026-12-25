@@ -17,6 +17,13 @@ public interface IRepositorioCupones
     /// <summary>Libera una reserva propia solo si no existe intento de pago ni voucher.</summary>
     Task<bool> LiberarReservaAsync(int cuentaId, Guid propietarioId, Guid ordenId, DateTime ahoraUtc, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Libera reservas vencidas antes de <paramref name="vencidasAntesDe"/> cuyas órdenes no tienen pagos en curso (sin
+    /// intentos o solo cerrados sin pago) ni vouchers pendientes o aprobados, para devolver el cupo del cupón.
+    /// </summary>
+    /// <returns>Cantidad de reservas liberadas.</returns>
+    Task<int> LiberarReservasVencidasAsync(DateTime vencidasAntesDe, int maximo, DateTime ahoraUtc, CancellationToken cancellationToken = default);
+
     /// <summary>Indica si la orden tiene una reserva promocional, incluso si se liberó.</summary>
     Task<bool> OrdenTieneCuponAsync(long ordenId, CancellationToken cancellationToken = default);
 

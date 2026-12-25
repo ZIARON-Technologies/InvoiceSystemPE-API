@@ -97,6 +97,8 @@ public static class DependencyInjection
         services.AddScoped<ICompartirComprobantesService, CompartirComprobantesService>();
         services.AddScoped<IPanelService, PanelService>();
         services.AddScoped<IAlertasCorreoService, AlertasCorreoService>();
+        services.AddScoped<IAvisosRenovacionService, AvisosRenovacionService>();
+        services.AddScoped<ReservasCuponService>();
         services.AddScoped<IEnvioComprobantes, EnvioComprobantes>();
         services.AddScoped<ILotesSunatService, LotesSunatService>();
         services.AddScoped<IProcesadorLotesSunat, ProcesadorLotesSunat>();

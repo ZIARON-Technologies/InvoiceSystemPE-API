@@ -102,4 +102,44 @@ public sealed class PermisosPlataformaRepository(AppDbContext db, IClienteActual
             .Where(x => x.Usuario.IdPublico == usuarioIdPublico && x.Usuario.Activo && x.Usuario.MfaHabilitado && x.Activo && (x.ExpiraEl == null || x.ExpiraEl > ahoraUtc))
             .Select(x => x.Codigo).OrderBy(x => x).ToListAsync(cancellationToken);
     }
+
+    /// <inheritdoc />
+    public async Task<UsuarioPermisosPlataforma> BuscarPorCorreoAsync(Guid actorId, string correo, DateTime ahoraUtc, CancellationToken cancellationToken = default)
+    {
+        var actor = await db.Usuarios.AsNoTracking().Where(x => x.IdPublico == actorId).Select(x => (int?)x.Id).FirstOrDefaultAsync(cancellationToken);
+        var usuario = await db.Usuarios.AsNoTracking().FirstOrDefaultAsync(x => x.Correo == correo, cancellationToken);
+        db.Auditorias.Add(new Auditoria { UsuarioId = actor, Accion = "plataforma.permisos.buscar", Entidad = nameof(Usuario), EntidadId = usuario?.IdPublico.ToString(), Fecha = ahoraUtc });
+        await db.SaveChangesAsync(cancellationToken);
+        if (usuario is null)
+        {
+            return null;
+        }
+
+        var permisos = await VigentesAsync(db.Set<PermisoPlataformaUsuario>().Where(x => x.UsuarioId == usuario.Id), ahoraUtc, cancellationToken);
+        return Mapear(usuario, permisos);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<UsuarioPermisosPlataforma>> ListarAsignadosAsync(DateTime ahoraUtc, CancellationToken cancellationToken = default)
+    {
+        var permisos = await VigentesAsync(db.Set<PermisoPlataformaUsuario>(), ahoraUtc, cancellationToken);
+        return [.. permisos.GroupBy(x => x.UsuarioId)
+            .Select(g => Mapear(g.First().Usuario, g))
+            .OrderBy(x => x.Nombre, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    /// <summary>Datos visibles de la persona y sus permisos vigentes.</summary>
+    private static UsuarioPermisosPlataforma Mapear(Usuario usuario, IEnumerable<PermisoPlataformaUsuario> permisos)
+    {
+        return new UsuarioPermisosPlataforma(usuario.IdPublico, $"{usuario.Nombres} {usuario.ApellidoPaterno}".Trim(), usuario.Correo, usuario.Activo, usuario.MfaHabilitado,
+            [.. permisos.Select(x => new PermisoPlataformaAsignado(x.Codigo, x.ExpiraEl))]);
+    }
+
+    /// <summary>Permisos activos y no vencidos, con su usuario, ordenados por código.</summary>
+    private static Task<List<PermisoPlataformaUsuario>> VigentesAsync(IQueryable<PermisoPlataformaUsuario> consulta, DateTime ahoraUtc, CancellationToken cancellationToken)
+    {
+        return consulta.AsNoTracking().Include(x => x.Usuario)
+            .Where(x => x.Activo && (x.ExpiraEl == null || x.ExpiraEl > ahoraUtc))
+            .OrderBy(x => x.Codigo).ToListAsync(cancellationToken);
+    }
 }

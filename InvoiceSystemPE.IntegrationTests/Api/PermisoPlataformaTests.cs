@@ -30,6 +30,16 @@ public sealed class PermisoPlataformaTests
             throw new NotSupportedException();
         }
 
+        public Task<UsuarioPermisosPlataforma> BuscarPorCorreoAsync(Guid actorId, string correo, DateTime ahoraUtc, CancellationToken cancellationToken = default)
+        {
+            throw new NotSupportedException();
+        }
+
+        public Task<IReadOnlyList<UsuarioPermisosPlataforma>> ListarAsignadosAsync(DateTime ahoraUtc, CancellationToken cancellationToken = default)
+        {
+            throw new NotSupportedException();
+        }
+
         public Task<bool> CambiarAsync(Guid actorId, Guid usuarioIdPublico, string codigo, bool activo, DateTime? expiraEl, string motivo, DateTime ahoraUtc, CancellationToken cancellationToken = default)
         {
             throw new NotSupportedException();

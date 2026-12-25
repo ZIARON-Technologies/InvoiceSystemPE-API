@@ -25,4 +25,10 @@ public interface IRepositorioAplicacionPagos
 
     /// <summary>Registra la revisión administrativa sin alterar el bloqueo del período.</summary>
     Task<bool> RegistrarRevisionAsync(Guid pagoId, int operadorId, string motivo, DateTime ahoraUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Levanta el bloqueo de los períodos vigentes de una cuenta cuando todas sus incidencias de pago ya fueron
+    /// revisadas. Devuelve cuántos períodos se rehabilitaron (cero si no correspondía).
+    /// </summary>
+    Task<int> RehabilitarPeriodosAsync(Guid cuentaId, int operadorId, string motivo, DateTime ahoraUtc, CancellationToken cancellationToken = default);
 }

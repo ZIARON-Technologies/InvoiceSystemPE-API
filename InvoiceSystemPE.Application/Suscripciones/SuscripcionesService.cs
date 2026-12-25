@@ -6,7 +6,7 @@ using InvoiceSystemPE.Domain.Sunat;
 
 namespace InvoiceSystemPE.Application.Suscripciones;
 
-public sealed record EstadoPlan(string Codigo, string Nombre, EstadoSuscripcion Estado, DateTime? FinPrueba, DateTime? FechaFin, int? MaxEmpresas, int? MaxUsuarios, int? MaxComprobantesMes, bool PermiteApi, int EmpresasUsadas, int UsuariosUsados, int ComprobantesMesUsados, int? LimitePruebaComprobantes, int? ComprobantesPruebaUsados);
+public sealed record EstadoPlan(string Codigo, string Nombre, EstadoSuscripcion Estado, DateTime? FinPrueba, DateTime? FechaFin, int? MaxEmpresas, int? MaxUsuarios, int? MaxComprobantesMes, bool PermiteApi, int EmpresasUsadas, int UsuariosUsados, int ComprobantesMesUsados, int? LimitePruebaComprobantes, int? ComprobantesPruebaUsados, CicloFacturacion? Ciclo = null, bool Personalizado = false);
 public sealed record PlanDisponible(string Codigo, string Nombre, string Descripcion, decimal PrecioMensual, decimal PrecioAnual, bool Recomendado, int? MaxEmpresas, int? MaxUsuarios, int? MaxComprobantesMes, bool PermiteApi, IReadOnlyList<string> Beneficios);
 public interface ISuscripcionesService
 {
@@ -249,6 +249,6 @@ public sealed class SuscripcionesService(IRepositorioSuscripciones suscripciones
 
         return periodo is null
             ? new EstadoPlan(plan.Codigo, plan.Nombre, estado, suscripcion.FinPrueba, suscripcion.FechaFin, plan.MaxEmpresas, plan.MaxUsuarios, plan.MaxComprobantesMes, suscripcion.Estado != EstadoSuscripcion.Prueba && plan.PermiteApi, uso.Empresas, uso.Usuarios, uso.ComprobantesMes, suscripcion.LimitePruebaComprobantes, usadosEnPrueba)
-            : new EstadoPlan(periodo.CodigoPlan, periodo.NombrePlan, estado, suscripcion.FinPrueba, suscripcion.FechaFin, periodo.MaxEmpresas, periodo.MaxUsuarios, periodo.MaxComprobantesMes, suscripcion.Estado != EstadoSuscripcion.Prueba && periodo.PermiteApi, uso.Empresas, uso.Usuarios, uso.ComprobantesMes, suscripcion.LimitePruebaComprobantes, usadosEnPrueba);
+            : new EstadoPlan(periodo.CodigoPlan, periodo.NombrePlan, estado, suscripcion.FinPrueba, suscripcion.FechaFin, periodo.MaxEmpresas, periodo.MaxUsuarios, periodo.MaxComprobantesMes, suscripcion.Estado != EstadoSuscripcion.Prueba && periodo.PermiteApi, uso.Empresas, uso.Usuarios, uso.ComprobantesMes, suscripcion.LimitePruebaComprobantes, usadosEnPrueba, periodo.Ciclo, periodo.PropuestaPersonalizadaId is not null);
     }
 }
