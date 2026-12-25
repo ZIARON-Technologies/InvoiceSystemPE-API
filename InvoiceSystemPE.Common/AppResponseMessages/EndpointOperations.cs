@@ -378,5 +378,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje PlataformaPanelRehabilitarPeriodos.</summary>
         public const string PlataformaPanelRehabilitarPeriodos = "Períodos rehabilitados correctamente.";
+
+        /// <summary>Mensaje PlataformaPanelTendencias.</summary>
+        public const string PlataformaPanelTendencias = "Tendencias de la plataforma consultadas correctamente.";
     }
 }

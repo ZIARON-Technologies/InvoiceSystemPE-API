@@ -82,6 +82,22 @@ public interface IRepositorioComprobantes
     Task<List<Comprobante>> ListarAnticiposDisponiblesAsync(string clienteNumeroDocumento, string moneda, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Última factura o boleta emitida al cliente (sin anticipos, borradores, rechazados ni anulados), con sus ítems.
+    /// </summary>
+    /// <param name="clienteNumeroDocumento">Documento del cliente.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El comprobante, o nulo si no hay ventas previas al cliente.</returns>
+    Task<Comprobante> UltimaVentaClienteAsync(string clienteNumeroDocumento, CancellationToken cancellationToken = default);
+
+    /// <summary>Ítems más vendidos desde una fecha en la moneda indicada, con el precio de su última venta.</summary>
+    /// <param name="moneda">Moneda de las ventas.</param>
+    /// <param name="desde">Fecha de emisión mínima (hora de Perú).</param>
+    /// <param name="maximo">Cantidad máxima de ítems.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Ítems del más vendido al menos vendido.</returns>
+    Task<List<ItemFrecuente>> ItemsFrecuentesAsync(string moneda, DateTime desde, int maximo, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Indica si la factura de anticipo ya se descontó en una factura vigente.
     /// </summary>
     /// <param name="anticipoId">Id interno de la factura de anticipo.</param>

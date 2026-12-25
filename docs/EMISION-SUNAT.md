@@ -401,6 +401,11 @@ se usa para:
 | Retención del IGV | Cliente agente de retención, total de más de S/ 700, solo en venta interna | Descuento 62 (3 %) |
 | Anticipos | Facturas `esAnticipo` aceptadas del mismo cliente y moneda, una sola vez (`GET api/comprobantes/anticipos`) | Referencia 02, `PrepaidPayment`, descuentos 04/05/06, `PrepaidAmount` e IGV sobre la base reducida |
 
+Atajos de emisión (solo lectura, permiso `comprobantes.emitir`): `GET api/comprobantes/ultima-venta?clienteNumeroDocumento=`
+devuelve la última factura o boleta emitida al cliente con sus ítems, y `GET api/comprobantes/items-frecuentes?moneda=`
+los 8 ítems más vendidos en los últimos 90 días con el precio de su última venta. No cuentan anticipos, borradores,
+rechazados ni anulados.
+
 Con tipo de cambio, la detracción, la percepción y la retención se calculan en soles. Las cuotas al crédito suman a lo más
 el neto pendiente (total − detracción − retención). El PDF muestra las leyendas de cada operación. La boleta no admite
 estas operaciones. Fuera de alcance: detracciones 1002–1004 (transporte de carga y pasajeros, recursos hidrobiológicos).

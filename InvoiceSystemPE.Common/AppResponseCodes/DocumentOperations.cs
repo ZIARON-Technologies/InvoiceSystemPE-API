@@ -45,6 +45,12 @@ public static partial class AppResponseCodes
 
             /// <summary>Mensaje EmailRequestProcessed.</summary>
             public const string EmailRequestProcessed = "DocumentOperations.EmailRequestProcessed";
+
+            /// <summary>Código de LastSaleQueried.</summary>
+            public const string LastSaleQueried = "DocumentOperations.LastSaleQueried";
+
+            /// <summary>Código de FrequentItemsListed.</summary>
+            public const string FrequentItemsListed = "DocumentOperations.FrequentItemsListed";
         }
     }
 }

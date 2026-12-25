@@ -94,4 +94,30 @@ public sealed partial class CotizacionPlanesTests
             Assert.That(await db.Auditorias.CountAsync(x => x.Accion == "suscripcion.cupon.liberar-vencida"), Is.EqualTo(1));
         }
     }
+
+    /// <summary>Las tendencias reparten altas, primeras contrataciones, vencimientos y cobros por mes de Perú.</summary>
+    [Test]
+    public async Task Tendencias_agrupan_por_mes_de_Peru()
+    {
+        await using var db = CrearContexto();
+        PrepararDatos(db);
+        var ahora = DateTime.UtcNow;
+        db.Set<PeriodoContratado>().Add(new PeriodoContratado { Id = 1, CuentaId = 1, SuscripcionId = 1, CodigoPlan = "BASICO", NombrePlan = "Básico", Moneda = "PEN", Importe = 39, Inicio = ahora.AddDays(-40), Fin = ahora.AddDays(-10) });
+        db.Set<PagoVerificado>().Add(new PagoVerificado { IntentoPagoId = 99, ReferenciaProveedor = "REF-1", Importe = 39, Moneda = "PEN", VerificadoEl = ahora.AddDays(-40), CentimosDevueltos = 900 });
+        await db.SaveChangesAsync();
+
+        var tendencias = await new PanelPlataformaRepository(db).TendenciasAsync(3, ahora);
+
+        var mesActual = ahora.AddHours(-5);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(tendencias, Has.Count.EqualTo(3));
+            Assert.That((tendencias[^1].Anio, tendencias[^1].Mes), Is.EqualTo((mesActual.Year, mesActual.Month)));
+            Assert.That(tendencias.Sum(x => x.PrimerasContrataciones), Is.EqualTo(1));
+            Assert.That(tendencias.Sum(x => x.VencidasSinRenovar), Is.EqualTo(1));
+            Assert.That(tendencias.Sum(x => x.PeriodosAplicados), Is.EqualTo(1));
+            Assert.That(tendencias.Sum(x => x.ImportePeriodos), Is.EqualTo(39));
+            Assert.That(tendencias.Sum(x => x.CobradoPasarela), Is.EqualTo(30));
+        }
+    }
 }

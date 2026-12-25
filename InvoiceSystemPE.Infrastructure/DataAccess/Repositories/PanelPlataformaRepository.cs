@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Domain.Sunat;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 
 using Microsoft.EntityFrameworkCore;
@@ -166,5 +167,47 @@ public sealed class PanelPlataformaRepository(AppDbContext db) : IRepositorioPan
         var importePeriodos = await periodos.SumAsync(x => (decimal?)x.Importe, cancellationToken) ?? 0;
 
         return new ResumenPlataforma(ahoraUtc, total, prueba, activos, vencidas, canceladas, suspendidas, sinSuscripcion, vouchers, sinAplicar, ambiguos, cantidadPeriodos, importePeriodos);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TendenciaMensualPlataforma>> TendenciasAsync(int meses, DateTime ahoraUtc, CancellationToken cancellationToken = default)
+    {
+        var ahoraPeru = ahoraUtc + HoraPeru.DiferenciaUtc;
+        var primerMes = new DateTime(ahoraPeru.Year, ahoraPeru.Month, 1, 0, 0, 0, DateTimeKind.Unspecified).AddMonths(1 - meses);
+        var desdeUtc = DateTime.SpecifyKind(primerMes - HoraPeru.DiferenciaUtc, DateTimeKind.Utc);
+
+        var cuentasNuevas = await db.Cuentas.AsNoTracking().Where(c => c.CreadoEl >= desdeUtc && c.CreadoEl <= ahoraUtc).Select(c => c.CreadoEl).ToListAsync(cancellationToken);
+        var periodos = db.Set<PeriodoContratado>().AsNoTracking();
+        var porCuenta = await periodos.GroupBy(p => p.CuentaId)
+            .Select(g => new { Primero = g.Min(p => p.Inicio), Ultimo = g.Max(p => p.Fin) })
+            .Where(x => x.Primero >= desdeUtc || x.Ultimo >= desdeUtc)
+            .ToListAsync(cancellationToken);
+        var aplicados = await periodos.Where(p => p.Moneda == "PEN" && p.Inicio >= desdeUtc && p.Inicio <= ahoraUtc).Select(p => new { p.Inicio, p.Importe }).ToListAsync(cancellationToken);
+        var pagos = await db.Set<PagoVerificado>().AsNoTracking().Where(p => p.Moneda == "PEN" && p.VerificadoEl >= desdeUtc && p.VerificadoEl <= ahoraUtc)
+            .Select(p => new { p.VerificadoEl, p.Importe, p.CentimosDevueltos }).ToListAsync(cancellationToken);
+
+        // Mes de Perú (año * 12 + mes) de una fecha UTC.
+        static int MesPeru(DateTime utc)
+        {
+            var fecha = utc + HoraPeru.DiferenciaUtc;
+            return fecha.Year * 12 + fecha.Month;
+        }
+
+        var resultado = new List<TendenciaMensualPlataforma>(meses);
+        for (var i = 0; i < meses; i++)
+        {
+            var mes = primerMes.AddMonths(i);
+            var clave = mes.Year * 12 + mes.Month;
+            var periodosMes = aplicados.Where(p => MesPeru(p.Inicio) == clave).ToList();
+            resultado.Add(new TendenciaMensualPlataforma(mes.Year, mes.Month,
+                cuentasNuevas.Count(c => MesPeru(c) == clave),
+                porCuenta.Count(c => c.Primero <= ahoraUtc && MesPeru(c.Primero) == clave),
+                porCuenta.Count(c => c.Ultimo <= ahoraUtc && MesPeru(c.Ultimo) == clave),
+                periodosMes.Count,
+                periodosMes.Sum(p => p.Importe),
+                pagos.Where(p => MesPeru(p.VerificadoEl) == clave).Sum(p => p.Importe - p.CentimosDevueltos / 100m)));
+        }
+
+        return resultado;
     }
 }

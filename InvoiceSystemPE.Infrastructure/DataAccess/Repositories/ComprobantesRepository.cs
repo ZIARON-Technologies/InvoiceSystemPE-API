@@ -186,6 +186,41 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
     }
 
     /// <inheritdoc />
+    public Task<Comprobante> UltimaVentaClienteAsync(string clienteNumeroDocumento, CancellationToken cancellationToken = default)
+    {
+        return VentasEmitidas(db.Comprobantes.AsNoTracking().Include(c => c.Items))
+            .Where(c => c.ClienteNumeroDocumento == clienteNumeroDocumento)
+            .OrderByDescending(c => c.FechaEmision).ThenByDescending(c => c.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<List<ItemFrecuente>> ItemsFrecuentesAsync(string moneda, DateTime desde, int maximo, CancellationToken cancellationToken = default)
+    {
+        var ventas = VentasEmitidas(db.Comprobantes.AsNoTracking()).Where(c => c.Moneda == moneda && c.FechaEmision >= desde);
+        var grupos = await db.Set<ComprobanteItem>().AsNoTracking()
+            .Where(i => ventas.Any(c => c.Id == i.ComprobanteId))
+            .GroupBy(i => i.Descripcion)
+            .Select(g => new { Descripcion = g.Key, Veces = g.Count(), UltimoId = g.Max(i => i.Id) })
+            .OrderByDescending(g => g.Veces).ThenByDescending(g => g.UltimoId)
+            .Take(maximo)
+            .ToListAsync(cancellationToken);
+        var ids = grupos.Select(g => g.UltimoId).ToList();
+        var ultimos = await db.Set<ComprobanteItem>().AsNoTracking()
+            .Where(i => ids.Contains(i.Id))
+            .Select(i => new { i.Id, i.PrecioUnitario, i.TipoAfectacionIgv })
+            .ToDictionaryAsync(i => i.Id, cancellationToken);
+        return [.. grupos.Select(g => new ItemFrecuente(g.Descripcion, ultimos[g.UltimoId].PrecioUnitario, ultimos[g.UltimoId].TipoAfectacionIgv, g.Veces))];
+    }
+
+    /// <summary>Facturas y boletas de venta ya emitidas: sin anticipos, borradores, rechazos ni anulaciones.</summary>
+    private static IQueryable<Comprobante> VentasEmitidas(IQueryable<Comprobante> consulta)
+    {
+        return consulta.Where(c => (c.TipoDocumento == TipoDocumentoFactura || c.TipoDocumento == InvoiceSystemPE.Common.Catalogs.TipoDocumento.Boleta) && !c.EsAnticipo
+            && c.Estado != EstadoComprobante.Borrador && c.Estado != EstadoComprobante.Rechazado && c.Estado != EstadoComprobante.Anulado);
+    }
+
+    /// <inheritdoc />
     /// <param name="anticipoId">Id interno de la factura de anticipo.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>

@@ -192,4 +192,20 @@ public sealed class PanelPlataformaService(IRepositorioPanelPlataforma panel, IR
 
         return ApiResponse<ResumenPlataforma>.Ok(resumen, AppResponseMessages.EndpointOperations.PlataformaPanelObtener, AppResponseCodes.Messages.EndpointOperations.PlataformaPanelObtener);
     }
+
+    /// <inheritdoc />
+    public async Task<ApiResponse<IReadOnlyList<TendenciaMensualPlataforma>>> TendenciasAsync(Guid operadorId, int meses, CancellationToken cancellationToken = default)
+    {
+        var operador = await usuarios.ObtenerPorIdPublicoAsync(operadorId, cancellationToken);
+        if (operador is not { Activo: true, MfaHabilitado: true })
+        {
+            return ApiResponse<IReadOnlyList<TendenciaMensualPlataforma>>.Forbidden(MensajeOperadorNoDisponible, AppResponseCodes.Messages.SharedErrors.OperatorUnavailable);
+        }
+
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        var tendencias = await panel.TendenciasAsync(Math.Clamp(meses, 3, 24), ahora, cancellationToken);
+        await auditoria.RegistrarAsync(new Auditoria { UsuarioId = operador.Id, Accion = "plataforma.panel.tendencias", Entidad = nameof(Cuenta), Fecha = ahora }, cancellationToken);
+
+        return ApiResponse<IReadOnlyList<TendenciaMensualPlataforma>>.Ok(tendencias, AppResponseMessages.EndpointOperations.PlataformaPanelTendencias, AppResponseCodes.Messages.EndpointOperations.PlataformaPanelTendencias);
+    }
 }

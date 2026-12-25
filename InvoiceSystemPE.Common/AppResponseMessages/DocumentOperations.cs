@@ -43,5 +43,11 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje EmailRequestProcessed.</summary>
         public const string EmailRequestProcessed = "Solicitud de envío por correo procesada.";
+
+        /// <summary>Mensaje LastSaleQueried.</summary>
+        public const string LastSaleQueried = "Última venta al cliente consultada correctamente.";
+
+        /// <summary>Mensaje FrequentItemsListed.</summary>
+        public const string FrequentItemsListed = "Ítems frecuentes consultados correctamente.";
     }
 }

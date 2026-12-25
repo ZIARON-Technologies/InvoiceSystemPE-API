@@ -66,6 +66,7 @@ pasarelas están apagadas por configuración hasta validarlas con el proveedor.
 ## Panel de plataforma
 
 - Es independiente de los roles de empresa. Antes de mostrar o ejecutar operaciones, respetar permisos de plataforma, MFA y reautenticación requeridos por cada controlador; ocultar una acción en UI no reemplaza la autorización del servidor.
+- GET /api/plataforma/panel/tendencias?meses=12 (3 a 24): por mes de Perú, cuentas nuevas, primeras contrataciones, vencidas sin renovar, períodos aplicados con su importe y lo cobrado por pasarela menos devoluciones (auditado).
 - GET /api/plataforma/panel y /cuentas; por cuenta, /cuentas/{cuentaId}/periodos y /pagos. Los importes de períodos aplicados no equivalen a ingresos conciliados; el historial de pagos omite referencias de proveedor y muestra devoluciones e incidencias.
 - Seguimiento: `GET /api/plataforma/panel/intentos-pendientes`, `tarjetas-pendientes` e `incidencias-pago`. Las acciones de conciliación y revisión exigen permisos de resolución y reautenticación; verificar las firmas en `PlataformaPanelController` y no reenviar cobros automáticamente.
 - /api/plataforma/vouchers lista pendientes; /resueltos admite cuentaId y aprobado; /{id}/archivo descarga evidencia y /{id}/resolver requiere decisión, motivo y datos bancarios verificados cuando se aprueba. La revisión debe ser de otro operador distinto de quien envió el voucher.

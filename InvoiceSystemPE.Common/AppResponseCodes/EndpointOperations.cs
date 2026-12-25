@@ -380,6 +380,9 @@ public static partial class AppResponseCodes
 
             /// <summary>Código de PlataformaPanelRehabilitarPeriodos.</summary>
             public const string PlataformaPanelRehabilitarPeriodos = "EndpointOperations.PlataformaPanelRehabilitarPeriodos";
+
+            /// <summary>Código de PlataformaPanelTendencias.</summary>
+            public const string PlataformaPanelTendencias = "EndpointOperations.PlataformaPanelTendencias";
         }
     }
 }

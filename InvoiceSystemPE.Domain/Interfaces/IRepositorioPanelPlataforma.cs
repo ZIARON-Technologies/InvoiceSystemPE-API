@@ -21,6 +21,9 @@ public interface IRepositorioPanelPlataforma
     /// <summary>Consulta estados e importes aplicados sin exponer información de tarjetas.</summary>
     Task<ResumenPlataforma> ObtenerAsync(DateTime ahoraUtc, CancellationToken cancellationToken = default);
 
+    /// <summary>Indicadores por mes calendario de Perú, del más antiguo al actual (incluido, hasta la fecha).</summary>
+    Task<IReadOnlyList<TendenciaMensualPlataforma>> TendenciasAsync(int meses, DateTime ahoraUtc, CancellationToken cancellationToken = default);
+
     /// <summary>Lista cuentas activas y su suscripción actual, con filtros operativos.</summary>
     Task<(IReadOnlyList<CuentaPlataformaDetalle> Items, int Total)> ListarCuentasAsync(string texto, EstadoCuentaPlataforma? estado, int? vencenEnDias, int numeroPagina, int tamano, DateTime ahoraUtc, CancellationToken cancellationToken = default);
 }
