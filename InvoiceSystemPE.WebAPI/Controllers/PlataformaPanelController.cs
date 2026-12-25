@@ -236,6 +236,30 @@ public sealed class PlataformaPanelController(IPanelPlataformaService panel, Con
         }
     }
 
+    /// <summary>
+    /// Indicadores por mes calendario de Perú: cuentas nuevas, primeras contrataciones, planes vencidos sin renovar,
+    /// períodos aplicados y lo cobrado por pasarela (en soles). El importe de períodos no es ingreso conciliado.
+    /// </summary>
+    /// <param name="meses">Meses hacia atrás, incluido el actual (de 3 a 24; 12 por defecto).</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Un indicador por mes, del más antiguo al actual.</returns>
+    [HttpGet("tendencias")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<TendenciaMensualPlataforma>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Tendencias([FromQuery] int meses = 12, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = SinAlmacenamiento;
+        var operationResponse = await panel.TendenciasAsync(UsuarioActual, meses, cancellationToken);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
+    }
+
     /// <summary>Consulta cuentas, planes, pagos pendientes y períodos aplicados del mes UTC.</summary>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Indicadores agregados; el importe aplicado no es ingreso conciliado.</returns>

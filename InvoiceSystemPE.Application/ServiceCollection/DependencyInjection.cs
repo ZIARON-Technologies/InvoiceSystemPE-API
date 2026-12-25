@@ -88,6 +88,7 @@ public static class DependencyInjection
         services.AddScoped<IPanelPlataformaService, PanelPlataformaService>();
         services.AddScoped<ISeriesService, SeriesService>();
         services.AddScoped<IComprobantesService, ComprobantesService>();
+        services.AddScoped<IAtajosEmisionService, AtajosEmisionService>();
         services.AddScoped<IGuiasRemisionService, GuiasRemisionService>();
         services.AddScoped<IWebhooksService, WebhooksService>();
         services.AddScoped<IProcesadorWebhooks, ProcesadorWebhooks>();

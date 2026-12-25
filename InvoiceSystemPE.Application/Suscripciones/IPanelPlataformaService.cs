@@ -30,6 +30,9 @@ public interface IPanelPlataformaService
     /// <summary>Obtiene indicadores y audita la consulta del operador.</summary>
     Task<ApiResponse<ResumenPlataforma>> ObtenerAsync(Guid operadorId, CancellationToken cancellationToken = default);
 
+    /// <summary>Altas, primeras contrataciones, vencimientos sin renovar y cobros de los últimos meses (de 3 a 24).</summary>
+    Task<ApiResponse<IReadOnlyList<TendenciaMensualPlataforma>>> TendenciasAsync(Guid operadorId, int meses, CancellationToken cancellationToken = default);
+
     /// <summary>Lista cuentas y suscripción actual para el operador de plataforma.</summary>
     Task<ApiResponse<Pagina<CuentaPlataformaDetalle>>> ListarCuentasAsync(Guid operadorId, string texto, EstadoCuentaPlataforma? estado, int? vencenEnDias, int numeroPagina, int tamano, CancellationToken cancellationToken = default);
 }

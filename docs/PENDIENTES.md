@@ -109,7 +109,7 @@ solo agregar su adaptador y su configuración.
 
 - Detectar la misma clave de idempotencia con contenido distinto en guías bajo concurrencia SQL.
 - Permisos de API key más específicos.
-- Panel de plataforma: indicadores con tendencias y conciliación contable.
+- Panel de plataforma: conciliación contable (las tendencias mensuales ya están).
 - Portal de soporte o tickets (definir si es módulo interno).
 - Frontend pendiente: tarjetas guardadas, autorización de renovación (con el aviso `cargoPendiente` al revocar) y
   tarjetas pendientes de conciliar en plataforma; esperan la validación en sandbox.

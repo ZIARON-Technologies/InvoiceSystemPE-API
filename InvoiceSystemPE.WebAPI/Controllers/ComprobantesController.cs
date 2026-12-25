@@ -19,7 +19,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// </summary>
 [Authorize]
 [Route("api/comprobantes")]
-public class ComprobantesController(IComprobantesService comprobantes, ILotesSunatService lotes, IDescargasMasivasService descargas) : ApiController
+public class ComprobantesController(IComprobantesService comprobantes, ILotesSunatService lotes, IDescargasMasivasService descargas, IAtajosEmisionService atajos) : ApiController
 {
     /// <summary>
     /// Emite una factura, boleta o nota electrónica y la envía a SUNAT. Responde 201 con el comprobante y su estado: <c>Aceptado</c>,
@@ -84,6 +84,52 @@ public class ComprobantesController(IComprobantesService comprobantes, ILotesSun
     public async Task<IActionResult> ListarAnticipos([FromQuery] string clienteNumeroDocumento, [FromQuery] string moneda, CancellationToken cancellationToken)
     {
         var response = await comprobantes.ListarAnticiposAsync(clienteNumeroDocumento, moneda, cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
+    }
+
+    /// <summary>
+    /// Ítems de la última factura o boleta emitida al cliente, para repetir la venta. Sin ventas previas, el valor es nulo.
+    /// </summary>
+    /// <param name="clienteNumeroDocumento">Documento del cliente.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Última venta al cliente.</returns>
+    [HttpGet("ultima-venta")]
+    [RequierePermiso(Permisos.ComprobantesEmitir)]
+    [ProducesResponseType<ApiResponse<UltimaVentaCliente>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UltimaVenta([FromQuery] string clienteNumeroDocumento, CancellationToken cancellationToken)
+    {
+        var response = await atajos.UltimaVentaAsync(clienteNumeroDocumento, cancellationToken);
+
+        if (response.Status)
+        {
+            return Ok(response);
+        }
+        else
+        {
+            return StatusCode(response.HttpStatusCode, response);
+        }
+    }
+
+    /// <summary>
+    /// Ítems que la empresa vendió con más frecuencia en los últimos 90 días, con el precio de su última venta.
+    /// </summary>
+    /// <param name="moneda">Moneda de la venta (PEN por defecto).</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>Ítems frecuentes.</returns>
+    [HttpGet("items-frecuentes")]
+    [RequierePermiso(Permisos.ComprobantesEmitir)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<ItemFrecuente>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ItemsFrecuentes([FromQuery] string moneda, CancellationToken cancellationToken)
+    {
+        var response = await atajos.FrecuentesAsync(moneda, cancellationToken);
 
         if (response.Status)
         {
