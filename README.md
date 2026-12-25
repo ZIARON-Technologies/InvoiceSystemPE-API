@@ -35,27 +35,59 @@ configuración por entorno, en [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md).
 
 ## Requisitos
 
-- .NET SDK 10
+- .NET SDK 11 y la herramienta `dotnet-ef` en la misma versión que EF Core del proyecto (11.0.1)
 - SQL Server (Developer o Express en local; Azure SQL en staging y producción)
 
-## Ejecutar
+## Levantar el proyecto (guía rápida)
+
+Todos los comandos se ejecutan desde la carpeta de la solución (`InvoiceSystemPE-API`).
+
+**1. Una sola vez por máquina**
 
 ```bash
-dotnet restore
+dotnet tool install --global dotnet-ef --version 11.0.1   # o, si ya la tienes: dotnet tool update --global dotnet-ef --version 11.0.1
+dotnet ef --version                                        # debe mostrar 11.0.1
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=InvoiceSystemPE;Trusted_Connection=True;TrustServerCertificate=True" --project InvoiceSystemPE.WebAPI
+```
+
+La API y el Worker comparten los mismos user-secrets (mismo `UserSecretsId`): lo que se configura con
+`--project InvoiceSystemPE.WebAPI` vale para los dos. Las demás claves (JWT, SOL beta, consulta de documentos) están
+en las secciones siguientes.
+
+**2. Base de datos (cuando hay una migración nueva o la base está vacía)**
+
+```bash
+dotnet ef migrations has-pending-model-changes --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
+dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
+```
+
+El primero debe decir que no hay cambios pendientes; si los hay, no aplicar y revisar el modelo.
+
+**3. Compilar y probar**
+
+```bash
 dotnet build InvoiceSystemPE.sln
 dotnet test InvoiceSystemPE.sln
-dotnet run --project InvoiceSystemPE.WebAPI     # API → /swagger (solo en Development), /api/health, /api/catalogos
-dotnet run --project InvoiceSystemPE.Worker     # Envía a SUNAT los pendientes y reintenta (usa los mismos user-secrets)
 ```
 
-### Base de datos
+**4. Levantar: dos terminales, una para cada proceso**
 
 ```bash
-dotnet tool install --global dotnet-ef   # una sola vez, si no lo tienes
-dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=InvoiceSystemPE;Trusted_Connection=True;TrustServerCertificate=True" --project InvoiceSystemPE.WebAPI
-dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
-dotnet run --project InvoiceSystemPE.WebAPI     # la primera vez carga los catálogos SUNAT en sus tablas
+# Terminal 1: la API → https://localhost:7176 (/swagger solo en Development, /api/health)
+dotnet run --project InvoiceSystemPE.WebAPI --launch-profile https
+
+# Terminal 2: el Worker (segundo plano: envíos y reintentos a SUNAT, tickets, resumen diario,
+# avisos por correo, reservas de cupón vencidas). No abre ningún puerto; se detiene con Ctrl+C.
+dotnet run --project InvoiceSystemPE.Worker
 ```
+
+La primera vez que arranca, la API carga los catálogos SUNAT en sus tablas. Sin el Worker la API funciona, pero lo que
+queda pendiente (reintentos, tickets de resumen y baja, avisos) no avanza.
+
+En Visual Studio: clic derecho en la solución → *Configurar proyectos de inicio* → *Varios proyectos de inicio* →
+`InvoiceSystemPE.WebAPI` y `InvoiceSystemPE.Worker` en *Iniciar*. F5 levanta los dos.
+
+**5. Frontend:** en `InvoiceSystemPE-UI`, `npm install` y `ng serve` (ver su README).
 
 La cadena de conexión queda en la máquina de cada desarrollador (user-secrets), nunca en el repo. La única migración `ModeloInicial` sirve para crear una base vacía; no conserva datos de una base anterior.
 
