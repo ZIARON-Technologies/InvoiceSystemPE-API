@@ -80,8 +80,8 @@ solo agregar su adaptador y su configuración.
   - Transferencias: ClamAV real (solo en red privada), procedimiento de verificación bancaria, limpieza de archivos
     huérfanos.
   - Condiciones de tarjetas y renovación publicadas (versión y URL), con historial inmutable del texto aceptado.
-- **Credenciales:** Key Vault real (PFX y SOL), límite de 25 KB por secreto (evaluar Key Vault Certificates), titular/RUC
-  y cadena del certificado, limpieza de secretos huérfanos.
+- **Credenciales:** se guardan cifradas en la tabla `Secreto` (Data Protection); falta respaldar las llaves de Data
+  Protection en Azure (Blob + Key Vault) antes de producción, validar titular/RUC y cadena del certificado.
 - **MFA y celular:** Microsoft/Google Authenticator reales; proveedor de mensajes (Twilio Verify u otro).
 - **Consulta de RUC/DNI:** token de Decolecta en user-secrets y confirmar campos de la respuesta y límite gratuito.
 - **Frontend:** flujo completo contra la API real (incluida la revisión de constancias por otro operador), capturas en

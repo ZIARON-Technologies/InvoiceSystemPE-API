@@ -3674,6 +3674,44 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("ResumenDiarioDetalle", (string)null);
                 });
 
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Secreto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreadoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreadoPor")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModificadoEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModificadoPor")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<byte[]>("ValorCifrado")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Secreto", (string)null);
+                });
+
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Serie", b =>
                 {
                     b.Property<int>("Id")

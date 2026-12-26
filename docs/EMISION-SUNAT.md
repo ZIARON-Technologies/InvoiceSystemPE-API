@@ -292,13 +292,22 @@ El XML firmado cumple los XSD oficiales (prueba `El_XML_firmado_sigue_cumpliendo
 
 ### 2.4 Credenciales y archivos
 
-| Ambiente | Usuario SOL | Certificado |
+| Caso | Usuario SOL | Certificado |
 |---|---|---|
-| Beta (`Empresa.Ambiente = Beta`, por defecto) | `Sunat:Beta:UsuarioSol` y `Sunat:Beta:ClaveSol` en user-secrets o Key Vault | El de `Sunat:Beta:Certificado` (user-secrets) o, si no hay, uno **autofirmado por empresa** generado en memoria |
-| Producción u OSE | `EmpresaCredencial.UsuarioSol` | Secretos cuyos nombres guarda `EmpresaCredencial`: `SecretoClaveSol`, `SecretoCertificado` (.pfx en Base64) y `SecretoCertificado + "-clave"` |
+| La empresa registró sus credenciales en "Certificado digital" (producción, OSE **y también beta**) | `EmpresaCredencial.UsuarioSol` y la clave SOL guardada | El .pfx guardado y su contraseña |
+| Beta sin credenciales registradas (respaldo para desarrollo) | `Sunat:Beta:UsuarioSol` y `Sunat:Beta:ClaveSol` (user-secrets) | El de `Sunat:Beta:Certificado` o, si no hay, uno **autofirmado por empresa** generado en memoria |
 
-Los secretos se leen de la configuración: user-secrets en local y, en Azure, Key Vault con su proveedor de
-configuración. Nunca se guardan en la base de datos ni en el repositorio.
+En producción u OSE, sin credenciales registradas no se envía. En beta, registra el usuario `MODDATOS`, la clave
+`moddatos` y un certificado de prueba (.pfx): así se prueba el mismo camino que usarán las empresas reales.
+
+**Dónde se guardan** (`IAlmacenSecretos`): `EmpresaCredencial` guarda solo los **nombres** de tres secretos
+(`SecretoClaveSol`, `SecretoCertificado` con el .pfx en Base64 y `SecretoCertificado + "-clave"`). Por defecto los
+valores van en la tabla `Secreto`, **cifrados con ASP.NET Core Data Protection** (propósito
+`InvoiceSystemPE.Secretos.v1` más el nombre del secreto, así un valor copiado a otra fila no se puede leer). Las llaves
+de cifrado no están en la base: carpeta local en desarrollo y, en Azure, Blob Storage protegido por una llave de Key
+Vault (`ProteccionDatos`, ver `SEGURIDAD.md`); la API y el Worker deben compartirlas, y si se pierden hay que volver a
+registrar las credenciales. Con `Secretos:Almacen = KeyVault` (y `KeyVault:Uri`) se usa Key Vault en su lugar. Al
+reemplazar las credenciales se borran los secretos anteriores.
 
 **Archivos** (`IAlmacenamientoArchivos`): carpeta local `Almacenamiento:RutaLocal` (por defecto
 `%LOCALAPPDATA%\InvoiceSystemPE\archivos`, la misma para la API y el Worker). Rutas:

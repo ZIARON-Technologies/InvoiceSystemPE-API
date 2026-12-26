@@ -54,6 +54,20 @@ public sealed class AlmacenSecretosKeyVault(IOptions<OpcionesKeyVault> opciones)
         await CrearCliente(opciones.Value).SetSecretAsync(nombre, valor, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task EliminarAsync(string nombre, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Borrado lógico de Key Vault: se puede recuperar mientras dure la retención del almacén.
+            await CrearCliente(opciones.Value).StartDeleteSecretAsync(nombre, cancellationToken);
+        }
+        catch (Azure.RequestFailedException ex) when (ex.Status == 404)
+        {
+            // Ya no existía.
+        }
+    }
+
     /// <summary>
     /// Crea el recurso solicitado.
     /// </summary>

@@ -166,6 +166,24 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Secreto",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Nombre = table.Column<string>(type: "varchar(150)", unicode: false, maxLength: 150, nullable: false),
+                    ValorCifrado = table.Column<byte[]>(type: "varbinary(max)", nullable: false),
+                    CreadoEl = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreadoPor = table.Column<int>(type: "int", nullable: true),
+                    ModificadoEl = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModificadoPor = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Secreto", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Ubigeo",
                 columns: table => new
                 {
@@ -2653,6 +2671,12 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_Secreto_Nombre",
+                table: "Secreto",
+                column: "Nombre",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Serie_EmpresaId_TipoDocumento_Codigo",
                 table: "Serie",
                 columns: ["EmpresaId", "TipoDocumento", "Codigo"],
@@ -2908,6 +2932,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.DropTable(
                 name: "TokenRefresco");
+
+            migrationBuilder.DropTable(
+                name: "Secreto");
 
             migrationBuilder.DropTable(
                 name: "Ubigeo");

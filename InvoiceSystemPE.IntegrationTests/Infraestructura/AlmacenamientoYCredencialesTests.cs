@@ -7,6 +7,7 @@ using InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 using InvoiceSystemPE.Infrastructure.Secrets;
 using InvoiceSystemPE.Infrastructure.Seguridad;
 using InvoiceSystemPE.Infrastructure.Storage;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,7 +18,7 @@ using System.Security.Cryptography.X509Certificates;
 namespace InvoiceSystemPE.IntegrationTests.Infraestructura;
 
 /// <summary>
-/// Archivos en disco y credenciales SUNAT (beta y producción con secretos de la configuración).
+/// Archivos en disco, secretos cifrados en la base y credenciales SUNAT (las de la empresa y el respaldo de beta).
 /// </summary>
 [TestFixture]
 public class AlmacenamientoYCredencialesTests
@@ -145,6 +146,106 @@ public class AlmacenamientoYCredencialesTests
         public Task<string> ObtenerAsync(string nombre, CancellationToken cancellationToken = default)
         {
             return Task.FromResult(valores.GetValueOrDefault(nombre));
+        }
+
+        public Task EliminarAsync(string nombre, CancellationToken cancellationToken = default)
+        {
+            valores.Remove(nombre);
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>Los secretos se guardan cifrados: la base nunca tiene el valor legible y se leen, cambian y borran.</summary>
+    [Test]
+    public async Task Almacen_en_base_de_datos_guarda_los_secretos_cifrados()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options, new EmpresaActual());
+        var almacen = new AlmacenSecretosBaseDatos(db, new EphemeralDataProtectionProvider());
+
+        await almacen.GuardarAsync("empresa-1-sol", "ClaveSolSecreta");
+        var cifrado = (await db.Secretos.AsNoTracking().SingleAsync()).ValorCifrado;
+        var leido = await almacen.ObtenerAsync("empresa-1-sol");
+        await almacen.GuardarAsync("empresa-1-sol", "ClaveNueva");
+        var cambiado = await almacen.ObtenerAsync("empresa-1-sol");
+        var inexistente = await almacen.ObtenerAsync("no-existe");
+        await almacen.EliminarAsync("empresa-1-sol");
+        await almacen.EliminarAsync("no-existe");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(System.Text.Encoding.UTF8.GetString(cifrado), Does.Not.Contain("ClaveSolSecreta"));
+            Assert.That(leido, Is.EqualTo("ClaveSolSecreta"));
+            Assert.That(cambiado, Is.EqualTo("ClaveNueva"));
+            Assert.That(inexistente, Is.Null);
+            Assert.That(await db.Secretos.CountAsync(), Is.Zero);
+        }
+    }
+
+    /// <summary>Un valor cifrado copiado a otro nombre (otra empresa) no se puede descifrar.</summary>
+    [Test]
+    public async Task Almacen_en_base_de_datos_no_descifra_un_valor_copiado_a_otro_nombre()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options, new EmpresaActual());
+        var almacen = new AlmacenSecretosBaseDatos(db, new EphemeralDataProtectionProvider());
+        await almacen.GuardarAsync("empresa-1-sol", "ClaveEmpresa1");
+        await almacen.GuardarAsync("empresa-2-sol", "ClaveEmpresa2");
+        var secretos = await db.Secretos.OrderBy(s => s.Nombre).ToListAsync();
+        secretos[1].ValorCifrado = secretos[0].ValorCifrado;
+        await db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await almacen.ObtenerAsync("empresa-2-sol"));
+    }
+
+    /// <summary>En beta se usan las credenciales que la empresa registró en "Certificado digital", como en producción.</summary>
+    [Test]
+    public async Task En_beta_usa_las_credenciales_registradas_por_la_empresa()
+    {
+        using var certificado = CertificadoPrueba.Crear("20123456789", "EMPRESA S.A.C.");
+        var (proveedor, db) = Proveedor(new Dictionary<string, string>
+        {
+            ["sol"] = "moddatos",
+            ["cert"] = Convert.ToBase64String(certificado.Export(X509ContentType.Pkcs12, "prueba")),
+            ["cert-clave"] = "prueba"
+        });
+        using var _ = db;
+        var empresa = new Empresa { Id = 1, Ruc = "20123456789", RazonSocial = "EMPRESA S.A.C.", Ambiente = AmbienteSunat.Beta, Credencial = new EmpresaCredencial { EmpresaId = 1, UsuarioSol = "MODDATOS", SecretoClaveSol = "sol", SecretoCertificado = "cert" } };
+
+        var credenciales = await proveedor.ObtenerAsync(empresa);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(credenciales.UsuarioSol, Is.EqualTo("MODDATOS"));
+            Assert.That(credenciales.ClaveSol, Is.EqualTo("moddatos"));
+            Assert.That(credenciales.Certificado.Thumbprint, Is.EqualTo(certificado.Thumbprint));
+            Assert.That(credenciales.LiberarCertificado, Is.True);
+        }
+    }
+
+    /// <summary>Al reemplazar las credenciales se borran los secretos anteriores.</summary>
+    [Test]
+    public async Task Reemplazar_credenciales_borra_los_secretos_anteriores()
+    {
+        var empresaActual = new EmpresaActual();
+        empresaActual.Establecer(1);
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options, empresaActual);
+        var cuenta = new Cuenta { Id = 1, Nombre = "Cuenta", CorreoContacto = "prueba@example.invalid", Activo = true };
+        db.Empresas.Add(new Empresa { Id = 1, Cuenta = cuenta, Ruc = "20123456789", RazonSocial = "Empresa", Direccion = "Dirección", Departamento = "Lima", Provincia = "Lima", Distrito = "Lima", Ubigeo = "150101", Activo = true });
+        await db.SaveChangesAsync();
+        var almacen = new AlmacenSecretosBaseDatos(db, new EphemeralDataProtectionProvider());
+        var servicio = new CredencialesEmpresaService(new CredencialesEmpresaRepository(db), almacen, new RegistroAuditoriaRepository(db, new ClienteSinSolicitud(), TimeProvider.System), TimeProvider.System);
+        using var certificado = CertificadoPrueba.Crear("20123456789", "EMPRESA S.A.C.");
+        var pfx = Convert.ToBase64String(certificado.Export(X509ContentType.Pkcs12, "prueba"));
+
+        await servicio.GuardarAsync(1, new DatosCredencialEmpresa("MODDATOS", "moddatos", pfx, "prueba"));
+        var segunda = await servicio.GuardarAsync(1, new DatosCredencialEmpresa("MODDATOS", "otra-clave", pfx, "prueba"));
+        var credencial = await db.EmpresasCredenciales.AsNoTracking().SingleAsync();
+        var nombres = await db.Secretos.AsNoTracking().Select(s => s.Nombre).ToListAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(segunda.Status, Is.True);
+            Assert.That(nombres, Is.EquivalentTo(new[] { credencial.SecretoClaveSol, credencial.SecretoCertificado, credencial.SecretoCertificado + "-clave" }));
+            Assert.That(await almacen.ObtenerAsync(credencial.SecretoClaveSol), Is.EqualTo("otra-clave"));
         }
     }
 

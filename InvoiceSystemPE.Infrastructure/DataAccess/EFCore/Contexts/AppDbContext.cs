@@ -224,6 +224,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
         }
     }
 
+    /// <summary>Secretos cifrados (clave SOL y certificado de cada empresa).</summary>
+    public DbSet<Secreto> Secretos
+    {
+        get
+        {
+            return Set<Secreto>();
+        }
+    }
+
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>

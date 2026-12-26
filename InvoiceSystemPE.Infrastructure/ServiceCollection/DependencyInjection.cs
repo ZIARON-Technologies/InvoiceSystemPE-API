@@ -118,7 +118,15 @@ public static class DependencyInjection
         services.AddScoped<IRepositorioDestinosTransferencia, DestinosTransferenciaRepository>();
         services.Configure<OpcionesCredencialesBeta>(configuration.GetSection(OpcionesCredencialesBeta.Seccion));
         services.Configure<OpcionesKeyVault>(configuration.GetSection(OpcionesKeyVault.Seccion));
-        services.AddSingleton<IAlmacenSecretos, AlmacenSecretosKeyVault>();
+        // Secretos de las empresas: cifrados en la base (por defecto) o en Key Vault (Secretos:Almacen = KeyVault).
+        if (string.Equals(configuration["Secretos:Almacen"], "KeyVault", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IAlmacenSecretos, AlmacenSecretosKeyVault>();
+        }
+        else
+        {
+            services.AddScoped<IAlmacenSecretos, AlmacenSecretosBaseDatos>();
+        }
         services.AddScoped<ICredencialesSunat, CredencialesSunatProvider>();
 
         // Consulta de RUC y DNI (ayuda al escribir el cliente). Sin token configurado, no consulta nada.

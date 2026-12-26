@@ -16,12 +16,14 @@ namespace InvoiceSystemPE.Infrastructure.Secrets;
 /// <summary>
 /// Credenciales SUNAT de cada empresa.
 /// <list type="bullet">
-/// <item><b>Beta:</b> usuario y clave de prueba (<see cref="OpcionesCredencialesBeta"/>) y el certificado de prueba
-/// configurado o, si no hay, uno autofirmado por empresa.</item>
-/// <item><b>Producción u OSE:</b> el usuario SOL de <see cref="EmpresaCredencial"/> y los secretos cuyos nombres guarda:
-/// <c>SecretoClaveSol</c> (la clave SOL), <c>SecretoCertificado</c> (el .pfx en Base64) y
-/// <c>SecretoCertificado + "-clave"</c> (su contraseña). Se leen de la configuración: user-secrets en local y Key
-/// Vault en Azure.</item>
+/// <item><b>Las de la empresa:</b> el usuario SOL de <see cref="EmpresaCredencial"/> y los secretos cuyos nombres
+/// guarda en <see cref="IAlmacenSecretos"/>: <c>SecretoClaveSol</c> (la clave SOL), <c>SecretoCertificado</c> (el .pfx
+/// en Base64) y <c>SecretoCertificado + "-clave"</c> (su contraseña). Se registran en la pantalla "Certificado digital".
+/// En producción u OSE son obligatorias; en beta se usan si la empresa las registró (con el usuario MODDATOS de beta y
+/// un certificado de prueba), igual que lo hará en producción.</item>
+/// <item><b>Respaldo en beta:</b> si la empresa no registró las suyas, el usuario y la clave de prueba de la
+/// configuración (<see cref="OpcionesCredencialesBeta"/>) y el certificado de prueba configurado o, si no hay, uno
+/// autofirmado por empresa.</item>
 /// </list>
 /// Los certificados beta se guardan temporalmente en memoria; los productivos se leen del almacén en cada operación.
 /// </summary>
@@ -51,17 +53,29 @@ public sealed class CredencialesSunatProvider(
     {
         ArgumentNullException.ThrowIfNull(empresa);
 
-        if (empresa.Ambiente == AmbienteSunat.Beta && empresa.ModoEnvio == ModoEnvio.Sunat)
+        var propias = await CredencialesDeLaEmpresaAsync(empresa, cancellationToken);
+        if (propias is not null || empresa.Ambiente != AmbienteSunat.Beta || empresa.ModoEnvio != ModoEnvio.Sunat)
         {
-            if (string.IsNullOrWhiteSpace(beta.Value.UsuarioSol) || string.IsNullOrWhiteSpace(beta.Value.ClaveSol))
-            {
-                logger.LogWarning(AppResponseMessages.TechnicalLogs.Message025);
-                return null;
-            }
-
-            return new CredencialesSunat(beta.Value.UsuarioSol, beta.Value.ClaveSol, CertificadoBeta(empresa));
+            return propias;
         }
 
+        if (string.IsNullOrWhiteSpace(beta.Value.UsuarioSol) || string.IsNullOrWhiteSpace(beta.Value.ClaveSol))
+        {
+            logger.LogWarning(AppResponseMessages.TechnicalLogs.Message025);
+            return null;
+        }
+
+        return new CredencialesSunat(beta.Value.UsuarioSol, beta.Value.ClaveSol, CertificadoBeta(empresa));
+    }
+
+    /// <summary>
+    /// Las credenciales que la empresa registró, o <c>null</c> si no están completas o el certificado no está vigente.
+    /// </summary>
+    /// <param name="empresa">Empresa que emite.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Las credenciales de la empresa o <c>null</c>.</returns>
+    private async Task<CredencialesSunat> CredencialesDeLaEmpresaAsync(Empresa empresa, CancellationToken cancellationToken)
+    {
         // La empresa ya viene filtrada por quien llama (empresa activa o Worker): se busca su credencial por Id.
         var credencial = empresa.Credencial ?? await db.EmpresasCredenciales.IgnoreQueryFilters()
             .AsNoTracking().FirstOrDefaultAsync(c => c.EmpresaId == empresa.Id, cancellationToken);

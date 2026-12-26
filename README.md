@@ -101,11 +101,21 @@ clave propia de al menos 32 caracteres, solo en tu máquina:
 
 ```bash
 dotnet user-secrets set "Jwt:Clave" "<texto aleatorio de 64 caracteres>" --project InvoiceSystemPE.WebAPI
-dotnet user-secrets set "Sunat:Beta:UsuarioSol" "TU_USUARIO_SOL_BETA" --project InvoiceSystemPE.WebAPI
-dotnet user-secrets set "Sunat:Beta:ClaveSol" "TU_CLAVE_SOL_BETA" --project InvoiceSystemPE.WebAPI
 ```
 
 Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en variables de entorno).
+
+`Sunat:Beta` (user-secrets) es opcional: solo es un respaldo para empresas en beta sin credenciales registradas. Lo normal es registrar en
+"Certificado digital" el usuario `MODDATOS`, la clave `moddatos` y un certificado de prueba (.pfx), igual que hará
+una empresa real con los suyos. Un certificado de prueba se crea en PowerShell (cambia el RUC):
+
+```powershell
+$ruc = "20123456789"
+$cert = New-SelfSignedCertificate -Subject "CN=EMPRESA DE PRUEBA, SERIALNUMBER=$ruc" -KeyAlgorithm RSA -KeyLength 2048 -KeyExportPolicy Exportable -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(1)
+$clave = Read-Host "Contraseña del .pfx" -AsSecureString
+Export-PfxCertificate -Cert $cert -FilePath "$HOME\Desktop\prueba-$ruc.pfx" -Password $clave
+Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"
+```
 
 | Endpoint | Qué hace |
 |---|---|
@@ -222,7 +232,7 @@ Proyectos en la raíz, agrupados en carpetas de solución:
 |---|---|---|
 | 1. Domain Layer | `InvoiceSystemPE.Domain` | Entidades, interfaces y reglas de negocio (cálculo de totales e IGV) |
 | | `InvoiceSystemPE.Common` | Enums, constantes de códigos SUNAT y datos semilla de los catálogos |
-| 2. Infrastructure Layer | `InvoiceSystemPE.Infrastructure` | EF Core + SQL Server, repositorios, almacenamiento, secretos (Key Vault), correo |
+| 2. Infrastructure Layer | `InvoiceSystemPE.Infrastructure` | EF Core + SQL Server, repositorios, almacenamiento, secretos cifrados, correo |
 | | `InvoiceSystemPE.Sunat` | XML UBL 2.1, firma digital, ZIP, cliente SOAP SUNAT/OSE, lectura del CDR |
 | | `InvoiceSystemPE.Documents` | Representación impresa: PDF A4, ticket 80 mm, QR |
 | 3. Application Layer | `InvoiceSystemPE.Application` | Casos de uso, DTOs, validaciones, mapeos |
@@ -254,7 +264,7 @@ Common  ←  Domain  ←  Application
   GuiaRemisionDocumento.
 
 Puntos clave: claves identity e `IdPublico` (Guid) para la API; aislamiento automático por empresa;
-ninguna tabla guarda certificados ni claves (solo el nombre del secreto en Key Vault); los comprobantes
+certificados y claves SOL solo cifrados (tabla `Secreto`, con Data Protection); los comprobantes
 nunca se borran.
 
 ### Estructura de carpetas
@@ -291,7 +301,8 @@ hotfix/*   sale de main ──PR──▶ main y develop
 
 - Nunca se suben secretos: cadenas de conexión con contraseña, claves JWT, certificados `.pfx`,
   usuarios o claves SOL, API keys. En local, `dotnet user-secrets`; en Azure, Key Vault.
-- Los certificados y claves SOL de cada empresa cliente se guardan cifrados en Key Vault.
+- Los certificados y claves SOL de cada empresa cliente se guardan cifrados con Data Protection (tabla `Secreto`;
+  las llaves de cifrado van fuera de la base) o, con `Secretos:Almacen = KeyVault`, en Key Vault.
 - Toda consulta a datos de una empresa se filtra por la empresa activa.
 
 ---

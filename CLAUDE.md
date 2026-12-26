@@ -120,9 +120,11 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   `FechaRespuesta` y `ProximoIntento` en UTC.
 - **SUNAT:** códigos de retorno solo con `CodigosRetornoSunat` (traduce a mensajes claros y clasifica: aceptado,
   rechazado, no recibido o error temporal). `Sunat/Errores/Data` no se edita a mano (`tools/sunat/generar_codigos_retorno.py`).
-- **Credenciales SUNAT** solo con `ICredencialesSunat`: en beta, `MODDATOS` y certificado de prueba; en producción,
-  secretos de la configuración (user-secrets / Key Vault) con los nombres de `EmpresaCredencial`. Nunca en la base
-  de datos ni en el repo. Archivos (XML y CDR) solo con `IAlmacenamientoArchivos`.
+- **Credenciales SUNAT** solo con `ICredencialesSunat`: las que la empresa registra en "Certificado digital" (en beta
+  también; si no las registró, el respaldo `Sunat:Beta` de user-secrets y un certificado autofirmado). Los secretos
+  (clave SOL, .pfx y su contraseña) solo con `IAlmacenSecretos`: por defecto la tabla `Secreto`, **cifrados con Data
+  Protection** (llaves fuera de la base); `Secretos:Almacen = KeyVault` para Key Vault. Nunca legibles en la base ni en
+  el repo. Archivos (XML y CDR) solo con `IAlmacenamientoArchivos`.
 - **Operaciones de la factura:** importes con `OperacionesTributarias` (`Domain/Calculo`) y reglas en
   `ValidadorComprobante.Operaciones.cs`; anticipos con `ComprobanteAnticipo` (un anticipo se descuenta una sola vez) y
   cuotas hasta el **neto pendiente** (total − detracción − retención). Códigos solo con las constantes de `Codigos.cs`
@@ -196,7 +198,7 @@ y vuelve a `main` y `develop`. `main` y `develop` protegidas (solo por PR). El C
 - **Nunca** subir secretos al repo: cadenas de conexión con contraseña, claves JWT,
   certificados `.pfx`, usuarios/claves SOL, API keys. En local: `dotnet user-secrets`;
   en Azure: Key Vault / variables de entorno. `appsettings.json` solo con valores no sensibles.
-- Certificados y claves SOL de cada empresa cliente: cifrados en Key Vault (Etapa 4).
+- Certificados y claves SOL de cada empresa cliente: cifrados con Data Protection en la tabla `Secreto` (o en Key Vault).
 - Aislamiento entre empresas (multi-tenant) obligatorio en toda consulta (Etapa 4).
 
 ## Paquetes

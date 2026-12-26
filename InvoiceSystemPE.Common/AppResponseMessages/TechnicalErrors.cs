@@ -398,5 +398,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje técnico Message130.</summary>
         public const string Message130 = "Correo:UrlEmpresa debe ser una dirección https absoluta (por ejemplo, https://ziaron.com).";
+
+        /// <summary>Mensaje técnico Message131.</summary>
+        public const string Message131 = "No se pudo descifrar un secreto guardado: faltan las llaves de Data Protection con que se cifró (ProteccionDatos). Vuelve a registrar las credenciales de la empresa.";
     }
 }

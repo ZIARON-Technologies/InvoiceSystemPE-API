@@ -24,7 +24,7 @@ erDiagram
     PERFIL ||--o{ PERFIL_PERMISO : incluye
     PERFIL ||--o{ EMPRESA_USUARIO : "asignado en"
     EMPRESA ||--o{ EMPRESA_USUARIO : ""
-    EMPRESA ||--|| EMPRESA_CREDENCIAL : "referencias a Key Vault"
+    EMPRESA ||--|| EMPRESA_CREDENCIAL : "nombres de secretos cifrados"
     EMPRESA ||--o{ SERIE : numera
     EMPRESA ||--o{ CLIENTE : registra
     EMPRESA ||--o{ PRODUCTO : vende
@@ -57,7 +57,7 @@ Tres grupos de tablas:
 | D3 | Notas de crédito y débito | En la **misma tabla** `Comprobante` (tipos 07 y 08), con los campos del documento que modifican. | Tienen la misma estructura (cliente, ítems, totales, envío, CDR). Una sola tabla simplifica listados, reportes y el envío. |
 | D4 | Datos del cliente en el comprobante | Se **copian** al comprobante (tipo y número de documento, nombre, dirección) además de guardar `ClienteId`. | El comprobante es un documento legal: no puede cambiar si luego editan al cliente. Lo mismo con los ítems y el producto. |
 | D5 | Catálogos SUNAT | **En tablas maestras** globales (`Catalogo`, `CatalogoItem`, `ProductoSunat`), leídas a través de `ICatalogosSunat` e `IProductosSunat`. Ver sección 10. | Si SUNAT agrega o cambia un código, se actualiza la tabla sin modificar ni desplegar el código. |
-| D6 | Secretos | `EmpresaCredencial` guarda **solo el nombre del secreto** en Key Vault, nunca el certificado, su contraseña ni la clave SOL. | Regla de seguridad del proyecto. |
+| D6 | Secretos | `EmpresaCredencial` guarda **solo el nombre de cada secreto**; el certificado, su contraseña y la clave SOL van en la tabla `Secreto` **cifrados con Data Protection** (o en Key Vault con `Secretos:Almacen = KeyVault`). | Regla de seguridad del proyecto. Key Vault cobra por operación; con muchas empresas, la tabla cifrada es más barata y las llaves siguen fuera de la base. |
 | D7 | Aislamiento entre empresas | Toda tabla de los grupos Empresa y Emisión lleva `EmpresaId` y un **filtro global** de EF Core. | Un error de programación no puede mostrar datos de otra empresa. |
 | D8 | Usuario ↔ cuenta | `CuentaUsuario` indica quién **administra la cuenta** (plan, empresas, API keys). El acceso a cada empresa va aparte en `EmpresaUsuario` con su rol. | Un contador puede ser invitado a empresas de **otras cuentas** sin administrar esas cuentas. |
 | D9 | Envío de boletas | El modelo soporta las dos vías: **envío individual** y **resumen diario**. Cuál se usa se decide en la Etapa 2 con la documentación vigente. | Evita rehacer el modelo. |
@@ -217,11 +217,21 @@ Una fila por sesión abierta en un navegador. El token viaja en una cookie HttpO
 | Campo | Tipo | Nota |
 |---|---|---|
 | UsuarioSol | varchar(20), null | Solo el nombre de usuario (no es secreto por sí solo) |
-| SecretoClaveSol | varchar(150), null | **Nombre** del secreto en Key Vault |
-| SecretoCertificado | varchar(150), null | **Nombre** del secreto en Key Vault (.pfx y su contraseña) |
+| SecretoClaveSol | varchar(150), null | **Nombre** del secreto (tabla `Secreto`) |
+| SecretoCertificado | varchar(150), null | **Nombre** del secreto con el .pfx; su contraseña, el mismo nombre con `-clave` |
 | CertificadoVence | datetime2, null | Para la alerta "certificado por vencer" |
 | CertificadoTitular | varchar(200), null | |
 | OseUrl | varchar(300), null | Si usa OSE |
+
+### Secreto
+Valores secretos de las empresas (clave SOL, .pfx en Base64 y su contraseña), **cifrados con Data Protection**; la
+base nunca tiene el valor legible y sin las llaves (fuera de la base) un respaldo robado no sirve.
+
+| Campo | Tipo | Nota |
+|---|---|---|
+| Id | int identity | |
+| Nombre | varchar(150), único | El nombre que guarda `EmpresaCredencial` |
+| ValorCifrado | varbinary(max) | Cifrado con el propósito `InvoiceSystemPE.Secretos.v1` + el nombre |
 
 ### EmpresaUsuario
 `EmpresaId`, `UsuarioId` (únicos juntos), `PerfilId` (perfil de la cuenta dueña de la empresa; reemplazó a la

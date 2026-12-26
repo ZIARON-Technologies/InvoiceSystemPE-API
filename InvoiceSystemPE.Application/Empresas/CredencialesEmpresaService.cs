@@ -141,6 +141,7 @@ public sealed class CredencialesEmpresaService(IRepositorioCredencialesEmpresa c
         await secretos.GuardarAsync(baseNombre + "-pfx-clave", datos.ClaveCertificado, ct);
 
         var c = await credenciales.ObtenerAsync(empresaId, ct) ?? new EmpresaCredencial { EmpresaId = empresaId };
+        var anteriores = NombresSecretos(c.SecretoClaveSol, c.SecretoCertificado);
         c.UsuarioSol = datos.UsuarioSol.Trim();
         c.SecretoClaveSol = baseNombre + "-sol";
         c.SecretoCertificado = baseNombre + "-pfx";
@@ -153,11 +154,48 @@ public sealed class CredencialesEmpresaService(IRepositorioCredencialesEmpresa c
 
         if (!await credenciales.GuardarSiEmpresaActivaAsync(empresaId, ct))
         {
+            await EliminarAsync(NombresSecretos(baseNombre + "-sol", baseNombre + "-pfx"), ct);
             return ApiResponse<CredencialEmpresaDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict015, AppResponseCodes.Messages.BusinessErrors.Conflict015);
         }
+
+        // Ya nadie apunta a los secretos anteriores: se borran para no acumular credenciales viejas.
+        await EliminarAsync(anteriores, ct);
 
         // Sin usuario SOL, claves ni certificado: solo el vencimiento, para saber cuándo se cambió.
         await auditoria.RegistrarOperacionAsync(AccionesAuditoria.CredencialesSunatGuardadas, empresaId, "EmpresaCredencial", null, new { c.CertificadoVence }, ct);
         return ApiResponse<CredencialEmpresaDetalle>.Ok(new(c.UsuarioSol, c.CertificadoVence, c.CertificadoTitular, true), AppResponseMessages.EndpointOperations.CredencialesEmpresaGuardar, AppResponseCodes.Messages.EndpointOperations.CredencialesEmpresaGuardar);
+    }
+
+    /// <summary>Los nombres de los tres secretos de una credencial (los que estén definidos).</summary>
+    /// <param name="claveSol">Nombre del secreto de la clave SOL.</param>
+    /// <param name="certificado">Nombre del secreto del certificado.</param>
+    /// <returns>Los nombres.</returns>
+    private static List<string> NombresSecretos(string claveSol, string certificado)
+    {
+        var nombres = new List<string>();
+        if (!string.IsNullOrWhiteSpace(claveSol))
+        {
+            nombres.Add(claveSol);
+        }
+
+        if (!string.IsNullOrWhiteSpace(certificado))
+        {
+            nombres.Add(certificado);
+            nombres.Add(certificado + "-clave");
+        }
+
+        return nombres;
+    }
+
+    /// <summary>Elimina los secretos indicados.</summary>
+    /// <param name="nombres">Nombres de los secretos.</param>
+    /// <param name="ct">Token para cancelar la operación asíncrona.</param>
+    /// <returns>La tarea de la operación.</returns>
+    private async Task EliminarAsync(List<string> nombres, CancellationToken ct)
+    {
+        foreach (var nombre in nombres)
+        {
+            await secretos.EliminarAsync(nombre, ct);
+        }
     }
 }
