@@ -43,5 +43,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Leyenda GuideQrPending.</summary>
         public const string GuideQrPending = "El QR de consulta de SUNAT aparece cuando la guía es aceptada.";
+
+        /// <summary>Leyenda ConsultAtSunat.</summary>
+        public const string ConsultAtSunat = "Consulta su validez en www.sunat.gob.pe";
     }
 }

@@ -48,6 +48,14 @@ public interface IRepositorioComprobantes
     /// <returns>El resultado de la operación.</returns>
     Task<List<Comprobante>> ListarNotasAsync(long documentoModificadoId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Última solicitud de anulación y notas vigentes de cada comprobante (para el listado y el detalle).
+    /// </summary>
+    /// <param name="ids">Comprobantes.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>La situación de los comprobantes que tienen anulación o notas (los demás no aparecen).</returns>
+    Task<Dictionary<long, SituacionComprobanteDatos>> ObtenerSituacionAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken = default);
+
     /// <summary>El comprobante creado antes con la misma clave de idempotencia, o <c>null</c>.</summary>
     /// <param name="clave">Valor de entrada 'clave'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>

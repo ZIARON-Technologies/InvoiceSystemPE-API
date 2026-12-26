@@ -1254,6 +1254,9 @@ public static partial class AppResponseCodes
 
             /// <summary>Código de Conflict178.</summary>
             public const string Conflict178 = "BusinessErrors.Conflict178";
+
+            /// <summary>Código de Conflict179.</summary>
+            public const string Conflict179 = "BusinessErrors.Conflict179";
         }
     }
 }

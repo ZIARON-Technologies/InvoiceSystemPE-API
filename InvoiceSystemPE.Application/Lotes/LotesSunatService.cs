@@ -97,6 +97,11 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRegistroAud
             return ApiResponse<LoteCreado>.Conflict(AppResponseMessages.BusinessErrors.Conflict023, AppResponseCodes.Messages.BusinessErrors.Conflict023);
         }
 
+        if (await lotes.AnulacionEnProcesoAsync(comprobante.Id, cancellationToken))
+        {
+            return ApiResponse<LoteCreado>.Conflict(AppResponseMessages.BusinessErrors.Conflict179, AppResponseCodes.Messages.BusinessErrors.Conflict179);
+        }
+
         var motivo = TextHelper.Clean(solicitud?.Motivo);
         if (motivo is null || motivo.Length > 100 || motivo.Any(char.IsControl))
         {

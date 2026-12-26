@@ -179,6 +179,12 @@ public sealed class ProcesadorLotesSunat(IRepositorioLotesSunat lotes, ICredenci
             _ => EstadoEnvioLote.ErrorEnvio
         };
         DateTime? proximo = estado == EstadoEnvioLote.ErrorEnvio ? ahora.AddMinutes(Math.Min(30, Math.Max(1, intentos))) : null;
+        if (estado == EstadoEnvioLote.Aceptado)
+        {
+            // El texto genérico de SUNAT habla de "entregar el comprobante": en un lote lo aceptado es la anulación.
+            mensaje = AppResponseMessages.ProviderMessages.CancellationAccepted;
+        }
+
         aplicar((estado, ticket, respuesta.Codigo, mensaje, fechaEnvioPrevia, ahora, intentos, proximo));
         if (estado == EstadoEnvioLote.Aceptado)
         {

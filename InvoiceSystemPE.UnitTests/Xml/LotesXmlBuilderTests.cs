@@ -51,7 +51,7 @@ public class LotesXmlBuilderTests
         var boleta = new Comprobante
         {
             Id = 20, TipoDocumento = "03", Serie = "B001", Numero = 1, Moneda = "PEN", ClienteTipoDocumento = "0", ClienteNumeroDocumento = "-",
-            TotalGravado = 25.42m, TotalIgv = 4.58m, Total = 30m
+            TotalGravado = 25.42m, TotalIgv = 4.58m, PorcentajeIgv = 18m, Total = 30m
         };
         var resumen = new ResumenDiario { Identificador = "RC-20261226-1", FechaReferencia = new DateOnly(2026, 12, 26), FechaGeneracion = new DateOnly(2026, 12, 26) };
         resumen.Detalles.Add(new ResumenDiarioDetalle { Id = 1, Comprobante = boleta, Condicion = CondicionResumen.Anular });
@@ -69,6 +69,7 @@ public class LotesXmlBuilderTests
             Assert.That(linea.Element(Sac + "TotalAmount")?.Value, Is.EqualTo("30.00"));
             Assert.That(linea.Element(Sac + "BillingPayment")?.Element(Cbc + "InstructionID")?.Value, Is.EqualTo("01"));
             Assert.That(linea.Element(Cac + "TaxTotal")?.Element(Cbc + "TaxAmount")?.Value, Is.EqualTo("4.58"));
+            Assert.That(linea.Descendants(Cbc + "Percent").Single().Value, Is.EqualTo("18.00"), "Sin la tasa del IGV, SUNAT rechaza con 2992.");
         }
     }
 
@@ -80,7 +81,7 @@ public class LotesXmlBuilderTests
         {
             Id = 30, TipoDocumento = "07", Serie = "BC01", Numero = 1, Moneda = "PEN", ClienteTipoDocumento = "1", ClienteNumeroDocumento = "12345678",
             DocModificadoTipo = "03", DocModificadoSerie = "B001", DocModificadoNumero = 2,
-            TotalGravado = 677.97m, TotalExonerado = 50m, TotalIgv = 122.03m, Total = 850m
+            TotalGravado = 677.97m, TotalExonerado = 50m, TotalIgv = 122.03m, PorcentajeIgv = 18m, Total = 850m
         };
         var resumen = new ResumenDiario { Identificador = "RC-20261226-2", FechaReferencia = new DateOnly(2026, 12, 26), FechaGeneracion = new DateOnly(2026, 12, 26) };
         resumen.Detalles.Add(new ResumenDiarioDetalle { Id = 1, Comprobante = nota, Condicion = CondicionResumen.Anular });
@@ -93,7 +94,7 @@ public class LotesXmlBuilderTests
             Assert.That(EsquemasSunat.ValidarResumen(xml), Is.Empty);
             Assert.That(linea.Element(Cac + "AccountingCustomerParty")?.Element(Cbc + "CustomerAssignedAccountID")?.Value, Is.EqualTo("12345678"));
             Assert.That(linea.Element(Cac + "BillingReference")?.Element(Cac + "InvoiceDocumentReference")?.Element(Cbc + "ID")?.Value, Is.EqualTo("B001-2"));
-            Assert.That(linea.Elements(Sac + "BillingPayment").Select(p => p.Element(Cbc + "InstructionID")!.Value), Is.EqualTo(new[] { "01", "02" }));
+            Assert.That(linea.Elements(Sac + "BillingPayment").Select(p => p.Element(Cbc + "InstructionID")!.Value), Is.EqualTo(["01", "02"]));
         }
     }
 }

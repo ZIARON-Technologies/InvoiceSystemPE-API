@@ -132,6 +132,96 @@ public static partial class AppResponseCodes
 
             /// <summary>Identificador de Pending.</summary>
             public const string Pending = "DocumentLabels.Pending";
+
+            /// <summary>Identificador de Client.</summary>
+            public const string Client = "DocumentLabels.Client";
+
+            /// <summary>Identificador de IdentityDocument.</summary>
+            public const string IdentityDocument = "DocumentLabels.IdentityDocument";
+
+            /// <summary>Identificador de Address.</summary>
+            public const string Address = "DocumentLabels.Address";
+
+            /// <summary>Identificador de Currency.</summary>
+            public const string Currency = "DocumentLabels.Currency";
+
+            /// <summary>Identificador de PaymentMethod.</summary>
+            public const string PaymentMethod = "DocumentLabels.PaymentMethod";
+
+            /// <summary>Identificador de DueDate.</summary>
+            public const string DueDate = "DocumentLabels.DueDate";
+
+            /// <summary>Identificador de Cash.</summary>
+            public const string Cash = "DocumentLabels.Cash";
+
+            /// <summary>Identificador de Credit.</summary>
+            public const string Credit = "DocumentLabels.Credit";
+
+            /// <summary>Identificador de UnitPrice.</summary>
+            public const string UnitPrice = "DocumentLabels.UnitPrice";
+
+            /// <summary>Identificador de TaxedOperations.</summary>
+            public const string TaxedOperations = "DocumentLabels.TaxedOperations";
+
+            /// <summary>Identificador de ExemptOperations.</summary>
+            public const string ExemptOperations = "DocumentLabels.ExemptOperations";
+
+            /// <summary>Identificador de UnaffectedOperations.</summary>
+            public const string UnaffectedOperations = "DocumentLabels.UnaffectedOperations";
+
+            /// <summary>Identificador de FreeOperations.</summary>
+            public const string FreeOperations = "DocumentLabels.FreeOperations";
+
+            /// <summary>Identificador de ExportOperations.</summary>
+            public const string ExportOperations = "DocumentLabels.ExportOperations";
+
+            /// <summary>Identificador de Discounts.</summary>
+            public const string Discounts = "DocumentLabels.Discounts";
+
+            /// <summary>Identificador de Igv.</summary>
+            public const string Igv = "DocumentLabels.Igv";
+
+            /// <summary>Identificador de Icbper.</summary>
+            public const string Icbper = "DocumentLabels.Icbper";
+
+            /// <summary>Identificador de SalePrice.</summary>
+            public const string SalePrice = "DocumentLabels.SalePrice";
+
+            /// <summary>Identificador de Advances.</summary>
+            public const string Advances = "DocumentLabels.Advances";
+
+            /// <summary>Identificador de AmountInWords.</summary>
+            public const string AmountInWords = "DocumentLabels.AmountInWords";
+
+            /// <summary>Identificador de ModifiedDocument.</summary>
+            public const string ModifiedDocument = "DocumentLabels.ModifiedDocument";
+
+            /// <summary>Identificador de Installments.</summary>
+            public const string Installments = "DocumentLabels.Installments";
+
+            /// <summary>Identificador de Installment.</summary>
+            public const string Installment = "DocumentLabels.Installment";
+
+            /// <summary>Identificador de Soles.</summary>
+            public const string Soles = "DocumentLabels.Soles";
+
+            /// <summary>Identificador de Dollars.</summary>
+            public const string Dollars = "DocumentLabels.Dollars";
+
+            /// <summary>Identificador de RucShort.</summary>
+            public const string RucShort = "DocumentLabels.RucShort";
+
+            /// <summary>Identificador de Observations.</summary>
+            public const string Observations = "DocumentLabels.Observations";
+
+            /// <summary>Identificador de DniShort.</summary>
+            public const string DniShort = "DocumentLabels.DniShort";
+
+            /// <summary>Identificador de ForeignCardShort.</summary>
+            public const string ForeignCardShort = "DocumentLabels.ForeignCardShort";
+
+            /// <summary>Identificador de PassportShort.</summary>
+            public const string PassportShort = "DocumentLabels.PassportShort";
         }
     }
 }

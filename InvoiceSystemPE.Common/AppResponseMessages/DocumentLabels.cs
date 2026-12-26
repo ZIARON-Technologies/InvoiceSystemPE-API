@@ -130,5 +130,95 @@ public static partial class AppResponseMessages
 
         /// <summary>Etiqueta Pending.</summary>
         public const string Pending = "Pendiente";
+
+        /// <summary>Etiqueta Client.</summary>
+        public const string Client = "Cliente";
+
+        /// <summary>Etiqueta IdentityDocument.</summary>
+        public const string IdentityDocument = "Documento";
+
+        /// <summary>Etiqueta Address.</summary>
+        public const string Address = "Dirección";
+
+        /// <summary>Etiqueta Currency.</summary>
+        public const string Currency = "Moneda";
+
+        /// <summary>Etiqueta PaymentMethod.</summary>
+        public const string PaymentMethod = "Forma de pago";
+
+        /// <summary>Etiqueta DueDate.</summary>
+        public const string DueDate = "Fecha de vencimiento";
+
+        /// <summary>Etiqueta Cash.</summary>
+        public const string Cash = "Contado";
+
+        /// <summary>Etiqueta Credit.</summary>
+        public const string Credit = "Crédito";
+
+        /// <summary>Etiqueta UnitPrice.</summary>
+        public const string UnitPrice = "P. unit.";
+
+        /// <summary>Etiqueta TaxedOperations.</summary>
+        public const string TaxedOperations = "Op. gravadas";
+
+        /// <summary>Etiqueta ExemptOperations.</summary>
+        public const string ExemptOperations = "Op. exoneradas";
+
+        /// <summary>Etiqueta UnaffectedOperations.</summary>
+        public const string UnaffectedOperations = "Op. inafectas";
+
+        /// <summary>Etiqueta FreeOperations.</summary>
+        public const string FreeOperations = "Op. gratuitas";
+
+        /// <summary>Etiqueta ExportOperations.</summary>
+        public const string ExportOperations = "Op. exportación";
+
+        /// <summary>Etiqueta Discounts.</summary>
+        public const string Discounts = "Descuentos";
+
+        /// <summary>Etiqueta Igv.</summary>
+        public const string Igv = "IGV ({0:0.##} %)";
+
+        /// <summary>Etiqueta Icbper.</summary>
+        public const string Icbper = "ICBPER";
+
+        /// <summary>Etiqueta SalePrice.</summary>
+        public const string SalePrice = "Precio de venta";
+
+        /// <summary>Etiqueta Advances.</summary>
+        public const string Advances = "Anticipos";
+
+        /// <summary>Etiqueta AmountInWords.</summary>
+        public const string AmountInWords = "SON:";
+
+        /// <summary>Etiqueta ModifiedDocument.</summary>
+        public const string ModifiedDocument = "Documento que modifica";
+
+        /// <summary>Etiqueta Installments.</summary>
+        public const string Installments = "Cuotas";
+
+        /// <summary>Etiqueta Installment.</summary>
+        public const string Installment = "Cuota {0}: {1} {2} vence el {3}";
+
+        /// <summary>Etiqueta Soles.</summary>
+        public const string Soles = "Soles (PEN)";
+
+        /// <summary>Etiqueta Dollars.</summary>
+        public const string Dollars = "Dólares (USD)";
+
+        /// <summary>Etiqueta RucShort.</summary>
+        public const string RucShort = "RUC";
+
+        /// <summary>Etiqueta Observations.</summary>
+        public const string Observations = "Observaciones";
+
+        /// <summary>Etiqueta DniShort.</summary>
+        public const string DniShort = "DNI";
+
+        /// <summary>Etiqueta ForeignCardShort.</summary>
+        public const string ForeignCardShort = "C.E.";
+
+        /// <summary>Etiqueta PassportShort.</summary>
+        public const string PassportShort = "Pasaporte";
     }
 }

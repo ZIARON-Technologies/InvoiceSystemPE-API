@@ -10,6 +10,9 @@ public static partial class AppResponseCodes
             /// <summary>Código DocumentAccepted.</summary>
             public const string DocumentAccepted = "ProviderMessages.DocumentAccepted";
 
+            /// <summary>Código CancellationAccepted.</summary>
+            public const string CancellationAccepted = "ProviderMessages.CancellationAccepted";
+
             /// <summary>Código GuideRejected.</summary>
             public const string GuideRejected = "ProviderMessages.GuideRejected";
 

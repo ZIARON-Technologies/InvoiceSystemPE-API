@@ -28,6 +28,14 @@ public interface IRepositorioLotesSunat
     Task<int> SiguienteCorrelativoAsync(int empresaId, DateOnly fecha, bool baja, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Indica si el comprobante ya tiene una anulación (baja o resumen) sin respuesta final de SUNAT.
+    /// </summary>
+    /// <param name="comprobanteId">Comprobante.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns><c>true</c> si hay una anulación en proceso.</returns>
+    Task<bool> AnulacionEnProcesoAsync(long comprobanteId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
     /// <param name="resumen">Valor de entrada 'resumen'.</param>
@@ -84,7 +92,24 @@ public interface IRepositorioLotesSunat
 /// Fila de la lista de lotes que se expone al panel, sin datos SOL ni contenido firmado.
 /// </summary>
 public sealed record LoteSunatResumen(string Identificador, string Tipo, DateOnly FechaReferencia, DateOnly FechaGeneracion,
-    EstadoEnvioLote Estado, string Ticket, string SunatCodigo, string SunatMensaje);
+    EstadoEnvioLote Estado, string Ticket, string SunatCodigo, string SunatMensaje)
+{
+    /// <summary>Comprobantes que incluye el lote (para saber qué se anula sin abrirlo).</summary>
+    public IReadOnlyList<ComprobanteLote> Comprobantes { get; init; } = [];
+
+    /// <summary>Fecha y hora en que se pidió la anulación (hora de Perú).</summary>
+    public DateTime FechaSolicitud { get; init; }
+
+    /// <summary>Fecha y hora de la respuesta final de SUNAT (hora de Perú); <c>null</c> si aún no responde.</summary>
+    public DateTime? FechaRespuesta { get; init; }
+}
+
+/// <summary>
+/// Comprobante incluido en un resumen o una baja.
+/// </summary>
+/// <param name="TipoDocumento">Catálogo 01 (01 factura, 03 boleta, 07 nota de crédito, 08 nota de débito).</param>
+/// <param name="SerieNumero">Serie y número con 8 dígitos ("F001-00000003").</param>
+public sealed record ComprobanteLote(string TipoDocumento, string SerieNumero);
 
 /// <summary>
 /// Detalle del lote con sus comprobantes asociados.

@@ -1,0 +1,91 @@
+using InvoiceSystemPE.Application.Lotes;
+using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Domain.Entities;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
+using InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
+using InvoiceSystemPE.Infrastructure.Seguridad;
+using Microsoft.EntityFrameworkCore;
+
+namespace InvoiceSystemPE.IntegrationTests.Infraestructura;
+
+/// <summary>
+/// Anulación de comprobantes (sin duplicar solicitudes) y situación que se muestra en el listado y el detalle.
+/// </summary>
+[TestFixture]
+public class AnulacionYSituacionTests
+{
+    /// <summary>Con una anulación en proceso no se puede pedir otra; si SUNAT la rechaza, sí.</summary>
+    [Test]
+    public async Task No_se_puede_pedir_dos_veces_la_anulacion_mientras_esta_en_proceso()
+    {
+        await using var db = Contexto();
+        var factura = await AgregarAsync(db, new Comprobante { Id = 1, EmpresaId = 1, IdPublico = Guid.NewGuid(), TipoDocumento = "01", Serie = "F001", Numero = 3, Estado = EstadoComprobante.Aceptado });
+        var servicio = new LotesSunatService(new LotesSunatRepository(db), new RegistroAuditoriaRepository(db, new ClienteSinSolicitud(), TimeProvider.System), TimeProvider.System);
+
+        var primera = await servicio.AnularAsync(factura.IdPublico, new SolicitudAnulacion("ERROR EN LA EMISION"));
+        var segunda = await servicio.AnularAsync(factura.IdPublico, new SolicitudAnulacion("ERROR EN LA EMISION"));
+        (await db.ComunicacionesBaja.SingleAsync()).Estado = EstadoEnvioLote.Rechazado;
+        await db.SaveChangesAsync();
+        var tercera = await servicio.AnularAsync(factura.IdPublico, new SolicitudAnulacion("ERROR EN LA EMISION"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(primera.Status, Is.True);
+            Assert.That(segunda.Status, Is.False, "Ya hay una baja sin respuesta de SUNAT.");
+            Assert.That(tercera.Status, Is.True, "Tras un rechazo se puede volver a pedir.");
+            Assert.That(await db.ComunicacionesBaja.CountAsync(), Is.EqualTo(2));
+        }
+    }
+
+    /// <summary>La situación junta la última anulación y las notas vigentes de cada comprobante.</summary>
+    [Test]
+    public async Task Situacion_indica_anulacion_y_notas_vigentes()
+    {
+        await using var db = Contexto();
+        var factura = await AgregarAsync(db, new Comprobante { Id = 1, EmpresaId = 1, IdPublico = Guid.NewGuid(), TipoDocumento = "01", Serie = "F001", Numero = 1, Estado = EstadoComprobante.Aceptado });
+        var boleta = await AgregarAsync(db, new Comprobante { Id = 2, EmpresaId = 1, IdPublico = Guid.NewGuid(), TipoDocumento = "03", Serie = "B001", Numero = 1, Estado = EstadoComprobante.Aceptado });
+        await AgregarAsync(db, new Comprobante { Id = 3, EmpresaId = 1, IdPublico = Guid.NewGuid(), TipoDocumento = "07", Serie = "FC01", Numero = 1, Estado = EstadoComprobante.Aceptado, DocumentoModificadoId = 1 });
+        await AgregarAsync(db, new Comprobante { Id = 4, EmpresaId = 1, IdPublico = Guid.NewGuid(), TipoDocumento = "08", Serie = "FD01", Numero = 1, Estado = EstadoComprobante.Rechazado, DocumentoModificadoId = 1 });
+        var rechazado = new ResumenDiario { Id = 1, EmpresaId = 1, Identificador = "RC-20261226-1", Estado = EstadoEnvioLote.Rechazado, SunatMensaje = "Rechazado" };
+        rechazado.Detalles.Add(new ResumenDiarioDetalle { EmpresaId = 1, ComprobanteId = boleta.Id, Condicion = CondicionResumen.Anular });
+        var enviado = new ResumenDiario { Id = 2, EmpresaId = 1, Identificador = "RC-20261226-2", Estado = EstadoEnvioLote.Enviado };
+        enviado.Detalles.Add(new ResumenDiarioDetalle { EmpresaId = 1, ComprobanteId = boleta.Id, Condicion = CondicionResumen.Anular });
+        db.ResumenesDiarios.AddRange(rechazado, enviado);
+        await db.SaveChangesAsync();
+
+        var situacion = await new ComprobantesRepository(db).ObtenerSituacionAsync([factura.Id, boleta.Id]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(situacion[factura.Id].NotasCredito, Is.EqualTo(1));
+            Assert.That(situacion[factura.Id].NotasDebito, Is.Zero, "Una nota rechazada no cuenta.");
+            Assert.That(situacion[factura.Id].EstadoAnulacion, Is.Null);
+            Assert.That(situacion[boleta.Id].EstadoAnulacion, Is.EqualTo(EstadoEnvioLote.Enviado), "Manda el lote más reciente.");
+            Assert.That(situacion[boleta.Id].LoteAnulacion, Is.EqualTo("RC-20261226-2"));
+        }
+    }
+
+    /// <summary>Contexto en memoria con la empresa 1 activa.</summary>
+    /// <returns>El contexto.</returns>
+    private static AppDbContext Contexto()
+    {
+        var empresaActual = new EmpresaActual();
+        empresaActual.Establecer(1);
+        return new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options, empresaActual);
+    }
+
+    /// <summary>Guarda un comprobante.</summary>
+    /// <param name="db">Contexto.</param>
+    /// <param name="comprobante">Comprobante.</param>
+    /// <returns>El comprobante guardado.</returns>
+    private static async Task<Comprobante> AgregarAsync(AppDbContext db, Comprobante comprobante)
+    {
+        comprobante.ClienteTipoDocumento = "6";
+        comprobante.ClienteNumeroDocumento = "20100000009";
+        comprobante.ClienteNombre = "COMERCIAL DE PRUEBA DOS S.A.C.";
+        comprobante.MontoEnLetras = "CIEN CON 00/100 SOLES";
+        db.Comprobantes.Add(comprobante);
+        await db.SaveChangesAsync();
+        return comprobante;
+    }
+}

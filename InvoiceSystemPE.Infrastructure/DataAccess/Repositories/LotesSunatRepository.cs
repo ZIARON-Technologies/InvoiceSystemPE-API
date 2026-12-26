@@ -1,9 +1,12 @@
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Domain.Sunat;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 
 using Microsoft.EntityFrameworkCore;
+
+using System.Globalization;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 
@@ -22,6 +25,16 @@ public sealed class LotesSunatRepository(AppDbContext db) : IRepositorioLotesSun
     public Task<Comprobante> ObtenerComprobanteAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         return db.Comprobantes.Include(x => x.Items).FirstOrDefaultAsync(x => x.IdPublico == idPublico, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> AnulacionEnProcesoAsync(long comprobanteId, CancellationToken cancellationToken = default)
+    {
+        // Rechazado y Aceptado son respuestas finales; Generado, Enviado y ErrorEnvio siguen en curso.
+        return await db.ComunicacionesBajaDetalles.AnyAsync(d => d.ComprobanteId == comprobanteId
+                && d.ComunicacionBaja.Estado != EstadoEnvioLote.Rechazado && d.ComunicacionBaja.Estado != EstadoEnvioLote.Aceptado, cancellationToken)
+            || await db.ResumenesDiariosDetalles.AnyAsync(d => d.ComprobanteId == comprobanteId && d.Condicion == CondicionResumen.Anular
+                && d.ResumenDiario.Estado != EstadoEnvioLote.Rechazado && d.ResumenDiario.Estado != EstadoEnvioLote.Aceptado, cancellationToken);
     }
 
     /// <summary>
@@ -66,10 +79,37 @@ public sealed class LotesSunatRepository(AppDbContext db) : IRepositorioLotesSun
     /// <returns>El resultado de la operación.</returns>
     public async Task<IReadOnlyList<LoteSunatResumen>> ListarAsync(CancellationToken cancellationToken = default)
     {
-        var resumenes = await db.ResumenesDiarios.OrderByDescending(x => x.FechaGeneracion).Select(x => new LoteSunatResumen(x.Identificador, "RC", x.FechaReferencia, x.FechaGeneracion, x.Estado, x.Ticket, x.SunatCodigo, x.SunatMensaje)).ToListAsync(cancellationToken);
-        var bajas = await db.ComunicacionesBaja.OrderByDescending(x => x.FechaGeneracion).Select(x => new LoteSunatResumen(x.Identificador, "RA", x.FechaReferencia, x.FechaGeneracion, x.Estado, x.Ticket, x.SunatCodigo, x.SunatMensaje)).ToListAsync(cancellationToken);
+        var resumenes = await db.ResumenesDiarios.AsNoTracking().OrderByDescending(x => x.FechaGeneracion)
+            .Select(x => new
+            {
+                Lote = new LoteSunatResumen(x.Identificador, "RC", x.FechaReferencia, x.FechaGeneracion, x.Estado, x.Ticket, x.SunatCodigo, x.SunatMensaje),
+                x.CreadoEl,
+                x.FechaRespuesta,
+                Comprobantes = x.Detalles.OrderBy(d => d.Id).Select(d => new { d.Comprobante.TipoDocumento, d.Comprobante.Serie, d.Comprobante.Numero }).ToList()
+            })
+            .ToListAsync(cancellationToken);
+        var bajas = await db.ComunicacionesBaja.AsNoTracking().OrderByDescending(x => x.FechaGeneracion)
+            .Select(x => new
+            {
+                Lote = new LoteSunatResumen(x.Identificador, "RA", x.FechaReferencia, x.FechaGeneracion, x.Estado, x.Ticket, x.SunatCodigo, x.SunatMensaje),
+                x.CreadoEl,
+                x.FechaRespuesta,
+                Comprobantes = x.Detalles.OrderBy(d => d.Id).Select(d => new { d.Comprobante.TipoDocumento, d.Comprobante.Serie, d.Comprobante.Numero }).ToList()
+            })
+            .ToListAsync(cancellationToken);
 
-        return [.. resumenes.Concat(bajas).OrderByDescending(x => x.FechaGeneracion).ThenByDescending(x => x.Identificador)];
+        return resumenes.Concat(bajas)
+            .Select(x => x.Lote with
+            {
+                // Se guardan en UTC; el panel muestra la hora de Perú, como la fecha de emisión.
+                FechaSolicitud = x.CreadoEl + HoraPeru.DiferenciaUtc,
+                FechaRespuesta = x.FechaRespuesta + HoraPeru.DiferenciaUtc,
+                Comprobantes = x.Comprobantes
+                    .Select(c => new ComprobanteLote(c.TipoDocumento, $"{c.Serie}-{c.Numero.ToString("D8", CultureInfo.InvariantCulture)}"))
+                    .ToList()
+            })
+            .OrderByDescending(x => x.FechaSolicitud)
+            .ToList();
     }
 
     /// <summary>

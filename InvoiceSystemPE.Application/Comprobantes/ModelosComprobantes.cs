@@ -209,7 +209,28 @@ public sealed record ComprobanteResumen(
     decimal Total,
     EstadoComprobante Estado,
     string SunatMensaje,
-    DateTime? ProximoIntento);
+    DateTime? ProximoIntento)
+{
+    /// <summary>Anulación solicitada, notas que lo modifican y, en una nota, el comprobante que modifica.</summary>
+    public SituacionComprobante Situacion { get; init; }
+}
+
+/// <summary>
+/// Lo que le pasó a un comprobante después de emitirlo, para mostrarlo en el listado y el detalle.
+/// </summary>
+/// <param name="Anulacion"><c>EnProceso</c> (pedida y sin respuesta final de SUNAT), <c>Rechazada</c> (SUNAT no la aceptó; se puede volver a pedir) o <c>null</c>.</param>
+/// <param name="LoteAnulacion">Identificador del lote de la última anulación (RA-… o RC-…).</param>
+/// <param name="MensajeAnulacion">Mensaje de SUNAT de ese lote (por ejemplo, el motivo del rechazo).</param>
+/// <param name="NotasCredito">Notas de crédito vigentes que lo modifican.</param>
+/// <param name="NotasDebito">Notas de débito vigentes que lo modifican.</param>
+/// <param name="DocumentoModificado">En una nota, el comprobante que modifica ("F001-00000001"); si no, <c>null</c>.</param>
+public sealed record SituacionComprobante(
+    string Anulacion,
+    string LoteAnulacion,
+    string MensajeAnulacion,
+    int NotasCredito,
+    int NotasDebito,
+    string DocumentoModificado);
 
 /// <summary>
 /// Nota asociada a un comprobante, para mostrar su trazabilidad.
@@ -344,6 +365,9 @@ public sealed record ComprobanteDetalle(
     /// Tipo de cambio (moneda distinta de soles).
     /// </summary>
     public decimal? TipoCambio { get; init; }
+
+    /// <summary>Anulación solicitada, notas que lo modifican y, en una nota, el comprobante que modifica.</summary>
+    public SituacionComprobante Situacion { get; init; }
 
     /// <summary>
     /// Total valor de venta de exportación.

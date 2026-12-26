@@ -1252,5 +1252,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Rehabilitación de períodos no disponible.</summary>
         public const string Conflict178 = "No hay períodos bloqueados para rehabilitar o la cuenta tiene incidencias de pago sin revisar.";
+
+        /// <summary>Anulación ya solicitada y sin respuesta de SUNAT.</summary>
+        public const string Conflict179 = "Este comprobante ya tiene una anulación en proceso. Espera la respuesta de SUNAT en Resúmenes y bajas.";
     }
 }

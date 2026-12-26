@@ -8,6 +8,9 @@ public static partial class AppResponseMessages
         /// <summary>Mensaje DocumentAccepted.</summary>
         public const string DocumentAccepted = "SUNAT aceptó el comprobante. Ya es válido y puedes entregarlo a tu cliente.";
 
+        /// <summary>Mensaje CancellationAccepted: SUNAT aceptó la baja o el resumen que anula comprobantes.</summary>
+        public const string CancellationAccepted = "SUNAT aceptó la anulación. El comprobante quedó anulado.";
+
         /// <summary>Mensaje GuideRejected.</summary>
         public const string GuideRejected = "SUNAT rechazó la GRE.";
 

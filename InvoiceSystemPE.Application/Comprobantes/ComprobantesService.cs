@@ -411,7 +411,10 @@ public sealed class ComprobantesService(
             new FiltroComprobantes(TextHelper.Clean(filtro.TipoDocumento), filtro.Estado, filtro.Desde, filtro.Hasta, TextHelper.Clean(filtro.Buscar)),
             pagina, tamano, cancellationToken);
 
-        return ApiResponse<Pagina<ComprobanteResumen>>.Ok(new Pagina<ComprobanteResumen>([.. items.Select(Resumen)], total, pagina, tamano), AppResponseMessages.DocumentOperations.DocumentsListed, AppResponseCodes.Messages.DocumentOperations.DocumentsListed);
+        var situaciones = await comprobantes.ObtenerSituacionAsync(items.Select(c => c.Id).ToList(), cancellationToken);
+        var resumenes = items.Select(c => Resumen(c) with { Situacion = Situacion(c, situaciones.GetValueOrDefault(c.Id)) }).ToList();
+
+        return ApiResponse<Pagina<ComprobanteResumen>>.Ok(new Pagina<ComprobanteResumen>(resumenes, total, pagina, tamano), AppResponseMessages.DocumentOperations.DocumentsListed, AppResponseCodes.Messages.DocumentOperations.DocumentsListed);
     }
 
     /// <inheritdoc />
@@ -421,10 +424,15 @@ public sealed class ComprobantesService(
     public async Task<ApiResponse<ComprobanteDetalle>> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
     {
         var comprobante = await comprobantes.ObtenerAsync(idPublico, cancellationToken);
+        if (comprobante is null)
+        {
+            return ApiResponse<ComprobanteDetalle>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.DocumentNotFound);
+        }
 
-        return comprobante is null
-            ? ApiResponse<ComprobanteDetalle>.NotFound(NoEncontrado, AppResponseCodes.Messages.SharedErrors.DocumentNotFound)
-            : ApiResponse<ComprobanteDetalle>.Ok(Detalle(comprobante), AppResponseMessages.DocumentOperations.DocumentRetrieved, AppResponseCodes.Messages.DocumentOperations.DocumentRetrieved);
+        var situaciones = await comprobantes.ObtenerSituacionAsync([comprobante.Id], cancellationToken);
+        var detalle = Detalle(comprobante) with { Situacion = Situacion(comprobante, situaciones.GetValueOrDefault(comprobante.Id)) };
+
+        return ApiResponse<ComprobanteDetalle>.Ok(detalle, AppResponseMessages.DocumentOperations.DocumentRetrieved, AppResponseCodes.Messages.DocumentOperations.DocumentRetrieved);
     }
 
     /// <inheritdoc />
@@ -1202,6 +1210,29 @@ public sealed class ComprobantesService(
         return contenido is null
             ? ApiResponse<ArchivoDescarga>.NotFound(sinArchivo, codigoSinArchivo)
             : ApiResponse<ArchivoDescarga>.Ok(new ArchivoDescarga(Path.GetFileName(archivo), tipoContenido, contenido));
+    }
+
+    /// <summary>
+    /// Anulación solicitada, notas que lo modifican y documento que modifica (si es nota), para el panel.
+    /// </summary>
+    /// <param name="c">Comprobante.</param>
+    /// <param name="datos">Situación leída de la base; <c>null</c> si no tiene anulación ni notas.</param>
+    /// <returns>La situación.</returns>
+    private static SituacionComprobante Situacion(Comprobante c, SituacionComprobanteDatos datos)
+    {
+        // Ya anulado: el estado lo dice todo. Una anulación aceptada deja el comprobante en Anulado.
+        var anulacion = c.Estado == EstadoComprobante.Anulado ? null : datos?.EstadoAnulacion switch
+        {
+            EstadoEnvioLote.Generado or EstadoEnvioLote.Enviado or EstadoEnvioLote.ErrorEnvio => "EnProceso",
+            EstadoEnvioLote.Rechazado => "Rechazada",
+            _ => null
+        };
+        var modificado = !string.IsNullOrWhiteSpace(c.DocModificadoSerie) && c.DocModificadoNumero is { } numero
+            ? ArchivosComprobante.SerieNumero(c.DocModificadoSerie, numero)
+            : null;
+
+        return new SituacionComprobante(anulacion, anulacion is null ? null : datos.LoteAnulacion, anulacion is null ? null : datos.MensajeAnulacion,
+            datos?.NotasCredito ?? 0, datos?.NotasDebito ?? 0, modificado);
     }
 
     /// <summary>

@@ -11,103 +11,483 @@ using System.Globalization;
 namespace InvoiceSystemPE.Documents.Comprobantes;
 
 /// <summary>
-/// Representación impresa A4 o ticket de un comprobante electrónico.
+/// Representación impresa A4 o ticket de 80 mm de un comprobante electrónico. Las dos llevan lo mismo (emisor, cliente,
+/// ítems, totales, monto en letras, QR, hash y leyenda), con el diseño de cada formato.
 /// </summary>
 public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
 {
+    /// <summary>Color de los bordes y separadores.</summary>
+    private static readonly Color Linea = Colors.Grey.Lighten1;
 
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
-    /// <param name="empresa">Valor de entrada 'empresa'.</param>
-    /// <param name="formato">Valor de entrada 'formato'.</param>
-    /// <returns>El resultado de la operación.</returns>
-#pragma warning disable S3776
+    /// <summary>Fondo de la cabecera de la tabla y del recuadro del número.</summary>
+    private static readonly Color Fondo = Colors.Grey.Lighten4;
+
+    /// <summary>Color del texto secundario.</summary>
+    private static readonly Color Suave = Colors.Grey.Darken2;
+
+    /// <inheritdoc />
     public byte[] Generar(Comprobante comprobante, Empresa empresa, FormatoPdfComprobante formato)
-#pragma warning restore S3776
     {
+        ArgumentNullException.ThrowIfNull(comprobante);
+        ArgumentNullException.ThrowIfNull(empresa);
+        var ticket = formato == FormatoPdfComprobante.Ticket;
+
         return Document.Create(documento => documento.Page(pagina =>
         {
-            if (formato == FormatoPdfComprobante.Ticket)
+            if (ticket)
             {
                 pagina.ContinuousSize(80, Unit.Millimetre);
-                pagina.Margin(3, Unit.Millimetre);
+                pagina.Margin(4, Unit.Millimetre);
+                pagina.DefaultTextStyle(x => x.FontSize(8));
+                pagina.Content().Element(c => Ticket(c, comprobante, empresa));
             }
             else
             {
                 pagina.Size(PageSizes.A4);
-                pagina.Margin(12, Unit.Millimetre);
+                pagina.Margin(14, Unit.Millimetre);
+                pagina.DefaultTextStyle(x => x.FontSize(9.5f));
+                pagina.Content().Element(c => A4(c, comprobante, empresa));
             }
-
-            pagina.DefaultTextStyle(x => x.FontSize(formato == FormatoPdfComprobante.Ticket ? 8 : 10));
-            pagina.Content().Column(columna =>
-            {
-                columna.Spacing(4);
-                columna.Item().AlignCenter().Text(empresa.RazonSocial).Bold();
-                columna.Item().AlignCenter().Text($"RUC {empresa.Ruc}");
-                columna.Item().AlignCenter().Text($"{Nombre(comprobante.TipoDocumento)} {comprobante.Serie}-{comprobante.Numero:00000000}").Bold();
-                columna.Item().LineHorizontal(0.5f);
-                columna.Item().Text($"Cliente: {comprobante.ClienteNombre}");
-                columna.Item().Text($"Documento: {comprobante.ClienteTipoDocumento} {comprobante.ClienteNumeroDocumento}");
-                columna.Item().Text($"Fecha: {comprobante.FechaEmision.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
-                columna.Item().Table(tabla =>
-                {
-                    tabla.ColumnsDefinition(columnas => { columnas.RelativeColumn(5); columnas.RelativeColumn(1); columnas.RelativeColumn(2); });
-                    tabla.Header(cabecera =>
-                    {
-                        cabecera.Cell().Text(AppResponseMessages.DocumentLabels.Description).Bold();
-                        cabecera.Cell().AlignRight().Text(AppResponseMessages.DocumentLabels.QuantityShort).Bold();
-                        cabecera.Cell().AlignRight().Text(AppResponseMessages.DocumentLabels.Total).Bold();
-                    });
-                    foreach (var item in comprobante.Items.OrderBy(x => x.Orden))
-                    {
-                        tabla.Cell().Text(item.Descripcion);
-                        tabla.Cell().AlignRight().Text(item.Cantidad.ToString("0.##", CultureInfo.InvariantCulture));
-                        tabla.Cell().AlignRight().Text(item.Total.ToString("0.00", CultureInfo.InvariantCulture));
-                    }
-                });
-                if (comprobante.TotalExportacion > 0)
-                {
-                    columna.Item().AlignRight().Text($"Exportación: {comprobante.Moneda} {comprobante.TotalExportacion:0.00}");
-                }
-
-                columna.Item().AlignRight().Text($"IGV: {comprobante.Moneda} {comprobante.TotalIgv:0.00}");
-                if (comprobante.TotalAnticipos > 0)
-                {
-                    columna.Item().AlignRight().Text($"Precio de venta: {comprobante.Moneda} {comprobante.TotalPrecioVenta:0.00}");
-                    columna.Item().AlignRight().Text($"Anticipos: -{comprobante.Moneda} {comprobante.TotalAnticipos:0.00}");
-                }
-
-                columna.Item().AlignRight().Text($"TOTAL: {comprobante.Moneda} {comprobante.Total:0.00}").Bold();
-                columna.Item().Text(comprobante.MontoEnLetras);
-                foreach (var linea in Operaciones(comprobante))
-                {
-                    columna.Item().Text(linea).FontSize(formato == FormatoPdfComprobante.Ticket ? 7 : 8);
-                }
-
-                columna.Item().AlignCenter().Width(formato == FormatoPdfComprobante.Ticket ? 110 : 130).Image(Qr(comprobante, empresa));
-                columna.Item().PaddingTop(4).Text(string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.Hash, comprobante.CodigoHash ?? AppResponseMessages.DocumentLabels.Pending)).FontSize(7);
-                columna.Item().AlignCenter().Text(string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.PrintedDocument, Nombre(comprobante.TipoDocumento))).FontSize(7);
-            });
         })).GeneratePdf();
     }
 
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    /// <param name="tipo">Valor de entrada 'tipo'.</param>
-    /// <returns>El resultado de la operación.</returns>
+    /// <summary>Formato A4: emisor a la izquierda y recuadro con RUC, tipo y número a la derecha.</summary>
+    /// <param name="contenedor">Contenido de la página.</param>
+    /// <param name="c">Comprobante.</param>
+    /// <param name="empresa">Emisor.</param>
+    private static void A4(IContainer contenedor, Comprobante c, Empresa empresa)
+    {
+        contenedor.Column(columna =>
+        {
+            columna.Spacing(10);
+            columna.Item().Row(fila =>
+            {
+                fila.RelativeItem().PaddingRight(12).Column(emisor =>
+                {
+                    emisor.Item().Text(empresa.RazonSocial).Bold().FontSize(13);
+                    if (!string.IsNullOrWhiteSpace(empresa.NombreComercial) && empresa.NombreComercial != empresa.RazonSocial)
+                    {
+                        emisor.Item().Text(empresa.NombreComercial).FontColor(Suave);
+                    }
+
+                    emisor.Item().Text(DireccionEmisor(empresa)).FontColor(Suave);
+                    foreach (var contacto in new[] { empresa.Telefono, empresa.Correo, empresa.SitioWeb }.Where(x => !string.IsNullOrWhiteSpace(x)))
+                    {
+                        emisor.Item().Text(contacto).FontColor(Suave);
+                    }
+                });
+                fila.ConstantItem(190).Border(1).BorderColor(Linea).Background(Fondo).Padding(10).Column(recuadro =>
+                {
+                    recuadro.Spacing(3);
+                    recuadro.Item().AlignCenter().Text($"{AppResponseMessages.DocumentLabels.RucShort} {empresa.Ruc}").Bold().FontSize(11);
+                    recuadro.Item().AlignCenter().Text(Nombre(c.TipoDocumento).ToUpper(CultureInfo.CurrentCulture)).Bold().FontSize(11);
+                    recuadro.Item().AlignCenter().Text(SerieNumero(c)).Bold().FontSize(13);
+                });
+            });
+
+            columna.Item().Border(1).BorderColor(Linea).Padding(8).Row(fila =>
+            {
+                fila.RelativeItem(3).Column(cliente =>
+                {
+                    cliente.Spacing(2);
+                    Dato(cliente, AppResponseMessages.DocumentLabels.Client, c.ClienteNombre);
+                    if (TieneDocumento(c))
+                    {
+                        Dato(cliente, TipoDocumentoCliente(c.ClienteTipoDocumento), c.ClienteNumeroDocumento);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(c.ClienteDireccion))
+                    {
+                        Dato(cliente, AppResponseMessages.DocumentLabels.Address, c.ClienteDireccion);
+                    }
+
+                    if (DocumentoModificado(c) is { } modificado)
+                    {
+                        Dato(cliente, AppResponseMessages.DocumentLabels.ModifiedDocument, modificado);
+                        Dato(cliente, AppResponseMessages.DocumentLabels.Reason, $"{c.MotivoCodigo} - {c.MotivoDescripcion}");
+                    }
+                });
+                fila.RelativeItem(2).PaddingLeft(10).Column(datos =>
+                {
+                    datos.Spacing(2);
+                    Dato(datos, AppResponseMessages.DocumentLabels.IssueDate, c.FechaEmision.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
+                    if (c.FechaVencimiento is { } vence)
+                    {
+                        Dato(datos, AppResponseMessages.DocumentLabels.DueDate, vence.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+                    }
+
+                    Dato(datos, AppResponseMessages.DocumentLabels.Currency, c.Moneda == Moneda.Soles ? AppResponseMessages.DocumentLabels.Soles : AppResponseMessages.DocumentLabels.Dollars);
+                    if (c.TipoDocumento is TipoDocumento.Factura or TipoDocumento.Boleta)
+                    {
+                        Dato(datos, AppResponseMessages.DocumentLabels.PaymentMethod, c.FormaPago == Common.Enums.FormaPago.Credito ? AppResponseMessages.DocumentLabels.Credit : AppResponseMessages.DocumentLabels.Cash);
+                    }
+                });
+            });
+
+            columna.Item().Table(tabla =>
+            {
+                tabla.ColumnsDefinition(columnas =>
+                {
+                    columnas.ConstantColumn(45);
+                    columnas.ConstantColumn(38);
+                    columnas.RelativeColumn();
+                    columnas.ConstantColumn(70);
+                    columnas.ConstantColumn(75);
+                });
+                tabla.Header(cabecera =>
+                {
+                    cabecera.Cell().Element(Cabecera).AlignRight().Text(AppResponseMessages.DocumentLabels.QuantityShort).Bold();
+                    cabecera.Cell().Element(Cabecera).AlignCenter().Text(AppResponseMessages.DocumentLabels.UnitShort).Bold();
+                    cabecera.Cell().Element(Cabecera).Text(AppResponseMessages.DocumentLabels.Description).Bold();
+                    cabecera.Cell().Element(Cabecera).AlignRight().Text(AppResponseMessages.DocumentLabels.UnitPrice).Bold();
+                    cabecera.Cell().Element(Cabecera).AlignRight().Text(AppResponseMessages.DocumentLabels.Total).Bold();
+                });
+                foreach (var item in c.Items.OrderBy(x => x.Orden))
+                {
+                    tabla.Cell().Element(Celda).AlignRight().Text(Cantidad(item.Cantidad));
+                    tabla.Cell().Element(Celda).AlignCenter().Text(item.UnidadMedida);
+                    tabla.Cell().Element(Celda).Text(item.Descripcion);
+                    tabla.Cell().Element(Celda).AlignRight().Text(Numero(item.PrecioUnitario));
+                    tabla.Cell().Element(Celda).AlignRight().Text(Numero(item.Total));
+                }
+            });
+
+            columna.Item().Row(fila =>
+            {
+                fila.RelativeItem().PaddingRight(16).Column(izquierda =>
+                {
+                    izquierda.Spacing(4);
+                    izquierda.Item().Text(t =>
+                    {
+                        t.Span(AppResponseMessages.DocumentLabels.AmountInWords + " ").Bold();
+                        t.Span(c.MontoEnLetras);
+                    });
+                    Cuotas(izquierda, c);
+                    Leyendas(izquierda, c, 8);
+                });
+                fila.ConstantItem(210).Border(1).BorderColor(Linea).Padding(8).Column(totales => Totales(totales, c, 10.5f));
+            });
+
+            columna.Item().PaddingTop(6).AlignCenter().Column(pie => Pie(pie, c, empresa, 120));
+        });
+    }
+
+    /// <summary>Formato ticket de 80 mm: todo centrado y en una sola columna.</summary>
+    /// <param name="contenedor">Contenido de la página.</param>
+    /// <param name="c">Comprobante.</param>
+    /// <param name="empresa">Emisor.</param>
+    private static void Ticket(IContainer contenedor, Comprobante c, Empresa empresa)
+    {
+        contenedor.Column(columna =>
+        {
+            columna.Spacing(3);
+            columna.Item().AlignCenter().Text(empresa.RazonSocial).Bold().FontSize(10);
+            if (!string.IsNullOrWhiteSpace(empresa.NombreComercial) && empresa.NombreComercial != empresa.RazonSocial)
+            {
+                columna.Item().AlignCenter().Text(empresa.NombreComercial);
+            }
+
+            columna.Item().AlignCenter().Text($"{AppResponseMessages.DocumentLabels.RucShort} {empresa.Ruc}").Bold();
+            columna.Item().AlignCenter().Text(DireccionEmisor(empresa)).FontSize(7).FontColor(Suave);
+            Separador(columna);
+            columna.Item().AlignCenter().Text(Nombre(c.TipoDocumento).ToUpper(CultureInfo.CurrentCulture)).Bold().FontSize(9);
+            columna.Item().AlignCenter().Text(SerieNumero(c)).Bold().FontSize(10);
+            Separador(columna);
+            Dato(columna, AppResponseMessages.DocumentLabels.IssueDate, c.FechaEmision.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
+            Dato(columna, AppResponseMessages.DocumentLabels.Client, c.ClienteNombre);
+            if (TieneDocumento(c))
+            {
+                Dato(columna, TipoDocumentoCliente(c.ClienteTipoDocumento), c.ClienteNumeroDocumento);
+            }
+
+            if (!string.IsNullOrWhiteSpace(c.ClienteDireccion))
+            {
+                Dato(columna, AppResponseMessages.DocumentLabels.Address, c.ClienteDireccion);
+            }
+
+            if (DocumentoModificado(c) is { } modificado)
+            {
+                Dato(columna, AppResponseMessages.DocumentLabels.ModifiedDocument, modificado);
+                Dato(columna, AppResponseMessages.DocumentLabels.Reason, $"{c.MotivoCodigo} - {c.MotivoDescripcion}");
+            }
+
+            if (c.TipoDocumento is TipoDocumento.Factura or TipoDocumento.Boleta)
+            {
+                Dato(columna, AppResponseMessages.DocumentLabels.PaymentMethod, c.FormaPago == Common.Enums.FormaPago.Credito ? AppResponseMessages.DocumentLabels.Credit : AppResponseMessages.DocumentLabels.Cash);
+            }
+
+            columna.Item().PaddingTop(2).Table(tabla =>
+            {
+                tabla.ColumnsDefinition(columnas =>
+                {
+                    columnas.ConstantColumn(26);
+                    columnas.RelativeColumn();
+                    columnas.ConstantColumn(44);
+                });
+                tabla.Header(cabecera =>
+                {
+                    cabecera.Cell().Element(CabeceraTicket).AlignRight().Text(AppResponseMessages.DocumentLabels.QuantityShort).Bold();
+                    cabecera.Cell().Element(CabeceraTicket).PaddingLeft(4).Text(AppResponseMessages.DocumentLabels.Description).Bold();
+                    cabecera.Cell().Element(CabeceraTicket).AlignRight().Text(AppResponseMessages.DocumentLabels.Total).Bold();
+                });
+                foreach (var item in c.Items.OrderBy(x => x.Orden))
+                {
+                    tabla.Cell().Element(CeldaTicket).AlignRight().Text(Cantidad(item.Cantidad));
+                    tabla.Cell().Element(CeldaTicket).PaddingLeft(4).Column(detalle =>
+                    {
+                        detalle.Item().Text(item.Descripcion);
+                        detalle.Item().Text($"{AppResponseMessages.DocumentLabels.UnitPrice} {Numero(item.PrecioUnitario)}").FontSize(7).FontColor(Suave);
+                    });
+                    tabla.Cell().Element(CeldaTicket).AlignRight().Text(Numero(item.Total));
+                }
+            });
+
+            columna.Item().PaddingTop(2).Column(totales => Totales(totales, c, 9));
+            Separador(columna);
+            columna.Item().Text(t =>
+            {
+                t.Span(AppResponseMessages.DocumentLabels.AmountInWords + " ").Bold();
+                t.Span(c.MontoEnLetras);
+            });
+            Cuotas(columna, c);
+            Leyendas(columna, c, 7);
+            columna.Item().PaddingTop(4).AlignCenter().Column(pie => Pie(pie, c, empresa, 105));
+        });
+    }
+
+    /// <summary>Totales por tipo de operación, impuestos y total a pagar (solo las líneas con importe).</summary>
+    /// <param name="columna">Dónde se escriben.</param>
+    /// <param name="c">Comprobante.</param>
+    /// <param name="tamanoTotal">Tamaño de letra del total.</param>
+    private static void Totales(ColumnDescriptor columna, Comprobante c, float tamanoTotal)
+    {
+        columna.Spacing(2);
+        var simbolo = Simbolo(c.Moneda);
+        void Linea(string etiqueta, decimal monto, bool siempre = false)
+        {
+            if (siempre || monto != 0)
+            {
+                columna.Item().Row(fila =>
+                {
+                    fila.RelativeItem().Text(etiqueta);
+                    fila.AutoItem().Text($"{simbolo} {Numero(monto)}");
+                });
+            }
+        }
+
+        Linea(AppResponseMessages.DocumentLabels.TaxedOperations, c.TotalGravado);
+        Linea(AppResponseMessages.DocumentLabels.ExemptOperations, c.TotalExonerado);
+        Linea(AppResponseMessages.DocumentLabels.UnaffectedOperations, c.TotalInafecto);
+        Linea(AppResponseMessages.DocumentLabels.ExportOperations, c.TotalExportacion);
+        Linea(AppResponseMessages.DocumentLabels.FreeOperations, c.TotalGratuito);
+        Linea(AppResponseMessages.DocumentLabels.Discounts, c.TotalDescuentos);
+        Linea(string.Format(CultureInfo.InvariantCulture, AppResponseMessages.DocumentLabels.Igv, c.PorcentajeIgv), c.TotalIgv, siempre: true);
+        Linea(AppResponseMessages.DocumentLabels.Icbper, c.TotalIcbper);
+        if (c.TotalAnticipos > 0)
+        {
+            Linea(AppResponseMessages.DocumentLabels.SalePrice, c.TotalPrecioVenta);
+            Linea(AppResponseMessages.DocumentLabels.Advances, -c.TotalAnticipos);
+        }
+
+        columna.Item().PaddingTop(3).BorderTop(1).BorderColor(Colors.Black).PaddingTop(3).Row(fila =>
+        {
+            fila.RelativeItem().Text(AppResponseMessages.DocumentLabels.Total.ToUpper(CultureInfo.CurrentCulture)).Bold().FontSize(tamanoTotal);
+            fila.AutoItem().Text($"{simbolo} {Numero(c.Total)}").Bold().FontSize(tamanoTotal);
+        });
+    }
+
+    /// <summary>Cuotas de una venta al crédito.</summary>
+    /// <param name="columna">Dónde se escriben.</param>
+    /// <param name="c">Comprobante.</param>
+    private static void Cuotas(ColumnDescriptor columna, Comprobante c)
+    {
+        if (c.FormaPago != Common.Enums.FormaPago.Credito || c.Cuotas.Count == 0)
+        {
+            return;
+        }
+
+        columna.Item().Text(AppResponseMessages.DocumentLabels.Installments).Bold();
+        foreach (var cuota in c.Cuotas.OrderBy(x => x.Numero))
+        {
+            columna.Item().Text(string.Format(CultureInfo.InvariantCulture, AppResponseMessages.DocumentLabels.Installment, cuota.Numero, Simbolo(c.Moneda), Numero(cuota.Monto), cuota.FechaVencimiento.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)));
+        }
+    }
+
+    /// <summary>Leyendas de las operaciones (anticipo, exportación, detracción, percepción, retención) y observaciones.</summary>
+    /// <param name="columna">Dónde se escriben.</param>
+    /// <param name="c">Comprobante.</param>
+    /// <param name="tamano">Tamaño de letra.</param>
+    private static void Leyendas(ColumnDescriptor columna, Comprobante c, float tamano)
+    {
+        foreach (var linea in Operaciones(c))
+        {
+            columna.Item().Text(linea).FontSize(tamano);
+        }
+
+        if (!string.IsNullOrWhiteSpace(c.Observaciones))
+        {
+            columna.Item().Text(t =>
+            {
+                t.Span(AppResponseMessages.DocumentLabels.Observations + ": ").Bold().FontSize(tamano);
+                t.Span(c.Observaciones).FontSize(tamano);
+            });
+        }
+    }
+
+    /// <summary>QR, hash y leyenda de representación impresa, centrados.</summary>
+    /// <param name="columna">Dónde se escriben.</param>
+    /// <param name="c">Comprobante.</param>
+    /// <param name="empresa">Emisor.</param>
+    /// <param name="anchoQr">Ancho del QR en puntos.</param>
+    private static void Pie(ColumnDescriptor columna, Comprobante c, Empresa empresa, float anchoQr)
+    {
+        columna.Spacing(3);
+        columna.Item().AlignCenter().Width(anchoQr).Image(Qr(c, empresa));
+        columna.Item().AlignCenter().Text(string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.Hash, c.CodigoHash ?? AppResponseMessages.DocumentLabels.Pending)).FontSize(7).FontColor(Suave);
+        columna.Item().AlignCenter().Text(string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.PrintedDocument, Nombre(c.TipoDocumento))).FontSize(7.5f).Bold();
+        columna.Item().AlignCenter().Text(AppResponseMessages.DocumentNotices.ConsultAtSunat).FontSize(7).FontColor(Suave);
+    }
+
+    /// <summary>Una línea "Etiqueta: valor" con la etiqueta en negrita.</summary>
+    /// <param name="columna">Dónde se escribe.</param>
+    /// <param name="etiqueta">Etiqueta.</param>
+    /// <param name="valor">Valor.</param>
+    private static void Dato(ColumnDescriptor columna, string etiqueta, string valor)
+    {
+        columna.Item().Text(t =>
+        {
+            t.Span(etiqueta + ": ").Bold();
+            t.Span(valor ?? string.Empty);
+        });
+    }
+
+    /// <summary>Línea punteada del ticket.</summary>
+    /// <param name="columna">Dónde se dibuja.</param>
+    private static void Separador(ColumnDescriptor columna)
+    {
+        columna.Item().PaddingVertical(2).LineHorizontal(0.6f).LineColor(Linea);
+    }
+
+    /// <summary>Celda de la cabecera de la tabla A4.</summary>
+    /// <param name="celda">Celda.</param>
+    /// <returns>La celda con estilo.</returns>
+    private static IContainer Cabecera(IContainer celda)
+    {
+        return celda.Background(Fondo).BorderBottom(1).BorderColor(Linea).PaddingVertical(5).PaddingHorizontal(4);
+    }
+
+    /// <summary>Celda de un ítem en la tabla A4.</summary>
+    /// <param name="celda">Celda.</param>
+    /// <returns>La celda con estilo.</returns>
+    private static IContainer Celda(IContainer celda)
+    {
+        return celda.BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(4).PaddingHorizontal(4);
+    }
+
+    /// <summary>Celda de la cabecera de la tabla del ticket.</summary>
+    /// <param name="celda">Celda.</param>
+    /// <returns>La celda con estilo.</returns>
+    private static IContainer CabeceraTicket(IContainer celda)
+    {
+        return celda.BorderTop(0.6f).BorderBottom(0.6f).BorderColor(Linea).PaddingVertical(2);
+    }
+
+    /// <summary>Celda de un ítem en el ticket.</summary>
+    /// <param name="celda">Celda.</param>
+    /// <returns>La celda con estilo.</returns>
+    private static IContainer CeldaTicket(IContainer celda)
+    {
+        return celda.BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(2);
+    }
+
+    /// <summary>Dirección del emisor en una línea.</summary>
+    /// <param name="empresa">Emisor.</param>
+    /// <returns>La dirección.</returns>
+    private static string DireccionEmisor(Empresa empresa)
+    {
+        return string.Join(" - ", new[] { empresa.Direccion, empresa.Distrito, empresa.Provincia, empresa.Departamento }
+            .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct());
+    }
+
+    /// <summary>Serie y número con 8 dígitos.</summary>
+    /// <param name="c">Comprobante.</param>
+    /// <returns>"F001-00000003".</returns>
+    private static string SerieNumero(Comprobante c)
+    {
+        return $"{c.Serie}-{c.Numero.ToString("00000000", CultureInfo.InvariantCulture)}";
+    }
+
+    /// <summary>En una nota: el comprobante que modifica.</summary>
+    /// <param name="c">Comprobante.</param>
+    /// <returns>"F001-00000001" o <c>null</c>.</returns>
+    private static string DocumentoModificado(Comprobante c)
+    {
+        return !string.IsNullOrWhiteSpace(c.DocModificadoSerie) && c.DocModificadoNumero is { } numero
+            ? $"{c.DocModificadoSerie}-{numero.ToString("00000000", CultureInfo.InvariantCulture)}"
+            : null;
+    }
+
+    /// <summary>Si el cliente tiene un documento que mostrar (no "clientes varios").</summary>
+    /// <param name="c">Comprobante.</param>
+    /// <returns><c>true</c> si se muestra.</returns>
+    private static bool TieneDocumento(Comprobante c)
+    {
+        return c.ClienteTipoDocumento != TipoDocumentoIdentidad.SinDocumento
+            && !string.IsNullOrWhiteSpace(c.ClienteNumeroDocumento) && c.ClienteNumeroDocumento != "-";
+    }
+
+    /// <summary>Nombre corto del documento del cliente (RUC, DNI…), en lugar del código del catálogo 06.</summary>
+    /// <param name="tipo">Código del catálogo 06.</param>
+    /// <returns>El nombre corto.</returns>
+    private static string TipoDocumentoCliente(string tipo)
+    {
+        return tipo switch
+        {
+            TipoDocumentoIdentidad.Ruc => AppResponseMessages.DocumentLabels.RucShort,
+            TipoDocumentoIdentidad.Dni => AppResponseMessages.DocumentLabels.DniShort,
+            TipoDocumentoIdentidad.CarnetExtranjeria => AppResponseMessages.DocumentLabels.ForeignCardShort,
+            TipoDocumentoIdentidad.Pasaporte => AppResponseMessages.DocumentLabels.PassportShort,
+            _ => AppResponseMessages.DocumentLabels.IdentityDocument
+        };
+    }
+
+    /// <summary>Símbolo de la moneda.</summary>
+    /// <param name="moneda">Código ISO.</param>
+    /// <returns>"S/" o "US$".</returns>
+    private static string Simbolo(string moneda)
+    {
+        return moneda == Moneda.Soles ? "S/" : "US$";
+    }
+
+    /// <summary>Importe con separador de miles y dos decimales ("1,234.50").</summary>
+    /// <param name="monto">Importe.</param>
+    /// <returns>El texto.</returns>
+    private static string Numero(decimal monto)
+    {
+        return monto.ToString("#,##0.00", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Nombre del tipo de comprobante ("Factura electrónica").</summary>
+    /// <param name="tipo">Catálogo 01.</param>
+    /// <returns>El nombre.</returns>
     private static string Nombre(string tipo)
     {
         return tipo switch
         {
-            "01" => AppResponseMessages.DocumentLabels.Invoice,
-            "03" => AppResponseMessages.DocumentLabels.Receipt,
-            "07" => AppResponseMessages.DocumentLabels.CreditNote,
-            "08" => AppResponseMessages.DocumentLabels.DebitNote,
+            TipoDocumento.Factura => AppResponseMessages.DocumentLabels.Invoice,
+            TipoDocumento.Boleta => AppResponseMessages.DocumentLabels.Receipt,
+            TipoDocumento.NotaCredito => AppResponseMessages.DocumentLabels.CreditNote,
+            TipoDocumento.NotaDebito => AppResponseMessages.DocumentLabels.DebitNote,
             _ => AppResponseMessages.DocumentLabels.ElectronicDocument
         };
+    }
+
+    /// <summary>Cantidad sin ceros de más ("2", "1.5").</summary>
+    /// <param name="cantidad">Cantidad.</param>
+    /// <returns>El texto.</returns>
+    private static string Cantidad(decimal cantidad)
+    {
+        return cantidad.ToString("0.###", CultureInfo.InvariantCulture);
     }
 
     /// <summary>

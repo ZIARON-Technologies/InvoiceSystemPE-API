@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Common;
+using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -119,6 +120,59 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
             .OrderByDescending(c => c.FechaEmision).ThenByDescending(c => c.Id)
             .ToListAsync(cancellationToken);
     }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<long, SituacionComprobanteDatos>> ObtenerSituacionAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var resultado = new Dictionary<long, SituacionComprobanteDatos>();
+        if (ids.Count == 0)
+        {
+            return resultado;
+        }
+
+        // Un comprobante se anula por baja (facturas y sus notas) o por resumen (boletas y sus notas): el lote más reciente manda.
+        var bajas = await db.ComunicacionesBajaDetalles.AsNoTracking()
+            .Where(d => ids.Contains(d.ComprobanteId))
+            .Select(d => new LoteAnulacion(d.ComprobanteId, d.ComunicacionBajaId, d.ComunicacionBaja.Estado, d.ComunicacionBaja.Identificador, d.ComunicacionBaja.SunatMensaje))
+            .ToListAsync(cancellationToken);
+        var resumenes = await db.ResumenesDiariosDetalles.AsNoTracking()
+            .Where(d => ids.Contains(d.ComprobanteId) && d.Condicion == CondicionResumen.Anular)
+            .Select(d => new LoteAnulacion(d.ComprobanteId, d.ResumenDiarioId, d.ResumenDiario.Estado, d.ResumenDiario.Identificador, d.ResumenDiario.SunatMensaje))
+            .ToListAsync(cancellationToken);
+        var ultimas = bajas.Concat(resumenes)
+            .GroupBy(l => l.ComprobanteId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(l => l.LoteId).First());
+
+        var notas = await db.Comprobantes.AsNoTracking()
+            .Where(c => c.DocumentoModificadoId != null && ids.Contains(c.DocumentoModificadoId.Value)
+                && c.Estado != EstadoComprobante.Rechazado && c.Estado != EstadoComprobante.Anulado)
+            .GroupBy(c => new { Id = c.DocumentoModificadoId!.Value, c.TipoDocumento })
+            .Select(g => new { g.Key.Id, g.Key.TipoDocumento, Cantidad = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        foreach (var id in ultimas.Keys.Concat(notas.Select(n => n.Id)).Distinct())
+        {
+            ultimas.TryGetValue(id, out var lote);
+            resultado[id] = new SituacionComprobanteDatos(
+                id,
+                lote?.Estado,
+                lote?.Identificador,
+                lote?.Mensaje,
+                notas.Where(n => n.Id == id && n.TipoDocumento == TipoDocumento.NotaCredito).Sum(n => n.Cantidad),
+                notas.Where(n => n.Id == id && n.TipoDocumento == TipoDocumento.NotaDebito).Sum(n => n.Cantidad));
+        }
+
+        return resultado;
+    }
+
+    /// <summary>Un lote (baja o resumen) que anula un comprobante.</summary>
+    /// <param name="ComprobanteId">Comprobante.</param>
+    /// <param name="LoteId">Identificador interno del lote (mayor = más reciente).</param>
+    /// <param name="Estado">Estado del lote.</param>
+    /// <param name="Identificador">RA-… o RC-….</param>
+    /// <param name="Mensaje">Mensaje de SUNAT.</param>
+    private sealed record LoteAnulacion(long ComprobanteId, long LoteId, EstadoEnvioLote Estado, string Identificador, string Mensaje);
 
     /// <inheritdoc />
     /// <param name="clave">Valor de entrada 'clave'.</param>

@@ -244,7 +244,7 @@ public class AlmacenamientoYCredencialesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(segunda.Status, Is.True);
-            Assert.That(nombres, Is.EquivalentTo(new[] { credencial.SecretoClaveSol, credencial.SecretoCertificado, credencial.SecretoCertificado + "-clave" }));
+            Assert.That(nombres, Is.EquivalentTo([credencial.SecretoClaveSol, credencial.SecretoCertificado, credencial.SecretoCertificado + "-clave"]));
             Assert.That(await almacen.ObtenerAsync(credencial.SecretoClaveSol), Is.EqualTo("otra-clave"));
         }
     }

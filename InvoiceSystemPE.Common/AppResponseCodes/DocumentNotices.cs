@@ -45,6 +45,9 @@ public static partial class AppResponseCodes
 
             /// <summary>Identificador de GuideQrPending.</summary>
             public const string GuideQrPending = "DocumentNotices.GuideQrPending";
+
+            /// <summary>Identificador de ConsultAtSunat.</summary>
+            public const string ConsultAtSunat = "DocumentNotices.ConsultAtSunat";
         }
     }
 }

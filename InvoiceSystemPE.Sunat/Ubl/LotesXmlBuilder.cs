@@ -211,10 +211,10 @@ public static class LotesXmlBuilder
             Pago(c.Moneda, c.TotalInafecto, "03"),
             Pago(c.Moneda, c.TotalExportacion, "04"),
             Pago(c.Moneda, c.TotalGratuito, "05"));
-        linea.Add(Impuesto(c.Moneda, c.TotalIgv, "1000", "IGV", "VAT"));
+        linea.Add(Impuesto(c.Moneda, c.TotalIgv, "1000", "IGV", "VAT", c.PorcentajeIgv));
         if (c.TotalIcbper > 0)
         {
-            linea.Add(Impuesto(c.Moneda, c.TotalIcbper, "7152", "ICBPER", "OTH"));
+            linea.Add(Impuesto(c.Moneda, c.TotalIcbper, "7152", "ICBPER", "OTH", null));
         }
 
         return linea;
@@ -238,14 +238,17 @@ public static class LotesXmlBuilder
     /// <param name="id">Código del tributo (catálogo 05).</param>
     /// <param name="nombre">Nombre del tributo.</param>
     /// <param name="tipo">Código internacional del tributo.</param>
+    /// <param name="tasa">Tasa del tributo (el IGV la exige: error 2992); <c>null</c> si no aplica.</param>
     /// <returns>El elemento.</returns>
-    private static XElement Impuesto(string moneda, decimal monto, string id, string nombre, string tipo)
+    private static XElement Impuesto(string moneda, decimal monto, string id, string nombre, string tipo, decimal? tasa)
     {
         return new XElement(Cac + "TaxTotal",
             Importe(Cbc + "TaxAmount", moneda, monto),
             new XElement(Cac + "TaxSubtotal",
                 Importe(Cbc + "TaxAmount", moneda, monto),
-                new XElement(Cac + "TaxCategory", new XElement(Cac + "TaxScheme",
+                new XElement(Cac + "TaxCategory",
+                    tasa is { } porcentaje ? new XElement(Cbc + "Percent", porcentaje.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                    new XElement(Cac + "TaxScheme",
                     new XElement(Cbc + "ID", id), new XElement(Cbc + "Name", nombre), new XElement(Cbc + "TaxTypeCode", tipo)))));
     }
 
