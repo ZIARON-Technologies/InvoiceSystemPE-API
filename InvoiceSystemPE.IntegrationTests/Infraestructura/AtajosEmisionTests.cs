@@ -16,10 +16,12 @@ public sealed class AtajosEmisionTests
     public async Task Ultima_venta_toma_la_mas_reciente_emitida_al_cliente()
     {
         await using var db = CrearContexto();
+#pragma warning disable S6562
         Agregar(db, 1, 1, "20100070970", new DateTime(2026, 12, 1), EstadoComprobante.Aceptado, ("Pollo a la brasa", 1, 64));
         Agregar(db, 2, 1, "20100070970", new DateTime(2026, 12, 10), EstadoComprobante.Aceptado, ("1/4 de pollo", 2, 18), ("Gaseosa 1 L", 1, 7));
         Agregar(db, 3, 1, "20100070970", new DateTime(2026, 12, 12), EstadoComprobante.Rechazado, ("Rechazado", 1, 1));
         Agregar(db, 4, 2, "20100070970", new DateTime(2026, 12, 15), EstadoComprobante.Aceptado, ("Otra empresa", 1, 1));
+#pragma warning restore S6562
         await db.SaveChangesAsync();
         var servicio = new AtajosEmisionService(new ComprobantesRepository(db), TimeProvider.System);
 
@@ -29,7 +31,7 @@ public sealed class AtajosEmisionTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(venta.Value.SerieNumero, Is.EqualTo("F001-00000002"));
-            Assert.That(venta.Value.Items.Select(i => i.Descripcion), Is.EqualTo(new[] { "1/4 de pollo", "Gaseosa 1 L" }));
+            Assert.That(venta.Value.Items.Select(i => i.Descripcion), Is.EqualTo(["1/4 de pollo", "Gaseosa 1 L"]));
             Assert.That(venta.Value.Items[0].Cantidad, Is.EqualTo(2));
             Assert.That(sinVentas.Status, Is.True);
             Assert.That(sinVentas.Value, Is.Null);
@@ -53,7 +55,7 @@ public sealed class AtajosEmisionTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(frecuentes.Select(i => i.Descripcion), Is.EqualTo(new[] { "Gaseosa 1 L", "Pollo a la brasa" }));
+            Assert.That(frecuentes.Select(i => i.Descripcion), Is.EqualTo(["Gaseosa 1 L", "Pollo a la brasa"]));
             Assert.That(frecuentes[0].Veces, Is.EqualTo(2));
             Assert.That(frecuentes[0].PrecioUnitario, Is.EqualTo(7));
         }

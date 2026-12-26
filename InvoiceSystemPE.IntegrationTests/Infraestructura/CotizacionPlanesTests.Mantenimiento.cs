@@ -32,7 +32,7 @@ public sealed partial class CotizacionPlanesTests
         {
             Assert.That(encontrado.Status, Is.True);
             Assert.That(encontrado.Value.Nombre, Is.EqualTo("Operador Prueba"));
-            Assert.That(encontrado.Value.Permisos.Select(x => x.Codigo), Is.EqualTo(new[] { PermisosPlataforma.PagosConsultar }));
+            Assert.That(encontrado.Value.Permisos.Select(x => x.Codigo), Is.EqualTo([PermisosPlataforma.PagosConsultar]));
             Assert.That(inexistente.HttpStatusCode, Is.EqualTo(404));
             Assert.That(invalido.HttpStatusCode, Is.EqualTo(400));
             Assert.That(asignados.Value.Single().Correo, Is.EqualTo("operador@example.invalid"));

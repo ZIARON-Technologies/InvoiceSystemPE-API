@@ -45,6 +45,9 @@ public static class LotesXmlBuilder
     /// </summary>
     private static readonly XNamespace Ds = "http://www.w3.org/2000/09/xmldsig#";
 
+    /// <summary>Componentes propios de SUNAT: las líneas del resumen y de la baja van en este espacio de nombres.</summary>
+    private static readonly XNamespace Sac = "urn:sunat:names:specification:ubl:peru:schema:xsd:SunatAggregateComponents-1";
+
     /// <summary>
     /// Nombre de archivo RA o RC sin extensión.
     /// </summary>
@@ -102,7 +105,7 @@ public static class LotesXmlBuilder
     /// <returns>El resultado de la operación.</returns>
     private static object[] Espacios()
     {
-        return [new XAttribute(XNamespace.Xmlns + "cac", Cac), new XAttribute(XNamespace.Xmlns + "cbc", Cbc), new XAttribute(XNamespace.Xmlns + "ds", Ds), new XAttribute(XNamespace.Xmlns + "ext", Ext)];
+        return [new XAttribute(XNamespace.Xmlns + "cac", Cac), new XAttribute(XNamespace.Xmlns + "cbc", Cbc), new XAttribute(XNamespace.Xmlns + "ds", Ds), new XAttribute(XNamespace.Xmlns + "ext", Ext), new XAttribute(XNamespace.Xmlns + "sac", Sac)];
     }
 
     /// <summary>
@@ -151,19 +154,108 @@ public static class LotesXmlBuilder
     /// <param name="detalle">Valor de entrada 'detalle'.</param>
     /// <param name="numero">Valor de entrada 'numero'.</param>
     /// <returns>El resultado de la operación.</returns>
+    /// <summary>
+    /// Línea de la comunicación de baja (sac:VoidedDocumentsLine): tipo, serie, número y motivo del comprobante que se anula.
+    /// </summary>
+    /// <param name="detalle">Comprobante de la baja.</param>
+    /// <param name="numero">Número de línea.</param>
+    /// <returns>La línea.</returns>
     private static XElement LineaBaja(ComunicacionBajaDetalle detalle, int numero)
     {
-        return new(Voided + "VoidedDocumentsLine", new XElement(Cbc + "LineID", numero), new XElement(Cbc + "DocumentTypeCode", detalle.Comprobante.TipoDocumento.ToString()), new XElement(Cbc + "DocumentSerialID", detalle.Comprobante.Serie), new XElement(Cbc + "DocumentNumberID", detalle.Comprobante.Numero.ToString(CultureInfo.InvariantCulture)), new XElement(Cbc + "VoidReasonDescription", detalle.Motivo));
+        var c = detalle.Comprobante;
+        return new(Sac + "VoidedDocumentsLine",
+            new XElement(Cbc + "LineID", numero),
+            new XElement(Cbc + "DocumentTypeCode", c.TipoDocumento),
+            new XElement(Sac + "DocumentSerialID", c.Serie),
+            new XElement(Sac + "DocumentNumberID", c.Numero.ToString(CultureInfo.InvariantCulture)),
+            new XElement(Sac + "VoidReasonDescription", detalle.Motivo));
     }
 
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// Línea del resumen diario (sac:SummaryDocumentsLine), en el orden del esquema de SUNAT: documento, cliente,
+    /// documento que modifica (notas), estado (1 adicionar, 3 anular), total, importes por tipo de operación e impuestos.
     /// </summary>
-    /// <param name="detalle">Valor de entrada 'detalle'.</param>
-    /// <param name="numero">Valor de entrada 'numero'.</param>
-    /// <returns>El resultado de la operación.</returns>
+    /// <param name="detalle">Comprobante del resumen.</param>
+    /// <param name="numero">Número de línea.</param>
+    /// <returns>La línea.</returns>
     private static XElement LineaResumen(ResumenDiarioDetalle detalle, int numero)
     {
-        return new(Summary + "SummaryDocumentsLine", new XElement(Cbc + "LineID", numero), new XElement(Cbc + "DocumentTypeCode", detalle.Comprobante.TipoDocumento.ToString()), new XElement(Cbc + "ID", $"{detalle.Comprobante.Serie}-{detalle.Comprobante.Numero.ToString(CultureInfo.InvariantCulture)}"), new XElement(Summary + "Status", detalle.Condicion == Common.Enums.CondicionResumen.Anular ? "3" : "1"), new XElement(Summary + "TotalAmount", new XAttribute("currencyID", detalle.Comprobante.Moneda), detalle.Comprobante.Total.ToString("0.00", CultureInfo.InvariantCulture)));
+        var c = detalle.Comprobante;
+        var linea = new XElement(Sac + "SummaryDocumentsLine",
+            new XElement(Cbc + "LineID", numero),
+            new XElement(Cbc + "DocumentTypeCode", c.TipoDocumento),
+            new XElement(Cbc + "ID", $"{c.Serie}-{c.Numero.ToString(CultureInfo.InvariantCulture)}"));
+
+        // Sin cliente identificado (tipo 0 o número "-") la línea no lleva cliente.
+        if (!string.IsNullOrWhiteSpace(c.ClienteNumeroDocumento) && c.ClienteNumeroDocumento != "-"
+            && !string.IsNullOrWhiteSpace(c.ClienteTipoDocumento) && c.ClienteTipoDocumento != "0")
+        {
+            linea.Add(new XElement(Cac + "AccountingCustomerParty",
+                new XElement(Cbc + "CustomerAssignedAccountID", c.ClienteNumeroDocumento),
+                new XElement(Cbc + "AdditionalAccountID", c.ClienteTipoDocumento)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(c.DocModificadoSerie) && c.DocModificadoNumero is { } numeroModificado)
+        {
+            linea.Add(new XElement(Cac + "BillingReference", new XElement(Cac + "InvoiceDocumentReference",
+                new XElement(Cbc + "ID", $"{c.DocModificadoSerie}-{numeroModificado.ToString(CultureInfo.InvariantCulture)}"),
+                new XElement(Cbc + "DocumentTypeCode", c.DocModificadoTipo))));
+        }
+
+        linea.Add(
+            new XElement(Cac + "Status", new XElement(Cbc + "ConditionCode", ((byte)detalle.Condicion).ToString(CultureInfo.InvariantCulture))),
+            Importe(Sac + "TotalAmount", c.Moneda, c.Total));
+        linea.Add(
+            Pago(c.Moneda, c.TotalGravado, "01"),
+            Pago(c.Moneda, c.TotalExonerado, "02"),
+            Pago(c.Moneda, c.TotalInafecto, "03"),
+            Pago(c.Moneda, c.TotalExportacion, "04"),
+            Pago(c.Moneda, c.TotalGratuito, "05"));
+        linea.Add(Impuesto(c.Moneda, c.TotalIgv, "1000", "IGV", "VAT"));
+        if (c.TotalIcbper > 0)
+        {
+            linea.Add(Impuesto(c.Moneda, c.TotalIcbper, "7152", "ICBPER", "OTH"));
+        }
+
+        return linea;
+    }
+
+    /// <summary>Importe por tipo de operación (sac:BillingPayment); solo si es mayor que cero.</summary>
+    /// <param name="moneda">Moneda.</param>
+    /// <param name="monto">Importe.</param>
+    /// <param name="codigo">01 gravado, 02 exonerado, 03 inafecto, 04 exportación, 05 gratuito.</param>
+    /// <returns>El elemento o <c>null</c>.</returns>
+    private static XElement Pago(string moneda, decimal monto, string codigo)
+    {
+        return monto > 0
+            ? new XElement(Sac + "BillingPayment", Importe(Cbc + "PaidAmount", moneda, monto), new XElement(Cbc + "InstructionID", codigo))
+            : null;
+    }
+
+    /// <summary>Total de un tributo de la línea (cac:TaxTotal con su subtotal).</summary>
+    /// <param name="moneda">Moneda.</param>
+    /// <param name="monto">Importe del tributo.</param>
+    /// <param name="id">Código del tributo (catálogo 05).</param>
+    /// <param name="nombre">Nombre del tributo.</param>
+    /// <param name="tipo">Código internacional del tributo.</param>
+    /// <returns>El elemento.</returns>
+    private static XElement Impuesto(string moneda, decimal monto, string id, string nombre, string tipo)
+    {
+        return new XElement(Cac + "TaxTotal",
+            Importe(Cbc + "TaxAmount", moneda, monto),
+            new XElement(Cac + "TaxSubtotal",
+                Importe(Cbc + "TaxAmount", moneda, monto),
+                new XElement(Cac + "TaxCategory", new XElement(Cac + "TaxScheme",
+                    new XElement(Cbc + "ID", id), new XElement(Cbc + "Name", nombre), new XElement(Cbc + "TaxTypeCode", tipo)))));
+    }
+
+    /// <summary>Importe con su moneda y dos decimales.</summary>
+    /// <param name="nombre">Elemento.</param>
+    /// <param name="moneda">Moneda.</param>
+    /// <param name="monto">Importe.</param>
+    /// <returns>El elemento.</returns>
+    private static XElement Importe(XName nombre, string moneda, decimal monto)
+    {
+        return new XElement(nombre, new XAttribute("currencyID", moneda), monto.ToString("0.00", CultureInfo.InvariantCulture));
     }
 }

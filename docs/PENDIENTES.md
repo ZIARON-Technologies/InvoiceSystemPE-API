@@ -63,8 +63,8 @@ solo agregar su adaptador y su configuración.
 ## 3. Validación externa (etapa final)
 
 - **SUNAT beta** (en la PC de Wilmer; la nube no llega a SUNAT): primera factura, boleta, nota, baja y resumen
-  aceptados (resuelve B7, B10, B11, F2, G1, G3). Procedimiento en `EMISION-SUNAT.md`, sección 2.5. Validar con XSD los
-  XML RA y RC (G8).
+  aceptados (resuelve B7, B10, B11, F2, G1, G3). Procedimiento en `EMISION-SUNAT.md`, sección 2.5. Los XML RA y RC
+  ya se validan con el XSD de SUNAT en las pruebas (`LotesXmlBuilderTests`).
 - **GRE:** no hay beta remota; validar el XML con SFS y credenciales reales antes del envío (`GUIAS-REMISION.md`).
   Detracciones, percepción, retención, anticipos y exportación también en beta/SFS.
 - **SQL Server:** numeración (F001-1, F001-2), concurrencia de cupos, pagos, vouchers y cupones. Las 29 pruebas
