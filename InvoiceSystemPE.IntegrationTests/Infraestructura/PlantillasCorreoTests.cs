@@ -110,7 +110,7 @@ public class PlantillasCorreoTests
             Assert.That(System.Net.WebUtility.HtmlDecode(comprobante.Html), Does.Contain("<Empresa> te envía su factura electrónica"));
             Assert.That(comprobante.Html, Does.Not.Contain("<Empresa>"));
             Assert.That(comprobante.Texto, Does.Contain("comunícate con <Empresa>."));
-            Assert.That(comprobante.Texto, Does.Contain("Este es un mensaje automático de InvoiceSystem; por favor, no lo respondas."));
+            Assert.That(comprobante.Texto, Does.Contain("Mensaje automático de InvoiceSystem; no lo respondas."));
         }
     }
     /// <summary>El comprobante va con sus adjuntos y la alerta con el botón a la aplicación.</summary>
@@ -126,6 +126,31 @@ public class PlantillasCorreoTests
             Assert.That(comprobante.Adjuntos, Has.Count.EqualTo(1));
             Assert.That(comprobante.Asunto, Does.Contain("F001-00000122"));
             Assert.That(alerta.Html, Does.Contain("https://app.ejemplo.pe/configuracion/certificado"));
+        }
+    }
+
+    /// <summary>El pie firma con la empresa, su sitio web enlazado y el correo de soporte.</summary>
+    [Test]
+    public void El_pie_lleva_la_firma_de_la_empresa_con_su_web_y_el_soporte()
+    {
+        var plantillas = new PlantillasCorreo(new OpcionesEnvioCorreo
+        {
+            NombreRemitente = "InvoiceSystem",
+            UrlAplicacion = "https://app.ejemplo.pe",
+            CorreoSoporte = "soporte@ziaron.com",
+            UrlEmpresa = "https://ziaron.com"
+        });
+
+        var correo = plantillas.Armar(new CorreoCodigo("a@ejemplo.pe", "Ana", PropositoCodigoVerificacion.ConfirmacionCorreo, "123456", 15));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(correo.Html, Does.Contain("InvoiceSystem es un producto de ZIARON Technologies · <a class=\"enlace\" href=\"https://ziaron.com/\""));
+            Assert.That(correo.Html, Does.Contain(">ziaron.com</a>"));
+            Assert.That(correo.Html, Does.Contain("mailto:soporte@ziaron.com"));
+            Assert.That(correo.Texto, Does.Contain("InvoiceSystem es un producto de ZIARON Technologies · https://ziaron.com/"));
+            Assert.That(correo.Html, Does.Not.Contain("{{"));
+            Assert.That(correo.Texto, Does.Not.Contain("{{"));
         }
     }
 }

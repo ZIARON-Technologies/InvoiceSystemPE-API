@@ -59,6 +59,12 @@ public sealed class OpcionesEnvioCorreo
     /// <summary>Correo de soporte que se muestra en el pie (opcional).</summary>
     public string CorreoSoporte { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Sitio web de la empresa que firma el producto (por ejemplo <c>https://ziaron.com</c>), enlazado al pie de los
+    /// correos junto a su nombre. Vacío: el pie muestra solo el nombre.
+    /// </summary>
+    public string UrlEmpresa { get; init; } = string.Empty;
+
     /// <summary>Ruta de la pantalla que confirma el correo con el token del enlace.</summary>
     public string RutaConfirmacion { get; init; } = "/auth/confirm-email";
 
@@ -115,6 +121,12 @@ public sealed class OpcionesEnvioCorreo
         if (!Uri.TryCreate(opciones.UrlAplicacion, UriKind.Absolute, out var url) || url.Scheme is not ("https" or "http") || opciones.UrlAplicacion.EndsWith('/'))
         {
             throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message020);
+        }
+
+        if (!string.IsNullOrWhiteSpace(opciones.UrlEmpresa)
+            && (!Uri.TryCreate(opciones.UrlEmpresa, UriKind.Absolute, out var web) || web.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message130);
         }
 
         return opciones;

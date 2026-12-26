@@ -395,5 +395,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje técnico Message129.</summary>
         public const string Message129 = "Correo:Transporte = Azure requiere Correo:Azure:Endpoint (https) o Correo:Azure:CadenaConexion (en User Secrets o Key Vault).";
+
+        /// <summary>Mensaje técnico Message130.</summary>
+        public const string Message130 = "Correo:UrlEmpresa debe ser una dirección https absoluta (por ejemplo, https://ziaron.com).";
     }
 }

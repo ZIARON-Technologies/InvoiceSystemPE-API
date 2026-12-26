@@ -57,13 +57,13 @@ public static partial class AppResponseMessages
         public const string VoucherAdvice = "Puedes verificar el comprobante en la consulta de comprobantes electrónicos de SUNAT. Si tienes dudas sobre la compra, comunícate con {{emisor}}.";
 
         /// <summary>Texto AutomatedNotice del correo.</summary>
-        public const string AutomatedNotice = "Este es un mensaje automático de {{marca}}; por favor, no lo respondas.";
+        public const string AutomatedNotice = "Mensaje automático de {{marca}}; no lo respondas.";
 
         /// <summary>Texto ProductNotice del correo.</summary>
-        public const string ProductNotice = "{{marca}} es un producto de {{empresa}}.";
+        public const string ProductNotice = "{{marca}} es un producto de {{firmaEmpresa}}.";
 
         /// <summary>Texto BrandTagline del correo.</summary>
-        public const string BrandTagline = "· Facturación electrónica";
+        public const string BrandTagline = "Facturación electrónica";
 
         /// <summary>Texto ConfirmationIntro del correo.</summary>
         public const string ConfirmationIntro = "Hola, {{nombre}}. Confirma que este correo es tuyo: así podrás recuperar tu cuenta si olvidas tu contraseña y recibirás los avisos de seguridad.";

@@ -1,4 +1,4 @@
-{{marca}} {{msgBrandTagline}}
+{{marca}} - {{msgBrandTagline}}
 
 {{contenido}}
 

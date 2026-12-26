@@ -97,12 +97,15 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones)
             : string.Format(CultureInfo.CurrentCulture, AppResponseMessages.NotificationEmail.SupportHtml, WebUtility.HtmlEncode(opciones.CorreoSoporte));
         var soporteTexto = string.IsNullOrWhiteSpace(opciones.CorreoSoporte) ? string.Empty : string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.EmailTemplates.SupportText, opciones.CorreoSoporte);
         var baseCampos = Campos(("asunto", asunto), ("resumen", resumen), ("marca", opciones.NombreRemitente), ("empresa", Empresa));
+        var (firmaHtml, firmaTexto) = FirmaEmpresa();
 
         var html = Reemplazar(PrepararMensajes(Leer("base.html")), baseCampos, html: true)
             .Replace("{{soporte}}", soporteHtml, StringComparison.Ordinal)
+            .Replace("{{firmaEmpresa}}", firmaHtml, StringComparison.Ordinal)
             .Replace("{{contenido}}", contenidoHtml, StringComparison.Ordinal);
         var texto = Reemplazar(PrepararMensajes(Leer("base.txt")), baseCampos, html: false)
             .Replace("{{soporte}}", soporteTexto, StringComparison.Ordinal)
+            .Replace("{{firmaEmpresa}}", firmaTexto, StringComparison.Ordinal)
             .Replace("{{contenido}}", contenidoTexto.Trim(), StringComparison.Ordinal);
 
         return new CorreoSaliente(mensaje.Destinatario, asunto, html, texto.Replace("\r\n", "\n").Replace("\n", "\r\n"), adjuntos, plantilla);
@@ -189,6 +192,23 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones)
         var sistema = SistemasOperativos.FirstOrDefault(s => agente.Contains(s.Marca, StringComparison.Ordinal)).Nombre;
 
         return sistema is null ? navegador : string.Format(CultureInfo.CurrentCulture, AppResponseMessages.EmailBody.BrowserWithSystem, navegador, sistema);
+    }
+
+    /// <summary>
+    /// Firma del pie: el nombre de la empresa y, si está configurado, su sitio web enlazado
+    /// (<c>ZIARON Technologies · ziaron.com</c>).
+    /// </summary>
+    private (string Html, string Texto) FirmaEmpresa()
+    {
+        var nombre = WebUtility.HtmlEncode(Empresa);
+        if (!Uri.TryCreate(opciones.UrlEmpresa, UriKind.Absolute, out var web))
+        {
+            return (nombre, Empresa);
+        }
+
+        var sitio = WebUtility.HtmlEncode(web.Host);
+        var enlace = WebUtility.HtmlEncode(web.AbsoluteUri);
+        return ($"{nombre} · <a class=\"enlace\" href=\"{enlace}\" style=\"color:#0e7490;\">{sitio}</a>", $"{Empresa} · {web.AbsoluteUri}");
     }
 
     /// <summary>Inserta los textos comunes antes de reemplazar y escapar los datos del destinatario.</summary>

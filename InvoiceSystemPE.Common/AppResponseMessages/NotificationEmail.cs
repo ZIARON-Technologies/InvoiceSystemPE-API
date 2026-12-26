@@ -21,7 +21,7 @@ public static partial class AppResponseMessages
         public const string CertificateExpiresIn = "El certificado digital de {0} vence en {1} {2}. Renuévalo y súbelo para no interrumpir la emisión de comprobantes.";
 
         /// <summary>Mensaje SupportHtml.</summary>
-        public const string SupportHtml = " ¿Necesitas ayuda? Escríbenos a <a href=\"mailto:{0}\" style=\"color:#0e7490;\">{0}</a>.";
+        public const string SupportHtml = " ¿Necesitas ayuda? Escríbenos a <a class=\"enlace\" href=\"mailto:{0}\" style=\"color:#0e7490;\">{0}</a>.";
 
         /// <summary>Título del aviso de renovación.</summary>
         public const string RenewalTitle = "Tu plan está por vencer";
