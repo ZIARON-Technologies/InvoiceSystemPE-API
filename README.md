@@ -109,7 +109,7 @@ Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en var
 
 | Endpoint | Qué hace |
 |---|---|
-| `POST /api/auth/registro` | Crea el usuario con su propia cuenta y período de prueba; el inicio de sesión es una acción separada |
+| `POST /api/auth/registro` | Crea el usuario con su propia cuenta y período de prueba y envía un código de 6 dígitos para confirmar el correo; el inicio de sesión es una acción separada |
 | `POST /api/auth/iniciar-sesion` | Correo y contraseña. Bloqueo progresivo: 5 intentos fallidos bloquean 15 min, luego 1 h y hasta 24 h. Cierra la sesión que el usuario tenga en otro navegador (sesión única). Con varias empresas responde sin empresa (`totalEmpresas` > 1) para que el usuario elija. **Con verificación en dos pasos responde 202** (`requiereSegundoFactor`, `desafio`, `expiraEl`) sin cookie ni token |
 | `POST /api/auth/segundo-factor` | Segundo paso: desafío + código de 6 dígitos de la aplicación o un código de recuperación. Pocos intentos por desafío; los fallos suman al bloqueo progresivo. 401 `desafio-vencido` si venció |
 | `POST /api/auth/renovar` | Nueva sesión con la cookie `isp_sesion` (rotación del token de refresco) |
@@ -164,6 +164,22 @@ Con sesión (token), y el permiso indicado en la empresa activa:
 `Correo`: `Transporte` (`Deshabilitado` por defecto; en Development `CarpetaLocal`, que guarda cada correo como `.eml`
 en `%LOCALAPPDATA%/InvoiceSystemPE/correos` para revisarlo sin enviar nada), `Remitente`, `NombreRemitente`,
 `UrlAplicacion`, `CorreoSoporte` y `EnviosPorHora`. El proveedor real llega en la Etapa 7.
+
+**Confirmación del correo.** Al registrarse llega un código de 6 dígitos y, con `Correo:RequiereConfirmacion`, no se
+puede iniciar sesión hasta confirmarlo (403 `correo-sin-confirmar`). En Development está activo y el código se lee en el
+`.eml` de la carpeta local; en los demás ambientes se activa cuando exista el proveedor de correo (la API no arranca con
+la opción activa y el correo deshabilitado).
+
+**Envío real con Azure Communication Services** (`Correo:Transporte = Azure`): `Correo:Remitente` debe ser una dirección
+del dominio verificado en el recurso (por ejemplo `no-responder@notificaciones.ziaron.com`) y se configura una de dos:
+
+- `Correo:Azure:Endpoint` (no es secreto): entra con la identidad de Azure (identidad administrada en Azure; en local,
+  tu sesión de `az login` o Visual Studio, con el rol *Communication and Email Service Owner* o equivalente).
+- `Correo:Azure:CadenaConexion` (SECRETA, solo User Secrets o Key Vault): `dotnet user-secrets set
+  "Correo:Azure:CadenaConexion" "<cadena>" --project InvoiceSystemPE.WebAPI` (y lo mismo en el Worker).
+
+Si el envío falla al crear la cuenta, la cuenta se crea igual y el código se pide otra vez desde la pantalla de
+confirmación.
 
 Todo endpoint exige sesión salvo los marcados con `[AllowAnonymous]` (registro, inicio y cierre de sesión, renovar,
 recuperar contraseña y `/api/health`): es la política por defecto de la API, así un controlador nuevo no queda

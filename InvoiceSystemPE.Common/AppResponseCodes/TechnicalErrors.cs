@@ -394,6 +394,9 @@ public static partial class AppResponseCodes
 
             /// <summary>Código del mensaje Message128.</summary>
             public const string Message128 = "TechnicalErrors.Message128";
+
+            /// <summary>Código del mensaje Message129.</summary>
+            public const string Message129 = "TechnicalErrors.Message129";
         }
     }
 }

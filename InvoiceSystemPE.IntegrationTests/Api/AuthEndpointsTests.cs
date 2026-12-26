@@ -526,7 +526,9 @@ public class AuthEndpointsTests
         var correo = "enlaces@ejemplo.pe";
         SembrarCatalogo(fabrica);
         var registro = await cliente.PostAsJsonAsync("/api/auth/registro", Registro(correo));
+        var codigoDelRegistro = correoPrueba.CodigoConfirmacion;
         var sinConfirmar = await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = Clave });
+        var pedirEnlace = await cliente.PostAsJsonAsync("/api/auth/reenviar-confirmacion", new { correo });
         var confirmar = await cliente.PostAsJsonAsync("/api/auth/confirmar-correo", new { token = correoPrueba.TokenConfirmacion });
         var confirmarOtraVez = await cliente.PostAsJsonAsync("/api/auth/confirmar-correo", new { token = correoPrueba.TokenConfirmacion });
         var inicio = await cliente.PostAsJsonAsync("/api/auth/iniciar-sesion", new { correo, clave = Clave });
@@ -540,6 +542,8 @@ public class AuthEndpointsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(registro.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(codigoDelRegistro, Does.Match("^[0-9]{6}$"), "El registro envía el código de confirmación.");
+            Assert.That(pedirEnlace.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
             Assert.That(correoPrueba.TokenConfirmacion, Is.Not.Empty);
             Assert.That(sinConfirmar.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
             Assert.That(confirmar.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));

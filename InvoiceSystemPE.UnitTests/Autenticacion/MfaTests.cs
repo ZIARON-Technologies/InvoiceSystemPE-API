@@ -63,6 +63,11 @@ public class MfaTests
         _mfa = Fabrica.SeguridadCuenta(_repo, _seguridad, _correo, opcionesMfa, _reloj, _auditoria, _verificacion);
         await _autenticacion.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "Prado", Correo, Clave));
         _usuario = _repo.Usuarios.Single();
+        // El registro envía el código de confirmación del correo; estas pruebas parten sin códigos ni envíos.
+        _seguridad.Codigos.Clear();
+        _correo.Enviados.Clear();
+        _usuario.EnviosCorreo = 0;
+        _usuario.EnviosCorreoDesde = null;
     }
 
     /// <summary>Vectores oficiales del RFC 6238 (SHA1), recortados a los 6 dígitos que usan las aplicaciones.</summary>

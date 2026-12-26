@@ -73,6 +73,7 @@ public static class DependencyInjection
         services.AddSingleton<IEnvioCorreo>(sp => sp.GetRequiredService<OpcionesEnvioCorreo>().Transporte switch
         {
             TransporteCorreo.CarpetaLocal => ActivatorUtilities.CreateInstance<EnvioCorreoCarpetaLocal>(sp),
+            TransporteCorreo.Azure => ActivatorUtilities.CreateInstance<EnvioCorreoAzure>(sp, EnvioCorreoAzure.CrearCliente(sp.GetRequiredService<OpcionesEnvioCorreo>().Azure)),
             _ => ActivatorUtilities.CreateInstance<EnvioCorreoDeshabilitado>(sp)
         });
         services.AddSingleton<IServicioCorreo, ServicioCorreo>();

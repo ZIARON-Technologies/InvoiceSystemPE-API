@@ -513,6 +513,7 @@ public class AutenticacionServiceTests
         var servicio = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad, new OpcionesCorreo { RequiereConfirmacion = true, MinutosVigenciaToken = 60 }, Mfa(), SeguridadCuenta(), new OpcionesSesion(), _reloj);
         await servicio.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "Prado", "confirmar@ejemplo.pe", Clave));
         var usuario = _repo.Usuarios.Single();
+        await servicio.SolicitarConfirmacionCorreoAsync(usuario.Correo);
 
         var antes = await servicio.IniciarSesionAsync(new SolicitudInicioSesion(usuario.Correo, Clave), Navegador);
         var confirmado = await servicio.ConfirmarCorreoAsync(_correo.TokenConfirmacion);
@@ -530,12 +531,37 @@ public class AutenticacionServiceTests
         }
     }
 
+    /// <summary>
+    /// Al registrarse llega un código de 6 dígitos (no un enlace) y con él se confirma el correo y se puede entrar.
+    /// </summary>
+    [Test]
+    public async Task Registro_envia_codigo_que_confirma_el_correo()
+    {
+        var servicio = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad, new OpcionesCorreo { RequiereConfirmacion = true }, Mfa(), SeguridadCuenta(), new OpcionesSesion(), _reloj);
+        await servicio.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "Prado", "codigo@ejemplo.pe", Clave));
+        var codigo = _correo.CodigoConfirmacion;
+
+        var antes = await servicio.IniciarSesionAsync(new SolicitudInicioSesion("codigo@ejemplo.pe", Clave), Navegador);
+        var confirmado = await servicio.ConfirmarCorreoConCodigoAsync("codigo@ejemplo.pe", codigo);
+        var despues = await servicio.IniciarSesionAsync(new SolicitudInicioSesion("codigo@ejemplo.pe", Clave), Navegador);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(codigo, Does.Match("^[0-9]{6}$"));
+            Assert.That(_correo.TokenConfirmacion, Is.Null, "El registro no envía el enlace.");
+            Assert.That(antes.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CorreoSinConfirmar));
+            Assert.That(confirmado.Status, Is.True);
+            Assert.That(despues.Status, Is.True);
+        }
+    }
+
     /// <summary>Un reenvío reemplaza el enlace anterior y este deja de ser válido.</summary>
     [Test]
     public async Task Reenviar_confirmacion_reemplaza_el_enlace_anterior()
     {
         var servicio = Fabrica.Autenticacion(_repo, _emisor, _correo, _seguridad, new OpcionesCorreo { RequiereConfirmacion = true }, Mfa(), SeguridadCuenta(), new OpcionesSesion(), _reloj);
         await servicio.RegistrarAsync(new SolicitudRegistro("Wilmer", "Gómez", "Prado", "reenviar@ejemplo.pe", Clave));
+        await servicio.SolicitarConfirmacionCorreoAsync("reenviar@ejemplo.pe");
         var primerToken = _correo.TokenConfirmacion;
 
         await servicio.SolicitarConfirmacionCorreoAsync("reenviar@ejemplo.pe");

@@ -83,8 +83,12 @@ public sealed class AutenticacionService(
     }
 
     /// <summary>
-    /// Registra una cuenta y crea su suscripción de prueba. La persona debe iniciar sesión expresamente después.
+    /// Registra una cuenta, crea su suscripción de prueba y envía al correo un código de 6 dígitos para confirmarlo.
     /// </summary>
+    /// <remarks>
+    /// Con <see cref="OpcionesCorreo.RequiereConfirmacion"/>, la cuenta no puede iniciar sesión hasta confirmar el correo
+    /// con ese código (<c>confirmar-correo/codigo</c>); el enlace queda como alternativa (<c>reenviar-confirmacion</c>).
+    /// </remarks>
     /// <param name="solicitud">Datos solicitados para la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
@@ -112,7 +116,7 @@ public sealed class AutenticacionService(
             ApellidoPaterno = apellidoPaterno,
             ApellidoMaterno = apellidoMaterno,
             PasswordHash = hasher.Generar(solicitud.Clave),
-            // Pendiente: verificación por correo (código o enlace). Mientras tanto la cuenta entra sin confirmar.
+            // Se confirma con el código que se envía al terminar el registro.
             CorreoConfirmado = false,
             UltimoAcceso = Ahora()
         };
@@ -120,7 +124,19 @@ public sealed class AutenticacionService(
         var cuenta = await CuentaEnPrueba.CrearAsync(usuario, opcionesPrueba, planes, reloj, cancellationToken);
 
         await usuarios.RegistrarAsync(usuario, cuenta, cancellationToken);
-        await SolicitarConfirmacionCorreoAsync(usuario.Correo, cancellationToken);
+        try
+        {
+            await EnviarCodigoAsync(usuario, PropositoCodigoVerificacion.ConfirmacionCorreo, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // La cuenta ya existe: si el proveedor de correo falla, el registro no se pierde y la persona pide otro
+            // código desde la pantalla de confirmación.
+            if (logger.IsEnabled(LogLevel.Warning))
+            {
+                logger.LogWarning(ex, AppResponseMessages.TechnicalLogs.Message055, usuario.IdPublico);
+            }
+        }
         if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation(AppResponseMessages.TechnicalLogs.Message001, usuario.IdPublico);

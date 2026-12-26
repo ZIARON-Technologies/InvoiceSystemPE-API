@@ -13,7 +13,29 @@ public enum TransporteCorreo
     /// Solo desarrollo: cada correo se guarda como archivo (.html, .txt y adjuntos) en <see cref="OpcionesEnvioCorreo.CarpetaLocal"/>
     /// para revisar plantillas y probar los flujos sin proveedor. Nunca se permite fuera de Development.
     /// </summary>
-    CarpetaLocal = 1
+    CarpetaLocal = 1,
+
+    /// <summary>
+    /// Azure Communication Services (Email). Requiere <see cref="OpcionesEnvioCorreo.Remitente"/> de un dominio verificado
+    /// y <see cref="OpcionesCorreoAzure.Endpoint"/> o <see cref="OpcionesCorreoAzure.CadenaConexion"/>.
+    /// </summary>
+    Azure = 2
+}
+
+/// <summary>Conexión con Azure Communication Services (sección <c>Correo:Azure</c>).</summary>
+public sealed class OpcionesCorreoAzure
+{
+    /// <summary>
+    /// Endpoint del recurso Communication Services (por ejemplo, <c>https://&lt;recurso&gt;.communication.azure.com</c>).
+    /// Con él se entra con la identidad de Azure, sin secretos. No es secreto.
+    /// </summary>
+    public string Endpoint { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Cadena de conexión del recurso (incluye la clave de acceso). SECRETA: solo en User Secrets o Key Vault, nunca en
+    /// appsettings. Si está, tiene prioridad sobre <see cref="Endpoint"/>.
+    /// </summary>
+    public string CadenaConexion { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -52,6 +74,9 @@ public sealed class OpcionesEnvioCorreo
     /// </summary>
     public string CarpetaLocal { get; init; } = string.Empty;
 
+    /// <summary>Conexión con Azure Communication Services, para <see cref="TransporteCorreo.Azure"/>.</summary>
+    public OpcionesCorreoAzure Azure { get; init; } = new();
+
     /// <summary>Carpeta efectiva de <see cref="TransporteCorreo.CarpetaLocal"/>, con el valor por defecto aplicado.</summary>
     public string CarpetaLocalEfectiva => string.IsNullOrWhiteSpace(CarpetaLocal)
         ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InvoiceSystemPE", "correos")
@@ -78,6 +103,13 @@ public sealed class OpcionesEnvioCorreo
             || (opciones.Transporte != TransporteCorreo.CarpetaLocal && string.IsNullOrWhiteSpace(opciones.Remitente)))
         {
             throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message019);
+        }
+
+        if (opciones.Transporte == TransporteCorreo.Azure
+            && string.IsNullOrWhiteSpace(opciones.Azure.CadenaConexion)
+            && (!Uri.TryCreate(opciones.Azure.Endpoint, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message129);
         }
 
         if (!Uri.TryCreate(opciones.UrlAplicacion, UriKind.Absolute, out var url) || url.Scheme is not ("https" or "http") || opciones.UrlAplicacion.EndsWith('/'))

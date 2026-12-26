@@ -163,5 +163,11 @@ public static partial class AppResponseMessages
 
         /// <summary>Plantilla de registro Message053.</summary>
         public const string Message053 = "ReservasCuponJob: error al liberar las reservas vencidas.";
+
+        /// <summary>Plantilla de registro Message054.</summary>
+        public const string Message054 = "Correo {Plantilla} aceptado por Azure Communication Services (operación {Operacion}).";
+
+        /// <summary>Plantilla de registro Message055.</summary>
+        public const string Message055 = "No se pudo enviar el código para confirmar el correo del usuario {UsuarioId}; podrá pedir otro.";
     }
 }

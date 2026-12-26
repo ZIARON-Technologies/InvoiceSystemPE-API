@@ -72,7 +72,7 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones)
                 Campos(("minutos", m.MinutosVigencia.ToString(Peru)), ("enlace", Enlace(opciones.RutaConfirmacion, m.Token))), []),
             CorreoRestablecimientoClave m => ("restablecimiento", AppResponseMessages.EmailContent.Message003, AppResponseMessages.EmailContent.Message004,
                 Campos(("minutos", m.MinutosVigencia.ToString(Peru)), ("enlace", Enlace(opciones.RutaRestablecimiento, m.Token))), []),
-            CorreoCodigo m => ("codigo", AppResponseMessages.EmailContent.Message005, string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.EmailTemplates.CodeExpiration, m.MinutosVigencia),
+            CorreoCodigo m => ("codigo", m.Proposito == PropositoCodigoVerificacion.ConfirmacionCorreo ? AppResponseMessages.EmailContent.Message001 : AppResponseMessages.EmailContent.Message005, string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.EmailTemplates.CodeExpiration, m.MinutosVigencia),
                 Campos(("codigo", m.Codigo), ("minutos", m.MinutosVigencia.ToString(Peru)), ("proposito", Proposito(m.Proposito))), []),
             CorreoAvisoSeguridad m => AvisoSeguridad(m),
             CorreoComprobante m => Comprobante(m),

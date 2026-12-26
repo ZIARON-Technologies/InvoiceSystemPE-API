@@ -165,6 +165,12 @@ public static partial class AppResponseCodes
 
             /// <summary>Código de Message053.</summary>
             public const string Message053 = "TechnicalLogs.Message053";
+
+            /// <summary>Código de Message054.</summary>
+            public const string Message054 = "TechnicalLogs.Message054";
+
+            /// <summary>Código de Message055.</summary>
+            public const string Message055 = "TechnicalLogs.Message055";
         }
     }
 }

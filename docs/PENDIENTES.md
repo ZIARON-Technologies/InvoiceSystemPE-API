@@ -92,7 +92,8 @@ solo agregar su adaptador y su configuración.
 ## 4. Infraestructura y despliegue (etapa final)
 
 - Proveedor de correo y dominio emisor (Azure Communication Services recomendado; SPF, DKIM, DMARC, `no-reply@…`).
-  Hasta entonces no activar `Correo:RequiereConfirmacion`.
+  `Correo:RequiereConfirmacion` ya está activo en Development (código en la carpeta local); en staging y producción se
+  activa junto con el proveedor (la API no arranca con la opción activa y el correo deshabilitado).
 - Azure: presupuesto y alertas, staging y producción, App Service, Azure SQL, Blob (archivos en lugar de carpeta local),
   Key Vault, Application Insights y GitHub Actions.
 - Llaves de Data Protection compartidas entre API y Worker (Blob + Key Vault): sin ellas un reinicio invalida MFA y

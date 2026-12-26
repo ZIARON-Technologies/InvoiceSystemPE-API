@@ -392,5 +392,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje técnico Message128.</summary>
         public const string Message128 = "Correo:RequiereConfirmacion requiere configurar un proveedor de correo que entregue los enlaces.";
+
+        /// <summary>Mensaje técnico Message129.</summary>
+        public const string Message129 = "Correo:Transporte = Azure requiere Correo:Azure:Endpoint (https) o Correo:Azure:CadenaConexion (en User Secrets o Key Vault).";
     }
 }

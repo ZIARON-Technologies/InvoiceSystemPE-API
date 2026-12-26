@@ -96,7 +96,7 @@ public static partial class AppResponseMessages
         public const string RecoverySafety = "Si no lo pediste, ignora este correo: tu contraseña no cambia.";
 
         /// <summary>Texto VerificationIntro del correo.</summary>
-        public const string VerificationIntro = "Hola, {{nombre}}. Escribe este código en {{marca}} para {{proposito}}:";
+        public const string VerificationIntro = "Hola, {{nombre}}. Copia este código y pégalo en {{marca}} para {{proposito}}:";
 
         /// <summary>Texto VerificationExpiry del correo.</summary>
         public const string VerificationExpiry = "Vence en {{minutos}} minutos y admite pocos intentos. Si pides otro, este deja de servir.";
