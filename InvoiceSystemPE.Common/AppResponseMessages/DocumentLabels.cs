@@ -220,5 +220,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Etiqueta PassportShort.</summary>
         public const string PassportShort = "Pasaporte";
+
+
+
     }
 }

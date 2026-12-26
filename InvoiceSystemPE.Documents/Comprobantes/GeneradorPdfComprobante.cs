@@ -59,19 +59,20 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     {
         contenedor.Column(columna =>
         {
-            columna.Spacing(10);
+            columna.Spacing(14);
             columna.Item().Row(fila =>
             {
                 fila.RelativeItem().PaddingRight(12).Column(emisor =>
                 {
-                    emisor.Item().Text(empresa.RazonSocial).Bold().FontSize(13);
+                    emisor.Spacing(1.5f);
+                    emisor.Item().PaddingBottom(2).Text(empresa.RazonSocial).Bold().FontSize(13);
                     if (!string.IsNullOrWhiteSpace(empresa.NombreComercial) && empresa.NombreComercial != empresa.RazonSocial)
                     {
                         emisor.Item().Text(empresa.NombreComercial).FontColor(Suave);
                     }
 
                     emisor.Item().Text(DireccionEmisor(empresa)).FontColor(Suave);
-                    foreach (var contacto in new[] { empresa.Telefono, empresa.Correo, empresa.SitioWeb }.Where(x => !string.IsNullOrWhiteSpace(x)))
+                    foreach (var contacto in Contactos(empresa))
                     {
                         emisor.Item().Text(contacto).FontColor(Suave);
                     }
@@ -85,11 +86,11 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                 });
             });
 
-            columna.Item().Border(1).BorderColor(Linea).Padding(8).Row(fila =>
+            columna.Item().Border(1).BorderColor(Linea).Padding(10).Row(fila =>
             {
                 fila.RelativeItem(3).Column(cliente =>
                 {
-                    cliente.Spacing(2);
+                    cliente.Spacing(3);
                     Dato(cliente, AppResponseMessages.DocumentLabels.Client, c.ClienteNombre);
                     if (TieneDocumento(c))
                     {
@@ -109,7 +110,7 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                 });
                 fila.RelativeItem(2).PaddingLeft(10).Column(datos =>
                 {
-                    datos.Spacing(2);
+                    datos.Spacing(3);
                     Dato(datos, AppResponseMessages.DocumentLabels.IssueDate, c.FechaEmision.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
                     if (c.FechaVencimiento is { } vence)
                     {
@@ -156,7 +157,7 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             {
                 fila.RelativeItem().PaddingRight(16).Column(izquierda =>
                 {
-                    izquierda.Spacing(4);
+                    izquierda.Spacing(3);
                     izquierda.Item().Text(t =>
                     {
                         t.Span(AppResponseMessages.DocumentLabels.AmountInWords + " ").Bold();
@@ -165,10 +166,10 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                     Cuotas(izquierda, c);
                     Leyendas(izquierda, c, 8);
                 });
-                fila.ConstantItem(210).Border(1).BorderColor(Linea).Padding(8).Column(totales => Totales(totales, c, 10.5f));
+                fila.ConstantItem(210).Border(1).BorderColor(Linea).Padding(10).Column(totales => Totales(totales, c, 10.5f));
             });
 
-            columna.Item().PaddingTop(6).AlignCenter().Column(pie => Pie(pie, c, empresa, 120));
+            columna.Item().PaddingTop(16).AlignCenter().Column(pie => Pie(pie, c, empresa, 120));
         });
     }
 
@@ -178,45 +179,62 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <param name="empresa">Emisor.</param>
     private static void Ticket(IContainer contenedor, Comprobante c, Empresa empresa)
     {
+        // Entre grupos hay aire (Spacing del contenedor); dentro de cada grupo, las líneas van juntas pero legibles.
         contenedor.Column(columna =>
         {
-            columna.Spacing(3);
-            columna.Item().AlignCenter().Text(empresa.RazonSocial).Bold().FontSize(10);
-            if (!string.IsNullOrWhiteSpace(empresa.NombreComercial) && empresa.NombreComercial != empresa.RazonSocial)
+            columna.Spacing(7);
+            columna.Item().AlignCenter().Column(emisor =>
             {
-                columna.Item().AlignCenter().Text(empresa.NombreComercial);
-            }
+                emisor.Spacing(1.5f);
+                emisor.Item().AlignCenter().Text(empresa.RazonSocial).Bold().FontSize(10);
+                if (!string.IsNullOrWhiteSpace(empresa.NombreComercial) && empresa.NombreComercial != empresa.RazonSocial)
+                {
+                    emisor.Item().AlignCenter().Text(empresa.NombreComercial);
+                }
 
-            columna.Item().AlignCenter().Text($"{AppResponseMessages.DocumentLabels.RucShort} {empresa.Ruc}").Bold();
-            columna.Item().AlignCenter().Text(DireccionEmisor(empresa)).FontSize(7).FontColor(Suave);
-            Separador(columna);
-            columna.Item().AlignCenter().Text(Nombre(c.TipoDocumento).ToUpper(CultureInfo.CurrentCulture)).Bold().FontSize(9);
-            columna.Item().AlignCenter().Text(SerieNumero(c)).Bold().FontSize(10);
-            Separador(columna);
-            Dato(columna, AppResponseMessages.DocumentLabels.IssueDate, c.FechaEmision.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
-            Dato(columna, AppResponseMessages.DocumentLabels.Client, c.ClienteNombre);
-            if (TieneDocumento(c))
+                emisor.Item().AlignCenter().Text($"{AppResponseMessages.DocumentLabels.RucShort} {empresa.Ruc}").Bold();
+                emisor.Item().AlignCenter().Text(DireccionEmisor(empresa)).FontSize(7).FontColor(Suave);
+                foreach (var contacto in Contactos(empresa))
+                {
+                    emisor.Item().AlignCenter().Text(contacto).FontSize(7).FontColor(Suave);
+                }
+            });
+
+            columna.Item().BorderTop(0.6f).BorderBottom(0.6f).BorderColor(Linea).PaddingVertical(5).Column(documento =>
             {
-                Dato(columna, TipoDocumentoCliente(c.ClienteTipoDocumento), c.ClienteNumeroDocumento);
-            }
+                documento.Spacing(1);
+                documento.Item().AlignCenter().Text(Nombre(c.TipoDocumento).ToUpper(CultureInfo.CurrentCulture)).Bold().FontSize(9);
+                documento.Item().AlignCenter().Text(SerieNumero(c)).Bold().FontSize(10);
+            });
 
-            if (!string.IsNullOrWhiteSpace(c.ClienteDireccion))
+            columna.Item().Column(datos =>
             {
-                Dato(columna, AppResponseMessages.DocumentLabels.Address, c.ClienteDireccion);
-            }
+                datos.Spacing(2);
+                Dato(datos, AppResponseMessages.DocumentLabels.IssueDate, c.FechaEmision.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
+                Dato(datos, AppResponseMessages.DocumentLabels.Client, c.ClienteNombre);
+                if (TieneDocumento(c))
+                {
+                    Dato(datos, TipoDocumentoCliente(c.ClienteTipoDocumento), c.ClienteNumeroDocumento);
+                }
 
-            if (DocumentoModificado(c) is { } modificado)
-            {
-                Dato(columna, AppResponseMessages.DocumentLabels.ModifiedDocument, modificado);
-                Dato(columna, AppResponseMessages.DocumentLabels.Reason, $"{c.MotivoCodigo} - {c.MotivoDescripcion}");
-            }
+                if (!string.IsNullOrWhiteSpace(c.ClienteDireccion))
+                {
+                    Dato(datos, AppResponseMessages.DocumentLabels.Address, c.ClienteDireccion);
+                }
 
-            if (c.TipoDocumento is TipoDocumento.Factura or TipoDocumento.Boleta)
-            {
-                Dato(columna, AppResponseMessages.DocumentLabels.PaymentMethod, c.FormaPago == Common.Enums.FormaPago.Credito ? AppResponseMessages.DocumentLabels.Credit : AppResponseMessages.DocumentLabels.Cash);
-            }
+                if (DocumentoModificado(c) is { } modificado)
+                {
+                    Dato(datos, AppResponseMessages.DocumentLabels.ModifiedDocument, modificado);
+                    Dato(datos, AppResponseMessages.DocumentLabels.Reason, $"{c.MotivoCodigo} - {c.MotivoDescripcion}");
+                }
 
-            columna.Item().PaddingTop(2).Table(tabla =>
+                if (c.TipoDocumento is TipoDocumento.Factura or TipoDocumento.Boleta)
+                {
+                    Dato(datos, AppResponseMessages.DocumentLabels.PaymentMethod, c.FormaPago == Common.Enums.FormaPago.Credito ? AppResponseMessages.DocumentLabels.Credit : AppResponseMessages.DocumentLabels.Cash);
+                }
+            });
+
+            columna.Item().Table(tabla =>
             {
                 tabla.ColumnsDefinition(columnas =>
                 {
@@ -235,6 +253,7 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                     tabla.Cell().Element(CeldaTicket).AlignRight().Text(Cantidad(item.Cantidad));
                     tabla.Cell().Element(CeldaTicket).PaddingLeft(4).Column(detalle =>
                     {
+                        detalle.Spacing(0.5f);
                         detalle.Item().Text(item.Descripcion);
                         detalle.Item().Text($"{AppResponseMessages.DocumentLabels.UnitPrice} {Numero(item.PrecioUnitario)}").FontSize(7).FontColor(Suave);
                     });
@@ -242,16 +261,21 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                 }
             });
 
-            columna.Item().PaddingTop(2).Column(totales => Totales(totales, c, 9));
-            Separador(columna);
-            columna.Item().Text(t =>
+            columna.Item().Column(totales => Totales(totales, c, 9));
+
+            columna.Item().BorderTop(0.6f).BorderColor(Linea).PaddingTop(5).Column(cierre =>
             {
-                t.Span(AppResponseMessages.DocumentLabels.AmountInWords + " ").Bold();
-                t.Span(c.MontoEnLetras);
+                cierre.Spacing(2);
+                cierre.Item().Text(t =>
+                {
+                    t.Span(AppResponseMessages.DocumentLabels.AmountInWords + " ").Bold();
+                    t.Span(c.MontoEnLetras);
+                });
+                Cuotas(cierre, c);
+                Leyendas(cierre, c, 7);
             });
-            Cuotas(columna, c);
-            Leyendas(columna, c, 7);
-            columna.Item().PaddingTop(4).AlignCenter().Column(pie => Pie(pie, c, empresa, 105));
+
+            columna.Item().PaddingTop(3).AlignCenter().Column(pie => Pie(pie, c, empresa, 105));
         });
     }
 
@@ -261,7 +285,7 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <param name="tamanoTotal">Tamaño de letra del total.</param>
     private static void Totales(ColumnDescriptor columna, Comprobante c, float tamanoTotal)
     {
-        columna.Spacing(2);
+        columna.Spacing(2.5f);
         var simbolo = Simbolo(c.Moneda);
         void Linea(string etiqueta, decimal monto, bool siempre = false)
         {
@@ -289,7 +313,7 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             Linea(AppResponseMessages.DocumentLabels.Advances, -c.TotalAnticipos);
         }
 
-        columna.Item().PaddingTop(3).BorderTop(1).BorderColor(Colors.Black).PaddingTop(3).Row(fila =>
+        columna.Item().PaddingTop(4).BorderTop(1).BorderColor(Colors.Black).PaddingTop(5).Row(fila =>
         {
             fila.RelativeItem().Text(AppResponseMessages.DocumentLabels.Total.ToUpper(CultureInfo.CurrentCulture)).Bold().FontSize(tamanoTotal);
             fila.AutoItem().Text($"{simbolo} {Numero(c.Total)}").Bold().FontSize(tamanoTotal);
@@ -341,8 +365,8 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <param name="anchoQr">Ancho del QR en puntos.</param>
     private static void Pie(ColumnDescriptor columna, Comprobante c, Empresa empresa, float anchoQr)
     {
-        columna.Spacing(3);
-        columna.Item().AlignCenter().Width(anchoQr).Image(Qr(c, empresa));
+        columna.Spacing(2);
+        columna.Item().PaddingBottom(4).AlignCenter().Width(anchoQr).Image(Qr(c, empresa));
         columna.Item().AlignCenter().Text(string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.Hash, c.CodigoHash ?? AppResponseMessages.DocumentLabels.Pending)).FontSize(7).FontColor(Suave);
         columna.Item().AlignCenter().Text(string.Format(CultureInfo.CurrentCulture, AppResponseMessages.DocumentNotices.PrintedDocument, Nombre(c.TipoDocumento))).FontSize(7.5f).Bold();
         columna.Item().AlignCenter().Text(AppResponseMessages.DocumentNotices.ConsultAtSunat).FontSize(7).FontColor(Suave);
@@ -361,13 +385,6 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
         });
     }
 
-    /// <summary>Línea punteada del ticket.</summary>
-    /// <param name="columna">Dónde se dibuja.</param>
-    private static void Separador(ColumnDescriptor columna)
-    {
-        columna.Item().PaddingVertical(2).LineHorizontal(0.6f).LineColor(Linea);
-    }
-
     /// <summary>Celda de la cabecera de la tabla A4.</summary>
     /// <param name="celda">Celda.</param>
     /// <returns>La celda con estilo.</returns>
@@ -381,7 +398,7 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <returns>La celda con estilo.</returns>
     private static IContainer Celda(IContainer celda)
     {
-        return celda.BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(4).PaddingHorizontal(4);
+        return celda.BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(5).PaddingHorizontal(4);
     }
 
     /// <summary>Celda de la cabecera de la tabla del ticket.</summary>
@@ -389,7 +406,7 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <returns>La celda con estilo.</returns>
     private static IContainer CabeceraTicket(IContainer celda)
     {
-        return celda.BorderTop(0.6f).BorderBottom(0.6f).BorderColor(Linea).PaddingVertical(2);
+        return celda.BorderTop(0.6f).BorderBottom(0.6f).BorderColor(Linea).PaddingVertical(3);
     }
 
     /// <summary>Celda de un ítem en el ticket.</summary>
@@ -397,16 +414,30 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <returns>La celda con estilo.</returns>
     private static IContainer CeldaTicket(IContainer celda)
     {
-        return celda.BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(2);
+        return celda.BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(3);
     }
 
-    /// <summary>Dirección del emisor en una línea.</summary>
+    /// <summary>Dirección del emisor: "AV. LOS PINOS 123, URB. X, LIMA - LIMA - LIMA" (distrito, provincia, departamento).</summary>
     /// <param name="empresa">Emisor.</param>
     /// <returns>La dirección.</returns>
     private static string DireccionEmisor(Empresa empresa)
     {
-        return string.Join(" - ", new[] { empresa.Direccion, empresa.Distrito, empresa.Provincia, empresa.Departamento }
-            .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct());
+        var ubicacion = string.Join(" - ", new[] { empresa.Distrito, empresa.Provincia, empresa.Departamento }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        return string.Join(", ", new[] { empresa.Direccion, empresa.Urbanizacion, ubicacion }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    }
+
+    /// <summary>
+    /// Teléfono, correo y web del emisor, solo los registrados y sin etiqueta, como el resto de sus datos
+    /// (la cuenta de detracciones no va aquí).
+    /// </summary>
+    /// <param name="empresa">Emisor.</param>
+    /// <returns>Los datos de contacto.</returns>
+    private static List<string> Contactos(Empresa empresa)
+    {
+        return new[] { empresa.Telefono, empresa.Correo, empresa.SitioWeb }
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x.Trim())
+            .ToList();
     }
 
     /// <summary>Serie y número con 8 dígitos.</summary>

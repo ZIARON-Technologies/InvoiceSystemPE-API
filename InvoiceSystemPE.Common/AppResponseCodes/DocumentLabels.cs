@@ -222,6 +222,9 @@ public static partial class AppResponseCodes
 
             /// <summary>Identificador de PassportShort.</summary>
             public const string PassportShort = "DocumentLabels.PassportShort";
+
+
+
         }
     }
 }
