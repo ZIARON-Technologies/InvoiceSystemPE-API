@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Application.Lotes;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
+using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 using InvoiceSystemPE.Infrastructure.Seguridad;
@@ -62,6 +63,28 @@ public class AnulacionYSituacionTests
             Assert.That(situacion[factura.Id].EstadoAnulacion, Is.Null);
             Assert.That(situacion[boleta.Id].EstadoAnulacion, Is.EqualTo(EstadoEnvioLote.Enviado), "Manda el lote más reciente.");
             Assert.That(situacion[boleta.Id].LoteAnulacion, Is.EqualTo("RC-20261226-2"));
+        }
+    }
+
+    /// <summary>Buscar "F001-1" encuentra la factura y sus notas; buscar la nota encuentra la factura. El filtro de situación también.</summary>
+    [Test]
+    public async Task Busqueda_por_numero_encuentra_los_documentos_relacionados()
+    {
+        await using var db = Contexto();
+        var factura = await AgregarAsync(db, new Comprobante { Id = 1, EmpresaId = 1, IdPublico = Guid.NewGuid(), TipoDocumento = "01", Serie = "F001", Numero = 1, Estado = EstadoComprobante.Aceptado });
+        await AgregarAsync(db, new Comprobante { Id = 2, EmpresaId = 1, IdPublico = Guid.NewGuid(), TipoDocumento = "07", Serie = "FC01", Numero = 1, Estado = EstadoComprobante.Aceptado, DocumentoModificadoId = 1, DocModificadoTipo = "01", DocModificadoSerie = "F001", DocModificadoNumero = 1 });
+        await AgregarAsync(db, new Comprobante { Id = 3, EmpresaId = 1, IdPublico = Guid.NewGuid(), TipoDocumento = "01", Serie = "F001", Numero = 2, Estado = EstadoComprobante.Aceptado });
+        var repositorio = new ComprobantesRepository(db);
+
+        var notasDeLaFactura = await repositorio.BuscarAsync(new FiltroComprobantes("07", Texto: "F001-1"), 1, 20);
+        var facturaDeLaNota = await repositorio.BuscarAsync(new FiltroComprobantes("01", Texto: "FC01-1"), 1, 20);
+        var conNotaCredito = await repositorio.BuscarAsync(new FiltroComprobantes("01", Situacion: SituacionComprobanteFiltro.ConNotaCredito), 1, 20);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(notasDeLaFactura.Items.Select(c => c.Serie), Is.EqualTo(["FC01"]));
+            Assert.That(facturaDeLaNota.Items.Select(c => c.Id), Is.EqualTo([factura.Id]));
+            Assert.That(conNotaCredito.Items.Select(c => c.Id), Is.EqualTo([factura.Id]));
         }
     }
 

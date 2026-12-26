@@ -58,7 +58,7 @@ public class ComprobantesController(IComprobantesService comprobantes, ILotesSun
     [ProducesResponseType<ApiResponse<Pagina<ComprobanteResumen>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Buscar([FromQuery] ComprobantesConsulta filtros, CancellationToken cancellationToken = default)
     {
-        var response = await comprobantes.BuscarAsync(new FiltroLista(filtros.TipoDocumento, filtros.Estado, filtros.Desde, filtros.Hasta, filtros.Buscar), filtros.Pagina, filtros.Tamano, cancellationToken);
+        var response = await comprobantes.BuscarAsync(new FiltroLista(filtros.TipoDocumento, filtros.Estado, filtros.Desde, filtros.Hasta, filtros.Buscar) { Situacion = filtros.Situacion }, filtros.Pagina, filtros.Tamano, cancellationToken);
 
         if (response.Status)
         {

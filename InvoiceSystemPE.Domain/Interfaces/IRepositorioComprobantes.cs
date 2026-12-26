@@ -10,13 +10,16 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 /// <param name="Estado">Estado en SUNAT.</param>
 /// <param name="Desde">Fecha de emisión desde (inclusive).</param>
 /// <param name="Hasta">Fecha de emisión hasta (inclusive).</param>
-/// <param name="Texto">Serie-número (<c>F001-25</c>), número de documento o nombre del cliente.</param>
+/// <param name="Texto">Serie-número (<c>F001-25</c>), número de documento o nombre del cliente. Una serie-número también
+/// encuentra los documentos relacionados: las notas que modifican ese comprobante y el comprobante que modifica esa nota.</param>
+/// <param name="Situacion">Notas o anulación del comprobante.</param>
 public sealed record FiltroComprobantes(
     string TipoDocumento = null,
     EstadoComprobante? Estado = null,
     DateOnly? Desde = null,
     DateOnly? Hasta = null,
-    string Texto = null);
+    string Texto = null,
+    SituacionComprobanteFiltro? Situacion = null);
 
 /// <summary>
 /// Comprobantes. Las consultas de la API ven solo la empresa activa; el Worker recorre todas las empresas

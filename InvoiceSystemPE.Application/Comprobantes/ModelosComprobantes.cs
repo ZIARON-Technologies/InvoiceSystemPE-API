@@ -176,7 +176,11 @@ public sealed record RetencionDetalle(decimal Porcentaje, decimal Base, decimal 
 /// <summary>
 /// Filtros de la lista de comprobantes.
 /// </summary>
-public sealed record FiltroLista(string TipoDocumento, EstadoComprobante? Estado, DateOnly? Desde, DateOnly? Hasta, string Buscar);
+public sealed record FiltroLista(string TipoDocumento, EstadoComprobante? Estado, DateOnly? Desde, DateOnly? Hasta, string Buscar)
+{
+    /// <summary>Notas o anulación del comprobante.</summary>
+    public SituacionComprobanteFiltro? Situacion { get; init; }
+}
 
 /// <summary>
 /// Un comprobante en la lista.

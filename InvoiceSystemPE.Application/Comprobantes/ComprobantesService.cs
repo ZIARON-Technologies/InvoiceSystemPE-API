@@ -408,7 +408,7 @@ public sealed class ComprobantesService(
         pagina = Math.Max(1, pagina);
         tamano = Math.Clamp(tamano, 1, TamanoMaximo);
         var (items, total) = await comprobantes.BuscarAsync(
-            new FiltroComprobantes(TextHelper.Clean(filtro.TipoDocumento), filtro.Estado, filtro.Desde, filtro.Hasta, TextHelper.Clean(filtro.Buscar)),
+            new FiltroComprobantes(TextHelper.Clean(filtro.TipoDocumento), filtro.Estado, filtro.Desde, filtro.Hasta, TextHelper.Clean(filtro.Buscar), filtro.Situacion),
             pagina, tamano, cancellationToken);
 
         var situaciones = await comprobantes.ObtenerSituacionAsync(items.Select(c => c.Id).ToList(), cancellationToken);

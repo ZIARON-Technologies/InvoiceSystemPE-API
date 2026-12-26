@@ -72,10 +72,13 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
             var serieNumero = SerieNumero().Match(texto);
             if (serieNumero.Success)
             {
-                // "F001-25": búsqueda exacta por serie y número.
+                // "F001-25": ese comprobante y sus relacionados (las notas que lo modifican y, si es una nota,
+                // el comprobante que modifica). Cada lista filtra después por su tipo.
                 var serie = serieNumero.Groups[1].Value;
                 var numero = int.Parse(serieNumero.Groups[2].Value, CultureInfo.InvariantCulture);
-                consulta = consulta.Where(c => c.Serie == serie && c.Numero == numero);
+                consulta = consulta.Where(c => (c.Serie == serie && c.Numero == numero)
+                    || (c.DocModificadoSerie == serie && c.DocModificadoNumero == numero)
+                    || db.Comprobantes.Any(n => n.DocumentoModificadoId == c.Id && n.Serie == serie && n.Numero == numero));
             }
             else
             {
@@ -85,6 +88,11 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
                         || EF.Functions.Like(EF.Functions.Collate(c.ClienteNombre, SinTildes), patron))
                     : consulta.Where(c => c.ClienteNumeroDocumento.Contains(texto) || c.ClienteNombre.Contains(texto, StringComparison.CurrentCultureIgnoreCase));
             }
+        }
+
+        if (filtro.Situacion is { } situacion)
+        {
+            consulta = FiltrarSituacion(consulta, situacion);
         }
 
         var total = await consulta.CountAsync(cancellationToken);
@@ -164,6 +172,33 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
         }
 
         return resultado;
+    }
+
+    /// <summary>Filtra por notas vigentes o por el estado de la anulación.</summary>
+    /// <param name="consulta">Consulta de comprobantes.</param>
+    /// <param name="situacion">Situación pedida.</param>
+    /// <returns>La consulta filtrada.</returns>
+    private IQueryable<Comprobante> FiltrarSituacion(IQueryable<Comprobante> consulta, SituacionComprobanteFiltro situacion)
+    {
+        var notas = db.Comprobantes.Where(n => n.Estado != EstadoComprobante.Rechazado && n.Estado != EstadoComprobante.Anulado);
+        var bajas = db.ComunicacionesBajaDetalles;
+        var resumenes = db.ResumenesDiariosDetalles.Where(d => d.Condicion == CondicionResumen.Anular);
+        var enProceso = consulta.Where(c =>
+            bajas.Any(d => d.ComprobanteId == c.Id && d.ComunicacionBaja.Estado != EstadoEnvioLote.Rechazado && d.ComunicacionBaja.Estado != EstadoEnvioLote.Aceptado)
+            || resumenes.Any(d => d.ComprobanteId == c.Id && d.ResumenDiario.Estado != EstadoEnvioLote.Rechazado && d.ResumenDiario.Estado != EstadoEnvioLote.Aceptado));
+
+        return situacion switch
+        {
+            SituacionComprobanteFiltro.ConNotaCredito => consulta.Where(c => notas.Any(n => n.DocumentoModificadoId == c.Id && n.TipoDocumento == TipoDocumento.NotaCredito)),
+            SituacionComprobanteFiltro.ConNotaDebito => consulta.Where(c => notas.Any(n => n.DocumentoModificadoId == c.Id && n.TipoDocumento == TipoDocumento.NotaDebito)),
+            SituacionComprobanteFiltro.AnulacionEnProceso => enProceso.Where(c => c.Estado != EstadoComprobante.Anulado),
+            // Rechazada: tiene un lote rechazado, ninguno en curso y no quedó anulado.
+            _ => consulta.Where(c => c.Estado != EstadoComprobante.Anulado
+                && (bajas.Any(d => d.ComprobanteId == c.Id && d.ComunicacionBaja.Estado == EstadoEnvioLote.Rechazado)
+                    || resumenes.Any(d => d.ComprobanteId == c.Id && d.ResumenDiario.Estado == EstadoEnvioLote.Rechazado))
+                && !bajas.Any(d => d.ComprobanteId == c.Id && d.ComunicacionBaja.Estado != EstadoEnvioLote.Rechazado && d.ComunicacionBaja.Estado != EstadoEnvioLote.Aceptado)
+                && !resumenes.Any(d => d.ComprobanteId == c.Id && d.ResumenDiario.Estado != EstadoEnvioLote.Rechazado && d.ResumenDiario.Estado != EstadoEnvioLote.Aceptado))
+        };
     }
 
     /// <summary>Un lote (baja o resumen) que anula un comprobante.</summary>

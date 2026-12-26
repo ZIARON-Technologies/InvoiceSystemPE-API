@@ -20,6 +20,9 @@ public sealed class ComprobantesConsulta
     /// <summary>Serie, número, documento o nombre del cliente.</summary>
     public string Buscar { get; set; }
 
+    /// <summary>Notas o anulación del comprobante (ConNotaCredito, ConNotaDebito, AnulacionEnProceso, AnulacionRechazada).</summary>
+    public SituacionComprobanteFiltro? Situacion { get; set; }
+
     /// <summary>Número de página desde uno.</summary>
     public int Pagina { get; set; } = 1;
 
