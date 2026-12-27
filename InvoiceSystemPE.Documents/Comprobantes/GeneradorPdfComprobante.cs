@@ -26,7 +26,7 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     private static readonly Color Suave = Colors.Grey.Darken2;
 
     /// <inheritdoc />
-    public byte[] Generar(Comprobante comprobante, Empresa empresa, FormatoPdfComprobante formato)
+    public byte[] Generar(Comprobante comprobante, Empresa empresa, FormatoPdfComprobante formato, byte[] logo = null)
     {
         ArgumentNullException.ThrowIfNull(comprobante);
         ArgumentNullException.ThrowIfNull(empresa);
@@ -39,14 +39,14 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                 pagina.ContinuousSize(80, Unit.Millimetre);
                 pagina.Margin(4, Unit.Millimetre);
                 pagina.DefaultTextStyle(x => x.FontSize(8));
-                pagina.Content().Element(c => Ticket(c, comprobante, empresa));
+                pagina.Content().Element(c => Ticket(c, comprobante, empresa, logo));
             }
             else
             {
                 pagina.Size(PageSizes.A4);
                 pagina.Margin(14, Unit.Millimetre);
                 pagina.DefaultTextStyle(x => x.FontSize(9.5f));
-                pagina.Content().Element(c => A4(c, comprobante, empresa));
+                pagina.Content().Element(c => A4(c, comprobante, empresa, logo));
             }
         })).GeneratePdf();
     }
@@ -55,13 +55,20 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <param name="contenedor">Contenido de la página.</param>
     /// <param name="c">Comprobante.</param>
     /// <param name="empresa">Emisor.</param>
-    private static void A4(IContainer contenedor, Comprobante c, Empresa empresa)
+    /// <param name="logo">Logo de la empresa o <c>null</c>.</param>
+    private static void A4(IContainer contenedor, Comprobante c, Empresa empresa, byte[] logo)
     {
         contenedor.Column(columna =>
         {
             columna.Spacing(14);
             columna.Item().Row(fila =>
             {
+                if (logo is not null)
+                {
+                    // El logo ocupa hasta 110 × 70 pt y conserva su proporción.
+                    fila.ConstantItem(110).PaddingRight(12).AlignMiddle().MaxHeight(70).Image(logo).FitArea();
+                }
+
                 fila.RelativeItem().PaddingRight(12).Column(emisor =>
                 {
                     emisor.Spacing(1.5f);
@@ -177,12 +184,19 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <param name="contenedor">Contenido de la página.</param>
     /// <param name="c">Comprobante.</param>
     /// <param name="empresa">Emisor.</param>
-    private static void Ticket(IContainer contenedor, Comprobante c, Empresa empresa)
+    /// <param name="logo">Logo de la empresa o <c>null</c>.</param>
+    private static void Ticket(IContainer contenedor, Comprobante c, Empresa empresa, byte[] logo)
     {
         // Entre grupos hay aire (Spacing del contenedor); dentro de cada grupo, las líneas van juntas pero legibles.
         contenedor.Column(columna =>
         {
             columna.Spacing(7);
+            if (logo is not null)
+            {
+                // En el ticket va centrado arriba, hasta 40 × 18 mm (las tiqueteras imprimen en blanco y negro).
+                columna.Item().AlignCenter().Width(40, Unit.Millimetre).MaxHeight(18, Unit.Millimetre).Image(logo).FitArea();
+            }
+
             columna.Item().AlignCenter().Column(emisor =>
             {
                 emisor.Spacing(1.5f);

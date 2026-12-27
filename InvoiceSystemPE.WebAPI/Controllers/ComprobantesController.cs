@@ -397,7 +397,7 @@ public class ComprobantesController(IComprobantesService comprobantes, ILotesSun
     [RequierePermiso(Permisos.ComprobantesVer)]
     public async Task<IActionResult> DescargarMasivo(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
     {
-        var operationResponse = await descargas.DescargarAsync(desde, hasta, cancellationToken);
+        var operationResponse = await descargas.DescargarAsync(EmpresaActual, desde, hasta, cancellationToken);
 
         if (operationResponse.Status)
         {
@@ -408,6 +408,4 @@ public class ComprobantesController(IComprobantesService comprobantes, ILotesSun
             return StatusCode(operationResponse.HttpStatusCode, operationResponse);
         }
     }
-
-
 }

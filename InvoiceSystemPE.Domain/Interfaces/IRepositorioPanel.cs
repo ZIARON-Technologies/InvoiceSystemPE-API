@@ -102,7 +102,14 @@ public sealed record FilaRegistroVentas(
 /// <param name="Administradores">Correo y nombre de los administradores activos.</param>
 public sealed record CertificadoPorVencer(int EmpresaId, int CuentaId, string RazonSocial, DateTime CertificadoVence, IReadOnlyList<(string Correo, string Nombre)> Administradores);
 
-public sealed record FilaReporteComprobante(Guid IdPublico, string TipoDocumento, string Serie, int Numero, DateTime FechaEmision, string ClienteNombre, string ClienteNumeroDocumento, string Moneda, decimal Total, EstadoComprobante Estado, string SunatMensaje);
+public sealed record FilaReporteComprobante(Guid IdPublico, string TipoDocumento, string Serie, int Numero, DateTime FechaEmision, string ClienteNombre, string ClienteNumeroDocumento, string Moneda, decimal Total, EstadoComprobante Estado, string SunatMensaje)
+{
+    /// <summary>Identificador interno (para leer notas y anulación de los últimos comprobantes).</summary>
+    public long Id { get; init; }
+
+    /// <summary>En una nota: serie y número del comprobante que modifica ("F001-00000001").</summary>
+    public string DocumentoModificado { get; init; }
+}
 
 /// <summary>Resumen de una empresa a la que el usuario tiene acceso.</summary>
 public sealed record FilaResumenMultiempresa(Guid EmpresaIdPublico, string Ruc, string RazonSocial, decimal TotalVentas, int Emitidos, int Pendientes, int Rechazados, DateTime? CertificadoVence);

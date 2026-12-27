@@ -1,5 +1,6 @@
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Interfaces;
 using System.IO.Compression;
 
@@ -7,12 +8,12 @@ namespace InvoiceSystemPE.Application.Comprobantes;
 
 public interface IDescargasMasivasService
 {
-    Task<ApiResponse<ArchivoDescarga>> DescargarAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
+    Task<ApiResponse<ArchivoDescarga>> DescargarAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default);
 }
 
-public sealed class DescargasMasivasService(IRepositorioComprobantes comprobantes, IAlmacenamientoArchivos almacenamiento) : IDescargasMasivasService
+public sealed class DescargasMasivasService(IRepositorioComprobantes comprobantes, IAlmacenamientoArchivos almacenamiento, IRegistroAuditoria auditoria) : IDescargasMasivasService
 {
-    public async Task<ApiResponse<ArchivoDescarga>> DescargarAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<ArchivoDescarga>> DescargarAsync(int empresaId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken = default)
     {
         if (hasta < desde || desde.AddMonths(13) <= hasta)
         {
@@ -29,6 +30,12 @@ public sealed class DescargasMasivasService(IRepositorioComprobantes comprobante
                 await AgregarAsync(zip, documento.RutaCdr, cancellationToken);
                 await AgregarAsync(zip, documento.RutaPdf, cancellationToken);
             }
+        }
+
+        if (memoria.Length > 0)
+        {
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ReporteExportado, empresaId, null, null,
+                new { Reporte = "ZIP de XML, CDR y PDF", Desde = desde.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), Hasta = hasta.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), Comprobantes = documentos.Count }, cancellationToken);
         }
 
         return memoria.Length == 0

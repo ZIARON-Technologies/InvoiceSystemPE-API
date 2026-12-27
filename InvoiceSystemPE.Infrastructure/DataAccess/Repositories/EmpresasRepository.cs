@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Common;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
@@ -40,7 +41,7 @@ public sealed class EmpresasRepository(AppDbContext db) : IRepositorioEmpresas
             }
 
             empresa.Activo = false;
-            db.Auditorias.Add(new Auditoria { CuentaId = cuentaId.Value, EmpresaId = empresa.Id, UsuarioId = propietario.UsuarioId, Accion = "empresa.desactivar", Entidad = nameof(Empresa), EntidadId = empresa.IdPublico.ToString(), Detalle = System.Text.Json.JsonSerializer.Serialize(new { IntegracionesRevocadas = claves.Count }), Fecha = ahora });
+            db.Auditorias.Add(new Auditoria { CuentaId = cuentaId.Value, EmpresaId = empresa.Id, UsuarioId = propietario.UsuarioId, Accion = AccionesAuditoria.EmpresaDesactivada, Entidad = nameof(Empresa), EntidadId = empresa.IdPublico.ToString(), Detalle = System.Text.Json.JsonSerializer.Serialize(new { IntegracionesRevocadas = claves.Count }), Fecha = ahora });
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }, cancellationToken);

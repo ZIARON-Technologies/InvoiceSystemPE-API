@@ -17,7 +17,28 @@ public interface IRepositorioProductos
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<(List<Producto> Items, int Total)> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default);
+    Task<(List<Producto> Items, int Total)> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default, string tipoAfectacionIgv = null);
+
+    /// <summary>
+    /// Productos (activos o no) que coinciden por código o por descripción con los ítems que se emiten, para vincularlos.
+    /// </summary>
+    /// <param name="codigos">Códigos escritos en los ítems.</param>
+    /// <param name="descripciones">Descripciones de los ítems (se comparan sin distinguir mayúsculas).</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Los productos encontrados (con seguimiento de cambios).</returns>
+    Task<List<Producto>> BuscarParaItemsAsync(IReadOnlyCollection<string> codigos, IReadOnlyCollection<string> descripciones, CancellationToken cancellationToken = default);
+
+    /// <summary>Mayor número usado en los códigos automáticos ("PRD-00012" → 12) de la empresa activa.</summary>
+    /// <param name="prefijo">Prefijo de los códigos automáticos.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El mayor número, o 0.</returns>
+    Task<int> UltimoCodigoAutomaticoAsync(string prefijo, CancellationToken cancellationToken = default);
+
+    /// <summary>Veces que se vendió cada producto (en comprobantes no rechazados) y la fecha de la última venta.</summary>
+    /// <param name="ids">Productos.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Por producto: cantidad de comprobantes y última fecha de emisión.</returns>
+    Task<Dictionary<int, (int Ventas, DateTime? UltimaVenta)>> VentasAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene la información solicitada.

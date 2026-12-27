@@ -223,6 +223,27 @@ public static partial class AppResponseCodes
             /// <summary>Identificador de PassportShort.</summary>
             public const string PassportShort = "DocumentLabels.PassportShort";
 
+            /// <summary>Identificador de StatusAccepted.</summary>
+            public const string StatusAccepted = "DocumentLabels.StatusAccepted";
+
+            /// <summary>Identificador de StatusAcceptedWithObservations.</summary>
+            public const string StatusAcceptedWithObservations = "DocumentLabels.StatusAcceptedWithObservations";
+
+            /// <summary>Identificador de StatusRejected.</summary>
+            public const string StatusRejected = "DocumentLabels.StatusRejected";
+
+            /// <summary>Identificador de StatusVoided.</summary>
+            public const string StatusVoided = "DocumentLabels.StatusVoided";
+
+            /// <summary>Identificador de StatusSendError.</summary>
+            public const string StatusSendError = "DocumentLabels.StatusSendError";
+
+            /// <summary>Identificador de StatusSent.</summary>
+            public const string StatusSent = "DocumentLabels.StatusSent";
+
+            /// <summary>Identificador de StatusPending.</summary>
+            public const string StatusPending = "DocumentLabels.StatusPending";
+
 
 
         }

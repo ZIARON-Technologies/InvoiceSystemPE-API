@@ -26,15 +26,16 @@ public sealed class ProductosController(IProductosService productos) : ApiContro
     /// <param name="incluirInactivos">Valor de entrada 'incluirInactivos'.</param>
     /// <param name="pagina">Valor de entrada 'pagina'.</param>
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
+    /// <param name="tipoAfectacionIgv">Afectación del IGV: 10 gravado, 20 exonerado, 30 inafecto (se filtra por familia); vacío: todas.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
     [RequierePermiso(Permisos.ProductosVer)]
     [ProducesResponseType<ApiResponse<Pagina<ProductoDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Buscar([FromQuery] string buscar, [FromQuery] bool incluirInactivos = false,
-        [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
+        [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, [FromQuery] string tipoAfectacionIgv = null, CancellationToken cancellationToken = default)
     {
-        var response = await productos.BuscarAsync(buscar, incluirInactivos, pagina, tamano, cancellationToken);
+        var response = await productos.BuscarAsync(buscar, incluirInactivos, pagina, tamano, cancellationToken, tipoAfectacionIgv);
 
         if (response.Status)
         {

@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.WebAPI.Respuestas;
 using InvoiceSystemPE.Common;
+using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Application.Panel;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -57,14 +58,16 @@ public sealed class PanelController(IPanelService panel) : ApiController
     /// <summary>Devuelve el reporte de ventas de la empresa activa en el período solicitado.</summary>
     /// <param name="desde">Fecha inicial inclusiva, formato AAAA-MM-DD.</param>
     /// <param name="hasta">Fecha final inclusiva, formato AAAA-MM-DD.</param>
+    /// <param name="tipoDocumento">Tipo (catálogo 01); vacío: todos.</param>
+    /// <param name="estado">Estado; vacío: todos. "Aceptado" incluye con observaciones y "PendienteEnvio" todo lo que espera a SUNAT.</param>
     /// <param name="cancellationToken">Token para cancelar la consulta.</param>
     /// <returns>Totales y comprobantes del período.</returns>
     [HttpGet("ventas")]
     [RequierePermiso(Permisos.ReportesVer)]
     [ProducesResponseType<ApiResponse<ReporteVentas>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ObtenerVentas(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
+    public async Task<IActionResult> ObtenerVentas(DateOnly desde, DateOnly hasta, string tipoDocumento, EstadoComprobante? estado, CancellationToken cancellationToken)
     {
-        var operationResponse = await panel.ObtenerReporteVentasAsync(EmpresaActual, desde, hasta, cancellationToken);
+        var operationResponse = await panel.ObtenerReporteVentasAsync(EmpresaActual, desde, hasta, new FiltroReporteVentas(tipoDocumento, estado), cancellationToken);
 
         if (operationResponse.Status)
         {
@@ -79,15 +82,17 @@ public sealed class PanelController(IPanelService panel) : ApiController
     /// <summary>Descarga el registro de ventas en CSV UTF-8, compatible con Microsoft Excel.</summary>
     /// <param name="desde">Fecha inicial inclusiva, formato AAAA-MM-DD.</param>
     /// <param name="hasta">Fecha final inclusiva, formato AAAA-MM-DD.</param>
+    /// <param name="tipoDocumento">Tipo (catálogo 01); vacío: todos.</param>
+    /// <param name="estado">Estado; vacío: todos.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <returns>Archivo CSV descargable.</returns>
     [HttpGet("ventas/exportar")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
     [RequierePermiso(Permisos.ReportesVer)]
-    public async Task<IActionResult> ExportarVentas(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
+    public async Task<IActionResult> ExportarVentas(DateOnly desde, DateOnly hasta, string tipoDocumento, EstadoComprobante? estado, CancellationToken cancellationToken)
     {
-        var resultado = await panel.ExportarVentasAsync(EmpresaActual, desde, hasta, cancellationToken);
+        var resultado = await panel.ExportarVentasAsync(EmpresaActual, desde, hasta, new FiltroReporteVentas(tipoDocumento, estado), cancellationToken);
         if (resultado.Status)
         {
             return File(resultado.Value.Contenido, resultado.Value.TipoContenido, resultado.Value.Nombre);

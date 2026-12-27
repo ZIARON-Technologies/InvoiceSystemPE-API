@@ -113,6 +113,7 @@ public sealed class ComprobantesService(
     IRepositorioSeries series,
     IRepositorioEmpresas empresas,
     IRepositorioClientes clientes,
+    IRepositorioProductos productos,
     ICatalogosSunat catalogos,
     IProductosSunat productosSunat,
     ICredencialesSunat credenciales,
@@ -279,8 +280,15 @@ public sealed class ComprobantesService(
             comprobante.CodigoHash = documento.Hash;
             comprobante.RutaXml = ArchivosComprobante.RutaXml(comprobante, empresa.Ruc);
             comprobante.Estado = EstadoComprobante.PendienteEnvio;
+            var productosNuevos = await VincularProductosAsync(comprobante, empresaId, cancellationToken);
             comprobantes.Agregar(comprobante);
             await comprobantes.GuardarCambiosAsync(cancellationToken);
+            foreach (var nuevo in productosNuevos)
+            {
+                await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ProductoCreado, empresaId, nameof(Producto), nuevo.IdPublico.ToString(),
+                    new { nuevo.Codigo, nuevo.Descripcion, Origen = "Emisión", comprobante.Serie, comprobante.Numero }, cancellationToken);
+            }
+
             // La auditoría va en la misma transacción: si la emisión se deshace, el registro también.
             await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteEmitido, empresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
                 new { comprobante.TipoDocumento, comprobante.Serie, comprobante.Numero, comprobante.Moneda, comprobante.Total }, cancellationToken);
@@ -479,6 +487,8 @@ public sealed class ComprobantesService(
         }
 
         await envio.EnviarAsync(idPublico, manual: true, cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteReenviado, comprobante.EmpresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
+            new { comprobante.TipoDocumento, comprobante.Serie, comprobante.Numero }, cancellationToken);
 
         return ApiResponse<ComprobanteDetalle>.Ok(Detalle(comprobante), AppResponseMessages.DocumentOperations.ResendProcessed, AppResponseCodes.Messages.DocumentOperations.ResendProcessed);
     }
@@ -520,7 +530,9 @@ public sealed class ComprobantesService(
             return ApiResponse<ArchivoDescarga>.NotFound(AppResponseMessages.BusinessErrors.NotFound005, AppResponseCodes.Messages.BusinessErrors.NotFound005);
         }
 
-        var contenido = generadorPdf.Generar(comprobante, empresa, formato);
+        var contenido = generadorPdf.Generar(comprobante, empresa, formato, await Empresas.LogoEmpresaService.LeerAsync(almacenamiento, empresa, cancellationToken));
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteDescargado, comprobante.EmpresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
+            new { comprobante.TipoDocumento, comprobante.Serie, comprobante.Numero, Archivo = $"PDF {formato}" }, cancellationToken);
         var nombre = $"{empresa.Ruc}-{comprobante.TipoDocumento}-{comprobante.Serie}-{comprobante.Numero:00000000}-{formato.ToString().ToLowerInvariant()}.pdf";
 
         return ApiResponse<ArchivoDescarga>.Ok(new ArchivoDescarga(nombre, "application/pdf", contenido));
@@ -927,6 +939,65 @@ public sealed class ComprobantesService(
         return new ClienteResuelto(null, nuevo, tipo, numero, nombre, direccion, correo);
     }
 
+    /// <summary>Prefijo de los códigos que se ponen a los productos creados al emitir ("PRD-00001").</summary>
+    private const string PrefijoCodigoProducto = "PRD-";
+
+    /// <summary>
+    /// Vincula cada ítem de una factura o boleta con su producto: por código si se escribió uno, si no por descripción.
+    /// Si no existe, lo crea con lo que se vendió (unidad, precio, afectación), como pasa con los clientes, para que
+    /// la próxima vez se elija de la lista. Las notas no crean productos: sus ítems son ajustes del original.
+    /// </summary>
+    /// <param name="comprobante">Comprobante ya calculado.</param>
+    /// <param name="empresaId">Empresa que emite.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Los productos creados (para la actividad).</returns>
+    private async Task<List<Producto>> VincularProductosAsync(Comprobante comprobante, int empresaId, CancellationToken cancellationToken)
+    {
+        var creados = new List<Producto>();
+        if (comprobante.TipoDocumento is not (TipoDocumento.Factura or TipoDocumento.Boleta) || comprobante.Items.Count == 0)
+        {
+            return creados;
+        }
+
+        var codigos = comprobante.Items.Select(i => TextHelper.Clean(i.Codigo)).Where(c => c is not null).Distinct().ToList();
+        var descripciones = comprobante.Items.Select(i => TextHelper.Clean(i.Descripcion)).Where(d => d is not null).Distinct().ToList();
+        var existentes = await productos.BuscarParaItemsAsync(codigos, descripciones, cancellationToken);
+        var siguiente = await productos.UltimoCodigoAutomaticoAsync(PrefijoCodigoProducto, cancellationToken);
+
+        foreach (var item in comprobante.Items)
+        {
+            var codigo = TextHelper.Clean(item.Codigo);
+            var descripcion = TextHelper.Clean(item.Descripcion);
+            var producto = (codigo is null ? null : existentes.Find(p => string.Equals(p.Codigo, codigo, StringComparison.OrdinalIgnoreCase)))
+                ?? existentes.Find(p => string.Equals(p.Descripcion, descripcion, StringComparison.OrdinalIgnoreCase))
+                ?? creados.Find(p => string.Equals(p.Descripcion, descripcion, StringComparison.OrdinalIgnoreCase));
+            if (producto is null && descripcion is not null)
+            {
+                // Un código escrito que choca con otro producto no se reutiliza: se le pone uno automático.
+                var codigoLibre = codigo is not null && codigo.Length <= 30 && !existentes.Exists(p => string.Equals(p.Codigo, codigo, StringComparison.OrdinalIgnoreCase))
+                    && !creados.Exists(p => string.Equals(p.Codigo, codigo, StringComparison.OrdinalIgnoreCase));
+                producto = new Producto
+                {
+                    EmpresaId = empresaId,
+                    Codigo = codigoLibre ? codigo : $"{PrefijoCodigoProducto}{++siguiente:00000}",
+                    Descripcion = descripcion,
+                    UnidadMedida = item.UnidadMedida,
+                    PrecioUnitario = item.PrecioUnitario,
+                    Moneda = comprobante.Moneda,
+                    TipoAfectacionIgv = item.TipoAfectacionIgv,
+                    AfectoIcbper = item.Icbper > 0,
+                    CodigoProductoSunat = item.CodigoProductoSunat
+                };
+                productos.Agregar(producto);
+                creados.Add(producto);
+            }
+
+            item.Producto = producto;
+        }
+
+        return creados;
+    }
+
     /// <summary>
     /// Documento, nombre y dirección de un cliente escrito al emitir. Null si alguno no es válido.
     /// </summary>
@@ -1206,6 +1277,11 @@ public sealed class ComprobantesService(
 
         var archivo = ruta(comprobante);
         var contenido = archivo is null ? null : await almacenamiento.LeerAsync(archivo, cancellationToken);
+        if (contenido is not null)
+        {
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteDescargado, comprobante.EmpresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
+                new { comprobante.TipoDocumento, comprobante.Serie, comprobante.Numero, Archivo = tipoContenido == "application/xml" ? "XML" : "CDR" }, cancellationToken);
+        }
 
         return contenido is null
             ? ApiResponse<ArchivoDescarga>.NotFound(sinArchivo, codigoSinArchivo)
@@ -1220,19 +1296,11 @@ public sealed class ComprobantesService(
     /// <returns>La situación.</returns>
     private static SituacionComprobante Situacion(Comprobante c, SituacionComprobanteDatos datos)
     {
-        // Ya anulado: el estado lo dice todo. Una anulación aceptada deja el comprobante en Anulado.
-        var anulacion = c.Estado == EstadoComprobante.Anulado ? null : datos?.EstadoAnulacion switch
-        {
-            EstadoEnvioLote.Generado or EstadoEnvioLote.Enviado or EstadoEnvioLote.ErrorEnvio => "EnProceso",
-            EstadoEnvioLote.Rechazado => "Rechazada",
-            _ => null
-        };
         var modificado = !string.IsNullOrWhiteSpace(c.DocModificadoSerie) && c.DocModificadoNumero is { } numero
             ? ArchivosComprobante.SerieNumero(c.DocModificadoSerie, numero)
             : null;
 
-        return new SituacionComprobante(anulacion, anulacion is null ? null : datos.LoteAnulacion, anulacion is null ? null : datos.MensajeAnulacion,
-            datos?.NotasCredito ?? 0, datos?.NotasDebito ?? 0, modificado);
+        return TextosComprobante.Situacion(c.Estado, modificado, datos);
     }
 
     /// <summary>

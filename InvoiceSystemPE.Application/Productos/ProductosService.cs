@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Common;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -15,7 +16,14 @@ public sealed record DatosProducto(string Codigo, string Descripcion, string Uni
 /// Producto listo para mostrar o elegir al emitir.
 /// </summary>
 public sealed record ProductoDetalle(Guid IdPublico, string Codigo, string Descripcion, string UnidadMedida,
-    decimal PrecioUnitario, string Moneda, string TipoAfectacionIgv, bool AfectoIcbper, string CodigoProductoSunat, bool Activo);
+    decimal PrecioUnitario, string Moneda, string TipoAfectacionIgv, bool AfectoIcbper, string CodigoProductoSunat, bool Activo)
+{
+    /// <summary>En cuántos comprobantes vigentes se vendió.</summary>
+    public int Ventas { get; init; }
+
+    /// <summary>Fecha de la última venta (hora de Perú).</summary>
+    public DateTime? UltimaVenta { get; init; }
+}
 
 public interface IProductosService
 {
@@ -28,8 +36,9 @@ public interface IProductosService
     /// <param name="pagina">Valor de entrada 'pagina'.</param>
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <param name="tipoAfectacionIgv">Familia de afectación del IGV (10, 20 o 30); vacío: todas.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<ApiResponse<Pagina<ProductoDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default);
+    Task<ApiResponse<Pagina<ProductoDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default, string tipoAfectacionIgv = null);
 
     /// <summary>
     /// Obtiene la información solicitada.
@@ -68,7 +77,7 @@ public interface IProductosService
 }
 
 /// <inheritdoc />
-public sealed class ProductosService(IRepositorioProductos productos, ICatalogosSunat catalogos) : IProductosService
+public sealed class ProductosService(IRepositorioProductos productos, ICatalogosSunat catalogos, IRegistroAuditoria auditoria) : IProductosService
 {
 
     /// <summary>
@@ -84,14 +93,21 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
     /// <param name="pagina">Valor de entrada 'pagina'.</param>
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <param name="tipoAfectacionIgv">Familia de afectación del IGV (10, 20 o 30); vacío: todas.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<ApiResponse<Pagina<ProductoDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<Pagina<ProductoDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default, string tipoAfectacionIgv = null)
     {
         pagina = Math.Max(1, pagina);
         tamano = Math.Clamp(tamano, 1, TamanoMaximo);
-        var (items, total) = await productos.BuscarAsync(TextHelper.Clean(texto), incluirInactivos, pagina, tamano, cancellationToken);
+        var (items, total) = await productos.BuscarAsync(TextHelper.Clean(texto), incluirInactivos, pagina, tamano, cancellationToken, TextHelper.Clean(tipoAfectacionIgv));
+        var ventas = await productos.VentasAsync(items.Select(p => p.Id).ToList(), cancellationToken);
+        var detalles = items.Select(p =>
+        {
+            var (cantidad, ultima) = ventas.GetValueOrDefault(p.Id);
+            return Mapear(p) with { Ventas = cantidad, UltimaVenta = ultima };
+        }).ToList();
 
-        return ApiResponse<Pagina<ProductoDetalle>>.Ok(new Pagina<ProductoDetalle>([.. items.Select(Mapear)], total, pagina, tamano), AppResponseMessages.Operations.ProductsListed, AppResponseCodes.Messages.Operations.ProductsListed);
+        return ApiResponse<Pagina<ProductoDetalle>>.Ok(new Pagina<ProductoDetalle>(detalles, total, pagina, tamano), AppResponseMessages.Operations.ProductsListed, AppResponseCodes.Messages.Operations.ProductsListed);
     }
 
     /// <summary>
@@ -131,6 +147,7 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
         Aplicar(producto, validacion);
         productos.Agregar(producto);
         await productos.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ProductoCreado, empresaId, nameof(Producto), producto.IdPublico.ToString(), new { producto.Codigo, producto.Descripcion }, cancellationToken);
 
         return ApiResponse<ProductoDetalle>.Ok(Mapear(producto), AppResponseMessages.Operations.ProductCreated, AppResponseCodes.Messages.Operations.ProductCreated);
     }
@@ -163,6 +180,7 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
 
         Aplicar(producto, validacion);
         await productos.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ProductoActualizado, producto.EmpresaId, nameof(Producto), producto.IdPublico.ToString(), new { producto.Codigo, producto.Descripcion }, cancellationToken);
 
         return ApiResponse<ProductoDetalle>.Ok(Mapear(producto), AppResponseMessages.Operations.ProductUpdated, AppResponseCodes.Messages.Operations.ProductUpdated);
     }
@@ -184,6 +202,7 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
 
         producto.Activo = activo;
         await productos.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ProductoEstadoCambiado, producto.EmpresaId, nameof(Producto), producto.IdPublico.ToString(), new { producto.Codigo, producto.Descripcion, Activo = activo }, cancellationToken);
 
         return ApiResponse<ProductoDetalle>.Ok(Mapear(producto), AppResponseMessages.Operations.ProductStatusUpdated, AppResponseCodes.Messages.Operations.ProductStatusUpdated);
     }

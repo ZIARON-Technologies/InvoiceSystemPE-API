@@ -22,6 +22,12 @@ public static partial class AppResponseCodes
             /// <summary>Código del mensaje CompanyUpdated.</summary>
             public const string CompanyUpdated = "Operations.CompanyUpdated";
 
+            /// <summary>Código del mensaje CompanyLogoUpdated.</summary>
+            public const string CompanyLogoUpdated = "Operations.CompanyLogoUpdated";
+
+            /// <summary>Código del mensaje CompanyLogoRetrieved.</summary>
+            public const string CompanyLogoRetrieved = "Operations.CompanyLogoRetrieved";
+
             /// <summary>Código del mensaje CustomerCreated.</summary>
             public const string CustomerCreated = "Operations.CustomerCreated";
 

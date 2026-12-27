@@ -17,6 +17,12 @@ public static partial class AppResponseMessages
         /// <summary>Datos de la empresa actualizados correctamente.</summary>
         public const string CompanyUpdated = "Datos de la empresa actualizados correctamente.";
 
+        /// <summary>Logo de la empresa guardado o quitado.</summary>
+        public const string CompanyLogoUpdated = "Logo de la empresa actualizado.";
+
+        /// <summary>Logo de la empresa consultado.</summary>
+        public const string CompanyLogoRetrieved = "Logo de la empresa consultado.";
+
         /// <summary>Documento consultado correctamente.</summary>
         public const string DocumentQueried = "Documento consultado correctamente.";
 

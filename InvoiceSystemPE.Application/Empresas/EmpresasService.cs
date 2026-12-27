@@ -295,6 +295,7 @@ public sealed class EmpresasService(IRepositorioEmpresas empresas, IRepositorioU
             acceso.Activo = false;
             acceso.BajaEl = reloj.GetUtcNow().UtcDateTime;
             await empresas.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.EmpresaAbandonada, empresaId, nameof(EmpresaUsuario), usuarioIdPublico.ToString(), null, cancellationToken);
 
             return ApiResponse<bool>.Ok(true);
         }, cancellationToken);

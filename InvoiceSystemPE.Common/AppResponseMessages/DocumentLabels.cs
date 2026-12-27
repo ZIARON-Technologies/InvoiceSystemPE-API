@@ -221,6 +221,27 @@ public static partial class AppResponseMessages
         /// <summary>Etiqueta PassportShort.</summary>
         public const string PassportShort = "Pasaporte";
 
+        /// <summary>Etiqueta StatusAccepted.</summary>
+        public const string StatusAccepted = "Aceptado";
+
+        /// <summary>Etiqueta StatusAcceptedWithObservations.</summary>
+        public const string StatusAcceptedWithObservations = "Aceptado con observaciones";
+
+        /// <summary>Etiqueta StatusRejected.</summary>
+        public const string StatusRejected = "Rechazado";
+
+        /// <summary>Etiqueta StatusVoided.</summary>
+        public const string StatusVoided = "Anulado";
+
+        /// <summary>Etiqueta StatusSendError.</summary>
+        public const string StatusSendError = "Error de envío";
+
+        /// <summary>Etiqueta StatusSent.</summary>
+        public const string StatusSent = "Enviado a SUNAT";
+
+        /// <summary>Etiqueta StatusPending.</summary>
+        public const string StatusPending = "Por enviar";
+
 
 
     }

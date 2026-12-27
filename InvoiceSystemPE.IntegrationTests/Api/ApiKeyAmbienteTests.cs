@@ -180,7 +180,7 @@ public sealed class ApiKeyAmbienteTests
 
     private sealed class PdfFalso : IGeneradorPdfComprobante
     {
-        public byte[] Generar(Comprobante comprobante, Empresa empresa, FormatoPdfComprobante formato)
+        public byte[] Generar(Comprobante comprobante, Empresa empresa, FormatoPdfComprobante formato, byte[] logo = null)
         {
             return System.Text.Encoding.UTF8.GetBytes($"pdf-{empresa.Id}");
         }

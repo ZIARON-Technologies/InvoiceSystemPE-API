@@ -1,5 +1,6 @@
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Application.Series;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
@@ -37,6 +38,7 @@ public sealed class CompartirComprobantesService(
     IRepositorioEnlacesCompartirComprobantes enlaces,
     IRepositorioUsuarios usuarios,
     IGeneradorPdfComprobante generadorPdf,
+    IAlmacenamientoArchivos almacenamiento,
     IRegistroAuditoria auditoria,
     OpcionesCompartirComprobantes opciones,
     TimeProvider reloj) : ICompartirComprobantesService
@@ -73,9 +75,10 @@ public sealed class CompartirComprobantesService(
         {
             EmpresaId = empresaId,
             UsuarioId = usuario?.Id,
-            Accion = "comprobante.enlace-compartido-creado",
+            Accion = AccionesAuditoria.ComprobanteEnlaceCreado,
             Entidad = nameof(Comprobante),
             EntidadId = comprobante.IdPublico.ToString(),
+            Detalle = System.Text.Json.JsonSerializer.Serialize(new { comprobante.TipoDocumento, comprobante.Serie, comprobante.Numero }),
             Fecha = ahora
         }, cancellationToken);
 
@@ -104,6 +107,8 @@ public sealed class CompartirComprobantesService(
         enlace.RevocadoEl = reloj.GetUtcNow().UtcDateTime;
         enlace.RevocadoPor = usuario?.Id;
         await enlaces.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteEnlaceRevocado, empresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
+            new { comprobante.TipoDocumento, comprobante.Serie, comprobante.Numero }, cancellationToken);
         return ApiResponse<bool>.Ok(true);
     }
 
@@ -129,7 +134,8 @@ public sealed class CompartirComprobantesService(
             return ApiResponse<ArchivoDescarga>.NotFound(AppResponseMessages.PublicApi.SharedDocumentUnavailable, AppResponseCodes.Messages.PublicApi.SharedDocumentUnavailable);
         }
 
-        var contenido = generadorPdf.Generar(enlace.Comprobante, enlace.Comprobante.Empresa, FormatoPdfComprobante.A4);
+        var contenido = generadorPdf.Generar(enlace.Comprobante, enlace.Comprobante.Empresa, FormatoPdfComprobante.A4,
+            await Empresas.LogoEmpresaService.LeerAsync(almacenamiento, enlace.Comprobante.Empresa, cancellationToken));
         var nombre = $"{enlace.Comprobante.Empresa.Ruc}-{enlace.Comprobante.TipoDocumento}-{enlace.Comprobante.Serie}-{enlace.Comprobante.Numero:00000000}.pdf";
         return ApiResponse<ArchivoDescarga>.Ok(new ArchivoDescarga(nombre, "application/pdf", contenido));
     }

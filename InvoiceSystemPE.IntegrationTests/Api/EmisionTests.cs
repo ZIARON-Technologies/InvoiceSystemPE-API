@@ -392,6 +392,59 @@ public class EmisionTests
         return cuerpo;
     }
 
+    /// <summary>
+    /// Un ítem nuevo crea su producto (con código automático) y las siguientes ventas lo reutilizan: la lista de
+    /// productos muestra cuántas veces se vendió.
+    /// </summary>
+    [Test]
+    public async Task Emitir_crea_el_producto_del_item_y_lo_reutiliza()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        var descripcion = $"Combo familiar {Guid.NewGuid():N}"[..24];
+        object Venta() => new
+        {
+            tipoDocumento = "01",
+            serie = "F001",
+            cliente = new { tipoDocumento = "6", numeroDocumento = RucCliente, nombre = "Cliente Uno S.A.C." },
+            items = new[] { new { descripcion, cantidad = 1, precioUnitario = 59.00 } },
+            enviarAhora = false
+        };
+        await EmitirAsync(Venta());
+        await EmitirAsync(Venta());
+
+        var productos = await Json(await _cliente.GetAsync($"/api/productos?buscar={Uri.EscapeDataString(descripcion)}"));
+        var producto = productos.GetProperty("items").EnumerateArray().Single();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(producto.GetProperty("codigo").GetString(), Does.StartWith("PRD-"));
+            Assert.That(producto.GetProperty("precioUnitario").GetDecimal(), Is.EqualTo(59m));
+            Assert.That(producto.GetProperty("ventas").GetInt32(), Is.EqualTo(2));
+        }
+    }
+
+    /// <summary>El logo se guarda solo si es PNG o JPG, se puede consultar y quitar.</summary>
+    [Test]
+    public async Task Logo_de_la_empresa_se_valida_guarda_y_quita()
+    {
+        // PNG de 1 × 1 píxel.
+        const string Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+        var invalido = await _cliente.PutAsJsonAsync("/api/empresas/actual/logo", new { contenidoBase64 = Convert.ToBase64String("no es imagen"u8.ToArray()) });
+        var guardado = await _cliente.PutAsJsonAsync("/api/empresas/actual/logo", new { contenidoBase64 = Png });
+        var consultado = await Json(await _cliente.GetAsync("/api/empresas/actual/logo"));
+        var quitado = await _cliente.DeleteAsync("/api/empresas/actual/logo");
+        var sinLogo = await Json(await _cliente.GetAsync("/api/empresas/actual/logo"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(invalido.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(guardado.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(consultado.GetProperty("tipoContenido").GetString(), Is.EqualTo("image/png"));
+            Assert.That(quitado.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(sinLogo.GetProperty("contenidoBase64").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        }
+    }
+
     /// <summary>La validación JSON devuelve la ruta y el código del campo anidado inválido.</summary>
     [Test]
     public async Task Validacion_json_identifica_cantidad_anidada()

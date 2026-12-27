@@ -16,7 +16,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// </summary>
 [Authorize]
 [Route("api/empresas")]
-public class EmpresasController(IAutenticacionService autenticacion, IEmpresasService empresas) : ApiController
+public class EmpresasController(IAutenticacionService autenticacion, IEmpresasService empresas, ILogoEmpresaService logos) : ApiController
 {
     [HttpGet("consultar-ruc")]
     [ProducesResponseType<ApiResponse<ConsultaRucEmpresa>>(StatusCodes.Status200OK)]
@@ -126,6 +126,44 @@ public class EmpresasController(IAutenticacionService autenticacion, IEmpresasSe
         {
             return StatusCode(operationResponse.HttpStatusCode, operationResponse);
         }
+    }
+
+    /// <summary>Logo de la empresa activa (PNG o JPG en Base64); contenido vacío si no tiene.</summary>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>El logo.</returns>
+    [HttpGet("actual/logo")]
+    [ProducesResponseType<ApiResponse<LogoEmpresa>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObtenerLogo(CancellationToken cancellationToken)
+    {
+        var operationResponse = await logos.ObtenerAsync(EmpresaActual, cancellationToken);
+        return operationResponse.Status ? Ok(operationResponse) : StatusCode(operationResponse.HttpStatusCode, operationResponse);
+    }
+
+    /// <summary>Guarda o reemplaza el logo (PNG o JPG de hasta 500 KB): sale en el PDF A4 y en el ticket.</summary>
+    /// <param name="logo">Imagen en Base64.</param>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns>El logo guardado.</returns>
+    [HttpPut("actual/logo")]
+    [RequierePermiso(Permisos.EmpresaEditar)]
+    [RequestSizeLimit(1024 * 1024)]
+    [ProducesResponseType<ApiResponse<LogoEmpresa>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GuardarLogo(LogoEmpresa logo, CancellationToken cancellationToken)
+    {
+        var operationResponse = await logos.GuardarAsync(EmpresaActual, logo, cancellationToken);
+        return operationResponse.Status ? Ok(operationResponse) : StatusCode(operationResponse.HttpStatusCode, operationResponse);
+    }
+
+    /// <summary>Quita el logo de la empresa activa.</summary>
+    /// <param name="cancellationToken">Cancela la operación.</param>
+    /// <returns><c>true</c> al quitarlo.</returns>
+    [HttpDelete("actual/logo")]
+    [RequierePermiso(Permisos.EmpresaEditar)]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> QuitarLogo(CancellationToken cancellationToken)
+    {
+        var operationResponse = await logos.QuitarAsync(EmpresaActual, cancellationToken);
+        return operationResponse.Status ? Ok(operationResponse) : StatusCode(operationResponse.HttpStatusCode, operationResponse);
     }
 
     /// <summary>Da de baja el acceso de la persona autenticada a la empresa activa sin borrar su historial.</summary>

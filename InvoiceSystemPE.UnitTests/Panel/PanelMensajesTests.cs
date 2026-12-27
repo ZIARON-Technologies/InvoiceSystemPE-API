@@ -13,7 +13,7 @@ public sealed class PanelMensajesTests
     [Test]
     public async Task Alertas_de_comprobantes_incluyen_codigos()
     {
-        var servicio = new PanelService(new PanelFalso(), null, TimeProvider.System);
+        var servicio = new PanelService(new PanelFalso(), null, null, null, TimeProvider.System);
 
         var resultado = await servicio.ObtenerEmpresaAsync(1);
         var rechazado = resultado.Value.Alertas.Single(alerta => alerta.Tipo == "error");

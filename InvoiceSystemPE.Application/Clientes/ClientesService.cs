@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Common;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
@@ -132,7 +133,7 @@ public interface IClientesService
 }
 
 /// <inheritdoc />
-public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocumentos consulta) : IClientesService
+public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocumentos consulta, IRegistroAuditoria auditoria) : IClientesService
 {
     /// <inheritdoc />
     public ApiResponse<IReadOnlyList<OpcionCatalogo>> TiposDocumento()
@@ -273,6 +274,7 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
         Aplicar(cliente, validos);
         clientes.Agregar(cliente);
         await clientes.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ClienteCreado, empresaId, nameof(Cliente), cliente.IdPublico.ToString(), Resumen(cliente), cancellationToken);
 
         return ApiResponse<ClienteDetalle>.Ok(Mapear(cliente), AppResponseMessages.Operations.CustomerCreated, AppResponseCodes.Messages.Operations.CustomerCreated);
     }
@@ -305,6 +307,7 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
 
         Aplicar(cliente, validos);
         await clientes.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ClienteActualizado, cliente.EmpresaId, nameof(Cliente), cliente.IdPublico.ToString(), Resumen(cliente), cancellationToken);
 
         return ApiResponse<ClienteDetalle>.Ok(Mapear(cliente), AppResponseMessages.Operations.CustomerUpdated, AppResponseCodes.Messages.Operations.CustomerUpdated);
     }
@@ -326,8 +329,17 @@ public sealed class ClientesService(IRepositorioClientes clientes, IConsultaDocu
 
         cliente.Activo = activo;
         await clientes.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ClienteEstadoCambiado, cliente.EmpresaId, nameof(Cliente), cliente.IdPublico.ToString(), new { cliente.Nombre, cliente.NumeroDocumento, Activo = activo }, cancellationToken);
 
         return ApiResponse<ClienteDetalle>.Ok(Mapear(cliente), AppResponseMessages.Operations.CustomerStatusUpdated, AppResponseCodes.Messages.Operations.CustomerStatusUpdated);
+    }
+
+    /// <summary>Lo que se guarda en la actividad: a quién se refiere, sin más datos personales.</summary>
+    /// <param name="cliente">Cliente.</param>
+    /// <returns>Nombre y documento.</returns>
+    private static object Resumen(Cliente cliente)
+    {
+        return new { cliente.Nombre, cliente.NumeroDocumento };
     }
 
     /// <summary>

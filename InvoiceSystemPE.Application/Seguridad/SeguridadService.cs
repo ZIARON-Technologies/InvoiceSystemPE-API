@@ -254,6 +254,7 @@ public sealed class SeguridadService(
             };
             seguridad.AgregarPerfil(perfil);
             await seguridad.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.PerfilCreado, empresaId, nameof(Perfil), perfil.IdPublico.ToString(), new { perfil.Nombre, Permisos = perfil.Permisos.Count }, cancellationToken);
 
             return ApiResponse<PerfilDetalle>.Ok(Mapear(perfil, 0), AppResponseMessages.EndpointOperations.SeguridadCrearPerfil, AppResponseCodes.Messages.EndpointOperations.SeguridadCrearPerfil);
         }, cancellationToken);
@@ -325,6 +326,7 @@ public sealed class SeguridadService(
             }
 
             await seguridad.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.PerfilActualizado, empresaId, nameof(Perfil), perfil.IdPublico.ToString(), new { perfil.Nombre, Permisos = perfil.Permisos.Count }, cancellationToken);
             var usos = await seguridad.UsosPorPerfilAsync(cuentaId, cancellationToken);
 
             return ApiResponse<PerfilDetalle>.Ok(Mapear(perfil, usos.GetValueOrDefault(perfil.Id)), AppResponseMessages.EndpointOperations.SeguridadActualizarPerfil, AppResponseCodes.Messages.EndpointOperations.SeguridadActualizarPerfil);
@@ -382,6 +384,7 @@ public sealed class SeguridadService(
 
             seguridad.QuitarPerfil(perfil);
             await seguridad.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.PerfilEliminado, empresaId, nameof(Perfil), perfil.IdPublico.ToString(), new { perfil.Nombre }, cancellationToken);
 
             return ApiResponse<bool>.Ok(true);
         }, cancellationToken);
@@ -522,6 +525,7 @@ public sealed class SeguridadService(
         }
 
         await seguridad.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.UsuarioAgregado, empresaId, nameof(EmpresaUsuario), usuario.IdPublico.ToString(), new { usuario.Correo, Perfil = perfil.Nombre }, cancellationToken);
 
         return ApiResponse<UsuarioAgregado>.Ok(new UsuarioAgregado(Mapear(acceso, usuarioActual), claveTemporal), AppResponseMessages.EndpointOperations.SeguridadAgregarUsuario, AppResponseCodes.Messages.EndpointOperations.SeguridadAgregarUsuario);
     }
@@ -581,6 +585,7 @@ public sealed class SeguridadService(
             acceso.PerfilId = perfil.Id;
             acceso.Activo = datos.Activo;
             await seguridad.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.UsuarioAccesoActualizado, empresaId, nameof(EmpresaUsuario), usuarioIdPublico.ToString(), new { acceso.Usuario?.Correo, Perfil = perfil.Nombre, datos.Activo }, cancellationToken);
 
             return ApiResponse<UsuarioEmpresa>.Ok(Mapear(acceso, usuarioActual), AppResponseMessages.EndpointOperations.SeguridadActualizarAcceso, AppResponseCodes.Messages.EndpointOperations.SeguridadActualizarAcceso);
         }, cancellationToken);

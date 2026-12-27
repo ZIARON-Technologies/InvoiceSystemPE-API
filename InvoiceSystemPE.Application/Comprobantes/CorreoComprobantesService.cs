@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Application.Series;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Correo;
@@ -76,7 +77,7 @@ public sealed class CorreoComprobantesService(
 
         var serieNumero = $"{comprobante.Serie}-{comprobante.Numero:00000000}";
         var nombreBase = $"{empresa.Ruc}-{comprobante.TipoDocumento}-{serieNumero}";
-        var pdf = generadorPdf.Generar(comprobante, empresa, FormatoPdfComprobante.A4);
+        var pdf = generadorPdf.Generar(comprobante, empresa, FormatoPdfComprobante.A4, await Empresas.LogoEmpresaService.LeerAsync(almacenamiento, empresa, cancellationToken));
         var tipo = ReglasSerie.TiposDocumento.TryGetValue(comprobante.TipoDocumento, out var nombreTipo) ? nombreTipo : AppResponseMessages.DocumentMessages.Message005;
 
         await correo.EnviarAsync(new CorreoComprobante(
@@ -98,9 +99,10 @@ public sealed class CorreoComprobantesService(
             CuentaId = empresa.CuentaId,
             EmpresaId = empresa.Id,
             UsuarioId = usuario?.Id,
-            Accion = "comprobante.enviado-correo",
+            Accion = AccionesAuditoria.ComprobanteCorreoEnviado,
             Entidad = nameof(Comprobante),
             EntidadId = comprobante.IdPublico.ToString(),
+            Detalle = System.Text.Json.JsonSerializer.Serialize(new { comprobante.TipoDocumento, comprobante.Serie, comprobante.Numero }),
             Fecha = reloj.GetUtcNow().UtcDateTime
         }, cancellationToken);
 

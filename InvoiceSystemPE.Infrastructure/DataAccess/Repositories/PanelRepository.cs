@@ -19,7 +19,13 @@ public sealed class PanelRepository(AppDbContext db) : IRepositorioPanel
             .Where(c => c.EmpresaId == empresaId && c.FechaEmision >= desde && c.FechaEmision < hastaExclusiva)
             .OrderByDescending(c => c.FechaEmision).ThenByDescending(c => c.Id)
             .Select(c => new FilaReporteComprobante(c.IdPublico, c.TipoDocumento, c.Serie, c.Numero,
-                c.FechaEmision, c.ClienteNombre, c.ClienteNumeroDocumento, c.Moneda, c.Total, c.Estado, c.SunatMensaje))
+                c.FechaEmision, c.ClienteNombre, c.ClienteNumeroDocumento, c.Moneda, c.Total, c.Estado, c.SunatMensaje)
+            {
+                Id = c.Id,
+                DocumentoModificado = c.DocModificadoSerie != null && c.DocModificadoNumero != null
+                    ? c.DocModificadoSerie + "-" + c.DocModificadoNumero.Value.ToString("D8")
+                    : null
+            })
             .ToListAsync(cancellationToken);
     }
 
@@ -61,7 +67,9 @@ public sealed class PanelRepository(AppDbContext db) : IRepositorioPanel
             .Select(g => new
             {
                 EmpresaId = g.Key,
-                TotalVentas = g.Where(c => c.Estado == Common.Enums.EstadoComprobante.Aceptado || c.Estado == Common.Enums.EstadoComprobante.AceptadoConObservaciones).Sum(c => (decimal?)c.Total) ?? 0m,
+                // Ventas en soles aceptadas: la nota de crédito resta.
+                TotalVentas = g.Where(c => (c.Estado == Common.Enums.EstadoComprobante.Aceptado || c.Estado == Common.Enums.EstadoComprobante.AceptadoConObservaciones) && c.Moneda == Moneda.Soles)
+                    .Sum(c => (decimal?)(c.TipoDocumento == TipoDocumento.NotaCredito ? -c.Total : c.Total)) ?? 0m,
                 Emitidos = g.Count(),
                 Pendientes = g.Count(c => c.Estado == Common.Enums.EstadoComprobante.PendienteEnvio || c.Estado == Common.Enums.EstadoComprobante.Enviado || c.Estado == Common.Enums.EstadoComprobante.ErrorEnvio),
                 Rechazados = g.Count(c => c.Estado == Common.Enums.EstadoComprobante.Rechazado)
