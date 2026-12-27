@@ -76,13 +76,13 @@ public class AnulacionYSituacionTests
         await AgregarAsync(db, new Comprobante { Id = 3, EmpresaId = 1, IdPublico = Guid.NewGuid(), TipoDocumento = "01", Serie = "F001", Numero = 2, Estado = EstadoComprobante.Aceptado });
         var repositorio = new ComprobantesRepository(db);
 
-        var notasDeLaFactura = await repositorio.BuscarAsync(new FiltroComprobantes("07", Texto: "F001-1"), 1, 20);
+        var (Items, _) = await repositorio.BuscarAsync(new FiltroComprobantes("07", Texto: "F001-1"), 1, 20);
         var facturaDeLaNota = await repositorio.BuscarAsync(new FiltroComprobantes("01", Texto: "FC01-1"), 1, 20);
         var conNotaCredito = await repositorio.BuscarAsync(new FiltroComprobantes("01", Situacion: SituacionComprobanteFiltro.ConNotaCredito), 1, 20);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(notasDeLaFactura.Items.Select(c => c.Serie), Is.EqualTo(["FC01"]));
+            Assert.That(Items.Select(c => c.Serie), Is.EqualTo(["FC01"]));
             Assert.That(facturaDeLaNota.Items.Select(c => c.Id), Is.EqualTo([factura.Id]));
             Assert.That(conNotaCredito.Items.Select(c => c.Id), Is.EqualTo([factura.Id]));
         }

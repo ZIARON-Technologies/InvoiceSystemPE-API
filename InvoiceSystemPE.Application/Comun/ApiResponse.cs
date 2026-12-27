@@ -1,5 +1,5 @@
-using System.Text.Json.Serialization;
 using InvoiceSystemPE.Common;
+using System.Text.Json.Serialization;
 
 namespace InvoiceSystemPE.Application.Comun;
 
@@ -52,7 +52,21 @@ public sealed partial class ApiResponse<T>(bool status, T value, string message,
 
     /// <summary>Estado HTTP asociado al resultado; no forma parte del contenido JSON.</summary>
     [JsonIgnore]
-    public int HttpStatusCode { get; init; } = status ? 200 : int.TryParse(errorCode, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var parsedStatus) ? parsedStatus : 500;
+    public int HttpStatusCode { get; init; } = EstadoHttp(status, errorCode);
+
+    /// <summary>Estado HTTP del resultado: 200 si fue correcto; si no, el código de error numérico o 500.</summary>
+    /// <param name="status">Indica si la operación fue correcta.</param>
+    /// <param name="errorCode">Código de error recibido.</param>
+    /// <returns>El estado HTTP.</returns>
+    private static int EstadoHttp(bool status, string errorCode)
+    {
+        if (status)
+        {
+            return 200;
+        }
+
+        return int.TryParse(errorCode, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var estado) ? estado : 500;
+    }
 
     /// <summary>Asigna el mensaje de la operación solo cuando el resultado es satisfactorio.</summary>
     /// <param name="message">Mensaje de éxito de la operación.</param>

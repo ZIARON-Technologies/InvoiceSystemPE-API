@@ -1,15 +1,13 @@
 using InvoiceSystemPE.Application.Comun;
-using System.Reflection;
-using System.Text.Json;
-
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.WebAPI.Respuestas;
-
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
+using System.Reflection;
+using System.Text.Json;
 
 namespace InvoiceSystemPE.IntegrationTests.Api;
 
@@ -306,7 +304,8 @@ public sealed class ApiResponseFilterTests
         var problema = new ValidationProblemDetails(new Dictionary<string, string[]>
         {
             ["codigo"] = [AppResponseMessages.Product.InvalidCode]
-        }) { Status = StatusCodes.Status400BadRequest, Title = AppResponseMessages.Error.InvalidData };
+        })
+        { Status = StatusCodes.Status400BadRequest, Title = AppResponseMessages.Error.InvalidData };
         var contexto = Contexto(new ObjectResult(problema) { StatusCode = StatusCodes.Status400BadRequest });
 
         new ApiResponseFilter().OnResultExecuting(contexto);
@@ -362,7 +361,8 @@ public sealed class ApiResponseFilterTests
         var problema = new ValidationProblemDetails(new Dictionary<string, string[]>
         {
             ["serie"] = ["La serie indicada no es válida."]
-        }) { Status = StatusCodes.Status400BadRequest, Title = AppResponseMessages.Error.InvalidData };
+        })
+        { Status = StatusCodes.Status400BadRequest, Title = AppResponseMessages.Error.InvalidData };
         problema.Extensions["messageCodes"] = new Dictionary<string, string[]>
         {
             ["serie"] = [AppResponseCodes.Messages.DomainTemplates.Message008]

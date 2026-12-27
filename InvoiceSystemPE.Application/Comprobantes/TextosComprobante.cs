@@ -75,7 +75,7 @@ public static class TextosComprobante
     /// <returns>La situación.</returns>
     public static SituacionComprobante Situacion(EstadoComprobante estado, string documentoModificado, SituacionComprobanteDatos datos)
     {
-        // Ya anulado: el estado lo dice todo. Una anulación aceptada deja el comprobante en Anulado.
+        // Ya anulado: basta con el estado. Una anulación aceptada deja el comprobante en Anulado.
         var anulacion = estado == EstadoComprobante.Anulado ? null : datos?.EstadoAnulacion switch
         {
             EstadoEnvioLote.Generado or EstadoEnvioLote.Enviado or EstadoEnvioLote.ErrorEnvio => "EnProceso",

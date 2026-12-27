@@ -1,6 +1,4 @@
 using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.WebAPI.Respuestas;
-using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Productos;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -35,7 +33,7 @@ public sealed class ProductosController(IProductosService productos) : ApiContro
     public async Task<IActionResult> Buscar([FromQuery] string buscar, [FromQuery] bool incluirInactivos = false,
         [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, [FromQuery] string tipoAfectacionIgv = null, CancellationToken cancellationToken = default)
     {
-        var response = await productos.BuscarAsync(buscar, incluirInactivos, pagina, tamano, cancellationToken, tipoAfectacionIgv);
+        var response = await productos.BuscarAsync(buscar, incluirInactivos, pagina, tamano, tipoAfectacionIgv, cancellationToken);
 
         if (response.Status)
         {

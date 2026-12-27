@@ -37,9 +37,8 @@ public sealed class AutorizacionesRenovacionRepository(AppDbContext db) : IRepos
             return null;
         }
 
-        var precio = periodo.PropuestaPersonalizadaId is null
-            ? periodo.Ciclo == CicloFacturacion.Mensual ? periodo.Suscripcion.Plan.PrecioMensual : periodo.Suscripcion.Plan.PrecioAnual
-            : CondicionesRenovacionPersonalizada.Precio(periodo, usuarioId);
+        var precioPlan = periodo.Ciclo == CicloFacturacion.Mensual ? periodo.Suscripcion.Plan.PrecioMensual : periodo.Suscripcion.Plan.PrecioAnual;
+        var precio = periodo.PropuestaPersonalizadaId is null ? precioPlan : CondicionesRenovacionPersonalizada.Precio(periodo, usuarioId);
         if (precio <= 0 || importe != precio)
         {
             return null;

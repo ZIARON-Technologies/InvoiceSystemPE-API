@@ -1,6 +1,6 @@
-using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
@@ -136,7 +136,7 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
         var recientes = comprobantes.Take(MaximoRecientes).ToList();
         var situaciones = comprobantesRepositorio is null
             ? []
-            : await comprobantesRepositorio.ObtenerSituacionAsync(recientes.Select(c => c.Id).ToList(), cancellationToken);
+            : await comprobantesRepositorio.ObtenerSituacionAsync([.. recientes.Select(c => c.Id)], cancellationToken);
         var ventasSemana = Enumerable.Range(0, DiasSemana).Select(d => inicioSemana.AddDays(d))
             .Select(fecha => new VentaDiariaPanel(fecha, VentasDel(fecha)))
             .ToList();
@@ -152,7 +152,7 @@ public sealed class PanelService(IRepositorioPanel panel, IRepositorioEmpresas e
             deHoy.Count,
             comprobantes.Count(EsPendiente), comprobantes.Count(c => c.Estado == EstadoComprobante.Rechazado),
             ventasSemana,
-            recientes.Select(c => MapearComprobante(c) with { Situacion = TextosComprobante.Situacion(c.Estado, c.DocumentoModificado, situaciones.GetValueOrDefault(c.Id)) }).ToList(),
+            [.. recientes.Select(c => MapearComprobante(c) with { Situacion = TextosComprobante.Situacion(c.Estado, c.DocumentoModificado, situaciones.GetValueOrDefault(c.Id)) })],
             CrearAlertas(comprobantes, null, hoy))
         {
             VentasAyer = VentasDel(hoy.AddDays(-1)),

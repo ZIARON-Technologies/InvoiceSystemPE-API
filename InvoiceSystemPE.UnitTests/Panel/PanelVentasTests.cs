@@ -28,7 +28,7 @@ public sealed class PanelVentasTests
             Assert.That(panel.Anulados, Is.EqualTo(1));
             Assert.That(panel.Rechazados, Is.EqualTo(1));
             Assert.That(panel.PorTipo.Single(t => t.TipoDocumento == "07").Cantidad, Is.EqualTo(1));
-            Assert.That(panel.UltimosComprobantes.First().TipoNombre, Is.EqualTo("Boleta electrónica"));
+            Assert.That(panel.UltimosComprobantes[0].TipoNombre, Is.EqualTo("Boleta electrónica"));
             Assert.That(panel.Alertas.Single(a => a.Tipo == "error").Ruta, Is.EqualTo("/ventas/comprobantes/facturas?estado=Rechazado"));
         }
     }
@@ -64,7 +64,8 @@ public sealed class PanelVentasTests
     {
         public Task<IReadOnlyList<FilaReporteComprobante>> ListarComprobantesAsync(int empresaId, DateTime desde, DateTime hastaExclusiva, CancellationToken cancellationToken = default)
         {
-            var hoy = new DateTime(2026, 12, 27, 9, 0, 0);
+            // Hora de Perú, como guarda la API la fecha de emisión (sin zona).
+            var hoy = new DateTime(2026, 12, 27, 9, 0, 0, DateTimeKind.Unspecified);
             var ayer = hoy.AddDays(-1);
             IReadOnlyList<FilaReporteComprobante> comprobantes =
             [

@@ -1,10 +1,11 @@
-using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Application.Series;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -33,6 +34,7 @@ public interface ICompartirComprobantesService
 }
 
 /// <inheritdoc />
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Dependencias inyectadas: repositorios, generador de PDF con logo, auditoría, opciones y reloj.")]
 public sealed class CompartirComprobantesService(
     IRepositorioComprobantes comprobantes,
     IRepositorioEnlacesCompartirComprobantes enlaces,

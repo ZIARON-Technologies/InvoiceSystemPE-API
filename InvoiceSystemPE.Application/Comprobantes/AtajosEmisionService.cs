@@ -9,7 +9,7 @@ namespace InvoiceSystemPE.Application.Comprobantes;
 /// <summary>
 /// Atajos para emitir más rápido: repetir los ítems de la última venta a un cliente y proponer los ítems que la empresa
 /// vende con más frecuencia. Solo leen ventas ya emitidas (facturas y boletas, sin anticipos, rechazados ni anulados);
-/// el usuario revisa y ajusta todo antes de emitir.
+/// el usuario revisa y ajusta los datos antes de emitir.
 /// </summary>
 public interface IAtajosEmisionService
 {

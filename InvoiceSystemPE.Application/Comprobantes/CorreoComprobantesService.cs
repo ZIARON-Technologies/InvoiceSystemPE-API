@@ -1,9 +1,9 @@
-using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Application.Series;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Correo;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -32,7 +32,7 @@ public interface ICorreoComprobantesService
 }
 
 /// <inheritdoc />
-[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Dependencias inyectadas: repositorios, generador de PDF con logo, correo, auditoría y reloj.")]
 public sealed class CorreoComprobantesService(
     IRepositorioComprobantes comprobantes,
     IRepositorioEmpresas empresas,

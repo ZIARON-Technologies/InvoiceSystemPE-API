@@ -1,7 +1,7 @@
-using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Application.Clientes;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Application.Suscripciones;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
@@ -419,7 +419,7 @@ public sealed class ComprobantesService(
             new FiltroComprobantes(TextHelper.Clean(filtro.TipoDocumento), filtro.Estado, filtro.Desde, filtro.Hasta, TextHelper.Clean(filtro.Buscar), filtro.Situacion),
             pagina, tamano, cancellationToken);
 
-        var situaciones = await comprobantes.ObtenerSituacionAsync(items.Select(c => c.Id).ToList(), cancellationToken);
+        var situaciones = await comprobantes.ObtenerSituacionAsync([.. items.Select(c => c.Id)], cancellationToken);
         var resumenes = items.Select(c => Resumen(c) with { Situacion = Situacion(c, situaciones.GetValueOrDefault(c.Id)) }).ToList();
 
         return ApiResponse<Pagina<ComprobanteResumen>>.Ok(new Pagina<ComprobanteResumen>(resumenes, total, pagina, tamano), AppResponseMessages.DocumentOperations.DocumentsListed, AppResponseCodes.Messages.DocumentOperations.DocumentsListed);

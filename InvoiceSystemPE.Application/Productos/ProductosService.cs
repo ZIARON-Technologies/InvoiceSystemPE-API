@@ -1,6 +1,6 @@
+using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Seguridad;
-using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -38,7 +38,7 @@ public interface IProductosService
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <param name="tipoAfectacionIgv">Familia de afectación del IGV (10, 20 o 30); vacío: todas.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<ApiResponse<Pagina<ProductoDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default, string tipoAfectacionIgv = null);
+    Task<ApiResponse<Pagina<ProductoDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, string tipoAfectacionIgv = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene la información solicitada.
@@ -95,12 +95,12 @@ public sealed class ProductosService(IRepositorioProductos productos, ICatalogos
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <param name="tipoAfectacionIgv">Familia de afectación del IGV (10, 20 o 30); vacío: todas.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<ApiResponse<Pagina<ProductoDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default, string tipoAfectacionIgv = null)
+    public async Task<ApiResponse<Pagina<ProductoDetalle>>> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, string tipoAfectacionIgv = null, CancellationToken cancellationToken = default)
     {
         pagina = Math.Max(1, pagina);
         tamano = Math.Clamp(tamano, 1, TamanoMaximo);
-        var (items, total) = await productos.BuscarAsync(TextHelper.Clean(texto), incluirInactivos, pagina, tamano, cancellationToken, TextHelper.Clean(tipoAfectacionIgv));
-        var ventas = await productos.VentasAsync(items.Select(p => p.Id).ToList(), cancellationToken);
+        var (items, total) = await productos.BuscarAsync(TextHelper.Clean(texto), incluirInactivos, pagina, tamano, TextHelper.Clean(tipoAfectacionIgv), cancellationToken);
+        var ventas = await productos.VentasAsync([.. items.Select(p => p.Id)], cancellationToken);
         var detalles = items.Select(p =>
         {
             var (cantidad, ultima) = ventas.GetValueOrDefault(p.Id);

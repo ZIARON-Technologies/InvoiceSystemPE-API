@@ -21,7 +21,7 @@ public sealed class ProductosRepository(AppDbContext db) : IRepositorioProductos
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<(List<Producto> Items, int Total)> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default, string tipoAfectacionIgv = null)
+    public async Task<(List<Producto> Items, int Total)> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, string tipoAfectacionIgv = null, CancellationToken cancellationToken = default)
     {
         var consulta = db.Productos.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(tipoAfectacionIgv))
@@ -95,7 +95,7 @@ public sealed class ProductosRepository(AppDbContext db) : IRepositorioProductos
         var filas = await db.Set<ComprobanteItem>().AsNoTracking()
             .Where(i => i.ProductoId != null && ids.Contains(i.ProductoId.Value)
                 && i.Comprobante.Estado != Common.Enums.EstadoComprobante.Rechazado && i.Comprobante.Estado != Common.Enums.EstadoComprobante.Anulado)
-            .GroupBy(i => i.ProductoId!.Value)
+            .GroupBy(i => i.ProductoId.Value)
             .Select(g => new { Id = g.Key, Ventas = g.Select(i => i.ComprobanteId).Distinct().Count(), Ultima = g.Max(i => (DateTime?)i.Comprobante.FechaEmision) })
             .ToListAsync(cancellationToken);
 

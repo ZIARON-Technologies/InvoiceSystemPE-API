@@ -17,7 +17,7 @@ public interface IRepositorioProductos
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<(List<Producto> Items, int Total)> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, CancellationToken cancellationToken = default, string tipoAfectacionIgv = null);
+    Task<(List<Producto> Items, int Total)> BuscarAsync(string texto, bool incluirInactivos, int pagina, int tamano, string tipoAfectacionIgv = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Productos (activos o no) que coinciden por código o por descripción con los ítems que se emiten, para vincularlos.

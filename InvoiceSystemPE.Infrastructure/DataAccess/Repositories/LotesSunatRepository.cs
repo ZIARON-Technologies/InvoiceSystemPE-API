@@ -98,18 +98,15 @@ public sealed class LotesSunatRepository(AppDbContext db) : IRepositorioLotesSun
             })
             .ToListAsync(cancellationToken);
 
-        return resumenes.Concat(bajas)
+        return [.. resumenes.Concat(bajas)
             .Select(x => x.Lote with
             {
                 // Se guardan en UTC; el panel muestra la hora de Perú, como la fecha de emisión.
                 FechaSolicitud = x.CreadoEl + HoraPeru.DiferenciaUtc,
                 FechaRespuesta = x.FechaRespuesta + HoraPeru.DiferenciaUtc,
-                Comprobantes = x.Comprobantes
-                    .Select(c => new ComprobanteLote(c.TipoDocumento, $"{c.Serie}-{c.Numero.ToString("D8", CultureInfo.InvariantCulture)}"))
-                    .ToList()
+                Comprobantes = [.. x.Comprobantes.Select(c => new ComprobanteLote(c.TipoDocumento, $"{c.Serie}-{c.Numero.ToString("D8", CultureInfo.InvariantCulture)}"))]
             })
-            .OrderByDescending(x => x.FechaSolicitud)
-            .ToList();
+            .OrderByDescending(x => x.FechaSolicitud)];
     }
 
     /// <summary>

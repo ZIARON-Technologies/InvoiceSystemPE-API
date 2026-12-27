@@ -1,6 +1,5 @@
-using InvoiceSystemPE.Common;
 using Azure.Identity;
-
+using InvoiceSystemPE.Common;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

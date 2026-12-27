@@ -56,7 +56,9 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <param name="c">Comprobante.</param>
     /// <param name="empresa">Emisor.</param>
     /// <param name="logo">Logo de la empresa o <c>null</c>.</param>
+#pragma warning disable S3776
     private static void A4(IContainer contenedor, Comprobante c, Empresa empresa, byte[] logo)
+#pragma warning restore S3776
     {
         contenedor.Column(columna =>
         {
@@ -65,11 +67,12 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             {
                 if (logo is not null)
                 {
-                    // El logo ocupa hasta 110 × 70 pt y conserva su proporción.
-                    fila.ConstantItem(110).PaddingRight(12).AlignMiddle().MaxHeight(70).Image(logo).FitArea();
+                    // El logo ocupa hasta 110 × 70 pt y conserva su proporción. Logo, datos del emisor y recuadro del RUC
+                    // comparten el mismo eje vertical (centrados), así la cabecera se ve pareja aunque falten teléfono o correo.
+                    fila.ConstantItem(110).PaddingRight(12).AlignMiddle().AlignLeft().MaxHeight(70).Image(logo).FitArea();
                 }
 
-                fila.RelativeItem().PaddingRight(12).Column(emisor =>
+                fila.RelativeItem().PaddingRight(12).AlignMiddle().Column(emisor =>
                 {
                     emisor.Spacing(1.5f);
                     emisor.Item().PaddingBottom(2).Text(empresa.RazonSocial).Bold().FontSize(13);
@@ -180,12 +183,14 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
         });
     }
 
-    /// <summary>Formato ticket de 80 mm: todo centrado y en una sola columna.</summary>
+    /// <summary>Formato ticket de 80 mm: centrado y en una sola columna.</summary>
     /// <param name="contenedor">Contenido de la página.</param>
     /// <param name="c">Comprobante.</param>
     /// <param name="empresa">Emisor.</param>
     /// <param name="logo">Logo de la empresa o <c>null</c>.</param>
+#pragma warning disable S3776
     private static void Ticket(IContainer contenedor, Comprobante c, Empresa empresa, byte[] logo)
+#pragma warning restore S3776
     {
         // Entre grupos hay aire (Spacing del contenedor); dentro de cada grupo, las líneas van juntas pero legibles.
         contenedor.Column(columna =>
@@ -194,7 +199,8 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             if (logo is not null)
             {
                 // En el ticket va centrado arriba, hasta 40 × 18 mm (las tiqueteras imprimen en blanco y negro).
-                columna.Item().AlignCenter().Width(40, Unit.Millimetre).MaxHeight(18, Unit.Millimetre).Image(logo).FitArea();
+                // MaxWidth (no Width) deja que el recuadro tome el ancho real de la imagen, así AlignCenter la centra.
+                columna.Item().AlignCenter().MaxWidth(40, Unit.Millimetre).MaxHeight(18, Unit.Millimetre).Image(logo).FitArea();
             }
 
             columna.Item().AlignCenter().Column(emisor =>
@@ -448,10 +454,9 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     /// <returns>Los datos de contacto.</returns>
     private static List<string> Contactos(Empresa empresa)
     {
-        return new[] { empresa.Telefono, empresa.Correo, empresa.SitioWeb }
+        return [.. new[] { empresa.Telefono, empresa.Correo, empresa.SitioWeb }
             .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Select(x => x.Trim())
-            .ToList();
+            .Select(x => x.Trim())];
     }
 
     /// <summary>Serie y número con 8 dígitos.</summary>

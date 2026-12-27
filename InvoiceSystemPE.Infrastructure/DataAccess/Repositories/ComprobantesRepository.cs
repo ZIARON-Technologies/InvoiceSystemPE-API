@@ -39,7 +39,9 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
     /// <param name="tamano">Valor de entrada 'tamano'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
+#pragma warning disable S3776
     public async Task<(List<Comprobante> Items, int Total)> BuscarAsync(FiltroComprobantes filtro, int pagina, int tamano, CancellationToken cancellationToken = default)
+#pragma warning restore S3776
     {
         ArgumentNullException.ThrowIfNull(filtro);
         var consulta = db.Comprobantes.AsNoTracking();
@@ -155,7 +157,7 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
         var notas = await db.Comprobantes.AsNoTracking()
             .Where(c => c.DocumentoModificadoId != null && ids.Contains(c.DocumentoModificadoId.Value)
                 && c.Estado != EstadoComprobante.Rechazado && c.Estado != EstadoComprobante.Anulado)
-            .GroupBy(c => new { Id = c.DocumentoModificadoId!.Value, c.TipoDocumento })
+            .GroupBy(c => new { Id = c.DocumentoModificadoId.Value, c.TipoDocumento })
             .Select(g => new { g.Key.Id, g.Key.TipoDocumento, Cantidad = g.Count() })
             .ToListAsync(cancellationToken);
 

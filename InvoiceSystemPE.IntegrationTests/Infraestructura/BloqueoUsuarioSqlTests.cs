@@ -10,7 +10,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace InvoiceSystemPE.IntegrationTests.Infraestructura;

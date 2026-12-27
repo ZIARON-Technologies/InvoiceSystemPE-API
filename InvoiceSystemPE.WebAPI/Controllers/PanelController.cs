@@ -1,11 +1,8 @@
 using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.WebAPI.Respuestas;
-using InvoiceSystemPE.Common;
-using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Application.Panel;
+using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -59,7 +56,7 @@ public sealed class PanelController(IPanelService panel) : ApiController
     /// <param name="desde">Fecha inicial inclusiva, formato AAAA-MM-DD.</param>
     /// <param name="hasta">Fecha final inclusiva, formato AAAA-MM-DD.</param>
     /// <param name="tipoDocumento">Tipo (catálogo 01); vacío: todos.</param>
-    /// <param name="estado">Estado; vacío: todos. "Aceptado" incluye con observaciones y "PendienteEnvio" todo lo que espera a SUNAT.</param>
+    /// <param name="estado">Estado; vacío: todos. "Aceptado" incluye con observaciones y "PendienteEnvio" lo que aún espera a SUNAT.</param>
     /// <param name="cancellationToken">Token para cancelar la consulta.</param>
     /// <returns>Totales y comprobantes del período.</returns>
     [HttpGet("ventas")]

@@ -173,7 +173,12 @@ Además:
 - `namespace X;` de archivo (sin llaves). `sealed` en clases que no se heredan y `record` para datos de entrada y salida.
 - **Listas:** como pide Visual Studio (IDE0305), una consulta LINQ se materializa con la expresión de colección
   `[.. consulta]` (equivale a `.ToList()` / `.ToArray()` según el tipo de destino; `..` = "todos los elementos de").
-  `.ToHashSet()` y `.ToDictionary()` se mantienen. Listas literales cortas: `["a", "b"]` o `[]`.
+  Regla para decidir: si el destino tiene **tipo declarado** (lo que devuelve el método, una propiedad, un parámetro o
+  una variable con tipo), `[.. consulta]`; si es **`var`**, `.ToList()`, porque `[..]` necesita saber qué tipo crear.
+  `.ToHashSet()` y `.ToDictionary()` se mantienen. Listas literales cortas: `["a", "b"]` o `[]`. Para comprobarlo:
+  `dotnet format style InvoiceSystemPE.sln --verify-no-changes --diagnostics IDE0305 --severity info` (sin avisos).
+- **Sin operador `!` (null-forgiving):** los proyectos tienen `<Nullable>disable</Nullable>`, así que `x!.Valor` no
+  aporta nada y Sonar lo marca (S8970). Usar `x.Valor`, `x?.Valor` o validar el nulo antes.
 - **Validaciones con `if` y llaves** (guard clauses: `if (...) { return ...; }` y luego el caso normal). El ternario solo
   para elecciones simples de una línea; nunca encadenado ni con `throw` dentro.
 - Constructores primarios cuando la clase solo guarda dependencias (`public sealed class X(IRepo repo)`).

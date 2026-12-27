@@ -1,5 +1,4 @@
 using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Domain.Seguridad;
 
 namespace InvoiceSystemPE.Application.Autenticacion;
 

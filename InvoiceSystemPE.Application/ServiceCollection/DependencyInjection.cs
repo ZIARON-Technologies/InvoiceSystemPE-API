@@ -1,6 +1,5 @@
-using InvoiceSystemPE.Application.Monitoreo;
-using InvoiceSystemPE.Application.Catalogos;
 using InvoiceSystemPE.Application.Autenticacion;
+using InvoiceSystemPE.Application.Catalogos;
 using InvoiceSystemPE.Application.Clientes;
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.Empresas;
@@ -8,6 +7,7 @@ using InvoiceSystemPE.Application.GuiasRemision;
 using InvoiceSystemPE.Application.Integraciones;
 using InvoiceSystemPE.Application.Lotes;
 using InvoiceSystemPE.Application.MiPerfil;
+using InvoiceSystemPE.Application.Monitoreo;
 using InvoiceSystemPE.Application.Panel;
 using InvoiceSystemPE.Application.Productos;
 using InvoiceSystemPE.Application.Seguridad;
@@ -15,7 +15,6 @@ using InvoiceSystemPE.Application.Series;
 using InvoiceSystemPE.Application.Suscripciones;
 using InvoiceSystemPE.Application.Trazabilidad;
 using InvoiceSystemPE.Application.Webhooks;
-
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

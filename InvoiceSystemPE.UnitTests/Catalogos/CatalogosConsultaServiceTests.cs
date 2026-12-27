@@ -1,6 +1,6 @@
-using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Application.Catalogos;
 using InvoiceSystemPE.Common;
+using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 

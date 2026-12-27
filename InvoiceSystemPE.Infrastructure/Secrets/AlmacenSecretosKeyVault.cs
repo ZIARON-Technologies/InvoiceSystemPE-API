@@ -1,9 +1,7 @@
-using InvoiceSystemPE.Common;
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
-
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
-
 using Microsoft.Extensions.Options;
 
 namespace InvoiceSystemPE.Infrastructure.Secrets;
