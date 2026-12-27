@@ -67,9 +67,10 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             {
                 if (logo is not null)
                 {
-                    // El logo ocupa hasta 110 × 70 pt y conserva su proporción. Logo, datos del emisor y recuadro del RUC
-                    // comparten el mismo eje vertical (centrados), así la cabecera se ve pareja aunque falten teléfono o correo.
-                    fila.ConstantItem(110).PaddingRight(12).AlignMiddle().AlignLeft().MaxHeight(70).Image(logo).FitArea();
+                    // El logo ocupa hasta 130 × 70 pt y conserva su proporción; AutoItem toma solo el ancho real de la imagen,
+                    // así un logo cuadrado no deja un hueco y uno alargado no queda diminuto. Logo, datos del emisor y
+                    // recuadro del RUC comparten el mismo eje vertical (centrados), aunque falten teléfono o correo.
+                    fila.AutoItem().PaddingRight(14).AlignMiddle().MaxWidth(130).MaxHeight(70).Image(logo).FitArea();
                 }
 
                 fila.RelativeItem().PaddingRight(12).AlignMiddle().Column(emisor =>
@@ -198,9 +199,9 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             columna.Spacing(7);
             if (logo is not null)
             {
-                // En el ticket va centrado arriba, hasta 40 × 18 mm (las tiqueteras imprimen en blanco y negro).
+                // En el ticket va centrado arriba, hasta 56 × 18 mm (las tiqueteras imprimen en blanco y negro).
                 // MaxWidth (no Width) deja que el recuadro tome el ancho real de la imagen, así AlignCenter la centra.
-                columna.Item().AlignCenter().MaxWidth(40, Unit.Millimetre).MaxHeight(18, Unit.Millimetre).Image(logo).FitArea();
+                columna.Item().AlignCenter().MaxWidth(56, Unit.Millimetre).MaxHeight(18, Unit.Millimetre).Image(logo).FitArea();
             }
 
             columna.Item().AlignCenter().Column(emisor =>
