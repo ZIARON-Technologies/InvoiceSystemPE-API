@@ -1250,6 +1250,9 @@ public static partial class AppResponseMessages
         /// <summary>Logo no válido.</summary>
         public const string Validation139 = "El logo debe ser una imagen PNG o JPG de hasta 500 KB.";
 
+        /// <summary>Descuento del ítem no válido.</summary>
+        public const string Validation140 = "El descuento debe ser mayor o igual a cero y menor que el importe del ítem; usa el monto o el porcentaje, no ambos.";
+
         /// <summary>Usuario de plataforma no encontrado por correo.</summary>
         public const string NotFound041 = "No encontramos un usuario con ese correo.";
 

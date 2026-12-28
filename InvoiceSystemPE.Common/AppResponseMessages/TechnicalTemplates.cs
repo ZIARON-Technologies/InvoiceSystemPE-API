@@ -61,5 +61,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Plantilla técnica Message019.</summary>
         public const string Message019 = "Este generador no admite el tipo '{0}'.";
+
+        /// <summary>Plantilla técnica Message020.</summary>
+        public const string Message020 = "Ítem {0}: el descuento debe ser menor que el importe del ítem.";
     }
 }

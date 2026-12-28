@@ -176,6 +176,21 @@ public static partial class AppResponseMessages
         /// <summary>Etiqueta Discounts.</summary>
         public const string Discounts = "Descuentos";
 
+        /// <summary>Etiqueta DiscountShort (columna del A4).</summary>
+        public const string DiscountShort = "Desc.";
+
+        /// <summary>Etiqueta ItemDiscount (línea bajo el ítem en el ticket).</summary>
+        public const string ItemDiscount = "Descuento";
+
+        /// <summary>Etiqueta GlobalDiscount.</summary>
+        public const string GlobalDiscount = "Descuento global";
+
+        /// <summary>Etiqueta TotalDiscounts (descuentos de los ítems, con IGV).</summary>
+        public const string TotalDiscounts = "Total descuentos";
+
+        /// <summary>Etiqueta ItemCount.</summary>
+        public const string ItemCount = "N.° de ítems:";
+
         /// <summary>Etiqueta Igv.</summary>
         public const string Igv = "IGV ({0:0.##} %)";
 
@@ -241,8 +256,5 @@ public static partial class AppResponseMessages
 
         /// <summary>Etiqueta StatusPending.</summary>
         public const string StatusPending = "Por enviar";
-
-
-
     }
 }

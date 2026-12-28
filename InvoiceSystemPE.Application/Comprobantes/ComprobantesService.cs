@@ -861,11 +861,18 @@ public sealed class ComprobantesService(
             errores.SetError($"{campo}.descuentoPorcentaje", AppResponseMessages.BusinessErrors.Validation013, AppResponseCodes.Messages.BusinessErrors.Validation013);
         }
 
+        // El descuento por monto (con IGV) deja algo por cobrar y no se combina con el porcentaje.
+        if (item.DescuentoMonto < 0 || (item.DescuentoMonto > 0 && (item.DescuentoPorcentaje != 0
+            || item.DescuentoMonto >= Math.Round(item.Cantidad * item.PrecioUnitario, 2, MidpointRounding.AwayFromZero))))
+        {
+            errores.SetError($"{campo}.descuentoMonto", AppResponseMessages.BusinessErrors.Validation140, AppResponseCodes.Messages.BusinessErrors.Validation140);
+        }
+
         var unidad = string.IsNullOrWhiteSpace(item.UnidadMedida) ? UnidadMedida.Unidad : item.UnidadMedida.Trim().ToUpperInvariant();
         var afectacion = string.IsNullOrWhiteSpace(item.TipoAfectacionIgv) ? TipoAfectacionIgv.Gravado : item.TipoAfectacionIgv.Trim();
 
         return new LineaVenta(
-            new ItemVenta(item.Cantidad, item.PrecioUnitario, afectacion, item.DescuentoPorcentaje, item.AfectoIcbper),
+            new ItemVenta(item.Cantidad, item.PrecioUnitario, afectacion, item.DescuentoPorcentaje, item.AfectoIcbper, item.DescuentoMonto),
             descripcion ?? string.Empty,
             unidad,
             TextHelper.Clean(item.Codigo),
@@ -1381,7 +1388,11 @@ public sealed class ComprobantesService(
         c.IntentosEnvio, c.FechaEnvio, c.FechaRespuesta, c.ProximoIntento, c.RutaXml is not null, c.RutaCdr is not null,
         [.. c.Items.OrderBy(i => i.Orden).Select(i => new ItemDetalle(
             i.Orden, i.Codigo, i.Descripcion, i.UnidadMedida, i.Cantidad, i.ValorUnitario, i.PrecioUnitario, i.TipoAfectacionIgv,
-            i.Descuento, i.ValorVenta, i.Igv, i.Icbper, i.Total, i.CodigoProductoSunat))],
+            i.Descuento, i.ValorVenta, i.Igv, i.Icbper, i.Total, i.CodigoProductoSunat)
+        {
+            PrecioLista = ImportesItem.PrecioLista(i),
+            DescuentoConIgv = ImportesItem.DescuentoConIgv(i)
+        })],
         [.. c.Cuotas.OrderBy(q => q.Numero).Select(q => new CuotaDetalle(q.Numero, q.Monto, q.FechaVencimiento))])
         {
             TipoCambio = c.TipoCambio,

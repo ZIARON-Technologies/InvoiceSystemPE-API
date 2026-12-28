@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
+using InvoiceSystemPE.Domain.Calculo;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Sunat;
 
@@ -48,7 +49,7 @@ public sealed class AtajosEmisionService(IRepositorioComprobantes comprobantes, 
         var resultado = venta is null
             ? null
             : new UltimaVentaCliente(ArchivosComprobante.SerieNumero(venta.Serie, venta.Numero), venta.FechaEmision, venta.Moneda,
-                [.. venta.Items.OrderBy(i => i.Orden).Select(i => new ItemUltimaVenta(i.Descripcion, i.Cantidad, i.PrecioUnitario, i.TipoAfectacionIgv))]);
+                [.. venta.Items.OrderBy(i => i.Orden).Select(i => new ItemUltimaVenta(i.Descripcion, i.Cantidad, ImportesItem.PrecioLista(i), i.TipoAfectacionIgv))]);
         return ApiResponse<UltimaVentaCliente>.Ok(resultado, AppResponseMessages.DocumentOperations.LastSaleQueried, AppResponseCodes.Messages.DocumentOperations.LastSaleQueried);
     }
 
@@ -72,6 +73,6 @@ public sealed record UltimaVentaCliente(string SerieNumero, DateTime FechaEmisio
 /// <summary>Ítem de la última venta.</summary>
 /// <param name="Descripcion">Descripción emitida.</param>
 /// <param name="Cantidad">Cantidad.</param>
-/// <param name="PrecioUnitario">Precio unitario con impuestos.</param>
+/// <param name="PrecioUnitario">Precio unitario con impuestos, antes del descuento que haya tenido esa venta.</param>
 /// <param name="TipoAfectacionIgv">Afectación del IGV (catálogo 07).</param>
 public sealed record ItemUltimaVenta(string Descripcion, decimal Cantidad, decimal PrecioUnitario, string TipoAfectacionIgv);

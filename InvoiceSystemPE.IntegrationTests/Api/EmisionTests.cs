@@ -460,6 +460,36 @@ public class EmisionTests
         }
     }
 
+    /// <summary>
+    /// Descuento por ítem en importe con IGV: el total baja exactamente lo descontado, el detalle muestra el precio de
+    /// lista y el descuento, y un descuento igual al importe del ítem se rechaza en su campo.
+    /// </summary>
+    [Test]
+    public async Task El_descuento_por_monto_baja_el_total_y_se_muestra_en_el_detalle()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        static object Venta(double descuento) => new
+        {
+            tipoDocumento = "01",
+            serie = "F001",
+            cliente = new { tipoDocumento = "6", numeroDocumento = RucCliente, nombre = "Cliente Uno S.A.C." },
+            items = new[] { new { descripcion = "Pollo a la brasa", cantidad = 2, precioUnitario = 59.00, descuentoMonto = descuento } },
+            enviarAhora = false
+        };
+
+        var emitido = await EmitirAsync(Venta(18.00));
+        var invalido = await EmitirAsync(Venta(118.00), HttpStatusCode.BadRequest);
+        var item = emitido.GetProperty("items")[0];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(emitido.GetProperty("total").GetDecimal(), Is.EqualTo(100.00m));
+            Assert.That(item.GetProperty("precioLista").GetDecimal(), Is.EqualTo(59.00m));
+            Assert.That(item.GetProperty("descuentoConIgv").GetDecimal(), Is.EqualTo(18.00m));
+            Assert.That(invalido.ToString(), Does.Contain("items[0].descuentoMonto"));
+        }
+    }
+
     /// <summary>El logo se guarda solo si es PNG o JPG, se puede consultar y quitar.</summary>
     [Test]
     public async Task Logo_de_la_empresa_se_valida_guarda_y_quita()

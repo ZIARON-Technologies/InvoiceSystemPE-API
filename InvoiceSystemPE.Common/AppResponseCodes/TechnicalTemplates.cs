@@ -63,6 +63,9 @@ public static partial class AppResponseCodes
 
             /// <summary>Código del mensaje Message019.</summary>
             public const string Message019 = "TechnicalTemplates.Message019";
+
+            /// <summary>Código del mensaje Message020.</summary>
+            public const string Message020 = "TechnicalTemplates.Message020";
         }
     }
 }

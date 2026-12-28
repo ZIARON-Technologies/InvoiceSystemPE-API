@@ -11,12 +11,16 @@ namespace InvoiceSystemPE.Domain.Calculo;
 /// <param name="TipoAfectacionIgv">Catálogo 07: 10 gravado, 20 exonerado, 30 inafecto, 11–16/21/31–37 gratuitas…</param>
 /// <param name="DescuentoPorcentaje">Descuento del ítem que afecta la base imponible, de 0 a 100.</param>
 /// <param name="AfectoIcbper">Si es una bolsa de plástico afecta al ICBPER (la cantidad es el número de bolsas).</param>
+/// <param name="DescuentoMonto">
+/// Descuento del ítem como importe <b>con IGV</b> (lo que el cliente deja de pagar por la línea), en lugar del porcentaje.
+/// </param>
 public sealed record ItemVenta(
     decimal Cantidad,
     decimal PrecioUnitario,
     string TipoAfectacionIgv,
     decimal DescuentoPorcentaje = 0m,
-    bool AfectoIcbper = false);
+    bool AfectoIcbper = false,
+    decimal DescuentoMonto = 0m);
 
 /// <summary>
 /// Parámetros que dependen de la empresa y de la fecha de emisión; no van fijos en el código.

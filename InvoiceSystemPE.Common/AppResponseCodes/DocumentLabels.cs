@@ -178,6 +178,21 @@ public static partial class AppResponseCodes
             /// <summary>Identificador de Discounts.</summary>
             public const string Discounts = "DocumentLabels.Discounts";
 
+            /// <summary>Identificador de DiscountShort.</summary>
+            public const string DiscountShort = "DocumentLabels.DiscountShort";
+
+            /// <summary>Identificador de ItemDiscount.</summary>
+            public const string ItemDiscount = "DocumentLabels.ItemDiscount";
+
+            /// <summary>Identificador de GlobalDiscount.</summary>
+            public const string GlobalDiscount = "DocumentLabels.GlobalDiscount";
+
+            /// <summary>Identificador de TotalDiscounts.</summary>
+            public const string TotalDiscounts = "DocumentLabels.TotalDiscounts";
+
+            /// <summary>Identificador de ItemCount.</summary>
+            public const string ItemCount = "DocumentLabels.ItemCount";
+
             /// <summary>Identificador de Igv.</summary>
             public const string Igv = "DocumentLabels.Igv";
 
@@ -243,9 +258,6 @@ public static partial class AppResponseCodes
 
             /// <summary>Identificador de StatusPending.</summary>
             public const string StatusPending = "DocumentLabels.StatusPending";
-
-
-
         }
     }
 }

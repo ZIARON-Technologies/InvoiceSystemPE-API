@@ -38,7 +38,14 @@ public sealed record DatosItemComprobante(
     string TipoAfectacionIgv,
     decimal DescuentoPorcentaje,
     bool AfectoIcbper,
-    string CodigoProductoSunat);
+    string CodigoProductoSunat)
+{
+    /// <summary>
+    /// Descuento del ítem como importe <b>con IGV</b> (lo que el cliente deja de pagar por la línea); alternativa al
+    /// porcentaje, no ambos.
+    /// </summary>
+    public decimal DescuentoMonto { get; init; }
+}
 
 /// <summary>
 /// Cuota de una factura al crédito.
@@ -266,7 +273,14 @@ public sealed record ItemDetalle(
     decimal Igv,
     decimal Icbper,
     decimal Total,
-    string CodigoProductoSunat);
+    string CodigoProductoSunat)
+{
+    /// <summary>Precio unitario con IGV antes del descuento (igual a <c>PrecioUnitario</c> si no tiene).</summary>
+    public decimal PrecioLista { get; init; }
+
+    /// <summary>Descuento del ítem con IGV: lo que el cliente dejó de pagar por la línea.</summary>
+    public decimal DescuentoConIgv { get; init; }
+}
 
 /// <summary>
 /// Una cuota del comprobante emitido.

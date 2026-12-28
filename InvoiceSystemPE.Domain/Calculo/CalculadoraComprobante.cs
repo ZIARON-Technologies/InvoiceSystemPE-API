@@ -73,13 +73,14 @@ public static class CalculadoraComprobante
         }
 
         ValidarPorcentaje(item.DescuentoPorcentaje, string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.ValidationFragments.ItemDiscount, numero));
+        var conDescuento = item.DescuentoPorcentaje != 0 || item.DescuentoMonto != 0;
 
         var afectacion = item.TipoAfectacionIgv;
         var icbper = item.AfectoIcbper ? Redondear(item.Cantidad * icbperPorBolsa) : 0m;
 
         if (TipoAfectacionIgv.EsGratuita(afectacion))
         {
-            if (item.DescuentoPorcentaje != 0)
+            if (conDescuento)
             {
                 throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message003, (object)(numero)));
             }
@@ -96,21 +97,43 @@ public static class CalculadoraComprobante
             throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message004, (object)(numero), (object)(afectacion)));
         }
 
-        var factorDescuento = item.DescuentoPorcentaje / 100m;
         var tasaItem = afectacion == TipoAfectacionIgv.Gravado ? tasa : 0m;
 
         var valorUnitario = Math.Round(item.PrecioUnitario / (1m + tasaItem), DecimalesUnitarios, MidpointRounding.AwayFromZero);
-        var cobrado = Redondear(item.Cantidad * item.PrecioUnitario * (1m - factorDescuento));
+        var cobrado = Cobrado(item, numero);
         var valorVenta = Redondear(cobrado / (1m + tasaItem));
         var igv = cobrado - valorVenta;
 
-        var baseDescuento = factorDescuento == 0 ? 0m : Redondear(item.Cantidad * valorUnitario);
-        var descuento = factorDescuento == 0 ? 0m : baseDescuento - valorVenta;
-        var precioUnitario = factorDescuento == 0
-            ? item.PrecioUnitario
-            : Math.Round(cobrado / item.Cantidad, DecimalesUnitarios, MidpointRounding.AwayFromZero);
+        var baseDescuento = conDescuento ? Redondear(item.Cantidad * valorUnitario) : 0m;
+        var descuento = conDescuento ? baseDescuento - valorVenta : 0m;
+        var precioUnitario = conDescuento
+            ? Math.Round(cobrado / item.Cantidad, DecimalesUnitarios, MidpointRounding.AwayFromZero)
+            : item.PrecioUnitario;
 
         return new ItemCalculado(valorUnitario, precioUnitario, 0m, baseDescuento, descuento, valorVenta, igv, icbper, cobrado + icbper);
+    }
+
+    /// <summary>
+    /// Lo que se cobra por la línea, con IGV: precio × cantidad menos el descuento, por porcentaje o por monto (uno u
+    /// otro). El descuento por monto debe dejar algo por cobrar.
+    /// </summary>
+    /// <param name="item">Ítem de la venta.</param>
+    /// <param name="numero">Número del ítem, para el mensaje de error.</param>
+    /// <returns>El importe cobrado, redondeado a 2 decimales.</returns>
+    private static decimal Cobrado(ItemVenta item, int numero)
+    {
+        if (item.DescuentoMonto == 0)
+        {
+            return Redondear(item.Cantidad * item.PrecioUnitario * (1m - (item.DescuentoPorcentaje / 100m)));
+        }
+
+        var bruto = Redondear(item.Cantidad * item.PrecioUnitario);
+        if (item.DescuentoPorcentaje != 0 || item.DescuentoMonto < 0 || item.DescuentoMonto >= bruto)
+        {
+            throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message020, numero));
+        }
+
+        return bruto - Redondear(item.DescuentoMonto);
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Calculo;
+using InvoiceSystemPE.Domain.Entities;
 
 namespace InvoiceSystemPE.UnitTests.Calculo;
 
@@ -164,6 +165,51 @@ public class CalculadoraComprobanteTests
             Assert.That(item.Total, Is.EqualTo(212.40m));
             Assert.That(item.PrecioUnitario, Is.EqualTo(106.20m));
             Assert.That(resultado.Totales.TotalDescuentos, Is.EqualTo(20.00m));
+        }
+    }
+
+    /// <summary>
+    /// Descuento por monto con IGV (como en un ticket de supermercado): el cliente paga exactamente el importe menos el
+    /// descuento, y lo guardado permite volver a mostrar el precio de lista y el descuento con IGV.
+    /// </summary>
+    [Test]
+    public void Descuento_por_monto_cobra_exacto_y_se_puede_volver_a_mostrar()
+    {
+        var resultado = CalculadoraComprobante.Calcular([new ItemVenta(2, 6.90m, TipoAfectacionIgv.Gravado, DescuentoMonto: 0.90m)], Igv18);
+
+        var calculado = resultado.Items[0];
+        var guardado = new ComprobanteItem
+        {
+            Cantidad = 2,
+            TipoAfectacionIgv = TipoAfectacionIgv.Gravado,
+            PorcentajeIgv = 18m,
+            ValorUnitario = calculado.ValorUnitario,
+            PrecioUnitario = calculado.PrecioUnitario,
+            Descuento = calculado.Descuento,
+            Total = calculado.Total
+        };
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(calculado.Total, Is.EqualTo(12.90m), "13.80 menos 0.90.");
+            Assert.That(calculado.ValorVenta + calculado.Igv, Is.EqualTo(12.90m));
+            Assert.That(calculado.Descuento, Is.GreaterThan(0m));
+            Assert.That(ImportesItem.PrecioLista(guardado), Is.EqualTo(6.90m));
+            Assert.That(ImportesItem.DescuentoConIgv(guardado), Is.EqualTo(0.90m));
+        }
+    }
+
+    /// <summary>El descuento por monto no se combina con el porcentaje ni puede dejar la línea en cero.</summary>
+    [Test]
+    public void Descuento_por_monto_no_se_combina_ni_cubre_todo_el_item()
+    {
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(() => CalculadoraComprobante.Calcular([new ItemVenta(1, 10m, TipoAfectacionIgv.Gravado, 5m, DescuentoMonto: 1m)], Igv18),
+                Throws.ArgumentException);
+            Assert.That(() => CalculadoraComprobante.Calcular([new ItemVenta(1, 10m, TipoAfectacionIgv.Gravado, DescuentoMonto: 10m)], Igv18),
+                Throws.ArgumentException);
+            Assert.That(() => CalculadoraComprobante.Calcular([new ItemVenta(1, 10m, TipoAfectacionIgv.Exonerado, DescuentoMonto: 2.5m)], Igv18).Items[0].Total,
+                Is.EqualTo(7.50m));
         }
     }
 

@@ -1,5 +1,6 @@
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
+using InvoiceSystemPE.Domain.Calculo;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using QRCoder;
@@ -116,6 +117,9 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                 });
             });
 
+            // La columna "Desc." solo aparece si algún ítem tiene descuento; el precio unitario es el de lista (antes del
+            // descuento) y el total de la línea, lo que se cobra.
+            var conDescuento = c.Items.Any(i => i.Descuento > 0);
             columna.Item().Table(tabla =>
             {
                 tabla.ColumnsDefinition(columnas =>
@@ -124,6 +128,11 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                     columnas.ConstantColumn(38);
                     columnas.RelativeColumn();
                     columnas.ConstantColumn(70);
+                    if (conDescuento)
+                    {
+                        columnas.ConstantColumn(60);
+                    }
+
                     columnas.ConstantColumn(75);
                 });
                 tabla.Header(cabecera =>
@@ -132,6 +141,11 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                     cabecera.Cell().Element(Cabecera).AlignCenter().Text(AppResponseMessages.DocumentLabels.UnitShort).Bold();
                     cabecera.Cell().Element(Cabecera).Text(AppResponseMessages.DocumentLabels.Description).Bold();
                     cabecera.Cell().Element(Cabecera).AlignRight().Text(AppResponseMessages.DocumentLabels.UnitPrice).Bold();
+                    if (conDescuento)
+                    {
+                        cabecera.Cell().Element(Cabecera).AlignRight().Text(AppResponseMessages.DocumentLabels.DiscountShort).Bold();
+                    }
+
                     cabecera.Cell().Element(Cabecera).AlignRight().Text(AppResponseMessages.DocumentLabels.Total).Bold();
                 });
                 foreach (var item in c.Items.OrderBy(x => x.Orden))
@@ -139,7 +153,13 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                     tabla.Cell().Element(Celda).AlignRight().Text(Cantidad(item.Cantidad));
                     tabla.Cell().Element(Celda).AlignCenter().Text(item.UnidadMedida);
                     tabla.Cell().Element(Celda).Text(item.Descripcion);
-                    tabla.Cell().Element(Celda).AlignRight().Text(Numero(item.PrecioUnitario));
+                    tabla.Cell().Element(Celda).AlignRight().Text(Numero(ImportesItem.PrecioLista(item)));
+                    if (conDescuento)
+                    {
+                        var descuento = ImportesItem.DescuentoConIgv(item);
+                        tabla.Cell().Element(Celda).AlignRight().Text(descuento > 0 ? $"-{Numero(descuento)}" : string.Empty);
+                    }
+
                     tabla.Cell().Element(Celda).AlignRight().Text(Numero(item.Total));
                 }
             });
@@ -288,31 +308,31 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
                 }
             });
 
-            columna.Item().Table(tabla =>
+            // Ticket compacto: una línea por ítem (cantidad, descripción e importe antes del descuento). Debajo, solo si
+            // hace falta, "2 x 10.00" y la línea del descuento; la descripción larga pasa a la siguiente fila.
+            var items = c.Items.OrderBy(x => x.Orden).ToList();
+            columna.Item().Column(detalle =>
             {
-                tabla.ColumnsDefinition(columnas =>
+                detalle.Item().Table(tabla =>
                 {
-                    columnas.ConstantColumn(26);
-                    columnas.RelativeColumn();
-                    columnas.ConstantColumn(44);
-                });
-                tabla.Header(cabecera =>
-                {
-                    cabecera.Cell().Element(CabeceraTicket).AlignRight().Text(AppResponseMessages.DocumentLabels.QuantityShort).Bold();
-                    cabecera.Cell().Element(CabeceraTicket).PaddingLeft(4).Text(AppResponseMessages.DocumentLabels.Description).Bold();
-                    cabecera.Cell().Element(CabeceraTicket).AlignRight().Text(AppResponseMessages.DocumentLabels.Total).Bold();
-                });
-                foreach (var item in c.Items.OrderBy(x => x.Orden))
-                {
-                    tabla.Cell().Element(CeldaTicket).AlignRight().Text(Cantidad(item.Cantidad));
-                    tabla.Cell().Element(CeldaTicket).PaddingLeft(4).Column(detalle =>
+                    tabla.ColumnsDefinition(columnas =>
                     {
-                        detalle.Spacing(0.5f);
-                        detalle.Item().Text(item.Descripcion);
-                        detalle.Item().Text($"{AppResponseMessages.DocumentLabels.UnitPrice} {Numero(item.PrecioUnitario)}").FontSize(7).FontColor(Suave);
+                        columnas.ConstantColumn(26);
+                        columnas.RelativeColumn();
+                        columnas.ConstantColumn(44);
                     });
-                    tabla.Cell().Element(CeldaTicket).AlignRight().Text(Numero(item.Total));
-                }
+                    tabla.Header(cabecera =>
+                    {
+                        cabecera.Cell().Element(CabeceraTicket).AlignRight().Text(AppResponseMessages.DocumentLabels.QuantityShort).Bold();
+                        cabecera.Cell().Element(CabeceraTicket).PaddingLeft(4).Text(AppResponseMessages.DocumentLabels.Description).Bold();
+                        cabecera.Cell().Element(CabeceraTicket).AlignRight().Text(AppResponseMessages.DocumentLabels.Total).Bold();
+                    });
+                    foreach (var item in items)
+                    {
+                        ItemTicket(tabla, item);
+                    }
+                });
+                detalle.Item().PaddingTop(3).Text($"{AppResponseMessages.DocumentLabels.ItemCount} {items.Count}").FontSize(7).FontColor(Suave);
             });
 
             columna.Item().Column(totales => Totales(totales, c, 9));
@@ -331,6 +351,40 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
 
             columna.Item().PaddingTop(3).AlignCenter().Column(pie => Pie(pie, c, empresa, 105));
         });
+    }
+
+    /// <summary>
+    /// Un ítem del ticket compacto: cantidad, descripción e importe antes del descuento en una línea; debajo, si la
+    /// cantidad no es 1, "2 x 10.00", y si tiene descuento, su línea con el importe en negativo.
+    /// </summary>
+    /// <param name="tabla">Tabla de ítems del ticket.</param>
+    /// <param name="item">Ítem.</param>
+    private static void ItemTicket(TableDescriptor tabla, ComprobanteItem item)
+    {
+        var descuento = ImportesItem.DescuentoConIgv(item);
+        var detalle = item.Cantidad != 1 || descuento > 0;
+        tabla.Cell().Element(detalle ? CeldaTicketSinBorde : CeldaTicket).AlignRight().Text(Cantidad(item.Cantidad));
+        tabla.Cell().Element(detalle ? CeldaTicketSinBorde : CeldaTicket).PaddingLeft(4).Text(item.Descripcion);
+        tabla.Cell().Element(detalle ? CeldaTicketSinBorde : CeldaTicket).AlignRight().Text(Numero(item.Total + descuento));
+        if (!detalle)
+        {
+            return;
+        }
+
+        tabla.Cell().Element(CeldaTicketDetalle);
+        tabla.Cell().Element(CeldaTicketDetalle).PaddingLeft(4).Column(lineas =>
+        {
+            if (item.Cantidad != 1)
+            {
+                lineas.Item().Text($"{Cantidad(item.Cantidad)} x {Numero(ImportesItem.PrecioLista(item))}").FontSize(7).FontColor(Suave);
+            }
+
+            if (descuento > 0)
+            {
+                lineas.Item().Text(AppResponseMessages.DocumentLabels.ItemDiscount).FontSize(7).FontColor(Suave);
+            }
+        });
+        tabla.Cell().Element(CeldaTicketDetalle).AlignBottom().AlignRight().Text(descuento > 0 ? $"-{Numero(descuento)}" : string.Empty).FontSize(7).FontColor(Suave);
     }
 
     /// <summary>Totales por tipo de operación, impuestos y total a pagar (solo las líneas con importe).</summary>
@@ -353,12 +407,23 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             }
         }
 
+        // Descuentos de los ítems con IGV (lo que el cliente dejó de pagar), antes de las bases imponibles.
+        var descuentosItems = c.Items.Sum(ImportesItem.DescuentoConIgv);
+        if (descuentosItems > 0)
+        {
+            columna.Item().Row(fila =>
+            {
+                fila.RelativeItem().Text(AppResponseMessages.DocumentLabels.TotalDiscounts);
+                fila.AutoItem().Text($"-{simbolo} {Numero(descuentosItems)}");
+            });
+        }
+
         Linea(AppResponseMessages.DocumentLabels.TaxedOperations, c.TotalGravado);
         Linea(AppResponseMessages.DocumentLabels.ExemptOperations, c.TotalExonerado);
         Linea(AppResponseMessages.DocumentLabels.UnaffectedOperations, c.TotalInafecto);
         Linea(AppResponseMessages.DocumentLabels.ExportOperations, c.TotalExportacion);
         Linea(AppResponseMessages.DocumentLabels.FreeOperations, c.TotalGratuito);
-        Linea(AppResponseMessages.DocumentLabels.Discounts, c.TotalDescuentos);
+        Linea(AppResponseMessages.DocumentLabels.GlobalDiscount, c.DescuentoGlobal);
         Linea(string.Format(CultureInfo.InvariantCulture, AppResponseMessages.DocumentLabels.Igv, c.PorcentajeIgv), c.TotalIgv, siempre: true);
         Linea(AppResponseMessages.DocumentLabels.Icbper, c.TotalIcbper);
         if (c.TotalAnticipos > 0)
@@ -461,6 +526,22 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
     private static IContainer CabeceraTicket(IContainer celda)
     {
         return celda.BorderTop(0.6f).BorderBottom(0.6f).BorderColor(Linea).PaddingVertical(3);
+    }
+
+    /// <summary>Celda de la primera línea de un ítem del ticket que lleva detalle debajo (sin borde inferior).</summary>
+    /// <param name="celda">Celda.</param>
+    /// <returns>La celda con estilo.</returns>
+    private static IContainer CeldaTicketSinBorde(IContainer celda)
+    {
+        return celda.PaddingTop(3);
+    }
+
+    /// <summary>Celda del detalle de un ítem del ticket ("2 x 10.00", descuento), que cierra con el borde.</summary>
+    /// <param name="celda">Celda.</param>
+    /// <returns>La celda con estilo.</returns>
+    private static IContainer CeldaTicketDetalle(IContainer celda)
+    {
+        return celda.BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2).PaddingBottom(3);
     }
 
     /// <summary>Celda de un ítem en el ticket.</summary>
