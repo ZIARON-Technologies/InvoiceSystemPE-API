@@ -373,6 +373,9 @@ public sealed record ComprobanteDetalle(
     /// <summary>Anulación solicitada, notas que lo modifican y, en una nota, el comprobante que modifica.</summary>
     public SituacionComprobante Situacion { get; init; }
 
+    /// <summary>Acciones permitidas (baja y notas) y, si no, por qué.</summary>
+    public AccionesComprobante Acciones { get; init; }
+
     /// <summary>
     /// Total valor de venta de exportación.
     /// </summary>

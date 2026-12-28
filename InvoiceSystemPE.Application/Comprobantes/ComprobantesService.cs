@@ -238,6 +238,12 @@ public sealed class ComprobantesService(
             return ApiResponse<ComprobanteDetalle>.Invalid("items", errorNota, AppResponseCodes.Messages.AdditionalMessages.CreditNoteExceeds);
         }
 
+        var errorSaldo = await ValidarSaldoNotaCreditoAsync(comprobante, cancellationToken);
+        if (errorSaldo is not null)
+        {
+            return ApiResponse<ComprobanteDetalle>.Invalid("items", errorSaldo, AppResponseCodes.Messages.AdditionalMessages.CreditNoteExceedsBalance);
+        }
+
         AgregarCuotas(comprobante, datos);
 
         // 3. Reglas de SUNAT (se valida con el número que tomaría; el definitivo se asigna al guardar).
@@ -438,7 +444,12 @@ public sealed class ComprobantesService(
         }
 
         var situaciones = await comprobantes.ObtenerSituacionAsync([comprobante.Id], cancellationToken);
-        var detalle = Detalle(comprobante) with { Situacion = Situacion(comprobante, situaciones.GetValueOrDefault(comprobante.Id)) };
+        var datos = situaciones.GetValueOrDefault(comprobante.Id);
+        var detalle = Detalle(comprobante) with
+        {
+            Situacion = Situacion(comprobante, datos),
+            Acciones = ReglasOperacionesComprobante.Evaluar(comprobante, datos, HoraPeru.Hoy(reloj))
+        };
 
         return ApiResponse<ComprobanteDetalle>.Ok(detalle, AppResponseMessages.DocumentOperations.DocumentRetrieved, AppResponseCodes.Messages.DocumentOperations.DocumentRetrieved);
     }
@@ -679,6 +690,18 @@ public sealed class ComprobantesService(
         if (documentoModificado.Estado is not (EstadoComprobante.Aceptado or EstadoComprobante.AceptadoConObservaciones))
         {
             errores.SetError(CampoDocumentoModificado, AppResponseMessages.BusinessErrors.Validation019, AppResponseCodes.Messages.BusinessErrors.Validation019);
+            return documentoModificado;
+        }
+
+        // Ya anulado con una nota de crédito total, o con su baja en proceso: no admite más notas.
+        var situacion = (await comprobantes.ObtenerSituacionAsync([documentoModificado.Id], cancellationToken)).GetValueOrDefault(documentoModificado.Id);
+        if (situacion?.AnuladoConNota is not null)
+        {
+            errores.SetError(CampoDocumentoModificado, AppResponseMessages.BusinessErrors.Conflict182, AppResponseCodes.Messages.BusinessErrors.Conflict182);
+        }
+        else if (situacion?.EstadoAnulacion is EstadoEnvioLote.Generado or EstadoEnvioLote.Enviado or EstadoEnvioLote.ErrorEnvio)
+        {
+            errores.SetError(CampoDocumentoModificado, AppResponseMessages.BusinessErrors.Conflict179, AppResponseCodes.Messages.BusinessErrors.Conflict179);
         }
 
         return documentoModificado;
@@ -1255,6 +1278,33 @@ public sealed class ComprobantesService(
         return excedido == default
             ? null
             : string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.AdditionalMessages.CreditNoteExceeds, excedido.Nombre, excedido.Origen);
+    }
+
+    /// <summary>
+    /// Evita que las notas de crédito de un comprobante sumen más que su total (SUNAT no lo controla entre notas).
+    /// </summary>
+    /// <param name="nota">Nota ya calculada.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El mensaje de error, o <c>null</c>.</returns>
+    private async Task<string> ValidarSaldoNotaCreditoAsync(Comprobante nota, CancellationToken cancellationToken)
+    {
+        if (nota.TipoDocumento != TipoDocumento.NotaCredito || nota.DocumentoModificado is null)
+        {
+            return null;
+        }
+
+        var origen = nota.DocumentoModificado;
+        var situacion = (await comprobantes.ObtenerSituacionAsync([origen.Id], cancellationToken)).GetValueOrDefault(origen.Id);
+        var emitidas = situacion?.TotalNotasCredito ?? 0;
+        var saldo = origen.Total - emitidas;
+        if (saldo <= 0)
+        {
+            return AppResponseMessages.BusinessErrors.Conflict183;
+        }
+
+        return nota.Total > saldo
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.AdditionalMessages.CreditNoteExceedsBalance, nota.Total, saldo, emitidas)
+            : null;
     }
 
     /// <summary>

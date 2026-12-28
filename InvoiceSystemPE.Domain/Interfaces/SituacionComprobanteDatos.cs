@@ -17,4 +17,13 @@ public sealed record SituacionComprobanteDatos(
     string LoteAnulacion,
     string MensajeAnulacion,
     int NotasCredito,
-    int NotasDebito);
+    int NotasDebito)
+{
+    /// <summary>Suma de los totales de las notas de crédito vigentes que lo modifican.</summary>
+    public decimal TotalNotasCredito { get; init; }
+
+    /// <summary>
+    /// Nota de crédito vigente que lo anula por completo (motivo 01, 02 o 06), como "FC01-00000001"; <c>null</c> si no tiene.
+    /// </summary>
+    public string AnuladoConNota { get; init; }
+}

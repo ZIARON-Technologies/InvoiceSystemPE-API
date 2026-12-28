@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
@@ -50,7 +51,7 @@ public interface ILotesSunatService
 /// <summary>
 /// Construye el lote que SUNAT exige para anular un comprobante aceptado.
 /// </summary>
-public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRegistroAuditoria auditoria, TimeProvider reloj) : ILotesSunatService
+public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRepositorioComprobantes comprobantes, IRegistroAuditoria auditoria, TimeProvider reloj) : ILotesSunatService
 {
 
     /// <summary>
@@ -109,6 +110,16 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRegistroAud
         }
 
         var hoy = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime.AddHours(-5));
+
+        // Plazo de 7 días, notas vigentes y nota de crédito total: las mismas reglas que muestra el detalle.
+        var situacion = (await comprobantes.ObtenerSituacionAsync([comprobante.Id], cancellationToken)).GetValueOrDefault(comprobante.Id);
+        var acciones = ReglasOperacionesComprobante.Evaluar(comprobante, situacion, hoy);
+        if (!acciones.PuedeAnular)
+        {
+            var mensaje = acciones.MotivoNoAnular ?? AppResponseMessages.BusinessErrors.Conflict023;
+            return ApiResponse<LoteCreado>.Conflict(mensaje, CodigoMotivo(mensaje));
+        }
+
         var referencia = DateOnly.FromDateTime(comprobante.FechaEmision);
         if (comprobante.TipoDocumento == TipoDocumento.Boleta)
         {
@@ -133,5 +144,19 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRegistroAud
             new { Lote = identificador, comprobante.Serie, comprobante.Numero, Motivo = motivo }, cancellationToken);
 
         return ApiResponse<LoteCreado>.Ok(new LoteCreado("baja", identificador, baja.Estado), AppResponseMessages.DocumentOperations.CancellationRequested, AppResponseCodes.Messages.DocumentOperations.CancellationRequested);
+    }
+
+    /// <summary>Código estable del motivo por el que no se puede dar de baja.</summary>
+    /// <param name="mensaje">Mensaje del motivo.</param>
+    /// <returns>El código del mensaje.</returns>
+    private static string CodigoMotivo(string mensaje)
+    {
+        return mensaje switch
+        {
+            AppResponseMessages.BusinessErrors.Conflict180 => AppResponseCodes.Messages.BusinessErrors.Conflict180,
+            AppResponseMessages.BusinessErrors.Conflict181 => AppResponseCodes.Messages.BusinessErrors.Conflict181,
+            AppResponseMessages.BusinessErrors.Conflict182 => AppResponseCodes.Messages.BusinessErrors.Conflict182,
+            _ => AppResponseCodes.Messages.BusinessErrors.Conflict023
+        };
     }
 }

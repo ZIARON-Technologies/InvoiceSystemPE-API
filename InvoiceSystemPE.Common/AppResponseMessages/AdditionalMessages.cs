@@ -22,5 +22,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje CreditNoteExceeds.</summary>
         public const string CreditNoteExceeds = "La nota de crédito no puede superar el {0} ({1:0.00}) del comprobante que modifica.";
+
+        /// <summary>Mensaje CreditNoteExceedsBalance.</summary>
+        public const string CreditNoteExceedsBalance = "La nota de crédito ({0:0.00}) supera el saldo del comprobante ({1:0.00}): ya tiene notas de crédito por {2:0.00}.";
     }
 }

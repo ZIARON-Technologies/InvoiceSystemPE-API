@@ -154,23 +154,30 @@ public sealed partial class ComprobantesRepository(AppDbContext db) : IRepositor
             .GroupBy(l => l.ComprobanteId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(l => l.LoteId).First());
 
+        // Notas vigentes (no rechazadas ni anuladas): pocas por comprobante, se traen una a una.
         var notas = await db.Comprobantes.AsNoTracking()
             .Where(c => c.DocumentoModificadoId != null && ids.Contains(c.DocumentoModificadoId.Value)
                 && c.Estado != EstadoComprobante.Rechazado && c.Estado != EstadoComprobante.Anulado)
-            .GroupBy(c => new { Id = c.DocumentoModificadoId.Value, c.TipoDocumento })
-            .Select(g => new { g.Key.Id, g.Key.TipoDocumento, Cantidad = g.Count() })
+            .OrderBy(c => c.Id)
+            .Select(c => new { Id = c.DocumentoModificadoId.Value, c.TipoDocumento, c.Total, c.MotivoCodigo, c.Serie, c.Numero })
             .ToListAsync(cancellationToken);
 
         foreach (var id in ultimas.Keys.Concat(notas.Select(n => n.Id)).Distinct())
         {
             ultimas.TryGetValue(id, out var lote);
+            var creditos = notas.Where(n => n.Id == id && n.TipoDocumento == TipoDocumento.NotaCredito).ToList();
+            var total = creditos.Find(n => MotivoNotaCredito.AnulaTotalmente(n.MotivoCodigo));
             resultado[id] = new SituacionComprobanteDatos(
                 id,
                 lote?.Estado,
                 lote?.Identificador,
                 lote?.Mensaje,
-                notas.Where(n => n.Id == id && n.TipoDocumento == TipoDocumento.NotaCredito).Sum(n => n.Cantidad),
-                notas.Where(n => n.Id == id && n.TipoDocumento == TipoDocumento.NotaDebito).Sum(n => n.Cantidad));
+                creditos.Count,
+                notas.Count(n => n.Id == id && n.TipoDocumento == TipoDocumento.NotaDebito))
+            {
+                TotalNotasCredito = creditos.Sum(n => n.Total),
+                AnuladoConNota = total is null ? null : string.Create(CultureInfo.InvariantCulture, $"{total.Serie}-{total.Numero:00000000}")
+            };
         }
 
         return resultado;

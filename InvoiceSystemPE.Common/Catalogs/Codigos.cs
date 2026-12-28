@@ -551,6 +551,17 @@ public static class MotivoNotaCredito
     /// Define el valor constante AjusteMontosFechasPago.
     /// </summary>
     public const string AjusteMontosFechasPago = "13";
+
+    /// <summary>
+    /// Indica si el motivo deja sin efecto el comprobante completo: anulación de la operación, anulación por error en el RUC o
+    /// devolución total.
+    /// </summary>
+    /// <param name="motivo">Código del catálogo 09.</param>
+    /// <returns><c>true</c> si la nota anula el comprobante por completo.</returns>
+    public static bool AnulaTotalmente(string motivo)
+    {
+        return motivo is AnulacionOperacion or AnulacionErrorRuc or DevolucionTotal;
+    }
 }
 
 /// <summary>

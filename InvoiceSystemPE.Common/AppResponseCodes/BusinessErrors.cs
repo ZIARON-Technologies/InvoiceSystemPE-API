@@ -1260,6 +1260,18 @@ public static partial class AppResponseCodes
 
             /// <summary>Código de Conflict179.</summary>
             public const string Conflict179 = "BusinessErrors.Conflict179";
+
+            /// <summary>Código de Conflict180.</summary>
+            public const string Conflict180 = "BusinessErrors.Conflict180";
+
+            /// <summary>Código de Conflict181.</summary>
+            public const string Conflict181 = "BusinessErrors.Conflict181";
+
+            /// <summary>Código de Conflict182.</summary>
+            public const string Conflict182 = "BusinessErrors.Conflict182";
+
+            /// <summary>Código de Conflict183.</summary>
+            public const string Conflict183 = "BusinessErrors.Conflict183";
         }
     }
 }

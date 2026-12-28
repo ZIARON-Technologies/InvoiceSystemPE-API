@@ -422,6 +422,44 @@ public class EmisionTests
         }
     }
 
+    /// <summary>
+    /// Las notas de crédito no superan el saldo de la factura; con una nota vigente no se ofrece la baja, y una nota de
+    /// crédito por anulación de la operación cierra la factura: ni baja ni más notas.
+    /// </summary>
+    [Test]
+    public async Task Las_notas_respetan_el_saldo_y_la_anulacion_total_cierra_la_factura()
+    {
+        await CrearSerieSiFaltaAsync("01", "F001");
+        await CrearSerieSiFaltaAsync("07", "FC01");
+        await CrearSerieSiFaltaAsync("08", "FD01");
+        var factura = await EmitirAsync(Factura());
+        var id = factura.GetProperty("idPublico").GetGuid();
+        object Nota(string tipo, string serie, string motivo, double importe) => new
+        {
+            tipoDocumento = tipo,
+            serie,
+            nota = new { documentoModificadoIdPublico = id, motivoCodigo = motivo, sustento = "PRUEBA DE NOTAS" },
+            items = new[] { new { descripcion = "Ajuste", cantidad = 1, precioUnitario = importe } }
+        };
+
+        await EmitirAsync(Nota("07", "FC01", "04", 59.00));
+        var excede = await EmitirAsync(Nota("07", "FC01", "04", 70.00), HttpStatusCode.BadRequest);
+        var conNota = await Json(await _cliente.GetAsync($"/api/comprobantes/{id}"));
+        await EmitirAsync(Nota("07", "FC01", "01", 59.00));
+        var anulada = await Json(await _cliente.GetAsync($"/api/comprobantes/{id}"));
+        var debito = await EmitirAsync(Nota("08", "FD01", "01", 10.00), HttpStatusCode.BadRequest);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(excede.ToString(), Does.Contain("supera el saldo"));
+            Assert.That(conNota.GetProperty("acciones").GetProperty("puedeAnular").GetBoolean(), Is.False);
+            Assert.That(conNota.GetProperty("acciones").GetProperty("saldoNotaCredito").GetDecimal(), Is.EqualTo(59m));
+            Assert.That(anulada.GetProperty("acciones").GetProperty("puedeEmitirNotaCredito").GetBoolean(), Is.False);
+            Assert.That(anulada.GetProperty("acciones").GetProperty("puedeEmitirNotaDebito").GetBoolean(), Is.False);
+            Assert.That(debito.ToString(), Does.Contain("anulado con una nota de crédito"));
+        }
+    }
+
     /// <summary>El logo se guarda solo si es PNG o JPG, se puede consultar y quitar.</summary>
     [Test]
     public async Task Logo_de_la_empresa_se_valida_guarda_y_quita()

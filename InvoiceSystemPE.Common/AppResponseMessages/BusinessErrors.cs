@@ -1258,5 +1258,17 @@ public static partial class AppResponseMessages
 
         /// <summary>Anulación ya solicitada y sin respuesta de SUNAT.</summary>
         public const string Conflict179 = "Este comprobante ya tiene una anulación en proceso. Espera la respuesta de SUNAT en Resúmenes y bajas.";
+
+        /// <summary>Venció el plazo de SUNAT para dar de baja el comprobante.</summary>
+        public const string Conflict180 = "Ya pasaron los 7 días calendario para dar de baja este comprobante. Para anularlo, emite una nota de crédito por anulación de la operación.";
+
+        /// <summary>El comprobante tiene notas vigentes y no se puede dar de baja.</summary>
+        public const string Conflict181 = "Este comprobante tiene notas de crédito o débito vigentes. Da de baja primero esas notas y luego el comprobante.";
+
+        /// <summary>El comprobante ya quedó anulado por una nota de crédito total.</summary>
+        public const string Conflict182 = "Este comprobante ya está anulado con una nota de crédito: no admite más notas ni su baja.";
+
+        /// <summary>La nota de crédito no tiene saldo disponible en el comprobante que modifica.</summary>
+        public const string Conflict183 = "Las notas de crédito de este comprobante ya suman su total: no queda saldo para otra.";
     }
 }

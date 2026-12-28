@@ -65,30 +65,10 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             columna.Spacing(14);
             columna.Item().Row(fila =>
             {
-                if (logo is not null)
-                {
-                    // El logo ocupa hasta 130 × 70 pt y conserva su proporción; AutoItem toma solo el ancho real de la imagen,
-                    // así un logo cuadrado no deja un hueco y uno alargado no queda diminuto. Logo, datos del emisor y
-                    // recuadro del RUC comparten el mismo eje vertical (centrados), aunque falten teléfono o correo.
-                    fila.AutoItem().PaddingRight(14).AlignMiddle().MaxWidth(130).MaxHeight(70).Image(logo).FitArea();
-                }
-
-                fila.RelativeItem().PaddingRight(12).AlignMiddle().Column(emisor =>
-                {
-                    emisor.Spacing(1.5f);
-                    emisor.Item().PaddingBottom(2).Text(empresa.RazonSocial).Bold().FontSize(13);
-                    if (!string.IsNullOrWhiteSpace(empresa.NombreComercial) && empresa.NombreComercial != empresa.RazonSocial)
-                    {
-                        emisor.Item().Text(empresa.NombreComercial).FontColor(Suave);
-                    }
-
-                    emisor.Item().Text(DireccionEmisor(empresa)).FontColor(Suave);
-                    foreach (var contacto in Contactos(empresa))
-                    {
-                        emisor.Item().Text(contacto).FontColor(Suave);
-                    }
-                });
-                fila.ConstantItem(190).Border(1).BorderColor(Linea).Background(Fondo).Padding(10).Column(recuadro =>
+                // A la izquierda, logo y datos del emisor; a la derecha, el recuadro del RUC con la misma altura y su
+                // contenido centrado, sea cual sea la forma del logo.
+                fila.RelativeItem().PaddingRight(14).AlignMiddle().Element(e => EmisorA4(e, empresa, logo));
+                fila.ConstantItem(190).Border(1).BorderColor(Linea).Background(Fondo).Padding(10).AlignMiddle().Column(recuadro =>
                 {
                     recuadro.Spacing(3);
                     recuadro.Item().AlignCenter().Text($"{AppResponseMessages.DocumentLabels.RucShort} {empresa.Ruc}").Bold().FontSize(11);
@@ -181,6 +161,59 @@ public sealed class GeneradorPdfComprobante : IGeneradorPdfComprobante
             });
 
             columna.Item().PaddingTop(16).AlignCenter().Column(pie => Pie(pie, c, empresa, 120));
+        });
+    }
+
+    /// <summary>
+    /// Logo y datos del emisor en el A4. Un logo horizontal (más de 1,8 veces más ancho que alto) va encima de los datos,
+    /// con más ancho; uno cuadrado o vertical va al costado, para no estirar la cabecera.
+    /// </summary>
+    /// <param name="contenedor">Espacio de la izquierda de la cabecera.</param>
+    /// <param name="empresa">Emisor.</param>
+    /// <param name="logo">Logo de la empresa o <c>null</c>.</param>
+    private static void EmisorA4(IContainer contenedor, Empresa empresa, byte[] logo)
+    {
+        if (logo is not null && ProporcionImagen.Leer(logo) > 1.8)
+        {
+            contenedor.Column(columna =>
+            {
+                columna.Spacing(8);
+                columna.Item().AlignLeft().MaxWidth(220).MaxHeight(50).Image(logo).FitArea();
+                columna.Item().Element(e => DatosEmisorA4(e, empresa));
+            });
+            return;
+        }
+
+        contenedor.Row(fila =>
+        {
+            if (logo is not null)
+            {
+                fila.AutoItem().PaddingRight(14).AlignMiddle().MaxWidth(110).MaxHeight(70).Image(logo).FitArea();
+            }
+
+            fila.RelativeItem().AlignMiddle().Element(e => DatosEmisorA4(e, empresa));
+        });
+    }
+
+    /// <summary>Razón social, nombre comercial, dirección y contactos del emisor en el A4.</summary>
+    /// <param name="contenedor">Espacio de los datos.</param>
+    /// <param name="empresa">Emisor.</param>
+    private static void DatosEmisorA4(IContainer contenedor, Empresa empresa)
+    {
+        contenedor.Column(emisor =>
+        {
+            emisor.Spacing(1.5f);
+            emisor.Item().PaddingBottom(2).Text(empresa.RazonSocial).Bold().FontSize(13);
+            if (!string.IsNullOrWhiteSpace(empresa.NombreComercial) && empresa.NombreComercial != empresa.RazonSocial)
+            {
+                emisor.Item().Text(empresa.NombreComercial).FontColor(Suave);
+            }
+
+            emisor.Item().Text(DireccionEmisor(empresa)).FontColor(Suave);
+            foreach (var contacto in Contactos(empresa))
+            {
+                emisor.Item().Text(contacto).FontColor(Suave);
+            }
         });
     }
 

@@ -24,6 +24,9 @@ public static partial class AppResponseCodes
 
             /// <summary>Mensaje CreditNoteExceeds.</summary>
             public const string CreditNoteExceeds = "AdditionalMessages.CreditNoteExceeds";
+
+            /// <summary>Mensaje CreditNoteExceedsBalance.</summary>
+            public const string CreditNoteExceedsBalance = "AdditionalMessages.CreditNoteExceedsBalance";
         }
     }
 }
