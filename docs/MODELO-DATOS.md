@@ -4,7 +4,7 @@
 > EF Core en `Infrastructure/DataAccess/EFCore` y una sola migración `ModeloInicial`. La base
 > de datos se crea desde cero con esa migración (**39 tablas** al cierre de la Etapa 8); no existe ninguna base previa.
 > Ejecutadas y verificadas en SQL Server local el 11 nov 2026.
-> Contexto del producto: `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (secciones 4 y 6).
+> Contexto del producto: `ziaron-foundation/03-products/invoice-system/PLAN-FACTURACION.md` (secciones 4 y 6).
 
 ## 1. Vista general
 

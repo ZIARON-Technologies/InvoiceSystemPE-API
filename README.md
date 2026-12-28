@@ -4,7 +4,7 @@ Backend del sistema de **facturación electrónica SUNAT (Perú)**: emisión de 
 crédito y débito, resumen diario y comunicación de baja, con **panel web multiempresa**
 (repo `InvoiceSystemPE-UI`) y **API pública** para integradores.
 
-> Plan del producto, glosario y cronograma: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`.
+> Plan del producto, glosario y cronograma: `ziaron-foundation/03-products/invoice-system/PLAN-FACTURACION.md`.
 
 ## Estado del proyecto
 

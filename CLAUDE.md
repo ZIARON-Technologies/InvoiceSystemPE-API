@@ -1,7 +1,7 @@
 # InvoiceSystemPE-API — contexto para trabajar
 
 Backend de facturación electrónica SUNAT (Perú). **Plan, glosario, alcance del MVP y
-cronograma por etapas:** `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (leer primero).
+cronograma por etapas:** `ziaron-foundation/03-products/invoice-system/PLAN-FACTURACION.md` (leer primero).
 Frontend: repo `InvoiceSystemPE-UI` (Angular). Las capas y carpetas de solución siguen el esquema de
 `LiquidacionPeajesNewBackend`, pero **no se copian sus convenciones**: es un proyecto nuevo y se trabaja
 con las prácticas actuales de .NET (sin prefijos ni sufijos heredados). Excepción pedida por el usuario:
