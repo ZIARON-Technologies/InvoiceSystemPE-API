@@ -28,7 +28,7 @@ public class SeriesController(ISeriesService series) : ApiController
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
-    [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.EmpresaEditar)]
+    [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.NotasEmitir, Permisos.GuiasEmitir, Permisos.EmpresaEditar)]
     [ProducesResponseType<ApiResponse<IReadOnlyList<SerieDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar([FromQuery] string tipoDocumento, CancellationToken cancellationToken)
     {
@@ -49,7 +49,7 @@ public class SeriesController(ISeriesService series) : ApiController
     /// </summary>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("tipos-documento")]
-    [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.EmpresaEditar)]
+    [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.NotasEmitir, Permisos.GuiasEmitir, Permisos.EmpresaEditar)]
     [ProducesResponseType<ApiResponse<IReadOnlyList<OpcionCatalogo>>>(StatusCodes.Status200OK)]
     public IActionResult TiposDocumento()
     {

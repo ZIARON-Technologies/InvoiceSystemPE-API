@@ -29,7 +29,7 @@ public sealed class RenovacionesPruebaJob(IServiceScopeFactory scopes, OpcionesR
             try
             {
                 using var alcance = scopes.CreateScope();
-                var resultado = await alcance.ServiceProvider.GetRequiredService<ProcesadorRenovacionesService>().ProcesarLoteAsync(cursor, stoppingToken);
+                var resultado = await alcance.ServiceProvider.GetRequiredService<IProcesadorRenovacionesService>().ProcesarLoteAsync(cursor, stoppingToken);
                 cursor = resultado.Cursor;
                 if (resultado.Evaluadas > 0 && logger.IsEnabled(LogLevel.Information))
                 {

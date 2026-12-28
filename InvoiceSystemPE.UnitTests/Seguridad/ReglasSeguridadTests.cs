@@ -29,13 +29,14 @@ public class ReglasSeguridadTests
     /// Ejecuta la operación correspondiente.
     /// </summary>
     [Test]
-    public void Cada_cuenta_nace_con_los_tres_perfiles_predefinidos()
+    public void Cada_cuenta_nace_con_los_perfiles_predefinidos()
     {
         var perfiles = PerfilesPredefinidos.Crear();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(perfiles.Select(p => p.Nombre), Is.EqualTo(["Administrador", "Emisor", "Solo lectura"]));
+            Assert.That(perfiles.Select(p => p.Nombre), Is.EqualTo(["Administrador", "Vendedor", "Supervisor", "Contador", "Solo lectura"]));
+            Assert.That(perfiles.Single(p => p.Nombre == "Contador").Permisos.Select(p => p.Permiso), Has.None.Contains(".emitir"));
             Assert.That(perfiles.Single(p => p.Nombre == "Solo lectura").Permisos.Select(p => p.Permiso), Has.None.EndsWith(".editar"));
         }
     }

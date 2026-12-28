@@ -85,7 +85,7 @@ public class CatalogosTablasTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado, Is.EqualTo(new CatalogosInitializer.Resultado(0, 0, 0, 0)));
+            Assert.That(resultado, Is.EqualTo(new ResultadoCargaCatalogos(0, 0, 0, 0)));
             Assert.That((await _contexto.CatalogosItems.FirstAsync(i => i.Id == item.Id)).Descripcion, Is.EqualTo("Factura (editado en la tabla)"));
         }
     }
@@ -103,7 +103,7 @@ public class CatalogosTablasTests
 
         var resultado = await new CatalogosInitializer(_contexto, NullLogger<CatalogosInitializer>.Instance).CargarAsync();
 
-        Assert.That(resultado, Is.EqualTo(new CatalogosInitializer.Resultado(0, 1, 0, 0)));
+        Assert.That(resultado, Is.EqualTo(new ResultadoCargaCatalogos(0, 1, 0, 0)));
     }
 
     /// <summary>

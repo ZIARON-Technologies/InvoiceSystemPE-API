@@ -15,7 +15,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// </summary>
 [Authorize]
 [Route("api/seguridad/auditoria")]
-[RequierePermiso(Permisos.SeguridadAdministrar)]
+[RequierePermiso(Permisos.AuditoriaVer)]
 public sealed class AuditoriaEmpresaController(IConsultaAuditoriaService consulta) : ApiController
 {
     /// <summary>Lista la actividad de la empresa activa, de la más reciente a la más antigua.</summary>

@@ -11,7 +11,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// <summary>Solicitudes comerciales de la cuenta propietaria.</summary>
 [Authorize]
 [Route("api/configuracion/plan/personalizado")]
-public sealed class SolicitudesPlanPersonalizadoController(SolicitudesPlanPersonalizadoService solicitudes, PropuestasPersonalizadasService propuestas, CotizacionPropuestaInmediataService cotizaciones) : ApiController
+public sealed class SolicitudesPlanPersonalizadoController(ISolicitudesPlanPersonalizadoService solicitudes, IPropuestasPersonalizadasService propuestas, ICotizacionPropuestaInmediataService cotizaciones) : ApiController
 {
     /// <summary>Evita almacenar respuestas con información sensible.</summary>
     private const string SinAlmacenamiento = "no-store";

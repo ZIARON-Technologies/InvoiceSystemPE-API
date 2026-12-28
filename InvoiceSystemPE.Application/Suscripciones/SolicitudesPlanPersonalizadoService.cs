@@ -6,7 +6,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Registra y consulta las necesidades comerciales del titular de una cuenta.</summary>
-public sealed class SolicitudesPlanPersonalizadoService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioSolicitudesPlanPersonalizado solicitudes, TimeProvider reloj)
+public sealed class SolicitudesPlanPersonalizadoService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioSolicitudesPlanPersonalizado solicitudes, TimeProvider reloj) : ISolicitudesPlanPersonalizadoService
 {
     /// <summary>Registra una solicitud idempotente sin contratar ni cobrar.</summary>
     public async Task<ApiResponse<SolicitudPlanPersonalizadoDetalle>> RegistrarAsync(int empresaId, Guid usuarioId, SolicitudPlanPersonalizadoEntrada entrada, CancellationToken cancellationToken = default)

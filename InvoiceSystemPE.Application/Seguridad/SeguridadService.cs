@@ -55,7 +55,11 @@ public sealed record DatosAcceso(Guid PerfilIdPublico, bool Activo);
 /// Usuario agregado. <see cref="ClaveTemporal"/> solo viene si se creó la cuenta: se muestra una sola vez y el
 /// usuario debe cambiarla al entrar.
 /// </summary>
-public sealed record UsuarioAgregado(UsuarioEmpresa Usuario, string ClaveTemporal);
+public sealed record UsuarioAgregado(UsuarioEmpresa Usuario, string ClaveTemporal)
+{
+    /// <summary>Se le envió una invitación por correo para crear su contraseña (entonces no hay contraseña temporal).</summary>
+    public bool InvitacionEnviada { get; init; }
+}
 
 /// <summary>
 /// Seguridad de la empresa activa: perfiles (de la cuenta dueña de la empresa) y usuarios con acceso.
@@ -160,7 +164,7 @@ public interface ISeguridadService
 }
 
 /// <inheritdoc />
-[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Dependencias inyectadas: repositorios de seguridad, cuentas y suscripciones, avisos, auditoría, invitaciones y reloj.")]
 public sealed class SeguridadService(
     IRepositorioSeguridad seguridad,
     IRepositorioEmpresas empresas,
@@ -170,6 +174,7 @@ public sealed class SeguridadService(
     IHasherClave hasher,
     IAvisosSeguridad avisos,
     IRegistroAuditoria auditoria,
+    IInvitacionesUsuario invitaciones,
     TimeProvider reloj) : ISeguridadService
 {
     /// <inheritdoc />
@@ -454,10 +459,13 @@ public sealed class SeguridadService(
         }
 
         string claveTemporal = null;
+        string tokenInvitacion = null;
         var usuario = await usuarios.ObtenerPorCorreoAsync(correo, cancellationToken);
+        var esNuevo = usuario is null;
         if (usuario is null)
         {
-            // Todavía no tiene cuenta: se crea con una contraseña temporal que debe cambiar al entrar.
+            // Todavía no tiene cuenta. Con correo disponible recibe una invitación para crear su propia contraseña
+            // (nadie más la conoce); sin correo, se crea con una contraseña temporal que debe cambiar al entrar.
             var nombres = TextHelper.Clean(datos.Nombres);
             var apellidoPaterno = TextHelper.Clean(datos.ApellidoPaterno);
             var apellidoMaterno = TextHelper.Clean(datos.ApellidoMaterno);
@@ -475,16 +483,25 @@ public sealed class SeguridadService(
                 return ApiResponse<UsuarioAgregado>.Invalid(errores);
             }
 
-            claveTemporal = ClavesTemporales.Generar();
+            var clave = ClavesTemporales.Generar();
             usuario = new Usuario
             {
                 Correo = correo,
                 Nombres = nombres,
                 ApellidoPaterno = apellidoPaterno,
                 ApellidoMaterno = apellidoMaterno,
-                PasswordHash = hasher.Generar(claveTemporal),
-                DebeCambiarClave = true
+                PasswordHash = hasher.Generar(clave),
+                DebeCambiarClave = !invitaciones.Disponible
             };
+            if (invitaciones.Disponible)
+            {
+                tokenInvitacion = invitaciones.Preparar(usuario);
+            }
+            else
+            {
+                claveTemporal = clave;
+            }
+
             usuarios.Agregar(usuario);
         }
         else
@@ -525,9 +542,24 @@ public sealed class SeguridadService(
         }
 
         await seguridad.GuardarCambiosAsync(cancellationToken);
-        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.UsuarioAgregado, empresaId, nameof(EmpresaUsuario), usuario.IdPublico.ToString(), new { usuario.Correo, Perfil = perfil.Nombre }, cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.UsuarioAgregado, empresaId, nameof(EmpresaUsuario), usuario.IdPublico.ToString(), new { usuario.Correo, Perfil = perfil.Nombre, Invitacion = tokenInvitacion is not null }, cancellationToken);
 
-        return ApiResponse<UsuarioAgregado>.Ok(new UsuarioAgregado(Mapear(acceso, usuarioActual), claveTemporal), AppResponseMessages.EndpointOperations.SeguridadAgregarUsuario, AppResponseCodes.Messages.EndpointOperations.SeguridadAgregarUsuario);
+        if (invitaciones.Disponible)
+        {
+            var empresa = (await empresas.ObtenerAsync(empresaId, cancellationToken))?.RazonSocial ?? string.Empty;
+            var invitador = (await usuarios.ObtenerPorIdPublicoAsync(usuarioActual, cancellationToken))?.NombreCompleto ?? string.Empty;
+            if (esNuevo)
+            {
+                await invitaciones.EnviarAsync(usuario, tokenInvitacion, empresa, invitador, cancellationToken);
+            }
+            else
+            {
+                await invitaciones.AvisarAccesoAsync(usuario, empresa, invitador, perfil.Nombre, cancellationToken);
+            }
+        }
+
+        return ApiResponse<UsuarioAgregado>.Ok(new UsuarioAgregado(Mapear(acceso, usuarioActual), claveTemporal) { InvitacionEnviada = tokenInvitacion is not null },
+            AppResponseMessages.EndpointOperations.SeguridadAgregarUsuario, AppResponseCodes.Messages.EndpointOperations.SeguridadAgregarUsuario);
     }
 
     /// <summary>

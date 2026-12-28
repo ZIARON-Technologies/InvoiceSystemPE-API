@@ -14,7 +14,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// </summary>
 [Authorize]
 [Route("api/configuracion/plan")]
-public sealed class SuscripcionController(ISuscripcionesService suscripciones, ICotizacionPlanesService cotizaciones, ICotizacionCuponService cupones, ICotizacionCambioService cambios, IOrdenesContratacionService ordenes, ICheckoutService checkout, ICargosTokenizadosService cargos, IVouchersTransferenciaService vouchers, InformacionTransferenciaService informacionTransferencia, DisponibilidadPagosService disponibilidadPagos, SesionIzipayService izipay) : ApiController
+public sealed class SuscripcionController(ISuscripcionesService suscripciones, ICotizacionPlanesService cotizaciones, ICotizacionCuponService cupones, ICotizacionCambioService cambios, IOrdenesContratacionService ordenes, ICheckoutService checkout, ICargosTokenizadosService cargos, IVouchersTransferenciaService vouchers, IInformacionTransferenciaService informacionTransferencia, IDisponibilidadPagosService disponibilidadPagos, ISesionIzipayService izipay) : ApiController
 {
     /// <summary>Evita almacenar respuestas que contienen información sensible.</summary>
     private const string SinAlmacenamiento = "no-store";

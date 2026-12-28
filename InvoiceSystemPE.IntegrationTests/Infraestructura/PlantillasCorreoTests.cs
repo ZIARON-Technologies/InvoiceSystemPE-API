@@ -28,6 +28,7 @@ public class PlantillasCorreoTests
         [
             new CorreoConfirmacion("a@ejemplo.pe", "Ana", "tok1", 1440),
             new CorreoRestablecimientoClave("a@ejemplo.pe", "Ana", "tok2", 30),
+            new CorreoInvitacion("a@ejemplo.pe", "Ana", "Comercial Andina SAC", "Luis Pérez Gómez", "tok3", 1440),
             new CorreoCodigo("a@ejemplo.pe", "Ana", PropositoCodigoVerificacion.ConfirmacionCorreo, "123456", 15),
             new CorreoAvisoSeguridad("a@ejemplo.pe", "Ana", TipoAvisoSeguridad.ClaveCambiada, new DateTime(2027, 1, 15, 14, 0, 0, DateTimeKind.Utc), "10.0.0.1", "Chrome"),
             new CorreoComprobante("c@ejemplo.pe", "Cliente SAC", "Comercial Andina SAC", "20123456789", "Factura electrónica", "F001-00000122",

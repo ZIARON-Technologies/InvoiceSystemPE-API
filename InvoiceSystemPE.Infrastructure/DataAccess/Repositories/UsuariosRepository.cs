@@ -338,7 +338,8 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
         return consulta.OrderBy(a => a.UltimoUso == null).ThenByDescending(a => a.UltimoUso).ThenBy(a => a.Empresa.RazonSocial);
     }
 
-    private sealed record FilaAcceso(int EmpresaId, Guid IdPublico, string Ruc, string RazonSocial, string Perfil, bool EsAdministrador, List<string> Permisos);
+    private sealed record FilaAcceso(int EmpresaId, Guid IdPublico, string Ruc, string RazonSocial, string Perfil, bool EsAdministrador, List<string> Permisos,
+        bool EsPropietario, bool ConfiguracionCompleta);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -348,7 +349,11 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     private static IQueryable<FilaAcceso> Proyectar(IQueryable<EmpresaUsuario> consulta)
     {
         return consulta.Select(a => new FilaAcceso(a.EmpresaId, a.Empresa.IdPublico, a.Empresa.Ruc, a.Empresa.RazonSocial,
-            a.Perfil.Nombre, a.Perfil.EsAdministrador, a.Perfil.Permisos.Select(p => p.Permiso).ToList()));
+            a.Perfil.Nombre, a.Perfil.EsAdministrador, a.Perfil.Permisos.Select(p => p.Permiso).ToList(),
+            a.Empresa.Cuenta.Usuarios.Any(u => u.UsuarioId == a.UsuarioId && u.EsPropietario),
+            a.Empresa.Series.Any(s => s.Activo) && a.Empresa.Credencial != null && a.Empresa.Credencial.UsuarioSol != null
+                && a.Empresa.Credencial.SecretoClaveSol != null && a.Empresa.Credencial.SecretoCertificado != null
+                && a.Empresa.Credencial.CertificadoVence != null));
     }
 
     /// <summary>
@@ -365,7 +370,11 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
 
         IReadOnlyList<string> permisos = f.EsAdministrador ? Permisos.Todos : [.. Permisos.Todos.Where(f.Permisos.Contains)];
 
-        return new AccesoEmpresa(f.EmpresaId, f.IdPublico, f.Ruc, f.RazonSocial, f.Perfil, permisos);
+        return new AccesoEmpresa(f.EmpresaId, f.IdPublico, f.Ruc, f.RazonSocial, f.Perfil, permisos)
+        {
+            EsPropietario = f.EsPropietario,
+            ConfiguracionCompleta = f.ConfiguracionCompleta
+        };
     }
 
     /// <summary>

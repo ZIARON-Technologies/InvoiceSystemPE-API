@@ -10,7 +10,7 @@ namespace InvoiceSystemPE.Infrastructure.Observabilidad;
 /// caída), el evento se descarta y se cuenta en la métrica <c>invoicesystem.eventos-tecnicos.descartados</c>. Al cerrar
 /// el proceso se pierden los que no alcanzaron a guardarse: es telemetría de mejor esfuerzo, no auditoría.
 /// </summary>
-public sealed class ColaEventosTecnicos : IRegistroEventosTecnicos
+public sealed class ColaEventosTecnicos : IRegistroEventosTecnicos, ILectorEventosTecnicos
 {
     private readonly Channel<EventoTecnico> _canal;
     private readonly bool _habilitada;
@@ -32,7 +32,7 @@ public sealed class ColaEventosTecnicos : IRegistroEventosTecnicos
     }
 
     /// <summary>Lector de la cola, para el proceso que guarda los eventos.</summary>
-    internal ChannelReader<EventoTecnico> Lector => _canal.Reader;
+    public ChannelReader<EventoTecnico> Lector => _canal.Reader;
 
     /// <inheritdoc />
     public bool Registrar(EventoTecnico evento)

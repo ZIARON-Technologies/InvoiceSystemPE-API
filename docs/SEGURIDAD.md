@@ -80,3 +80,22 @@ MFA activos. Las URL no son secretos, pero van en la configuración del entorno,
 El CI falla si algún paquete NuGet (directo o transitivo) tiene una vulnerabilidad conocida
 (`dotnet list package --vulnerable --include-transitive`). Dependabot (`.github/dependabot.yml`) propone cada semana las
 actualizaciones de NuGet y de las acciones de GitHub, siempre hacia `develop`.
+
+## Permisos y perfiles
+
+Cada endpoint pide su permiso con `[RequierePermiso]` (basta uno de los que lista; varios atributos se exigen todos). Los permisos viajan en el JWT, así que un cambio se aplica al renovar la sesión.
+
+| Módulo | Permisos |
+|---|---|
+| Ventas | `comprobantes.ver`, `comprobantes.emitir` (facturas y boletas), `notas.emitir`, `comprobantes.anular` |
+| Guías de remisión | `guias.ver`, `guias.emitir` |
+| Catálogos | `clientes.ver`, `clientes.editar`, `productos.ver`, `productos.editar` |
+| Reportes | `reportes.ver` |
+| Configuración | `empresa.editar`, `empresa.credenciales` (certificado y clave SOL), `integraciones.administrar` (API keys y webhooks) |
+| Seguridad | `seguridad.administrar`, `auditoria.ver` |
+
+- Una nota de crédito que anula la venta completa (motivos 01, 02 y 06) pide además `comprobantes.anular` (`PermisosEmision`).
+- Perfiles predefinidos de cada cuenta: Administrador (todo, no se edita), Vendedor, Supervisor, Contador y Solo lectura (`Permisos.Predefinidos`).
+- Al iniciar, `PerfilesInitializer` actualiza las cuentas que aún no tienen el perfil Contador: agrega a cada perfil los permisos nuevos equivalentes a los que ya tenía (`Permisos.Equivalencias`, nadie pierde acceso), renombra el perfil predefinido Emisor a Vendedor y crea los perfiles que falten. Es idempotente y no requiere migración.
+- La sesión indica `esPropietario` y `configuracionCompleta`: el frontend muestra el plan solo al propietario y oculta el inicio guiado cuando la empresa ya tiene serie y credenciales.
+- Usuario nuevo: si hay proveedor de correo, recibe una invitación con enlace de un solo uso (el mismo token y pantalla de restablecer contraseña; el token va en el fragmento `#token=`, no en la query). Sin proveedor de correo se mantiene la contraseña temporal que se muestra una sola vez. A un usuario que ya existía se le avisa por correo que tiene acceso a la empresa.

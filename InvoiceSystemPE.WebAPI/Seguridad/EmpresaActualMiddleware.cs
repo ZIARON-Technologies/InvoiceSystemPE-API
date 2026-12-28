@@ -35,7 +35,7 @@ public class EmpresaActualMiddleware(RequestDelegate next)
     /// <param name="empresaActual">Valor de entrada 'empresaActual'.</param>
     /// <param name="usuarios">Valor de entrada 'usuarios'.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task Invoke(HttpContext context, EmpresaActual empresaActual, IRepositorioUsuarios usuarios)
+    public async Task Invoke(HttpContext context, IControlEmpresaActual empresaActual, IRepositorioUsuarios usuarios)
     {
         var usuarioClaim = context.User.FindFirst(ClaimsSesion.Usuario)?.Value;
         var empresaClaim = context.User.FindFirst(ClaimsSesion.Empresa)?.Value;

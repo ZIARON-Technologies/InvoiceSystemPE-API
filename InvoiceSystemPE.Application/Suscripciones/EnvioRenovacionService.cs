@@ -5,7 +5,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Envía un único intento recurrente de prueba y verifica el cargo con el proveedor.</summary>
-public sealed class EnvioRenovacionService(IRepositorioReservasRenovacion reservas, IRepositorioIntentosPago intentos, IProtectorReferenciasTarjeta protector, IPasarelaCargosRecurrentes pasarela, ICargosTokenizadosService cargos, OpcionesTarjetasPago opciones, TimeProvider reloj)
+public sealed class EnvioRenovacionService(IRepositorioReservasRenovacion reservas, IRepositorioIntentosPago intentos, IProtectorReferenciasTarjeta protector, IPasarelaCargosRecurrentes pasarela, ICargosTokenizadosService cargos, OpcionesTarjetasPago opciones, TimeProvider reloj) : IEnvioRenovacionService
 {
     /// <summary>Intenta enviar una reserva una sola vez; falso indica que no quedó un pago verificado.</summary>
     public async Task<ApiResponse<bool>> EnviarAsync(Guid reservaId, CancellationToken cancellationToken = default)

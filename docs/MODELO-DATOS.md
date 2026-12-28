@@ -142,7 +142,7 @@ Perfiles de acceso **de cada cuenta**: definen lo que puede hacer un usuario en 
 | Nombre | varchar(60), único por cuenta | |
 | Descripcion | varchar(200), null | |
 | EsAdministrador | bit | Tiene todos los permisos (también los futuros); no se edita ni se elimina |
-| EsPredefinido | bit | Creado con la cuenta: Administrador, Emisor, Solo lectura |
+| EsPredefinido | bit | Creado con la cuenta: Administrador, Vendedor, Supervisor, Contador, Solo lectura |
 
 `PerfilPermiso`: `PerfilId` (se borra con el perfil) y `Permiso` (varchar(50), código de
 `Common/Seguridad/Permisos.cs`: `clientes.ver`, `comprobantes.emitir`…). Único (`PerfilId`, `Permiso`).

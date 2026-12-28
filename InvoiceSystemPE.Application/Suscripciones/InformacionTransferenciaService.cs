@@ -5,7 +5,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Expone únicamente al titular los destinos configurados para transferencias.</summary>
-public sealed class InformacionTransferenciaService(IRepositorioEmpresas empresas, IRepositorioDestinosTransferencia destinos, OpcionesTransferencia opciones, IAnalizadorArchivos analizador)
+public sealed class InformacionTransferenciaService(IRepositorioEmpresas empresas, IRepositorioDestinosTransferencia destinos, OpcionesTransferencia opciones, IAnalizadorArchivos analizador) : IInformacionTransferenciaService
 {
     /// <summary>Consulta destinos sin registrar ni aprobar pagos.</summary>
     public async Task<ApiResponse<InformacionTransferencia>> ObtenerAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken = default)

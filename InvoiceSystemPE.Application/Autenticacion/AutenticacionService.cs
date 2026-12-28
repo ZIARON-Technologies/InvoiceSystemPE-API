@@ -656,6 +656,8 @@ public sealed class AutenticacionService(
     {
         usuario.PasswordHash = hasher.Generar(claveNueva);
         usuario.DebeCambiarClave = false;
+        // El enlace o el código llegaron a su correo: queda confirmado (es el caso de quien acepta una invitación).
+        usuario.CorreoConfirmado = true;
         ReiniciarEstadoBloqueo(usuario);
         usuario.HashTokenRecuperacionClave = null;
         usuario.TokenRecuperacionClaveExpira = null;
@@ -1019,7 +1021,11 @@ public sealed class AutenticacionService(
             tokenRefresco,
             expiraRefresco,
             new UsuarioSesion(usuario.IdPublico, usuario.Nombres, usuario.ApellidoPaterno, usuario.ApellidoMaterno, usuario.Correo, usuario.CorreoConfirmado, usuario.DebeCambiarClave),
-            empresa is null ? null : new EmpresaSesion(empresa.IdPublico, empresa.Ruc, empresa.RazonSocial, empresa.Perfil, empresa.Permisos),
+            empresa is null ? null : new EmpresaSesion(empresa.IdPublico, empresa.Ruc, empresa.RazonSocial, empresa.Perfil, empresa.Permisos)
+            {
+                EsPropietario = empresa.EsPropietario,
+                ConfiguracionCompleta = empresa.ConfiguracionCompleta
+            },
             totalEmpresas);
     }
 

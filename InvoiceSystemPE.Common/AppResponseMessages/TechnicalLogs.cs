@@ -169,5 +169,11 @@ public static partial class AppResponseMessages
 
         /// <summary>Plantilla de registro Message055.</summary>
         public const string Message055 = "No se pudo enviar el código para confirmar el correo del usuario {UsuarioId}; podrá pedir otro.";
+
+        /// <summary>Plantilla de registro Message056.</summary>
+        public const string Message056 = "No se pudieron actualizar los perfiles y permisos de las cuentas existentes.";
+
+        /// <summary>Plantilla de registro Message057.</summary>
+        public const string Message057 = "No se pudo enviar la invitación al usuario {UsuarioId}; puede usar «¿Olvidaste tu contraseña?» para entrar.";
     }
 }

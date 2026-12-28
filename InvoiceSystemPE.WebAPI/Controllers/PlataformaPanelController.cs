@@ -13,7 +13,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 [Authorize]
 [Route("api/plataforma/panel")]
 [RequierePermisoPlataforma(PermisosPlataforma.PagosConsultar)]
-public sealed class PlataformaPanelController(IPanelPlataformaService panel, ConciliacionAdministrativaService conciliacion, ConciliacionTarjetasService conciliacionTarjetas) : ApiController
+public sealed class PlataformaPanelController(IPanelPlataformaService panel, IConciliacionAdministrativaService conciliacion, IConciliacionTarjetasService conciliacionTarjetas) : ApiController
 {
     /// <summary>Evita almacenar respuestas con información sensible.</summary>
     private const string SinAlmacenamiento = "no-store";

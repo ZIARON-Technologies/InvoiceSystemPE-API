@@ -421,7 +421,7 @@ public class EmpresasYSeguridadTests
             Assert.That(detalleClaveMala.GetProperty("messageCodes").GetProperty("clave")[0].GetString(), Is.EqualTo("ControllerValidation.Message004"));
         }
         ConToken(duena, await Json(await duena.PostAsJsonAsync("/api/perfil/seguridad/reautenticar", new { clave = Clave })));
-        Assert.That(perfiles.EnumerateArray().Select(p => p.GetProperty("nombre").GetString()), Is.EqualTo(["Administrador", "Emisor", "Solo lectura"]));
+        Assert.That(perfiles.EnumerateArray().Select(p => p.GetProperty("nombre").GetString()), Is.EquivalentTo(["Administrador", "Vendedor", "Supervisor", "Contador", "Solo lectura"]));
         var caja = await duena.PostAsJsonAsync("/api/seguridad/perfiles", new
         {
             nombre = "Caja",

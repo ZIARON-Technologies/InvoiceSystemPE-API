@@ -95,6 +95,21 @@ public static partial class AppResponseMessages
         /// <summary>Texto RecoverySafety del correo.</summary>
         public const string RecoverySafety = "Si no lo pediste, ignora este correo: tu contraseña no cambia.";
 
+        /// <summary>Texto InvitationTitle del correo.</summary>
+        public const string InvitationTitle = "Te invitaron a {{empresa}}";
+
+        /// <summary>Texto InvitationIntro del correo.</summary>
+        public const string InvitationIntro = "Hola, {{nombre}}. {{invitador}} te dio acceso a la empresa {{empresa}} en {{marca}}. Crea tu contraseña para entrar.";
+
+        /// <summary>Texto InvitationButton del correo.</summary>
+        public const string InvitationButton = "Crear mi contraseña";
+
+        /// <summary>Texto InvitationLinkText del correo.</summary>
+        public const string InvitationLinkText = "Abre este enlace para crear tu contraseña (vence en {{minutos}} minutos y sirve una sola vez):";
+
+        /// <summary>Texto InvitationSafety del correo.</summary>
+        public const string InvitationSafety = "Si el enlace venció, entra a {{marca}} y usa «¿Olvidaste tu contraseña?» con este correo. Si no esperabas esta invitación, ignora este correo.";
+
         /// <summary>Texto VerificationIntro del correo.</summary>
         public const string VerificationIntro = "Hola, {{nombre}}. Copia este código y pégalo en {{marca}} para {{proposito}}:";
 

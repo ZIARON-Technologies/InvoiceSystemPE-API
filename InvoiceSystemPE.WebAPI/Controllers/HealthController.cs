@@ -11,7 +11,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/[controller]")]
-public class HealthController(EstadoServicioService servicio) : ControllerBase
+public class HealthController(IEstadoServicioService servicio) : ControllerBase
 {
     /// <summary>
     /// Indica si la API está disponible y devuelve la hora UTC del servidor.

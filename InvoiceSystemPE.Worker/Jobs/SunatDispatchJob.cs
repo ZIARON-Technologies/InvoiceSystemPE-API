@@ -105,7 +105,7 @@ public class SunatDispatchJob(IServiceScopeFactory scopes, OpcionesEmision opcio
     private IServiceScope CrearAlcance()
     {
         var scope = scopes.CreateScope();
-        scope.ServiceProvider.GetRequiredService<EmpresaActual>().QuitarFiltro();
+        scope.ServiceProvider.GetRequiredService<IControlEmpresaActual>().QuitarFiltro();
 
         return scope;
     }

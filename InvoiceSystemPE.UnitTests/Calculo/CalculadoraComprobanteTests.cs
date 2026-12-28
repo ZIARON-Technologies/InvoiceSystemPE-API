@@ -208,7 +208,7 @@ public class CalculadoraComprobanteTests
                 Throws.ArgumentException);
             Assert.That(() => CalculadoraComprobante.Calcular([new ItemVenta(1, 10m, TipoAfectacionIgv.Gravado, DescuentoMonto: 10m)], Igv18),
                 Throws.ArgumentException);
-            Assert.That(() => CalculadoraComprobante.Calcular([new ItemVenta(1, 10m, TipoAfectacionIgv.Exonerado, DescuentoMonto: 2.5m)], Igv18).Items[0].Total,
+            Assert.That(CalculadoraComprobante.Calcular([new ItemVenta(1, 10m, TipoAfectacionIgv.Exonerado, DescuentoMonto: 2.5m)], Igv18).Items[0].Total,
                 Is.EqualTo(7.50m));
         }
     }

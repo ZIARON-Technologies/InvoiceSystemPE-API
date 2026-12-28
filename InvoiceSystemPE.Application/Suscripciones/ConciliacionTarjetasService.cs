@@ -6,7 +6,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Comprueba una tarjeta de prueba con el proveedor antes de asociarla a una cuenta.</summary>
-public sealed class ConciliacionTarjetasService(IRepositorioUsuarios usuarios, IRepositorioTarjetasPago tarjetas, IRegistroAuditoria auditoria, IPasarelaTarjetas pasarela, IProtectorReferenciasTarjeta protector, TimeProvider reloj)
+public sealed class ConciliacionTarjetasService(IRepositorioUsuarios usuarios, IRepositorioTarjetasPago tarjetas, IRegistroAuditoria auditoria, IPasarelaTarjetas pasarela, IProtectorReferenciasTarjeta protector, TimeProvider reloj) : IConciliacionTarjetasService
 {
     /// <summary>Consulta una eliminación pendiente sin deducir la eliminación de una tarjeta inactiva o no encontrada.</summary>
     public async Task<ApiResponse<EstadoEliminacionTarjeta>> ConsultarEliminacionAsync(Guid operadorId, Guid tarjetaId, string motivo, CancellationToken cancellationToken = default)

@@ -7,7 +7,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Simula el precio de una mejora personalizada inmediata sin crear una orden.</summary>
-public sealed class CotizacionPropuestaInmediataService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioSuscripciones suscripciones, IRepositorioSolicitudesPlanPersonalizado solicitudes, TimeProvider reloj)
+public sealed class CotizacionPropuestaInmediataService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioSuscripciones suscripciones, IRepositorioSolicitudesPlanPersonalizado solicitudes, TimeProvider reloj) : ICotizacionPropuestaInmediataService
 {
     /// <summary>Calcula el crédito proporcional y el costo de la propuesta aceptada.</summary>
     public async Task<ApiResponse<CotizacionPropuestaInmediata>> ConsultarAsync(int empresaId, Guid usuarioId, Guid solicitudId, CancellationToken cancellationToken = default)

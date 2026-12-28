@@ -17,7 +17,7 @@ public sealed class ReservasCuponJob(IServiceScopeFactory scopes, IRegistroEvent
             try
             {
                 using var scope = scopes.CreateScope();
-                var liberadas = await scope.ServiceProvider.GetRequiredService<ReservasCuponService>().LiberarVencidasAsync(stoppingToken);
+                var liberadas = await scope.ServiceProvider.GetRequiredService<IReservasCuponService>().LiberarVencidasAsync(stoppingToken);
                 if (liberadas > 0 && logger.IsEnabled(LogLevel.Information))
                 {
                     logger.LogInformation(AppResponseMessages.TechnicalLogs.Message052, liberadas);

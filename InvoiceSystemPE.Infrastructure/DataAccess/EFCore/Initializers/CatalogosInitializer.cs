@@ -14,7 +14,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 /// Solo AGREGA lo que falta: nunca modifica ni borra filas existentes, así que respeta los cambios
 /// hechos a mano en las tablas y se puede ejecutar las veces que haga falta.
 /// </summary>
-public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitializer> logger)
+public sealed class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitializer> logger) : ICatalogosInitializer
 {
 
     /// <summary>
@@ -22,14 +22,11 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
     /// </summary>
     private const int TamanoLote = 5000;
 
-    public sealed record Resultado(int Catalogos, int Items, int Productos, int Ubigeos);
 
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
+    /// <summary>Agrega los catálogos, ítems, productos y ubigeos oficiales que aún no están en la base.</summary>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
-    /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado> CargarAsync(CancellationToken cancellationToken = default)
+    /// <returns>Cantidad de filas agregadas por tabla.</returns>
+    public async Task<ResultadoCargaCatalogos> CargarAsync(CancellationToken cancellationToken = default)
     {
         var (catalogos, items) = await CargarCatalogosAsync(cancellationToken);
         var productos = await CargarProductosAsync(cancellationToken);
@@ -40,7 +37,7 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
             logger.LogInformation(AppResponseMessages.TechnicalLogs.Message023, catalogos, items, productos, ubigeos);
         }
 
-        return new Resultado(catalogos, items, productos, ubigeos);
+        return new ResultadoCargaCatalogos(catalogos, items, productos, ubigeos);
     }
 
     /// <summary>Ubigeos del INEI (tabla <c>Ubigeo</c>): solo agrega los códigos que faltan.</summary>

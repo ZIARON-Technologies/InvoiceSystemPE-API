@@ -70,7 +70,7 @@ public sealed class CuentaInvitadaSqlTests
             var empresaCreada = await db.Empresas.IgnoreQueryFilters().SingleAsync(x => x.CuentaId == cuentas[0].Id);
             using (var propiedad = fabrica.Services.CreateScope())
             {
-                propiedad.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                propiedad.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var repositorio = propiedad.ServiceProvider.GetRequiredService<IRepositorioEmpresas>();
                 Assert.That(await repositorio.EsPropietarioAsync(empresaCreada.Id, usuario.IdPublico), Is.True);
                 await db.Usuarios.Where(x => x.Id == usuario.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.Activo, false));
@@ -120,7 +120,7 @@ public sealed class CuentaInvitadaSqlTests
             await db.Suscripciones.Where(x => x.Id == prueba.Id).ExecuteUpdateAsync(x => x.SetProperty(s => s.LimitePruebaComprobantes, prueba.LimitePruebaComprobantes));
             using (var planScope = fabrica.Services.CreateScope())
             {
-                planScope.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                planScope.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var servicioPlan = planScope.ServiceProvider.GetRequiredService<ISuscripcionesService>();
                 Assert.That((await servicioPlan.PuedeEmitirAsync(empresaCreada.Id)).Status, Is.True);
                 await db.Suscripciones.Where(x => x.Id == prueba.Id).ExecuteUpdateAsync(x => x.SetProperty(s => s.Estado, EstadoSuscripcion.Suspendida));
@@ -133,7 +133,7 @@ public sealed class CuentaInvitadaSqlTests
             var datosPerfil = new DatosPerfilAcceso("Perfil de prueba", "Perfil temporal", [InvoiceSystemPE.Common.Seguridad.Permisos.SeguridadAdministrar]);
             using (var perfiles = fabrica.Services.CreateScope())
             {
-                perfiles.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                perfiles.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var servicio = perfiles.ServiceProvider.GetRequiredService<ISeguridadService>();
                 var creado = await servicio.CrearPerfilAsync(empresaCreada.Id, usuario.IdPublico, datosPerfil);
                 Assert.That(creado.Status, Is.True, creado.Message);
@@ -157,7 +157,7 @@ public sealed class CuentaInvitadaSqlTests
 
             using (var seguridadScope = fabrica.Services.CreateScope())
             {
-                seguridadScope.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                seguridadScope.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var seguridad = seguridadScope.ServiceProvider.GetRequiredService<ISeguridadService>();
                 await using var bloqueo = new AppDbContext(opciones, new EmpresaActual());
                 await using var transaccion = await bloqueo.Database.BeginTransactionAsync();
@@ -181,7 +181,7 @@ public sealed class CuentaInvitadaSqlTests
             await db.Empresas.IgnoreQueryFilters().Where(x => x.Id == empresaCreada.Id).ExecuteUpdateAsync(x => x.SetProperty(e => e.Activo, true));
             using (var permisosScope = fabrica.Services.CreateScope())
             {
-                permisosScope.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                permisosScope.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var seguridad = permisosScope.ServiceProvider.GetRequiredService<ISeguridadService>();
                 await using var bloqueo = new AppDbContext(opciones, new EmpresaActual());
                 await using var transaccion = await bloqueo.Database.BeginTransactionAsync();
@@ -204,7 +204,7 @@ public sealed class CuentaInvitadaSqlTests
             await db.EmpresasUsuarios.IgnoreQueryFilters().Where(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == usuario.Id).ExecuteUpdateAsync(x => x.SetProperty(a => a.Activo, true));
             using (var control = fabrica.Services.CreateScope())
             {
-                control.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                control.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var datosAcceso = new DatosNuevoAcceso("nuevo-invitado@example.invalid", "Nuevo", "Invitado", "Prueba", perfil.IdPublico);
                 var resultado = await control.ServiceProvider.GetRequiredService<ISeguridadService>().AgregarUsuarioAsync(empresaCreada.Id, usuario.IdPublico, datosAcceso);
                 Assert.That(resultado.Status, Is.True, resultado.Message);
@@ -219,7 +219,7 @@ public sealed class CuentaInvitadaSqlTests
             await db.SaveChangesAsync();
             using (var alcance = fabrica.Services.CreateScope())
             {
-                alcance.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                alcance.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var intento = await alcance.ServiceProvider.GetRequiredService<ISeguridadService>().RestablecerAccesoAsync(empresaCreada.Id, usuario.IdPublico, segundoAdmin.IdPublico);
                 using (Assert.EnterMultipleScope())
                 {
@@ -233,7 +233,7 @@ public sealed class CuentaInvitadaSqlTests
             await db.SaveChangesAsync();
             using (var perfiles = fabrica.Services.CreateScope())
             {
-                perfiles.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                perfiles.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var servicio = perfiles.ServiceProvider.GetRequiredService<ISeguridadService>();
                 var creado = await servicio.CrearPerfilAsync(empresaCreada.Id, usuario.IdPublico, datosPerfil);
                 Assert.That(creado.Status, Is.True, creado.Message);
@@ -256,7 +256,7 @@ public sealed class CuentaInvitadaSqlTests
             await db.SaveChangesAsync();
             using (var restablecimiento = fabrica.Services.CreateScope())
             {
-                restablecimiento.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                restablecimiento.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 await using var bloqueo = new AppDbContext(opciones, new EmpresaActual());
                 await using var transaccion = await bloqueo.Database.BeginTransactionAsync();
                 await bloqueo.Cuentas.FromSql($"SELECT * FROM [Cuenta] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cuentas[0].Id}").SingleAsync();
@@ -280,7 +280,7 @@ public sealed class CuentaInvitadaSqlTests
             await db.EmpresasUsuarios.IgnoreQueryFilters().Where(x => x.EmpresaId == empresaCreada.Id && x.UsuarioId == usuario.Id).ExecuteUpdateAsync(x => x.SetProperty(a => a.Activo, true));
             using (var restablecimiento = fabrica.Services.CreateScope())
             {
-                restablecimiento.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                restablecimiento.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var aceptado = await restablecimiento.ServiceProvider.GetRequiredService<ISeguridadService>().RestablecerAccesoAsync(empresaCreada.Id, usuario.IdPublico, segundoAdmin.IdPublico);
                 using (Assert.EnterMultipleScope())
                 {
@@ -348,8 +348,8 @@ public sealed class CuentaInvitadaSqlTests
             using (var adminUno = fabrica.Services.CreateScope())
             using (var adminDos = fabrica.Services.CreateScope())
             {
-                adminUno.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
-                adminDos.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                adminUno.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
+                adminDos.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var retiros = await Task.WhenAll(
                     adminUno.ServiceProvider.GetRequiredService<ISeguridadService>().QuitarAccesoAsync(empresaCreada.Id, usuario.IdPublico, segundoAdmin.IdPublico),
                     adminDos.ServiceProvider.GetRequiredService<ISeguridadService>().QuitarAccesoAsync(empresaCreada.Id, segundoAdmin.IdPublico, usuario.IdPublico)).WaitAsync(TimeSpan.FromSeconds(30));
@@ -365,8 +365,8 @@ public sealed class CuentaInvitadaSqlTests
             using (var adminUno = fabrica.Services.CreateScope())
             using (var adminDos = fabrica.Services.CreateScope())
             {
-                adminUno.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
-                adminDos.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                adminUno.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
+                adminDos.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var salidas = await Task.WhenAll(
                     adminUno.ServiceProvider.GetRequiredService<IEmpresasService>().SalirAsync(empresaCreada.Id, usuario.IdPublico),
                     adminDos.ServiceProvider.GetRequiredService<IEmpresasService>().SalirAsync(empresaCreada.Id, segundoAdmin.IdPublico)).WaitAsync(TimeSpan.FromSeconds(30));
@@ -383,7 +383,7 @@ public sealed class CuentaInvitadaSqlTests
             await db.Usuarios.Where(x => x.Id == segundoAdmin.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.Activo, false));
             using (var ultimoAdmin = fabrica.Services.CreateScope())
             {
-                ultimoAdmin.ServiceProvider.GetRequiredService<EmpresaActual>().Establecer(empresaCreada.Id);
+                ultimoAdmin.ServiceProvider.GetRequiredService<IControlEmpresaActual>().Establecer(empresaCreada.Id);
                 var salida = await ultimoAdmin.ServiceProvider.GetRequiredService<IEmpresasService>().SalirAsync(empresaCreada.Id, usuario.IdPublico);
                 using (Assert.EnterMultipleScope())
                 {

@@ -14,7 +14,7 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 /// notificación firmada (<see cref="ProcesadorNotificacionesIzipay"/>).
 /// </summary>
 [SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
-public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioIntentosPago intentos, IRepositorioCupones cupones, ICotizacionPlanesService cotizaciones, IOrdenesContratacionService ordenes, IPasarelaSesionIzipay pasarela, OpcionesCheckout opcionesOrden, OpcionesCheckoutIzipay opcionesSesion, TimeProvider reloj, IRepositorioPagosVerificados pagos = null, IRegistroAuditoria auditoria = null)
+public sealed class SesionIzipayService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioIntentosPago intentos, IRepositorioCupones cupones, ICotizacionPlanesService cotizaciones, IOrdenesContratacionService ordenes, IPasarelaSesionIzipay pasarela, OpcionesCheckout opcionesOrden, OpcionesCheckoutIzipay opcionesSesion, TimeProvider reloj, IRepositorioPagosVerificados pagos = null, IRegistroAuditoria auditoria = null) : ISesionIzipayService
 {
     /// <summary>Reserva la correlación antes de solicitar el token de un solo uso.</summary>
     /// <param name="empresaId">Empresa activa.</param>

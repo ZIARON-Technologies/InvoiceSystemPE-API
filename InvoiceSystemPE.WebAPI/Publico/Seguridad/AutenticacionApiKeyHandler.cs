@@ -15,7 +15,7 @@ namespace InvoiceSystemPE.WebAPI.Publico.Seguridad;
 /// <summary>Autenticación de integradores con <c>X-Api-Key</c>. La clave completa nunca se guarda ni se registra.</summary>
 public sealed partial class AutenticacionApiKeyHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger,
     UrlEncoder encoder, AppDbContext db, IHasherClave hasher, ISuscripcionesService suscripciones,
-    EmpresaActual empresaActual) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    IControlEmpresaActual empresaActual) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
 
     /// <summary>

@@ -92,5 +92,17 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje Message025.</summary>
         public const string Message025 = "Hubo un cambio de seguridad en tu cuenta.";
+
+        /// <summary>Asunto de la invitación.</summary>
+        public const string Message026 = "Te invitaron a {0}";
+
+        /// <summary>Resumen de la invitación.</summary>
+        public const string Message027 = "Crea tu contraseña para empezar.";
+
+        /// <summary>Título del aviso de acceso nuevo a una empresa.</summary>
+        public const string Message028 = "Tienes acceso a {0}";
+
+        /// <summary>Mensaje del aviso de acceso nuevo a una empresa.</summary>
+        public const string Message029 = "{0} te dio acceso a la empresa {1} con el perfil {2}. La encontrarás al iniciar sesión, en «Mis empresas».";
     }
 }

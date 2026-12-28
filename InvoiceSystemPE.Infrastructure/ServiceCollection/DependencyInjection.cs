@@ -35,7 +35,9 @@ public static class DependencyInjection
         // Nunca va en appsettings.json si lleva contraseña.
         var cadena = configuration.GetConnectionString("Default");
 
+        // Una sola instancia por petición: quien fija la empresa (IControlEmpresaActual) y quien la lee (IEmpresaActual).
         services.AddScoped<EmpresaActual>();
+        services.AddScoped<IControlEmpresaActual>(sp => sp.GetRequiredService<EmpresaActual>());
         services.AddScoped<IEmpresaActual>(sp => sp.GetRequiredService<EmpresaActual>());
         // La auditoría nueva se completa con la IP y el seguimiento de la solicitud al guardarse (cualquier repositorio).
         services.AddScoped<CompletarAuditoriaInterceptor>();
@@ -45,7 +47,8 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddScoped<ICatalogosSunat, CatalogosSunatRepository>();
         services.AddScoped<IProductosSunat, ProductosSunatRepository>();
-        services.AddScoped<CatalogosInitializer>();
+        services.AddScoped<ICatalogosInitializer, CatalogosInitializer>();
+        services.AddScoped<IPerfilesInitializer, PerfilesInitializer>();
 
         // Seguridad: usuarios, contraseñas y tokens de sesión.
         // La clave JWT se lee al primer uso: el Worker no la necesita y puede arrancar sin ella.
@@ -64,12 +67,13 @@ public static class DependencyInjection
         services.AddSingleton(observabilidad);
         services.AddSingleton<ColaEventosTecnicos>();
         services.AddSingleton<IRegistroEventosTecnicos>(sp => sp.GetRequiredService<ColaEventosTecnicos>());
+        services.AddSingleton<ILectorEventosTecnicos>(sp => sp.GetRequiredService<ColaEventosTecnicos>());
         services.AddHostedService<GrabadorEventosTecnicos>();
         // Fuera de una solicitud web (Worker, línea de comandos) no hay IP ni navegador; la WebAPI lo reemplaza.
         services.TryAddScoped<IClienteActual, ClienteSinSolicitud>();
         // Correo: plantillas por operación y medio de envío según Correo:Transporte (sin proveedor queda deshabilitado).
         services.AddSingleton(sp => OpcionesEnvioCorreo.Crear(configuration, sp.GetRequiredService<IHostEnvironment>().IsDevelopment()));
-        services.AddSingleton<PlantillasCorreo>();
+        services.AddSingleton<IPlantillasCorreo, PlantillasCorreo>();
         services.AddSingleton<IEnvioCorreo>(sp => sp.GetRequiredService<OpcionesEnvioCorreo>().Transporte switch
         {
             TransporteCorreo.CarpetaLocal => ActivatorUtilities.CreateInstance<EnvioCorreoCarpetaLocal>(sp),

@@ -6,7 +6,7 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 /// Recupera el cupo de los cupones cuyas reservas vencieron sin pago: la orden queda sin descuento y el cupón vuelve a
 /// estar disponible. Deja un margen tras el vencimiento para no competir con un pago que llega en el último momento.
 /// </summary>
-public sealed class ReservasCuponService(IRepositorioCupones cupones, TimeProvider reloj)
+public sealed class ReservasCuponService(IRepositorioCupones cupones, TimeProvider reloj) : IReservasCuponService
 {
     /// <summary>Margen tras el vencimiento de la reserva antes de liberarla.</summary>
     public static readonly TimeSpan Margen = TimeSpan.FromHours(1);

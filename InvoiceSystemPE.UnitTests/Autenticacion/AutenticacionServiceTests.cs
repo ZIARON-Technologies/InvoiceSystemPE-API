@@ -46,7 +46,7 @@ public class AutenticacionServiceTests
     /// <summary>
     /// Perfiles que se crean con una cuenta nueva.
     /// </summary>
-    private static readonly string[] PerfilesIniciales = ["Administrador", "Emisor", "Solo lectura"];
+    private static readonly string[] PerfilesIniciales = ["Administrador", "Vendedor", "Supervisor", "Contador", "Solo lectura"];
 
     /// <summary>
     /// Campos obligatorios del registro.

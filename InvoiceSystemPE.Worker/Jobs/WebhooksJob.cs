@@ -19,7 +19,7 @@ public sealed class WebhooksJob(IServiceScopeFactory scopes, IRegistroEventosTec
             try
             {
                 using var alcance = scopes.CreateScope();
-                alcance.ServiceProvider.GetRequiredService<EmpresaActual>().QuitarFiltro();
+                alcance.ServiceProvider.GetRequiredService<IControlEmpresaActual>().QuitarFiltro();
                 await alcance.ServiceProvider.GetRequiredService<IProcesadorWebhooks>().ProcesarPendientesAsync(stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

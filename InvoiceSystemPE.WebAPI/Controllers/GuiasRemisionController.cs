@@ -20,7 +20,7 @@ public class GuiasRemisionController(IGuiasRemisionService guias) : ApiControlle
 {
     /// <summary>Crea una guía en borrador con los bienes y datos del traslado.</summary>
     [HttpPost]
-    [RequierePermiso(Permisos.ComprobantesEmitir)]
+    [RequierePermiso(Permisos.GuiasEmitir)]
     [EnableRateLimiting(Program.LimiteEmision)]
     [ProducesResponseType<ApiResponse<GuiaRemisionDetalle>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Crear(DatosGuiaRemision datos, CancellationToken cancellationToken)
@@ -39,7 +39,7 @@ public class GuiasRemisionController(IGuiasRemisionService guias) : ApiControlle
 
     /// <summary>Lista las guías de remisión de la empresa activa.</summary>
     [HttpGet]
-    [RequierePermiso(Permisos.ComprobantesVer)]
+    [RequierePermiso(Permisos.GuiasVer)]
 #pragma warning disable S107
     [ProducesResponseType<ApiResponse<Pagina<GuiaRemisionResumen>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Buscar([FromQuery] TipoGuiaRemision? tipo, [FromQuery] EstadoGuiaRemision? estado, [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta, [FromQuery] string buscar, [FromQuery] int pagina = 1, [FromQuery] int tamano = 20, CancellationToken cancellationToken = default)
@@ -59,7 +59,7 @@ public class GuiasRemisionController(IGuiasRemisionService guias) : ApiControlle
 
     /// <summary>Obtiene el detalle y los bienes trasladados de una guía.</summary>
     [HttpGet("{idPublico:guid}")]
-    [RequierePermiso(Permisos.ComprobantesVer)]
+    [RequierePermiso(Permisos.GuiasVer)]
     [ProducesResponseType<ApiResponse<GuiaRemisionDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Obtener(Guid idPublico, CancellationToken cancellationToken)
     {
@@ -80,7 +80,7 @@ public class GuiasRemisionController(IGuiasRemisionService guias) : ApiControlle
     /// <param name="cancellationToken">Cancela el envío.</param>
     /// <returns>La guía con su estado actualizado.</returns>
     [HttpPost("{idPublico:guid}/enviar")]
-    [RequierePermiso(Permisos.ComprobantesEmitir)]
+    [RequierePermiso(Permisos.GuiasEmitir)]
     [EnableRateLimiting(Program.LimiteEmision)]
     [ProducesResponseType<ApiResponse<GuiaRemisionDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Enviar(Guid idPublico, CancellationToken cancellationToken)
@@ -102,7 +102,7 @@ public class GuiasRemisionController(IGuiasRemisionService guias) : ApiControlle
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
-    [RequierePermiso(Permisos.ComprobantesVer)]
+    [RequierePermiso(Permisos.GuiasVer)]
     public async Task<IActionResult> DescargarXml(Guid idPublico, CancellationToken cancellationToken)
     {
         var operationResponse = await guias.DescargarXmlAsync(idPublico, cancellationToken);
@@ -122,7 +122,7 @@ public class GuiasRemisionController(IGuiasRemisionService guias) : ApiControlle
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
-    [RequierePermiso(Permisos.ComprobantesVer)]
+    [RequierePermiso(Permisos.GuiasVer)]
     public async Task<IActionResult> DescargarCdr(Guid idPublico, CancellationToken cancellationToken)
     {
         var operationResponse = await guias.DescargarCdrAsync(idPublico, cancellationToken);
@@ -141,7 +141,7 @@ public class GuiasRemisionController(IGuiasRemisionService guias) : ApiControlle
     [HttpGet("{idPublico:guid}/pdf")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
-    [RequierePermiso(Permisos.ComprobantesVer)]
+    [RequierePermiso(Permisos.GuiasVer)]
     public async Task<IActionResult> GenerarPdf(Guid idPublico, [FromQuery] FormatoPdfComprobante formato = FormatoPdfComprobante.A4, CancellationToken cancellationToken = default)
     {
         var operationResponse = await guias.GenerarPdfAsync(idPublico, formato, cancellationToken);

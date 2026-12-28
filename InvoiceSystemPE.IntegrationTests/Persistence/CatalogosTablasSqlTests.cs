@@ -28,7 +28,7 @@ public sealed class CatalogosTablasSqlTests
 
             var repetida = await inicializador.CargarAsync();
 
-            Assert.That(repetida, Is.EqualTo(new CatalogosInitializer.Resultado(0, 0, 0, 0)));
+            Assert.That(repetida, Is.EqualTo(new ResultadoCargaCatalogos(0, 0, 0, 0)));
         }
         finally
         {

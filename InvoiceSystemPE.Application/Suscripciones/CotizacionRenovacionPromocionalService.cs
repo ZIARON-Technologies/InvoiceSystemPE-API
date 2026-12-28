@@ -6,7 +6,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Calcula de forma informativa la cobertura promocional de una renovación del mismo plan.</summary>
-public sealed class CotizacionRenovacionPromocionalService(ICotizacionCambioService cambios, IRepositorioSeguridad seguridad, IRepositorioSuscripciones suscripciones, IRepositorioCupones cupones)
+public sealed class CotizacionRenovacionPromocionalService(ICotizacionCambioService cambios, IRepositorioSeguridad seguridad, IRepositorioSuscripciones suscripciones, IRepositorioCupones cupones) : ICotizacionRenovacionPromocionalService
 {
     /// <summary>Consulta una renovación sin reservar, cobrar ni modificar la suscripción.</summary>
     public async Task<ApiResponse<CotizacionRenovacionPromocional>> ConsultarAsync(int empresaId, Guid usuarioId, SolicitudCotizacionCambio solicitud, CancellationToken cancellationToken = default)

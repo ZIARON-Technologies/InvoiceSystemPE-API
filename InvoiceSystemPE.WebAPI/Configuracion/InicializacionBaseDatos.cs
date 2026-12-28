@@ -61,11 +61,35 @@ internal static class InicializacionBaseDatos
         try
         {
             using var scope = app.Services.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<CatalogosInitializer>().CargarAsync();
+            await scope.ServiceProvider.GetRequiredService<ICatalogosInitializer>().CargarAsync();
         }
         catch (Exception ex)
         {
             app.Logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message036);
+        }
+    }
+
+    /// <summary>
+    /// Pone al día los perfiles de las cuentas creadas antes de separar los permisos (ver <see cref="PerfilesInitializer"/>).
+    /// No hace nada en las cuentas ya actualizadas. Si falla, la API arranca igual y el error queda en el log.
+    /// </summary>
+    /// <param name="app">Aplicación.</param>
+    /// <returns>El resultado de la operación.</returns>
+    internal static async Task ActualizarPerfilesAsync(WebApplication app)
+    {
+        if (string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Default")))
+        {
+            return;
+        }
+
+        try
+        {
+            using var scope = app.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<IPerfilesInitializer>().ActualizarAsync();
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message056);
         }
     }
 }

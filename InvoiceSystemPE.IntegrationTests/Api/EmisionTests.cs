@@ -243,7 +243,7 @@ public class EmisionTests
             var db = servicios.GetRequiredService<AppDbContext>();
             db.Planes.Add(new Plan { Id = 1, Codigo = "PRUEBA", Nombre = "Prueba", Descripcion = "Plan de pruebas.", MaxEmpresas = 1, MaxUsuarios = 2, MaxComprobantesMes = 50, PermiteApi = true });
             await db.SaveChangesAsync();
-            await servicios.GetRequiredService<CatalogosInitializer>().CargarAsync();
+            await servicios.GetRequiredService<ICatalogosInitializer>().CargarAsync();
         }
 
         _cliente = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
@@ -792,14 +792,14 @@ public class EmisionTests
         List<Guid> porEnviar;
         using (var scope = _factory.Services.CreateScope())
         {
-            scope.ServiceProvider.GetRequiredService<EmpresaActual>().QuitarFiltro();
+            scope.ServiceProvider.GetRequiredService<IControlEmpresaActual>().QuitarFiltro();
             porEnviar = await scope.ServiceProvider.GetRequiredService<IRepositorioComprobantes>().ListarPorEnviarAsync(DateTime.UtcNow, 20);
         }
 
         Assert.That(porEnviar, Does.Contain(id));
         using (var scope = _factory.Services.CreateScope())
         {
-            scope.ServiceProvider.GetRequiredService<EmpresaActual>().QuitarFiltro();
+            scope.ServiceProvider.GetRequiredService<IControlEmpresaActual>().QuitarFiltro();
             var respuesta = await scope.ServiceProvider.GetRequiredService<IEnvioComprobantes>().EnviarAsync(id);
             Assert.That(respuesta?.Resultado, Is.EqualTo(ResultadoEnvio.Aceptado));
         }

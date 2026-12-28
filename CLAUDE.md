@@ -108,6 +108,14 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   el token (claim `permiso`) y cada endpoint de una empresa lleva `[RequierePermiso(Permisos.X)]`, que además
   exige empresa activa. Permiso nuevo ⇒ constante, módulo y, si aplica, perfiles predefinidos (y migración de
   datos para las cuentas existentes).
+- **Interfaces (contratos):** todo lo que se registra en la inyección de dependencias se expone por una interfaz
+  (`AddScoped<IXxx, Xxx>()`), en su propio archivo (`IXxx.cs`), y quien lo usa (controlador, middleware, job, otro
+  servicio o prueba que lo pide al contenedor) recibe la interfaz, nunca la clase. La interfaz y la clase llevan cada
+  una su `/// <summary>` completo (no se reemplaza por `inheritdoc` en las clases nuevas). Los repositorios y
+  proveedores externos se definen en Domain/Application y los implementa Infrastructure. Si una clase cumple dos
+  contratos con una sola instancia (p. ej. `EmpresaActual`, `ColaEventosTecnicos`), se registra la clase una vez y
+  cada interfaz apunta a ella. Sin interfaz propia solo quedan las opciones de configuración (`OpcionesXxx`), los
+  `BackgroundService`, los middleware y el interceptor de EF Core, porque el framework ya define su contrato.
 - **Casos de uso** en `Application/<Modulo>/<Modulo>Service.cs` con su interfaz; devuelven `Resultado<T>`
   (`Application/Comun`) y los controladores heredan de `ApiController`, que lo traduce a 400/403/404/409 con
   `ProblemDetails`. Mensajes de error en lenguaje claro para el usuario final; errores de campo en camelCase.

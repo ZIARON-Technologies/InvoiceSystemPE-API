@@ -43,13 +43,11 @@ public sealed class RequierePermisoAttribute(params string[] permisos) : Attribu
         }
     }
 
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    /// <param name="titulo">Valor de entrada 'titulo'.</param>
+    /// <summary>Respuesta 403 con el mensaje y su código (la misma que da el atributo).</summary>
+    /// <param name="titulo">Mensaje para el usuario.</param>
     /// <param name="messageCode">Código estable del mensaje.</param>
-    /// <returns>El resultado de la operación.</returns>
-    private static ObjectResult Prohibido(string titulo, string messageCode)
+    /// <returns>La respuesta 403.</returns>
+    internal static ObjectResult Prohibido(string titulo, string messageCode)
     {
         return new(new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = titulo, Extensions = { ["messageCode"] = messageCode } })
         {

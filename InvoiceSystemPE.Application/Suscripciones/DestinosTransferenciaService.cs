@@ -7,7 +7,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Administra destinos bancarios sin eliminar registros históricos.</summary>
-public sealed class DestinosTransferenciaService(IRepositorioDestinosTransferencia destinos, IRepositorioEntidadesFinancieras entidades, IRepositorioUsuarios usuarios, IRepositorioPermisosPlataforma permisos, IRegistroAuditoria auditoria, TimeProvider reloj)
+public sealed class DestinosTransferenciaService(IRepositorioDestinosTransferencia destinos, IRepositorioEntidadesFinancieras entidades, IRepositorioUsuarios usuarios, IRepositorioPermisosPlataforma permisos, IRegistroAuditoria auditoria, TimeProvider reloj) : IDestinosTransferenciaService
 {
     /// <summary>Lista destinos para un operador activo con MFA.</summary>
     public async Task<ApiResponse<IReadOnlyList<DestinoTransferenciaDetalle>>> ListarAsync(Guid operadorId, CancellationToken cancellationToken = default)

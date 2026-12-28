@@ -11,7 +11,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// <summary>Consulta administrativa de solicitudes comerciales.</summary>
 [Authorize]
 [Route("api/plataforma/planes-personalizados/solicitudes")]
-public sealed class PlataformaSolicitudesPlanPersonalizadoController(SolicitudesPlanPersonalizadoPlataformaService solicitudes, PropuestasPersonalizadasService propuestas) : ApiController
+public sealed class PlataformaSolicitudesPlanPersonalizadoController(ISolicitudesPlanPersonalizadoPlataformaService solicitudes, IPropuestasPersonalizadasService propuestas) : ApiController
 {
     /// <summary>Cierra una solicitud sin propuestas aceptadas, conservando un motivo visible para su titular.</summary>
     /// <param name="solicitudId">Identificador público de la solicitud.</param>

@@ -94,6 +94,18 @@ public static partial class AppResponseCodes
 
             /// <summary>Código del mensaje Message025.</summary>
             public const string Message025 = "EmailContent.Message025";
+
+            /// <summary>Código del mensaje Message026.</summary>
+            public const string Message026 = "EmailContent.Message026";
+
+            /// <summary>Código del mensaje Message027.</summary>
+            public const string Message027 = "EmailContent.Message027";
+
+            /// <summary>Código del mensaje Message028.</summary>
+            public const string Message028 = "EmailContent.Message028";
+
+            /// <summary>Código del mensaje Message029.</summary>
+            public const string Message029 = "EmailContent.Message029";
         }
     }
 }

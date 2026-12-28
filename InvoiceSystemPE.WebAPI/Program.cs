@@ -243,6 +243,7 @@ public class Program
 
         await InicializacionBaseDatos.AvisarMigracionesPendientesAsync(app);
         await InicializacionBaseDatos.CargarCatalogosAsync(app);
+        await InicializacionBaseDatos.ActualizarPerfilesAsync(app);
 
         if (proxyInverso.Habilitado)
         {

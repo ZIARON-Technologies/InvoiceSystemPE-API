@@ -7,7 +7,7 @@ namespace InvoiceSystemPE.Application.Monitoreo;
 public sealed record EstadoServicio(string Status, DateTime TimestampUtc);
 
 /// <summary>Informa la disponibilidad de la aplicación.</summary>
-public sealed class EstadoServicioService(TimeProvider reloj)
+public sealed class EstadoServicioService(TimeProvider reloj) : IEstadoServicioService
 {
     /// <summary>Devuelve el estado y su mensaje de operación.</summary>
     public ApiResponse<EstadoServicio> Obtener()

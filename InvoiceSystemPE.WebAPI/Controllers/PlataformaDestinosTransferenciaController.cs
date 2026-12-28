@@ -11,7 +11,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// <summary>Administra los destinos bancarios de la plataforma.</summary>
 [Authorize]
 [Route("api/plataforma/destinos-transferencia")]
-public sealed class PlataformaDestinosTransferenciaController(DestinosTransferenciaService destinos) : ApiController
+public sealed class PlataformaDestinosTransferenciaController(IDestinosTransferenciaService destinos) : ApiController
 {
     /// <summary>Lista destinos activos e históricos.</summary>
     /// <param name="cancellationToken">Cancela la consulta.</param>

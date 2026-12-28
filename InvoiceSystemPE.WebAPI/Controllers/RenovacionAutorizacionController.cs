@@ -11,7 +11,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// <summary>Condiciones voluntarias de renovación; no ejecuta cobros.</summary>
 [Authorize]
 [Route("api/configuracion/plan/renovacion")]
-public sealed class RenovacionAutorizacionController(RenovacionAutorizacionService renovacion, RenovacionProyeccionService proyeccion) : ApiController
+public sealed class RenovacionAutorizacionController(IRenovacionAutorizacionService renovacion, IRenovacionProyeccionService proyeccion) : ApiController
 {
     /// <summary>Evita almacenar respuestas con información sensible.</summary>
     private const string SinAlmacenamiento = "no-store";

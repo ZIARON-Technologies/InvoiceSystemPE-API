@@ -8,7 +8,7 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Consulta una referencia de prueba al proveedor antes de intentar aplicarla.</summary>
 [SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
-public sealed class ConciliacionAdministrativaService(IRepositorioUsuarios usuarios, IRepositorioIntentosPago intentos, IRegistroAuditoria auditoria, IPasarelaOrdenes ordenes, IPasarelaCargos pasarelaCargos, ICheckoutService checkout, ICargosTokenizadosService cargos, TimeProvider reloj, OpcionesConciliacionPagos opcionesConciliacion = null)
+public sealed class ConciliacionAdministrativaService(IRepositorioUsuarios usuarios, IRepositorioIntentosPago intentos, IRegistroAuditoria auditoria, IPasarelaOrdenes ordenes, IPasarelaCargos pasarelaCargos, ICheckoutService checkout, ICargosTokenizadosService cargos, TimeProvider reloj, OpcionesConciliacionPagos opcionesConciliacion = null) : IConciliacionAdministrativaService
 {
     /// <summary>Conciliación administrativa auditada sin reenviar ni crear cargos.</summary>
 #pragma warning disable S3776

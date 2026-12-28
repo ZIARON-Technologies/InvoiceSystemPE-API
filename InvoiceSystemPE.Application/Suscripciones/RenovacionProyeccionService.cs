@@ -6,7 +6,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Calcula la renovación autorizada de forma informativa sin reservar ni cobrar.</summary>
-public sealed class RenovacionProyeccionService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioSuscripciones suscripciones, IRepositorioAutorizacionesRenovacion autorizaciones, ICotizacionCambioService cotizaciones, IRepositorioCupones cupones, OpcionesTarjetasPago opciones)
+public sealed class RenovacionProyeccionService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioSuscripciones suscripciones, IRepositorioAutorizacionesRenovacion autorizaciones, ICotizacionCambioService cotizaciones, IRepositorioCupones cupones, OpcionesTarjetasPago opciones) : IRenovacionProyeccionService
 {
     /// <summary>Proyecta el siguiente período y contrasta el importe con el límite aceptado.</summary>
 #pragma warning disable S3776

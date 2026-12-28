@@ -19,7 +19,7 @@ public sealed class GuiasRemisionJob(IServiceScopeFactory scopes, TimeProvider r
             try
             {
                 using var alcance = scopes.CreateScope();
-                alcance.ServiceProvider.GetRequiredService<EmpresaActual>().QuitarFiltro();
+                alcance.ServiceProvider.GetRequiredService<IControlEmpresaActual>().QuitarFiltro();
                 var repositorio = alcance.ServiceProvider.GetRequiredService<IRepositorioGuiasRemision>();
                 var pendientes = await repositorio.ListarPorEnviarAsync(reloj.GetUtcNow().UtcDateTime, 20, stoppingToken);
                 foreach (var guia in pendientes)

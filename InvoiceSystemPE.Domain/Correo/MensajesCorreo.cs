@@ -24,6 +24,15 @@ public sealed record CorreoConfirmacion(string Destinatario, string Nombre, stri
 /// <param name="MinutosVigencia">Minutos que vale el enlace.</param>
 public sealed record CorreoRestablecimientoClave(string Destinatario, string Nombre, string Token, int MinutosVigencia) : MensajeCorreo(Destinatario, Nombre);
 
+/// <summary>Invitación a una persona sin cuenta: enlace para crear su contraseña y entrar a la empresa.</summary>
+/// <param name="Destinatario">Correo de destino.</param>
+/// <param name="Nombre">Nombre con el que se saluda.</param>
+/// <param name="Empresa">Razón social de la empresa a la que se le da acceso.</param>
+/// <param name="Invitador">Nombre de quien la invita.</param>
+/// <param name="Token">Token de un solo uso (viaja en el fragmento del enlace).</param>
+/// <param name="MinutosVigencia">Minutos que vale el enlace.</param>
+public sealed record CorreoInvitacion(string Destinatario, string Nombre, string Empresa, string Invitador, string Token, int MinutosVigencia) : MensajeCorreo(Destinatario, Nombre);
+
 /// <summary>Código corto de 6 dígitos (confirmar el correo o recuperar la contraseña).</summary>
 /// <param name="Destinatario">Correo de destino.</param>
 /// <param name="Nombre">Nombre con el que se saluda.</param>

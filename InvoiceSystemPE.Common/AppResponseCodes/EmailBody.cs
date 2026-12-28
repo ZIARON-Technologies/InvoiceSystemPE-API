@@ -97,6 +97,21 @@ public static partial class AppResponseCodes
             /// <summary>Identificador de RecoverySafety.</summary>
             public const string RecoverySafety = "EmailBody.RecoverySafety";
 
+            /// <summary>Identificador de InvitationTitle.</summary>
+            public const string InvitationTitle = "EmailBody.InvitationTitle";
+
+            /// <summary>Identificador de InvitationIntro.</summary>
+            public const string InvitationIntro = "EmailBody.InvitationIntro";
+
+            /// <summary>Identificador de InvitationButton.</summary>
+            public const string InvitationButton = "EmailBody.InvitationButton";
+
+            /// <summary>Identificador de InvitationLinkText.</summary>
+            public const string InvitationLinkText = "EmailBody.InvitationLinkText";
+
+            /// <summary>Identificador de InvitationSafety.</summary>
+            public const string InvitationSafety = "EmailBody.InvitationSafety";
+
             /// <summary>Identificador de VerificationIntro.</summary>
             public const string VerificationIntro = "EmailBody.VerificationIntro";
 

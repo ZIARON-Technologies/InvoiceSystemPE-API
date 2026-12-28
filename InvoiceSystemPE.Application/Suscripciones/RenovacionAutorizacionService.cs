@@ -8,7 +8,7 @@ using System.Text;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Registra o revoca condiciones de renovación sin ejecutar cobros automáticos.</summary>
-public sealed class RenovacionAutorizacionService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioAutorizacionesRenovacion autorizaciones, OpcionesTarjetasPago opciones, TimeProvider reloj)
+public sealed class RenovacionAutorizacionService(IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioAutorizacionesRenovacion autorizaciones, OpcionesTarjetasPago opciones, TimeProvider reloj) : IRenovacionAutorizacionService
 {
     /// <summary>Mensaje de autorización para la operación.</summary>
     private const string MensajeSoloPropietario = AppResponseMessages.SharedErrors.RenewalOwnerRequired;

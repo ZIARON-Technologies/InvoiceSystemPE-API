@@ -1,6 +1,7 @@
 using InvoiceSystemPE.Application.Comprobantes;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Application.Lotes;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -26,11 +27,17 @@ public class ComprobantesController(IComprobantesService comprobantes, ILotesSun
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpPost]
-    [RequierePermiso(Permisos.ComprobantesEmitir)]
+    [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.NotasEmitir)]
     [EnableRateLimiting(Program.LimiteEmision)]
     [ProducesResponseType<ApiResponse<ComprobanteDetalle>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Emitir(DatosEmision datos, CancellationToken cancellationToken)
     {
+        // Facturas y boletas, notas y notas que anulan una venta piden permisos distintos.
+        if (!PermisosEmision.Requeridos(datos).All(User.TienePermiso))
+        {
+            return RequierePermisoAttribute.Prohibido(AppResponseMessages.AccessMessages.Message006, AppResponseCodes.Messages.AccessMessages.Message006);
+        }
+
         var operationResponse = await comprobantes.EmitirAsync(EmpresaActual, datos, cancellationToken);
 
         if (operationResponse.Status)
@@ -121,7 +128,7 @@ public class ComprobantesController(IComprobantesService comprobantes, ILotesSun
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Ítems frecuentes.</returns>
     [HttpGet("items-frecuentes")]
-    [RequierePermiso(Permisos.ComprobantesEmitir)]
+    [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.NotasEmitir)]
     [ProducesResponseType<ApiResponse<IReadOnlyList<ItemFrecuente>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ItemsFrecuentes([FromQuery] string moneda, CancellationToken cancellationToken)
     {
@@ -190,7 +197,7 @@ public class ComprobantesController(IComprobantesService comprobantes, ILotesSun
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpPost("{idPublico:guid}/reenviar")]
-    [RequierePermiso(Permisos.ComprobantesEmitir)]
+    [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.NotasEmitir)]
     [EnableRateLimiting(Program.LimiteEmision)]
     [ProducesResponseType<ApiResponse<ComprobanteDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Reenviar(Guid idPublico, CancellationToken cancellationToken)
@@ -318,7 +325,7 @@ public class ComprobantesController(IComprobantesService comprobantes, ILotesSun
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>El correo al que se envió.</returns>
     [HttpPost("{idPublico:guid}/enviar-correo")]
-    [RequierePermiso(Permisos.ComprobantesEmitir)]
+    [RequierePermiso(Permisos.ComprobantesEmitir, Permisos.NotasEmitir)]
     [EnableRateLimiting(Program.LimiteEmision)]
     [ProducesResponseType<ApiResponse<DestinoRespuesta>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]

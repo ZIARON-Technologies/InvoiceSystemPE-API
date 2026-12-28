@@ -3,7 +3,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Evalúa un lote acotado de renovaciones para el entorno de prueba.</summary>
-public sealed class ProcesadorRenovacionesService(IRepositorioReservasRenovacion reservas, EnvioRenovacionService envios, IPasarelaCargosRecurrentes pasarela, OpcionesTarjetasPago tarjetas, OpcionesRenovacionAutomatica opciones, TimeProvider reloj)
+public sealed class ProcesadorRenovacionesService(IRepositorioReservasRenovacion reservas, IEnvioRenovacionService envios, IPasarelaCargosRecurrentes pasarela, OpcionesTarjetasPago tarjetas, OpcionesRenovacionAutomatica opciones, TimeProvider reloj) : IProcesadorRenovacionesService
 {
     /// <summary>Recorre candidatos con cursor y no reenvía intentos tomados o ambiguos.</summary>
 #pragma warning disable S3776

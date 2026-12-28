@@ -6,7 +6,7 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Consulta administrativa auditada de solicitudes comerciales.</summary>
-public sealed class SolicitudesPlanPersonalizadoPlataformaService(IRepositorioSolicitudesPlanPersonalizado solicitudes, IRepositorioUsuarios usuarios, IRegistroAuditoria auditoria, TimeProvider reloj)
+public sealed class SolicitudesPlanPersonalizadoPlataformaService(IRepositorioSolicitudesPlanPersonalizado solicitudes, IRepositorioUsuarios usuarios, IRegistroAuditoria auditoria, TimeProvider reloj) : ISolicitudesPlanPersonalizadoPlataformaService
 {
     /// <summary>Cierra una solicitud sin propuestas aceptadas y conserva el motivo para el titular.</summary>
     public async Task<ApiResponse<bool>> CerrarAsync(Guid operadorId, Guid solicitudId, string motivo, CancellationToken cancellationToken = default)

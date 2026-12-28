@@ -21,7 +21,7 @@ public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
-    [RequierePermiso(Permisos.EmpresaEditar)]
+    [RequierePermiso(Permisos.IntegracionesAdministrar)]
     [ProducesResponseType<ApiResponse<IReadOnlyList<ApiKeyDetalle>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(CancellationToken cancellationToken)
     {
@@ -45,7 +45,7 @@ public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
     /// <returns>El resultado de la operación.</returns>
     [HttpPost]
     [RequiereReautenticacion]
-    [RequierePermiso(Permisos.EmpresaEditar)]
+    [RequierePermiso(Permisos.IntegracionesAdministrar)]
     [ProducesResponseType<ApiResponse<ApiKeyCreada>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Crear(SolicitudApiKey solicitud, CancellationToken cancellationToken)
     {
@@ -69,7 +69,7 @@ public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
     /// <returns>El resultado de la operación.</returns>
     [HttpPost("{idPublico:guid}/revocar")]
     [RequiereReautenticacion]
-    [RequierePermiso(Permisos.EmpresaEditar)]
+    [RequierePermiso(Permisos.IntegracionesAdministrar)]
     [ProducesResponseType<ApiResponse<ApiKeyDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Revocar(Guid idPublico, CancellationToken cancellationToken)
     {

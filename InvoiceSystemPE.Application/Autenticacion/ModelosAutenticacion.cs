@@ -24,7 +24,14 @@ public sealed record UsuarioSesion(Guid IdPublico, string Nombres, string Apelli
 /// <summary>
 /// Empresa activa, el perfil del usuario en ella y los permisos que le da.
 /// </summary>
-public sealed record EmpresaSesion(Guid IdPublico, string Ruc, string RazonSocial, string Perfil, IReadOnlyList<string> Permisos);
+public sealed record EmpresaSesion(Guid IdPublico, string Ruc, string RazonSocial, string Perfil, IReadOnlyList<string> Permisos)
+{
+    /// <summary>Es el propietario de la cuenta dueña de la empresa (el único que ve y paga el plan).</summary>
+    public bool EsPropietario { get; init; }
+
+    /// <summary>La configuración inicial está completa: la empresa tiene una serie activa y el certificado digital y el usuario SOL configurados.</summary>
+    public bool ConfiguracionCompleta { get; init; }
+}
 
 /// <summary>
 /// Sesión abierta. <see cref="TokenRefresco"/> lo pone la API en una cookie HttpOnly y nunca va en el cuerpo

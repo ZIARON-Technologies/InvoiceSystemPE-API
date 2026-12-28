@@ -15,10 +15,16 @@ namespace InvoiceSystemPE.Infrastructure.Correo;
 /// <c>.html</c> y uno <c>.txt</c> por operación, dentro del diseño común <c>base</c>. Los marcadores <c>{{campo}}</c>
 /// se reemplazan escapando el HTML; nunca se inserta texto del usuario sin escapar.
 /// </summary>
-public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones)
+public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones) : IPlantillasCorreo
 {
     private static readonly ConcurrentDictionary<string, string> Cache = new();
     private static readonly CultureInfo Peru = CultureInfo.GetCultureInfo("es-PE");
+
+    /// <summary>Campo de las plantillas con los minutos de vigencia del enlace o código.</summary>
+    private const string CampoMinutos = "minutos";
+
+    /// <summary>Campo de las plantillas con el enlace de la acción.</summary>
+    private const string CampoEnlace = "enlace";
 
     /// <summary>Mensajes del catálogo utilizados en las plantillas de correo.</summary>
     private static readonly Dictionary<string, string> MensajesPlantilla = new(StringComparer.Ordinal)
@@ -39,6 +45,11 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones)
         ["msgRecoveryButton"] = AppResponseMessages.EmailBody.RecoveryButton,
         ["msgRecoveryLinkText"] = AppResponseMessages.EmailBody.RecoveryLinkText,
         ["msgRecoverySafety"] = AppResponseMessages.EmailBody.RecoverySafety,
+        ["msgInvitationTitle"] = AppResponseMessages.EmailBody.InvitationTitle,
+        ["msgInvitationIntro"] = AppResponseMessages.EmailBody.InvitationIntro,
+        ["msgInvitationButton"] = AppResponseMessages.EmailBody.InvitationButton,
+        ["msgInvitationLinkText"] = AppResponseMessages.EmailBody.InvitationLinkText,
+        ["msgInvitationSafety"] = AppResponseMessages.EmailBody.InvitationSafety,
         ["msgSecurityAdviceHtml"] = AppResponseMessages.EmailBody.SecurityAdviceHtml,
         ["msgSecurityAdviceText"] = AppResponseMessages.EmailBody.SecurityAdviceText,
         ["msgSecurityButton"] = AppResponseMessages.EmailBody.SecurityButton,
@@ -69,11 +80,13 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones)
         var (plantilla, asunto, resumen, campos, adjuntos) = mensaje switch
         {
             CorreoConfirmacion m => ("confirmacion", AppResponseMessages.EmailContent.Message001, AppResponseMessages.EmailContent.Message002,
-                Campos(("minutos", m.MinutosVigencia.ToString(Peru)), ("enlace", Enlace(opciones.RutaConfirmacion, m.Token))), []),
+                Campos((CampoMinutos, m.MinutosVigencia.ToString(Peru)), (CampoEnlace, Enlace(opciones.RutaConfirmacion, m.Token))), []),
             CorreoRestablecimientoClave m => ("restablecimiento", AppResponseMessages.EmailContent.Message003, AppResponseMessages.EmailContent.Message004,
-                Campos(("minutos", m.MinutosVigencia.ToString(Peru)), ("enlace", Enlace(opciones.RutaRestablecimiento, m.Token))), []),
+                Campos((CampoMinutos, m.MinutosVigencia.ToString(Peru)), (CampoEnlace, Enlace(opciones.RutaRestablecimiento, m.Token))), []),
+            CorreoInvitacion m => ("invitacion", string.Format(CultureInfo.CurrentCulture, AppResponseMessages.EmailContent.Message026, m.Empresa), AppResponseMessages.EmailContent.Message027,
+                Campos((CampoMinutos, m.MinutosVigencia.ToString(Peru)), (CampoEnlace, Enlace(opciones.RutaRestablecimiento, m.Token)), ("empresa", m.Empresa), ("invitador", m.Invitador)), []),
             CorreoCodigo m => ("codigo", m.Proposito == PropositoCodigoVerificacion.ConfirmacionCorreo ? AppResponseMessages.EmailContent.Message001 : AppResponseMessages.EmailContent.Message005, string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.EmailTemplates.CodeExpiration, m.MinutosVigencia),
-                Campos(("codigo", m.Codigo), ("minutos", m.MinutosVigencia.ToString(Peru)), ("proposito", Proposito(m.Proposito))), []),
+                Campos(("codigo", m.Codigo), (CampoMinutos, m.MinutosVigencia.ToString(Peru)), ("proposito", Proposito(m.Proposito))), []),
             CorreoAvisoSeguridad m => AvisoSeguridad(m),
             CorreoComprobante m => Comprobante(m),
             CorreoAlerta m => (
@@ -130,7 +143,7 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones)
         var fecha = (m.FechaUtc + HoraPeru.DiferenciaUtc).ToString("dd/MM/yyyy HH:mm", Peru);
 
         return ("aviso-seguridad", titulo, descripcion,
-            Campos(("titulo", titulo), ("descripcion", descripcion), ("fecha", fecha), ("origen", origen.Length == 0 ? AppResponseMessages.ProviderMessages.NotAvailable : origen), ("enlace", opciones.UrlAplicacion + opciones.RutaSeguridad)),
+            Campos(("titulo", titulo), ("descripcion", descripcion), ("fecha", fecha), ("origen", origen.Length == 0 ? AppResponseMessages.ProviderMessages.NotAvailable : origen), (CampoEnlace, opciones.UrlAplicacion + opciones.RutaSeguridad)),
             []);
     }
 

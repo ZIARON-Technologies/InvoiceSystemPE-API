@@ -11,7 +11,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// <summary>Destinos HTTPS que reciben eventos de la empresa para integraciones externas.</summary>
 [Authorize]
 [Route("api/webhooks")]
-[RequierePermiso(Permisos.EmpresaEditar)]
+[RequierePermiso(Permisos.IntegracionesAdministrar)]
 public sealed class WebhooksController(IWebhooksService webhooks) : ApiController
 {
     /// <summary>Eventos a los que se puede suscribir un webhook (código y descripción).</summary>

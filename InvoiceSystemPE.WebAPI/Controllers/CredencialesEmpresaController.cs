@@ -20,7 +20,7 @@ public sealed class CredencialesEmpresaController(ICredencialesEmpresaService cr
     /// <param name="ct">Valor de entrada 'ct'.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
-    [RequierePermiso(Permisos.EmpresaEditar)]
+    [RequierePermiso(Permisos.EmpresaCredenciales)]
     [ProducesResponseType<ApiResponse<CredencialEmpresaDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Obtener(CancellationToken ct)
     {
@@ -45,7 +45,7 @@ public sealed class CredencialesEmpresaController(ICredencialesEmpresaService cr
     [HttpPut]
     [RequestSizeLimit(CredencialesEmpresaService.BytesMaximosSolicitud)]
     [RequiereReautenticacion]
-    [RequierePermiso(Permisos.EmpresaEditar)]
+    [RequierePermiso(Permisos.EmpresaCredenciales)]
     [ProducesResponseType<ApiResponse<CredencialEmpresaDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Guardar(DatosCredencialEmpresa datos, CancellationToken ct)
     {

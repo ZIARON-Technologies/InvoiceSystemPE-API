@@ -8,7 +8,7 @@ namespace InvoiceSystemPE.Application.Suscripciones;
 
 /// <summary>Publica y acepta propuestas sin modificar suscripciones ni generar cobros.</summary>
 [SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
-public sealed class PropuestasPersonalizadasService(IRepositorioSolicitudesPlanPersonalizado solicitudes, IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioUsuarios usuarios, IRepositorioSuscripciones planes, IRepositorioAplicacionPagos pagos, OpcionesCheckout opciones, TimeProvider reloj)
+public sealed class PropuestasPersonalizadasService(IRepositorioSolicitudesPlanPersonalizado solicitudes, IRepositorioEmpresas empresas, IRepositorioSeguridad seguridad, IRepositorioUsuarios usuarios, IRepositorioSuscripciones planes, IRepositorioAplicacionPagos pagos, OpcionesCheckout opciones, TimeProvider reloj) : IPropuestasPersonalizadasService
 {
     /// <summary>Publica una propuesta inmutable para la solicitud indicada.</summary>
     public async Task<ApiResponse<PropuestaPersonalizadaDetalle>> ProponerAsync(Guid operadorId, Guid solicitudId, PropuestaPersonalizadaEntrada entrada, CancellationToken cancellationToken = default)
