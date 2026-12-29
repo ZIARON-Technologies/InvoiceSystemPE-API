@@ -544,6 +544,27 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ClaveAnterior",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UsuarioId = table.Column<int>(type: "int", nullable: false),
+                    PasswordHash = table.Column<string>(type: "varchar(200)", unicode: false, maxLength: 200, nullable: false),
+                    ReemplazadaEl = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ClaveAnterior", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ClaveAnterior_Usuario_UsuarioId",
+                        column: x => x.UsuarioId,
+                        principalTable: "Usuario",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "CodigoRecuperacionMfa",
                 columns: table => new
                 {
@@ -2109,6 +2130,11 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_ClaveAnterior_UsuarioId_ReemplazadaEl",
+                table: "ClaveAnterior",
+                columns: ["UsuarioId", "ReemplazadaEl"]);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Cliente_EmpresaId_TipoDocumentoIdentidad_NumeroDocumento",
                 table: "Cliente",
                 columns: ["EmpresaId", "TipoDocumentoIdentidad", "NumeroDocumento"],
@@ -2859,6 +2885,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 name: "CatalogoItem");
 
             migrationBuilder.DropTable(
+                name: "ClaveAnterior");
+
+            migrationBuilder.DropTable(
                 name: "CodigoRecuperacionMfa");
 
             migrationBuilder.DropTable(
@@ -2925,6 +2954,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                 name: "ResumenDiarioDetalle");
 
             migrationBuilder.DropTable(
+                name: "Secreto");
+
+            migrationBuilder.DropTable(
                 name: "Serie");
 
             migrationBuilder.DropTable(
@@ -2932,9 +2964,6 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             migrationBuilder.DropTable(
                 name: "TokenRefresco");
-
-            migrationBuilder.DropTable(
-                name: "Secreto");
 
             migrationBuilder.DropTable(
                 name: "Ubigeo");

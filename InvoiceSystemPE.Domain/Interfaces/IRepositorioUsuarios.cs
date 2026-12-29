@@ -155,10 +155,27 @@ public interface IRepositorioUsuarios
     /// <returns>El resultado de la operación.</returns>
     Task<PaginaEmpresas> BuscarEmpresasAsync(int usuarioId, string texto, int top, int saltar = 0, CancellationToken cancellationToken = default);
 
+    /// <summary>Hash de las contraseñas anteriores más recientes del usuario.</summary>
+    /// <param name="usuarioId">Usuario.</param>
+    /// <param name="cantidad">Cuántas, de la más reciente a la más antigua.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Los hash encontrados.</returns>
+    Task<IReadOnlyList<string>> ObtenerClavesAnterioresAsync(int usuarioId, int cantidad, CancellationToken cancellationToken = default);
+
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// Guarda la contraseña que se reemplaza y borra las más antiguas, para conservar solo <paramref name="conservar"/>
+    /// (contando la que se agrega). Los cambios se guardan con <see cref="GuardarCambiosAsync"/>.
+    /// </summary>
+    /// <param name="clave">Contraseña reemplazada.</param>
+    /// <param name="conservar">Cuántas contraseñas anteriores se conservan.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Tarea que termina cuando quedan marcadas para guardar.</returns>
+    Task AgregarClaveAnteriorAsync(ClaveAnterior clave, int conservar, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Guarda en la base los cambios pendientes del usuario y sus datos relacionados.
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
-    /// <returns>El resultado de la operación.</returns>
+    /// <returns>Tarea que termina cuando se guardan los cambios.</returns>
     Task GuardarCambiosAsync(CancellationToken cancellationToken = default);
 }

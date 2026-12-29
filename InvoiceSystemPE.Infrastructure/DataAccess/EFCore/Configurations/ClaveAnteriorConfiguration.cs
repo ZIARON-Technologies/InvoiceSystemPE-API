@@ -1,0 +1,20 @@
+using InvoiceSystemPE.Domain.Entities;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
+
+/// <summary>Tabla <c>ClaveAnterior</c>: hash de las contraseñas que cada usuario ya usó.</summary>
+public class ClaveAnteriorConfiguration : IEntityTypeConfiguration<ClaveAnterior>
+{
+    /// <summary>Define columnas, índice por usuario y fecha, y el borrado en cascada con el usuario.</summary>
+    /// <param name="builder">Constructor de la entidad.</param>
+    public void Configure(EntityTypeBuilder<ClaveAnterior> builder)
+    {
+        builder.ToTable("ClaveAnterior");
+        builder.Property(x => x.PasswordHash).Ascii(200).IsRequired();
+        builder.HasIndex(x => new { x.UsuarioId, x.ReemplazadaEl });
+        builder.HasOne(x => x.Usuario).WithMany(x => x.ClavesAnteriores).HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

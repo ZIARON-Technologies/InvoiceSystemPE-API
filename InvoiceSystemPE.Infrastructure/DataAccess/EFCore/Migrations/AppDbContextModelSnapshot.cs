@@ -380,6 +380,33 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.ToTable("CatalogoItem", (string)null);
                 });
 
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ClaveAnterior", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("ReemplazadaEl")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId", "ReemplazadaEl");
+
+                    b.ToTable("ClaveAnterior", (string)null);
+                });
+
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Cliente", b =>
                 {
                     b.Property<int>("Id")
@@ -4573,6 +4600,17 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Catalogo");
                 });
 
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ClaveAnterior", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
+                        .WithMany("ClavesAnteriores")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Cliente", b =>
                 {
                     b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
@@ -5359,6 +5397,8 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Usuario", b =>
                 {
+                    b.Navigation("ClavesAnteriores");
+
                     b.Navigation("CodigosRecuperacionMfa");
 
                     b.Navigation("CodigosVerificacion");

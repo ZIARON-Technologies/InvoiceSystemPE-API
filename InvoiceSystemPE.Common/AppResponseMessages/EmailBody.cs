@@ -8,6 +8,9 @@ public static partial class AppResponseMessages
         /// <summary>Texto VoucherSubject del correo.</summary>
         public const string VoucherSubject = "{0} {1} de {2}";
 
+        /// <summary>Origen cuando la solicitud llega desde el mismo equipo del servidor (desarrollo local).</summary>
+        public const string LocalOrigin = "Este mismo equipo (localhost)";
+
         /// <summary>Texto BrowserFallback del correo.</summary>
         public const string BrowserFallback = "Navegador";
 

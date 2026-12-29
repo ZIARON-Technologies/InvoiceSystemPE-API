@@ -386,6 +386,33 @@ internal sealed class RepositorioEnMemoria : IRepositorioUsuarios
         return Task.FromResult(new PaginaEmpresas([.. lista.Skip(saltar).Take(top)], lista.Count));
     }
 
+    /// <summary>Contraseñas anteriores guardadas.</summary>
+    public List<ClaveAnterior> ClavesAnteriores { get; } = [];
+
+    /// <summary>Hash de las contraseñas anteriores más recientes del usuario.</summary>
+    /// <param name="usuarioId">Usuario.</param>
+    /// <param name="cantidad">Cuántas.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Los hash.</returns>
+    public Task<IReadOnlyList<string>> ObtenerClavesAnterioresAsync(int usuarioId, int cantidad, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<string> hashes = [.. ClavesAnteriores.Where(c => c.UsuarioId == usuarioId).OrderByDescending(c => c.ReemplazadaEl).Take(cantidad).Select(c => c.PasswordHash)];
+        return Task.FromResult(hashes);
+    }
+
+    /// <summary>Guarda la contraseña reemplazada y conserva solo las más recientes.</summary>
+    /// <param name="clave">Contraseña reemplazada.</param>
+    /// <param name="conservar">Cuántas se conservan.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Tarea completada.</returns>
+    public Task AgregarClaveAnteriorAsync(ClaveAnterior clave, int conservar, CancellationToken cancellationToken = default)
+    {
+        var sobrantes = ClavesAnteriores.Where(c => c.UsuarioId == clave.UsuarioId).OrderByDescending(c => c.ReemplazadaEl).Skip(Math.Max(conservar - 1, 0)).ToList();
+        ClavesAnteriores.RemoveAll(sobrantes.Contains);
+        ClavesAnteriores.Add(clave);
+        return Task.CompletedTask;
+    }
+
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
@@ -690,7 +717,7 @@ internal static class Fabrica
     {
         return new AutenticacionService(repo, new HasherFalso(), emisor, correo, Avisos(auditoria ?? new AuditoriaEnMemoria(), correo),
             verificacion ?? new VerificacionFalsa(), seguridad, new ProtectorFalso(), opcionesCorreo, opcionesMfa, seguridadCuenta,
-            opcionesSesion, opcionesPrueba ?? new OpcionesPrueba { CodigoPlan = "PRUEBA", DuracionDias = 30 }, planes ?? new PlanesPruebaEnMemoria(), reloj, NullLogger<AutenticacionService>.Instance);
+            opcionesSesion, opcionesPrueba ?? new OpcionesPrueba { CodigoPlan = "PRUEBA", DuracionDias = 30 }, planes ?? new PlanesPruebaEnMemoria(), new HistorialClaves(repo, new HasherFalso()), reloj, NullLogger<AutenticacionService>.Instance);
     }
 
     /// <summary>Servicio de seguridad de la cuenta con dobles.</summary>

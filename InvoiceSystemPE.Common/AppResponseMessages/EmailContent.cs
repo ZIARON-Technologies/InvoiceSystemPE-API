@@ -55,7 +55,7 @@ public static partial class AppResponseMessages
         public const string Message012 = "Tu contraseña cambió";
 
         /// <summary>Mensaje Message013.</summary>
-        public const string Message013 = "La contraseña de tu cuenta se cambió y se cerraron las sesiones abiertas.";
+        public const string Message013 = "La contraseña de tu cuenta se cambió. Por seguridad, cerramos las sesiones abiertas en otros navegadores y dispositivos.";
 
         /// <summary>Mensaje Message014.</summary>
         public const string Message014 = "Bloqueamos tu cuenta por un momento";

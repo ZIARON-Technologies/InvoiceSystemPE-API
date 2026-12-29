@@ -100,12 +100,16 @@ public class PlantillasCorreoTests
     public void Aviso_y_comprobante_conservan_las_leyendas()
     {
         var aviso = _plantillas.Armar(new CorreoAvisoSeguridad("a@ejemplo.pe", "Ana", TipoAvisoSeguridad.ClaveCambiada, new DateTime(2027, 1, 15, 14, 0, 0, DateTimeKind.Utc), "10.0.0.1", "Chrome/123 Windows"));
+        var avisoLocal = _plantillas.Armar(new CorreoAvisoSeguridad("a@ejemplo.pe", "Ana", TipoAvisoSeguridad.ClaveCambiada, DateTime.UtcNow, "::1", null));
+        var avisoIpv4 = _plantillas.Armar(new CorreoAvisoSeguridad("a@ejemplo.pe", "Ana", TipoAvisoSeguridad.ClaveCambiada, DateTime.UtcNow, "::ffff:190.12.1.8", null));
         var comprobante = _plantillas.Armar(new CorreoComprobante("c@ejemplo.pe", "Ana", "<Empresa>", "20123456789", "Factura electrónica", "F001-1", new DateOnly(2027, 1, 15), "PEN", 118m, []));
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(aviso.Html, Does.Contain("Si fuiste tú, no tienes que hacer nada."));
             Assert.That(aviso.Texto, Does.Contain("Chrome en Windows"));
+            Assert.That(avisoLocal.Texto, Does.Contain("Este mismo equipo (localhost)"));
+            Assert.That(avisoIpv4.Texto, Does.Contain("190.12.1.8").And.Not.Contain("::ffff"));
             Assert.That(comprobante.Asunto, Is.EqualTo("Factura electrónica F001-1 de <Empresa>"));
             Assert.That(aviso.Texto, Does.Contain("revisa la seguridad de tu cuenta cuanto antes:"));
             Assert.That(System.Net.WebUtility.HtmlDecode(comprobante.Html), Does.Contain("<Empresa> te envía su factura electrónica"));

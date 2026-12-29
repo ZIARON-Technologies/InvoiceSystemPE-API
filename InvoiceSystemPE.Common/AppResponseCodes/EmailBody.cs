@@ -10,6 +10,9 @@ public static partial class AppResponseCodes
             /// <summary>Identificador de VoucherSubject.</summary>
             public const string VoucherSubject = "EmailBody.VoucherSubject";
 
+            /// <summary>Identificador de LocalOrigin.</summary>
+            public const string LocalOrigin = "EmailBody.LocalOrigin";
+
             /// <summary>Identificador de BrowserFallback.</summary>
             public const string BrowserFallback = "EmailBody.BrowserFallback";
 

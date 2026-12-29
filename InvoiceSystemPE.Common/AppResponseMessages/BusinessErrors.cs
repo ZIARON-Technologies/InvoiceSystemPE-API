@@ -1253,6 +1253,9 @@ public static partial class AppResponseMessages
         /// <summary>Descuento del ítem no válido.</summary>
         public const string Validation140 = "El descuento debe ser mayor o igual a cero y menor que el importe del ítem; usa el monto o el porcentaje, no ambos.";
 
+        /// <summary>Contraseña ya usada.</summary>
+        public const string Validation141 = "Ya usaste esa contraseña. Elige una distinta de la actual y de las últimas 4 que usaste.";
+
         /// <summary>Usuario de plataforma no encontrado por correo.</summary>
         public const string NotFound041 = "No encontramos un usuario con ese correo.";
 

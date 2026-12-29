@@ -144,4 +144,7 @@ public class Usuario : EntidadAuditable
 
     /// <summary>Códigos de un solo uso enviados al usuario (recuperación por correo y, a futuro, SMS).</summary>
     public ICollection<CodigoVerificacion> CodigosVerificacion { get; set; } = [];
+
+    /// <summary>Contraseñas que ya usó (solo hash), para no repetirlas.</summary>
+    public ICollection<ClaveAnterior> ClavesAnteriores { get; set; } = [];
 }

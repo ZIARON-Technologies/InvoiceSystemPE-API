@@ -1,5 +1,6 @@
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Seguridad;
 
@@ -602,6 +603,31 @@ public class AutenticacionServiceTests
             Assert.That(sesion.TokenRefresco, Is.Not.Empty);
             Assert.That(anterior.AuthenticationError, Is.EqualTo(ErrorAutenticacion.CredencialesInvalidas));
             Assert.That(nueva.Status, Is.True);
+        }
+    }
+
+    /// <summary>
+    /// La contraseña nueva no puede ser la actual ni una anterior; el rechazo no gasta el enlace, que sirve para elegir
+    /// otra.
+    /// </summary>
+    [Test]
+    public async Task Restablecer_clave_no_permite_repetir_una_contrasena_usada()
+    {
+        await RegistrarAsync("repetir@ejemplo.pe");
+        await _servicio.SolicitarRecuperacionAsync("repetir@ejemplo.pe");
+        var enlace = _correo.TokenRecuperacion;
+
+        var igualALaActual = await _servicio.RestablecerClaveAsync(enlace, Clave);
+        var nueva = await _servicio.RestablecerClaveAsync(enlace, "NuevaClave2027");
+        await _servicio.SolicitarRecuperacionAsync("repetir@ejemplo.pe");
+        var igualALaAnterior = await _servicio.RestablecerClaveAsync(_correo.TokenRecuperacion, Clave);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(igualALaActual.MessageCodes["claveNueva"], Is.EqualTo([AppResponseCodes.Messages.BusinessErrors.Validation141]));
+            Assert.That(nueva.Status, Is.True, "El mismo enlace sirve después del rechazo.");
+            Assert.That(igualALaAnterior.MessageCodes["claveNueva"], Is.EqualTo([AppResponseCodes.Messages.BusinessErrors.Validation141]));
+            Assert.That(_repo.ClavesAnteriores, Has.Count.EqualTo(1), "Se guarda solo el hash de la contraseña reemplazada.");
         }
     }
 

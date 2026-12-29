@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.TryAddSingleton(new OpcionesCompartirComprobantes());
         services.AddScoped<IEstadoServicioService, EstadoServicioService>();
         services.AddScoped<ICatalogosConsultaService, CatalogosConsultaService>();
+        services.AddScoped<IHistorialClaves, HistorialClaves>();
         services.AddScoped<IAutenticacionService, AutenticacionService>();
         services.AddScoped<IConsultaAuditoriaService, ConsultaAuditoriaService>();
         services.AddSingleton<IErroresClienteService, ErroresClienteService>();

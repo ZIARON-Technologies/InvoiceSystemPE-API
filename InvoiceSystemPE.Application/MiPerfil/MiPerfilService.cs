@@ -58,7 +58,7 @@ public interface IMiPerfilService
 }
 
 /// <inheritdoc />
-public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioSeguridadCuenta seguridad, IHasherClave hasher, IAvisosSeguridad avisos, TimeProvider reloj) : IMiPerfilService
+public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioSeguridadCuenta seguridad, IHasherClave hasher, IHistorialClaves historialClaves, IAvisosSeguridad avisos, TimeProvider reloj) : IMiPerfilService
 {
 
     /// <summary>
@@ -172,7 +172,13 @@ public sealed class MiPerfilService(IRepositorioUsuarios usuarios, IRepositorioS
                 return ApiResponse<bool>.Invalid("claveActual", AppResponseMessages.BusinessErrors.Validation062, AppResponseCodes.Messages.BusinessErrors.Validation062);
             }
 
-            usuario.PasswordHash = hasher.Generar(cambio.ClaveNueva);
+            // Con la contraseña actual ya comprobada: la nueva tampoco puede ser una de las anteriores.
+            if (await historialClaves.FueUsadaAsync(usuario, cambio.ClaveNueva, cancellationToken))
+            {
+                return ApiResponse<bool>.Invalid("claveNueva", AppResponseMessages.BusinessErrors.Validation141, AppResponseCodes.Messages.BusinessErrors.Validation141);
+            }
+
+            await historialClaves.ReemplazarAsync(usuario, cambio.ClaveNueva, ahora, cancellationToken);
             usuario.DebeCambiarClave = false;
             usuario.IntentosFallidos = 0;
             usuario.BloqueosConsecutivos = 0;

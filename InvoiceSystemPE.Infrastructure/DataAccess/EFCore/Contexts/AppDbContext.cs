@@ -81,6 +81,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
         }
     }
 
+    /// <summary>Contraseñas que cada usuario ya usó (solo hash).</summary>
+    public DbSet<ClaveAnterior> ClavesAnteriores
+    {
+        get
+        {
+            return Set<ClaveAnterior>();
+        }
+    }
+
     /// <summary>Códigos de verificación de un solo uso (solo hash).</summary>
     public DbSet<CodigoVerificacion> CodigosVerificacion
     {

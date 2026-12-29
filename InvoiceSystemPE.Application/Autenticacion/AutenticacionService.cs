@@ -28,9 +28,23 @@ public sealed class AutenticacionService(
     OpcionesSesion opciones,
     OpcionesPrueba opcionesPrueba,
     IRepositorioSuscripciones planes,
+    IHistorialClaves historialClaves,
     TimeProvider reloj,
     ILogger<AutenticacionService> logger) : IAutenticacionService
 {
+    /// <summary>Resultado de restablecer la contraseña con enlace o código.</summary>
+    private enum ResultadoRestablecimiento
+    {
+        /// <summary>La contraseña se cambió.</summary>
+        Cambiada,
+
+        /// <summary>El enlace o el código no sirven (vencido, usado o incorrecto).</summary>
+        CredencialInvalida,
+
+        /// <summary>La contraseña nueva ya se usó; el enlace o el código siguen sirviendo.</summary>
+        ClaveRepetida
+    }
+
     /// <summary>
     /// Límite máximo de empresas que se muestran durante la selección de empresa activa.
     /// </summary>
@@ -412,17 +426,29 @@ public sealed class AutenticacionService(
             return ApiResponse<bool>.Invalid("codigo", CodigoIncorrecto, AppResponseCodes.Messages.SharedErrors.VerificationCodeExpired);
         }
 
-        var cambiado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        var resultado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
         {
             if (!await ComprobarCodigoAsync(usuario, PropositoCodigoVerificacion.RecuperacionClave, codigo, Ahora(), cancellationToken))
             {
-                return false;
+                return ResultadoRestablecimiento.CredencialInvalida;
+            }
+
+            // Solo después de comprobar el código: sin él, nadie puede averiguar qué contraseñas usó la cuenta. Si se
+            // rechaza, no se guarda nada y el mismo código sirve para elegir otra.
+            if (await historialClaves.FueUsadaAsync(usuario, claveNueva, cancellationToken))
+            {
+                return ResultadoRestablecimiento.ClaveRepetida;
             }
 
             await CambiarClaveRecuperadaAsync(usuario, claveNueva, Ahora(), cancellationToken);
-            return true;
+            return ResultadoRestablecimiento.Cambiada;
         }, cancellationToken);
-        if (!cambiado)
+        if (resultado == ResultadoRestablecimiento.ClaveRepetida)
+        {
+            return ApiResponse<bool>.Invalid("claveNueva", AppResponseMessages.BusinessErrors.Validation141, AppResponseCodes.Messages.BusinessErrors.Validation141);
+        }
+
+        if (resultado != ResultadoRestablecimiento.Cambiada)
         {
             return ApiResponse<bool>.Invalid("codigo", CodigoIncorrecto, AppResponseCodes.Messages.SharedErrors.VerificationCodeExpired);
         }
@@ -634,17 +660,28 @@ public sealed class AutenticacionService(
             return ApiResponse<bool>.Invalid("token", AppResponseMessages.BusinessErrors.Validation002, AppResponseCodes.Messages.BusinessErrors.Validation002);
         }
 
-        var cambiado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        var resultado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
         {
             if (!usuario.Activo || usuario.HashTokenRecuperacionClave != TokensUnSoloUso.Hash(token) || usuario.TokenRecuperacionClaveExpira is not { } vence || vence <= Ahora())
             {
-                return false;
+                return ResultadoRestablecimiento.CredencialInvalida;
+            }
+
+            // Si se rechaza, no se guarda nada y el mismo enlace sirve para elegir otra.
+            if (await historialClaves.FueUsadaAsync(usuario, claveNueva, cancellationToken))
+            {
+                return ResultadoRestablecimiento.ClaveRepetida;
             }
 
             await CambiarClaveRecuperadaAsync(usuario, claveNueva, Ahora(), cancellationToken);
-            return true;
+            return ResultadoRestablecimiento.Cambiada;
         }, cancellationToken);
-        if (!cambiado)
+        if (resultado == ResultadoRestablecimiento.ClaveRepetida)
+        {
+            return ApiResponse<bool>.Invalid("claveNueva", AppResponseMessages.BusinessErrors.Validation141, AppResponseCodes.Messages.BusinessErrors.Validation141);
+        }
+
+        if (resultado != ResultadoRestablecimiento.Cambiada)
         {
             return ApiResponse<bool>.Invalid("token", AppResponseMessages.BusinessErrors.Validation002, AppResponseCodes.Messages.BusinessErrors.Validation002);
         }
@@ -660,7 +697,7 @@ public sealed class AutenticacionService(
     /// </summary>
     private async Task CambiarClaveRecuperadaAsync(Usuario usuario, string claveNueva, DateTime ahora, CancellationToken cancellationToken)
     {
-        usuario.PasswordHash = hasher.Generar(claveNueva);
+        await historialClaves.ReemplazarAsync(usuario, claveNueva, ahora, cancellationToken);
         usuario.DebeCambiarClave = false;
         // El enlace o el código llegaron a su correo: queda confirmado (es el caso de quien acepta una invitación).
         usuario.CorreoConfirmado = true;

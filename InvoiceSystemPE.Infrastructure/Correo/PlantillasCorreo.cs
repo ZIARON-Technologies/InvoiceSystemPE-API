@@ -139,7 +139,7 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones) : IPl
             TipoAvisoSeguridad.CorreoConfirmado => (AppResponseMessages.EmailContent.Message022, AppResponseMessages.EmailContent.Message023),
             _ => (AppResponseMessages.EmailContent.Message024, AppResponseMessages.EmailContent.Message025)
         };
-        var origen = string.Join(" · ", new[] { m.Ip, Navegador(m.Navegador) }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        var origen = string.Join(" · ", new[] { DescribirIp(m.Ip), Navegador(m.Navegador) }.Where(x => !string.IsNullOrWhiteSpace(x)));
         var fecha = (m.FechaUtc + HoraPeru.DiferenciaUtc).ToString("dd/MM/yyyy HH:mm", Peru);
 
         return ("aviso-seguridad", titulo, descripcion,
@@ -193,6 +193,27 @@ public sealed partial class PlantillasCorreo(OpcionesEnvioCorreo opciones) : IPl
     ];
 
     /// <summary>Resume el agente del navegador (por ejemplo, "Chrome en Windows") sin mostrarlo completo.</summary>
+    /// <summary>
+    /// IP legible para el aviso: una IPv4 que llega en formato IPv6 (<c>::ffff:190.12.1.8</c>) se muestra como IPv4, y
+    /// la del mismo equipo (<c>::1</c> o <c>127.0.0.1</c>, en desarrollo) como "Este mismo equipo".
+    /// </summary>
+    /// <param name="ip">IP de la solicitud, tal como la registró la API.</param>
+    /// <returns>La IP para mostrar, o <c>null</c> si no hay.</returns>
+    private static string DescribirIp(string ip)
+    {
+        if (!IPAddress.TryParse(ip, out var direccion))
+        {
+            return ip;
+        }
+
+        if (direccion.IsIPv4MappedToIPv6)
+        {
+            direccion = direccion.MapToIPv4();
+        }
+
+        return IPAddress.IsLoopback(direccion) ? AppResponseMessages.EmailBody.LocalOrigin : direccion.ToString();
+    }
+
     private static string Navegador(string agente)
     {
         if (string.IsNullOrWhiteSpace(agente))

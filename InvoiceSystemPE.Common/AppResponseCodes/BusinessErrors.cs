@@ -1255,6 +1255,9 @@ public static partial class AppResponseCodes
             /// <summary>Código del mensaje Validation140.</summary>
             public const string Validation140 = "BusinessErrors.Validation140";
 
+            /// <summary>Código del mensaje Validation141.</summary>
+            public const string Validation141 = "BusinessErrors.Validation141";
+
             /// <summary>Código de NotFound041.</summary>
             public const string NotFound041 = "BusinessErrors.NotFound041";
 
