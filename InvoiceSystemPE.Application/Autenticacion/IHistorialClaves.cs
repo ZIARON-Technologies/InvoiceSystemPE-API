@@ -16,8 +16,8 @@ public interface IHistorialClaves
     Task<bool> FueUsadaAsync(Usuario usuario, string claveNueva, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Guarda la contraseña actual entre las anteriores (solo su hash) y pone la nueva. Los cambios se guardan con el
-    /// repositorio de usuarios.
+    /// Guarda la contraseña actual entre las anteriores (solo su hash), pone la nueva y anota la fecha del cambio. Los
+    /// cambios se guardan con el repositorio de usuarios.
     /// </summary>
     /// <param name="usuario">Usuario que cambia su contraseña.</param>
     /// <param name="claveNueva">Contraseña nueva, en texto plano (se guarda solo su hash).</param>

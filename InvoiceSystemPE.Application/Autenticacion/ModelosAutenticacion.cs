@@ -17,9 +17,24 @@ public sealed record ClienteSesion(string Ip, string Navegador);
 public sealed record SolicitudReautenticacion(string Clave, string Codigo);
 
 /// <summary>
+/// Enlace de recuperación ya abierto: el token del correo dejó de servir y este lo reemplaza, solo para el formulario
+/// abierto y por pocos minutos.
+/// </summary>
+/// <param name="Token">Token del formulario (solo en memoria del navegador).</param>
+/// <param name="Expira">Vencimiento UTC del formulario.</param>
+public sealed record EnlaceRecuperacionAbierto(string Token, DateTime Expira);
+
+/// <summary>
 /// Datos del usuario en la sesión. <see cref="DebeCambiarClave"/> indica que entró con una contraseña temporal.
 /// </summary>
-public sealed record UsuarioSesion(Guid IdPublico, string Nombres, string ApellidoPaterno, string ApellidoMaterno, string Correo, bool CorreoConfirmado, bool DebeCambiarClave);
+public sealed record UsuarioSesion(Guid IdPublico, string Nombres, string ApellidoPaterno, string ApellidoMaterno, string Correo, bool CorreoConfirmado, bool DebeCambiarClave)
+{
+    /// <summary>
+    /// Su contraseña tiene más días que el plazo configurado (<c>SeguridadCuenta:DiasRecordatorioCambioClave</c>): el
+    /// frontend le recomienda cambiarla, sin obligarlo.
+    /// </summary>
+    public bool RecomendarCambioClave { get; init; }
+}
 
 /// <summary>
 /// Empresa activa, el perfil del usuario en ella y los permisos que le da.

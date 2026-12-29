@@ -74,6 +74,12 @@ public class Usuario : EntidadAuditable
     public bool DebeCambiarClave { get; set; }
 
     /// <summary>
+    /// Fecha UTC del último cambio de contraseña; <c>null</c> si nunca la cambió (se toma la fecha de creación). Sirve
+    /// para recordarle cambiarla cada cierto tiempo, sin obligarlo.
+    /// </summary>
+    public DateTime? ClaveCambiadaEl { get; set; }
+
+    /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
     public int IntentosFallidos { get; set; }

@@ -4199,6 +4199,9 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Property<int>("BloqueosConsecutivos")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ClaveCambiadaEl")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Correo")
                         .IsRequired()
                         .HasMaxLength(254)

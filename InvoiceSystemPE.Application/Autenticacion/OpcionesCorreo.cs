@@ -13,6 +13,12 @@ public sealed class OpcionesCorreo
     /// <summary>Duración máxima de los enlaces de confirmación y recuperación.</summary>
     public int MinutosVigenciaToken { get; init; } = 60;
 
+    /// <summary>
+    /// Minutos para elegir la contraseña nueva desde que se abre el enlace de recuperación o de invitación. Al abrirlo,
+    /// el enlace del correo deja de servir: volver a abrirlo exige pedir otro.
+    /// </summary>
+    public int MinutosFormularioRecuperacion { get; init; } = 15;
+
     /// <summary>Duración del código corto de recuperación enviado por correo.</summary>
     public int MinutosVigenciaCodigo { get; init; } = 15;
 
@@ -28,7 +34,7 @@ public sealed class OpcionesCorreo
     /// <summary>Comprueba que las vigencias y los intentos estén en rangos seguros.</summary>
     public void Validar()
     {
-        if (MinutosVigenciaToken is < 5 or > 1440)
+        if (MinutosVigenciaToken is < 5 or > 1440 || MinutosFormularioRecuperacion is < 5 or > 60)
         {
             throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message003);
         }

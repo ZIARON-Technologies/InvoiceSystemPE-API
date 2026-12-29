@@ -631,6 +631,54 @@ public class AutenticacionServiceTests
         }
     }
 
+    /// <summary>Pasado el plazo se recomienda cambiar la contraseña, sin obligar; con una contraseña reciente, no.</summary>
+    [Test]
+    public async Task Recomienda_cambiar_la_contrasena_pasado_el_plazo()
+    {
+        await RegistrarAsync("plazo@ejemplo.pe");
+        var usuario = _repo.Usuarios.Single();
+        var ahora = _reloj.GetUtcNow().UtcDateTime;
+
+        usuario.ClaveCambiadaEl = ahora.AddDays(-181);
+        var antigua = await _servicio.IniciarSesionAsync(new SolicitudInicioSesion("plazo@ejemplo.pe", Clave), Navegador);
+        usuario.ClaveCambiadaEl = ahora.AddDays(-10);
+        var reciente = await _servicio.IniciarSesionAsync(new SolicitudInicioSesion("plazo@ejemplo.pe", Clave), Navegador);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(antigua.Value.Usuario.RecomendarCambioClave, Is.True);
+            Assert.That(antigua.Value.Usuario.DebeCambiarClave, Is.False, "Solo se recomienda; no se obliga.");
+            Assert.That(reciente.Value.Usuario.RecomendarCambioClave, Is.False);
+        }
+    }
+
+    /// <summary>
+    /// Abrir el enlace lo gasta: se entrega un token para el formulario, el enlace ya no se puede volver a abrir ni usar,
+    /// y la contraseña se cambia con el token del formulario.
+    /// </summary>
+    [Test]
+    public async Task El_enlace_de_recuperacion_se_abre_una_sola_vez()
+    {
+        await RegistrarAsync("abrir@ejemplo.pe");
+        await _servicio.SolicitarRecuperacionAsync("abrir@ejemplo.pe");
+        var enlace = _correo.TokenRecuperacion;
+
+        var abierto = await _servicio.AbrirEnlaceRecuperacionAsync(enlace);
+        var otraVez = await _servicio.AbrirEnlaceRecuperacionAsync(enlace);
+        var conElEnlace = await _servicio.RestablecerClaveAsync(enlace, "NuevaClave2027");
+        var conElFormulario = await _servicio.RestablecerClaveAsync(abierto.Value.Token, "NuevaClave2027");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(abierto.Status, Is.True);
+            Assert.That(abierto.Value.Token, Is.Not.EqualTo(enlace));
+            Assert.That(abierto.Value.Expira, Is.EqualTo(_reloj.GetUtcNow().UtcDateTime.AddMinutes(15)));
+            Assert.That(otraVez.Status, Is.False, "El mismo enlace no se abre dos veces.");
+            Assert.That(conElEnlace.Status, Is.False, "Abierto el enlace, su token ya no sirve.");
+            Assert.That(conElFormulario.Status, Is.True);
+        }
+    }
+
     /// <summary>Un enlace vencido no confirma ni permite cambiar la contraseña.</summary>
     [Test]
     public async Task Los_enlaces_vencen_en_el_tiempo_configurado()

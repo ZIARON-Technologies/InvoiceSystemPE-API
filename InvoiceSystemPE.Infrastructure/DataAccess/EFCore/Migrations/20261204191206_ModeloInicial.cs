@@ -216,6 +216,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     HashTokenRecuperacionClave = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: true),
                     TokenRecuperacionClaveExpira = table.Column<DateTime>(type: "datetime2", nullable: true),
                     DebeCambiarClave = table.Column<bool>(type: "bit", nullable: false),
+                    ClaveCambiadaEl = table.Column<DateTime>(type: "datetime2", nullable: true),
                     IntentosFallidos = table.Column<int>(type: "int", nullable: false),
                     BloqueosConsecutivos = table.Column<int>(type: "int", nullable: false),
                     UltimoIntentoFallido = table.Column<DateTime>(type: "datetime2", nullable: true),

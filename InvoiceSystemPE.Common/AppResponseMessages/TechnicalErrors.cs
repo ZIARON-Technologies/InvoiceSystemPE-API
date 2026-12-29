@@ -16,7 +16,7 @@ public static partial class AppResponseMessages
         public const string Message002 = "El plan de prueba configurado debe estar activo, ser gratuito y tener un límite de comprobantes.";
 
         /// <summary>Mensaje técnico Message003.</summary>
-        public const string Message003 = "Correo:MinutosVigenciaToken debe estar entre 5 y 1440.";
+        public const string Message003 = "Correo:MinutosVigenciaToken debe estar entre 5 y 1440, y Correo:MinutosFormularioRecuperacion entre 5 y 60.";
 
         /// <summary>Mensaje técnico Message004.</summary>
         public const string Message004 = "Correo:MinutosVigenciaCodigo debe estar entre 5 y 60 e IntentosCodigo entre 3 y 10.";
