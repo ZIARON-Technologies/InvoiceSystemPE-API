@@ -2,7 +2,7 @@
 
 Única lista de lo que falta y de lo que hay que **confirmar antes de darlo por cierto**. Al resolver algo: quitarlo de
 aquí y pasar la conclusión, con su fuente, al documento que corresponda (`EMISION-SUNAT.md`, `COBROS.md`,
-`SEGURIDAD.md`…). Última depuración: 25/12/2026.
+`SEGURIDAD.md`…). Última depuración: 29/12/2026.
 
 **Orden de trabajo (decisión de Wilmer):** primero todo lo funcional, con implementaciones locales o deshabilitadas;
 proveedores, infraestructura, pruebas integrales y pase a producción, en la etapa final. Conectar un proveedor debe ser
@@ -108,8 +108,15 @@ solo agregar su adaptador y su configuración.
 
 ## 5. Funcional pendiente
 
-- Detectar la misma clave de idempotencia con contenido distinto en guías bajo concurrencia SQL.
-- Permisos de API key más específicos.
+Funcional cerrado el 29/12/2026 (decisión de Wilmer): lo que sigue depende de sandbox o de que un cliente lo pida; si
+aparece algo nuevo se implementa entonces.
+
+- Idempotencia y concurrencia: emisión (facturas, boletas y notas) y guías con clave y huella; bajas y notas de crédito
+  simultáneas se serializan con el bloqueo de la cuenta. Falta correr en LocalDB `AnulacionConcurrenteSqlTests` y
+  confirmar la misma clave con contenido distinto en guías bajo concurrencia SQL.
+- Permisos de API key por operación (ver, emitir facturas y boletas, notas, anular y guías) en lugar de los dos
+  interruptores actuales (consulta y emisión); requiere una migración. Postergado: hoy una key con emisión también
+  puede emitir notas.
 - Panel de plataforma: conciliación contable (las tendencias mensuales ya están).
 - Portal de soporte o tickets (definir si es módulo interno).
 - Frontend pendiente: tarjetas guardadas, autorización de renovación (con el aviso `cargoPendiente` al revocar) y

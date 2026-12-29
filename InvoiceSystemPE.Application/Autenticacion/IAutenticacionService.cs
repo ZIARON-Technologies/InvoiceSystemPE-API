@@ -76,6 +76,15 @@ public interface IAutenticacionService
     Task<ApiResponse<PaginaEmpresasResponse>> BuscarEmpresasAsync(Guid usuarioIdPublico, string texto, int top, int pagina = 1, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Indica si el sistema puede enviar correos (hay proveedor configurado). Es un dato general, igual para todos: no
+    /// revela si un correo tiene cuenta. La pantalla de recuperar contraseña lo usa para avisar cuando no llegarán.
+    /// </summary>
+    bool CorreoActivo
+    {
+        get;
+    }
+
+    /// <summary>
     /// Solicita un enlace de restablecimiento. Nunca revela si el correo tiene cuenta.
     /// </summary>
     /// <param name="correo">Valor de entrada 'correo'.</param>

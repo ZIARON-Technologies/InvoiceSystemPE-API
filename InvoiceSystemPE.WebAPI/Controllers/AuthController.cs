@@ -298,6 +298,19 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
 
     /// <summary>Solicita otro enlace para confirmar el correo. La respuesta no revela el estado de la cuenta.</summary>
     /// <summary>
+    /// Indica si el envío de correos está activo (recuperar contraseña, confirmar correo e invitaciones). Es un dato
+    /// general del sistema, igual para cualquier visitante: no revela si un correo tiene cuenta.
+    /// </summary>
+    /// <returns><c>true</c> si hay proveedor de correo configurado.</returns>
+    [AllowAnonymous]
+    [HttpGet("correo-activo")]
+    [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
+    public IActionResult CorreoActivo()
+    {
+        return Ok(ApiResponse<bool>.Ok(autenticacion.CorreoActivo));
+    }
+
+    /// <summary>
     /// Envía por correo un código de seis dígitos para restablecer la contraseña (alternativa al enlace). Siempre
     /// responde 202, exista o no el correo. Sin proveedor de correo configurado no se envía nada.
     /// </summary>

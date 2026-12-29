@@ -389,6 +389,12 @@ public sealed class AutenticacionService(
     /// <summary>Mensaje único para cualquier código de correo incorrecto, vencido o inexistente.</summary>
     private const string CodigoIncorrecto = AppResponseMessages.SharedErrors.VerificationCodeExpired;
 
+    /// <summary>
+    /// Indica si el sistema puede enviar correos (hay proveedor configurado). Es un dato general, igual para todos: no
+    /// revela si un correo tiene cuenta. La pantalla de recuperar contraseña lo usa para avisar cuando no llegarán.
+    /// </summary>
+    public bool CorreoActivo => correoServicio.Disponible;
+
     /// <inheritdoc />
     public async Task<ApiResponse<bool>> RestablecerClaveConCodigoAsync(string correo, string codigo, string claveNueva, CancellationToken cancellationToken = default)
     {

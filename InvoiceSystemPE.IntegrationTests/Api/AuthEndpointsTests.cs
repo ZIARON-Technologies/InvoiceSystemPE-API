@@ -68,6 +68,34 @@ public class AuthEndpointsTests
         }
     }
 
+    /// <summary>
+    /// La API indica si el envío de correos está activo: sin proveedor la pantalla de recuperar contraseña avisa que
+    /// no llegarán; con proveedor, no.
+    /// </summary>
+    /// <param name="transporte">Transporte de correo configurado.</param>
+    /// <param name="activo">Valor esperado.</param>
+    /// <returns>Tarea de la prueba.</returns>
+    [TestCase("Deshabilitado", false)]
+    [TestCase("CarpetaLocal", true)]
+    public async Task Indica_si_el_envio_de_correos_esta_activo(string transporte, bool activo)
+    {
+        using var fabrica = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Correo:Transporte", transporte);
+            builder.UseSetting("Correo:RequiereConfirmacion", "false");
+        });
+        using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+        var respuesta = await cliente.GetAsync("/api/auth/correo-activo");
+        using var json = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respuesta.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(json.RootElement.GetProperty("value").GetBoolean(), Is.EqualTo(activo));
+        }
+    }
+
     /// <summary>El rechazo de una pasarela conserva su respuesta HTTP vacía.</summary>
     [Test]
     public async Task Notificacion_culqi_conserva_respuestas_vacias()
