@@ -275,6 +275,12 @@ public sealed class ComprobantesService(
                 return existente;
             }
 
+            var errorOrigen = await RevalidarOrigenNotaAsync(comprobante, cancellationToken);
+            if (errorOrigen is not null)
+            {
+                return errorOrigen;
+            }
+
             permitido = await suscripciones.PuedeEmitirAsync(empresaId, cancellationToken);
             if (!permitido.Status)
             {
@@ -1285,6 +1291,42 @@ public sealed class ComprobantesService(
         return excedido == default
             ? null
             : string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.AdditionalMessages.CreditNoteExceeds, excedido.Nombre, excedido.Origen);
+    }
+
+    /// <summary>
+    /// Vuelve a revisar el comprobante de origen de una nota con la cuenta bloqueada. Entre la primera validación y el
+    /// guardado pudo emitirse otra nota o pedirse su baja (doble clic con otra clave, dos pestañas o dos usuarios a la
+    /// vez); sin esta revisión, dos notas de crédito podrían superar juntas el total de la venta.
+    /// </summary>
+    /// <param name="nota">Nota por emitir; si no es nota no se revisa nada.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El rechazo que corresponde, o <c>null</c> si la nota todavía procede.</returns>
+    private async Task<ApiResponse<ComprobanteDetalle>> RevalidarOrigenNotaAsync(Comprobante nota, CancellationToken cancellationToken)
+    {
+        if (nota.DocumentoModificado is null)
+        {
+            return null;
+        }
+
+        var origen = nota.DocumentoModificado;
+        var situacion = (await comprobantes.ObtenerSituacionAsync([origen.Id], cancellationToken)).GetValueOrDefault(origen.Id);
+        if (situacion?.AnuladoConNota is not null)
+        {
+            return ApiResponse<ComprobanteDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict182, AppResponseCodes.Messages.BusinessErrors.Conflict182);
+        }
+
+        if (situacion?.EstadoAnulacion is EstadoEnvioLote.Generado or EstadoEnvioLote.Enviado or EstadoEnvioLote.ErrorEnvio)
+        {
+            return ApiResponse<ComprobanteDetalle>.Conflict(AppResponseMessages.BusinessErrors.Conflict179, AppResponseCodes.Messages.BusinessErrors.Conflict179);
+        }
+
+        var errorSaldo = await ValidarSaldoNotaCreditoAsync(nota, cancellationToken);
+        if (errorSaldo is not null)
+        {
+            return ApiResponse<ComprobanteDetalle>.Invalid("items", errorSaldo, AppResponseCodes.Messages.AdditionalMessages.CreditNoteExceedsBalance);
+        }
+
+        return null;
     }
 
     /// <summary>

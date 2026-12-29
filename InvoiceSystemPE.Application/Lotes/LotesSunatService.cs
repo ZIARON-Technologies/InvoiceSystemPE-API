@@ -98,15 +98,20 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRepositorio
             return ApiResponse<LoteCreado>.Conflict(AppResponseMessages.BusinessErrors.Conflict023, AppResponseCodes.Messages.BusinessErrors.Conflict023);
         }
 
-        if (await lotes.AnulacionEnProcesoAsync(comprobante.Id, cancellationToken))
-        {
-            return ApiResponse<LoteCreado>.Conflict(AppResponseMessages.BusinessErrors.Conflict179, AppResponseCodes.Messages.BusinessErrors.Conflict179);
-        }
-
         var motivo = TextHelper.Clean(solicitud?.Motivo);
         if (motivo is null || motivo.Length > 100 || motivo.Any(char.IsControl))
         {
             return ApiResponse<LoteCreado>.Invalid("motivo", AppResponseMessages.BusinessErrors.Validation058, AppResponseCodes.Messages.BusinessErrors.Validation058);
+        }
+
+        // Con la cuenta bloqueada (el mismo bloqueo que la emisión): un segundo pedido de baja del mismo comprobante
+        // (doble clic, reintento o dos usuarios) espera al primero y ve su baja en proceso; una nota emitida al mismo
+        // tiempo también se ve. Sin confirmar, cualquier rechazo deshace la transacción.
+        await using var transaccion = await comprobantes.IniciarTransaccionAsync(cancellationToken);
+        await comprobantes.BloquearCuentaDeEmpresaAsync(comprobante.EmpresaId, cancellationToken);
+        if (await lotes.AnulacionEnProcesoAsync(comprobante.Id, cancellationToken))
+        {
+            return ApiResponse<LoteCreado>.Conflict(AppResponseMessages.BusinessErrors.Conflict179, AppResponseCodes.Messages.BusinessErrors.Conflict179);
         }
 
         var hoy = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime.AddHours(-5));
@@ -131,6 +136,7 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRepositorio
             await lotes.GuardarCambiosAsync(cancellationToken);
             await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteAnulacionSolicitada, comprobante.EmpresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
                 new { Lote = id, comprobante.Serie, comprobante.Numero }, cancellationToken);
+            await transaccion.ConfirmarAsync(cancellationToken);
             return ApiResponse<LoteCreado>.Ok(new LoteCreado("resumen", id, resumen.Estado), AppResponseMessages.DocumentOperations.CancellationRequested, AppResponseCodes.Messages.DocumentOperations.CancellationRequested);
         }
 
@@ -142,6 +148,7 @@ public sealed class LotesSunatService(IRepositorioLotesSunat lotes, IRepositorio
         await lotes.GuardarCambiosAsync(cancellationToken);
         await auditoria.RegistrarOperacionAsync(AccionesAuditoria.ComprobanteAnulacionSolicitada, comprobante.EmpresaId, nameof(Comprobante), comprobante.IdPublico.ToString(),
             new { Lote = identificador, comprobante.Serie, comprobante.Numero, Motivo = motivo }, cancellationToken);
+        await transaccion.ConfirmarAsync(cancellationToken);
 
         return ApiResponse<LoteCreado>.Ok(new LoteCreado("baja", identificador, baja.Estado), AppResponseMessages.DocumentOperations.CancellationRequested, AppResponseCodes.Messages.DocumentOperations.CancellationRequested);
     }

@@ -128,6 +128,15 @@ public interface IRepositorioComprobantes
     Task BloquearCuentaAsync(int cuentaId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Bloquea la cuenta dueña de la empresa durante la transacción (el mismo bloqueo que la emisión): así un pedido de
+    /// baja repetido, o una nota emitida al mismo tiempo, esperan a que termine el otro y ven su resultado.
+    /// </summary>
+    /// <param name="empresaId">Empresa del comprobante.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Tarea que termina cuando se obtiene el bloqueo.</returns>
+    Task BloquearCuentaDeEmpresaAsync(int empresaId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
     /// <param name="comprobante">Valor de entrada 'comprobante'.</param>
