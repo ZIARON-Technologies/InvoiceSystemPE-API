@@ -33,10 +33,6 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
 
     public sealed record RestablecerClaveRequest(string Token, string ClaveNueva);
 
-    /// <summary>Token del enlace de recuperación o invitación que se abre.</summary>
-    /// <param name="Token">Token del enlace del correo.</param>
-    public sealed record AbrirEnlaceRequest(string Token);
-
     /// <summary>Segundo paso del inicio de sesión con verificación en dos pasos.</summary>
     /// <param name="Desafio">Desafío recibido en la respuesta de <c>iniciar-sesion</c>.</param>
     /// <param name="Codigo">Seis dígitos de la aplicación autenticadora o un código de recuperación (<c>ABCDE-FGHJK</c>).</param>
@@ -478,35 +474,9 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     }
 
     /// <summary>
-    /// Abre el enlace de recuperación o de invitación: el token del correo deja de servir y se responde otro, válido
-    /// solo unos minutos (<c>Correo:MinutosFormularioRecuperacion</c>) para el formulario abierto. Abrir el mismo enlace
-    /// otra vez responde 400 y hay que pedir uno nuevo.
-    /// </summary>
-    /// <param name="request">Token del enlace del correo.</param>
-    /// <param name="cancellationToken">Cancela la operación.</param>
-    /// <returns>200 con el token del formulario, o 400 si el enlace venció o ya se abrió.</returns>
-    [AllowAnonymous]
-    [HttpPost("restablecer-clave/abrir")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
-    [ProducesResponseType<ApiResponse<EnlaceRecuperacionAbierto>>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> AbrirEnlaceRecuperacion(AbrirEnlaceRequest request, CancellationToken cancellationToken)
-    {
-        var response = await autenticacion.AbrirEnlaceRecuperacionAsync(request.Token, cancellationToken);
-
-        if (response.Status)
-        {
-            return Ok(response);
-        }
-        else
-        {
-            return StatusCode(response.HttpStatusCode, response);
-        }
-    }
-
-    /// <summary>
-    /// Restablece la contraseña con el token del formulario (o del enlace, si no se abrió antes). Es de un solo uso y
-    /// cierra todas las sesiones.
+    /// Restablece la contraseña con el enlace del correo. El enlace vence a los minutos configurados
+    /// (<c>Correo:MinutosVigenciaRecuperacion</c>) y deja de servir apenas se cambia la contraseña. Cierra todas las
+    /// sesiones.
     /// </summary>
     /// <param name="request">Token y contraseña nueva.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>

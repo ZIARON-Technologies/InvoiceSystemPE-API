@@ -593,9 +593,9 @@ public sealed class AutenticacionService(
 
         var token = TokensUnSoloUso.Generar();
         usuario.HashTokenRecuperacionClave = TokensUnSoloUso.Hash(token);
-        usuario.TokenRecuperacionClaveExpira = Ahora().AddMinutes(opcionesCorreo.MinutosVigenciaToken);
+        usuario.TokenRecuperacionClaveExpira = Ahora().AddMinutes(opcionesCorreo.MinutosVigenciaRecuperacion);
         await usuarios.GuardarCambiosAsync(cancellationToken);
-        await correoServicio.EnviarAsync(new CorreoRestablecimientoClave(usuario.Correo, usuario.Nombres, token, opcionesCorreo.MinutosVigenciaToken), cancellationToken);
+        await correoServicio.EnviarAsync(new CorreoRestablecimientoClave(usuario.Correo, usuario.Nombres, token, opcionesCorreo.MinutosVigenciaRecuperacion), cancellationToken);
 
         return ApiResponse<object>.Ok(null, AppResponseMessages.Authentication.EmailInstructionsRequested, AppResponseCodes.Messages.Authentication.EmailInstructionsRequested);
     }
@@ -689,44 +689,6 @@ public sealed class AutenticacionService(
         await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, Ahora(), cancellationToken);
 
         return ApiResponse<bool>.Ok(true);
-    }
-
-    /// <summary>
-    /// Abre el enlace de recuperación o de invitación: el token del correo deja de servir y se entrega otro, válido solo
-    /// unos minutos para el formulario abierto. Así el mismo enlace no se puede abrir dos veces.
-    /// </summary>
-    /// <param name="token">Token del enlace del correo.</param>
-    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
-    /// <returns>El token del formulario, o un error si el enlace venció o ya se usó.</returns>
-    public async Task<ApiResponse<EnlaceRecuperacionAbierto>> AbrirEnlaceRecuperacionAsync(string token, CancellationToken cancellationToken = default)
-    {
-        var usuario = await BuscarTokenRecuperacionAsync(token, cancellationToken);
-        if (usuario is null)
-        {
-            return ApiResponse<EnlaceRecuperacionAbierto>.Invalid("token", AppResponseMessages.BusinessErrors.Validation002, AppResponseCodes.Messages.BusinessErrors.Validation002);
-        }
-
-        var abierto = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
-        {
-            // Con el bloqueo: si el mismo enlace se abre dos veces a la vez, solo el primero recibe el formulario.
-            if (!usuario.Activo || usuario.HashTokenRecuperacionClave != TokensUnSoloUso.Hash(token) || usuario.TokenRecuperacionClaveExpira is not { } vence || vence <= Ahora())
-            {
-                return null;
-            }
-
-            var reemplazo = TokensUnSoloUso.Generar();
-            var expira = Ahora().AddMinutes(opcionesCorreo.MinutosFormularioRecuperacion);
-            usuario.HashTokenRecuperacionClave = TokensUnSoloUso.Hash(reemplazo);
-            usuario.TokenRecuperacionClaveExpira = expira;
-            await usuarios.GuardarCambiosAsync(cancellationToken);
-            return new EnlaceRecuperacionAbierto(reemplazo, expira);
-        }, cancellationToken);
-        if (abierto is null)
-        {
-            return ApiResponse<EnlaceRecuperacionAbierto>.Invalid("token", AppResponseMessages.BusinessErrors.Validation002, AppResponseCodes.Messages.BusinessErrors.Validation002);
-        }
-
-        return ApiResponse<EnlaceRecuperacionAbierto>.Ok(abierto);
     }
 
     /// <summary>

@@ -653,29 +653,27 @@ public class AutenticacionServiceTests
     }
 
     /// <summary>
-    /// Abrir el enlace lo gasta: se entrega un token para el formulario, el enlace ya no se puede volver a abrir ni usar,
-    /// y la contraseña se cambia con el token del formulario.
+    /// El enlace de recuperación dura poco (15 minutos) y deja de servir apenas se cambia la contraseña, aunque no haya
+    /// vencido.
     /// </summary>
     [Test]
-    public async Task El_enlace_de_recuperacion_se_abre_una_sola_vez()
+    public async Task El_enlace_de_recuperacion_dura_poco_y_se_anula_al_cambiar_la_contrasena()
     {
-        await RegistrarAsync("abrir@ejemplo.pe");
-        await _servicio.SolicitarRecuperacionAsync("abrir@ejemplo.pe");
+        await RegistrarAsync("corto@ejemplo.pe");
+        await _servicio.SolicitarRecuperacionAsync("corto@ejemplo.pe");
         var enlace = _correo.TokenRecuperacion;
+        var usuario = _repo.Usuarios.Single();
+        var vence = usuario.TokenRecuperacionClaveExpira;
 
-        var abierto = await _servicio.AbrirEnlaceRecuperacionAsync(enlace);
-        var otraVez = await _servicio.AbrirEnlaceRecuperacionAsync(enlace);
-        var conElEnlace = await _servicio.RestablecerClaveAsync(enlace, "NuevaClave2027");
-        var conElFormulario = await _servicio.RestablecerClaveAsync(abierto.Value.Token, "NuevaClave2027");
+        var primera = await _servicio.RestablecerClaveAsync(enlace, "NuevaClave2027");
+        var segunda = await _servicio.RestablecerClaveAsync(enlace, "OtraClave2028");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(abierto.Status, Is.True);
-            Assert.That(abierto.Value.Token, Is.Not.EqualTo(enlace));
-            Assert.That(abierto.Value.Expira, Is.EqualTo(_reloj.GetUtcNow().UtcDateTime.AddMinutes(15)));
-            Assert.That(otraVez.Status, Is.False, "El mismo enlace no se abre dos veces.");
-            Assert.That(conElEnlace.Status, Is.False, "Abierto el enlace, su token ya no sirve.");
-            Assert.That(conElFormulario.Status, Is.True);
+            Assert.That(vence, Is.EqualTo(_reloj.GetUtcNow().UtcDateTime.AddMinutes(15)));
+            Assert.That(primera.Status, Is.True);
+            Assert.That(segunda.Status, Is.False, "Ya usado, el enlace no sirve aunque no haya vencido.");
+            Assert.That(usuario.PasswordHash, Is.EqualTo("hash:NuevaClave2027"));
         }
     }
 
@@ -685,7 +683,7 @@ public class AutenticacionServiceTests
     {
         await RegistrarAsync("vence@ejemplo.pe");
         await _servicio.SolicitarRecuperacionAsync("vence@ejemplo.pe");
-        _reloj.Ahora = _reloj.Ahora.AddMinutes(61);
+        _reloj.Ahora = _reloj.Ahora.AddMinutes(16);
 
         var resultado = await _servicio.RestablecerClaveAsync(_correo.TokenRecuperacion, "NuevaClave2027");
 

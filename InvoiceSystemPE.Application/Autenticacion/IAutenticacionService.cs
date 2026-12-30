@@ -98,15 +98,6 @@ public interface IAutenticacionService
     /// <summary>Confirma una dirección de correo usando un enlace de un solo uso.</summary>
     Task<ApiResponse<bool>> ConfirmarCorreoAsync(string token, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Abre el enlace de recuperación o de invitación: el token del correo deja de servir y se entrega otro, válido solo
-    /// unos minutos para el formulario abierto. Así el mismo enlace no se puede abrir dos veces.
-    /// </summary>
-    /// <param name="token">Token del enlace del correo.</param>
-    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
-    /// <returns>El token del formulario, o un error si el enlace venció o ya se usó.</returns>
-    Task<ApiResponse<EnlaceRecuperacionAbierto>> AbrirEnlaceRecuperacionAsync(string token, CancellationToken cancellationToken = default);
-
     /// <summary>Restablece la contraseña usando un enlace de un solo uso y cierra todas las sesiones.</summary>
     Task<ApiResponse<bool>> RestablecerClaveAsync(string token, string claveNueva, CancellationToken cancellationToken = default);
 
