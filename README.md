@@ -285,17 +285,17 @@ tools/catalogos/                 Script que genera los datos de catálogos desde
 tools/sunat/                     Script que genera la lista de códigos de retorno de SUNAT
 ```
 
-## Flujo de ramas (Git Flow simplificado)
+## Reglas de desarrollo, ramas y versiones
 
-```
-feature/*  ──PR──▶  develop  ──PR──▶  main
-                     (staging)         (producción)
-hotfix/*   sale de main ──PR──▶ main y develop
-```
+Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:
 
-- `main` y `develop` están protegidas: todo cambio entra por **pull request**.
-- Una o dos ramas `feature/*` por etapa; `main` se actualiza al cerrar cada etapa.
-- Cada PR ejecuta el pipeline de CI (`.github/workflows/ci.yml`): compilación + pruebas.
+- [Reglas de desarrollo](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/README.md) (generales, .NET y SQL) y [peer review](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/PEER-REVIEW.md): todo PR se revisa
+  contra ellas antes de integrarse. Las reglas propias de este producto están en
+  [`docs/REGLAS-DESARROLLO.md`](docs/REGLAS-DESARROLLO.md).
+- [Flujo de Git](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/FLUJO-GIT.md): `feature/*`, `fix/*` y demás salen de `develop`; `hotfix/*` sale de `main`;
+  `develop` → dev, `main` → test y producción con aprobación; versión semántica con etiqueta en `main`.
+- `main` y `develop` están protegidas: todo cambio entra por **pull request**, y cada PR ejecuta el CI
+  (`.github/workflows/ci.yml`): compilación + pruebas.
 
 ## Seguridad
 

@@ -38,6 +38,10 @@ o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
 Qué va en cada documento: `README.md` describe el proyecto (arquitectura, cómo levantarlo, estado);
 este archivo, las reglas y convenciones para desarrollar; `docs/PENDIENTES.md`, lo pendiente y lo dudoso.
 
+**Antes de programar, leer las reglas:** las globales de ZIARON (`ziaron-foundation/07-engineering`: generales, .NET y
+SQL, peer review y flujo de Git) y las propias de este producto en `docs/REGLAS-DESARROLLO.md`. Con ellas el peer review
+automático revisa cada pull request; todo cambio debe cumplirlas para poder integrarse.
+
 ## Comandos
 
 ```bash
@@ -176,7 +180,7 @@ Además:
 - Los nombres de records posicionales representan propiedades públicas y usan PascalCase, aunque aparezcan entre paréntesis. En los demás parámetros de métodos y constructores se usa camelCase.
 - Respetar los nombres exigidos por SUNAT y otros proveedores (JSON, XML, SOAP y cabeceras). Al normalizar C#, conservar el nombre serializado mediante el atributo o mapeo adecuado y no cambiar contratos existentes sin revisar frontend e integradores.
 - Un método o constructor con más de siete parámetros merece revisión; cinco o seis también si dificultan su uso. No es un límite del lenguaje. Agrupar en un tipo con significado cuando los datos pertenezcan al mismo concepto; no agrupar artificialmente dependencias ni cambiar firmas públicas sin analizar compatibilidad. Considerar el token de cancelación y los parámetros del framework al valorar el caso.
-- Documentar con `/// <summary>` los métodos y propiedades cuando ayude a entender su propósito; en contratos públicos documentar parámetros y retornos cuando aporten información. Usar `inheritdoc` cuando corresponda y evitar comentarios genéricos o que solo repitan el nombre. El código generado se mantiene al margen.
+- Documentar con `/// <summary>` los métodos y propiedades cuando ayude a entender su propósito; en contratos públicos documentar parámetros y retornos cuando aporten información. La clase lleva su propio `/// <summary>` aunque implemente una interfaz (no se reemplaza por `inheritdoc`); evitar comentarios genéricos o que solo repitan el nombre. El código generado se mantiene al margen.
 
 - `namespace X;` de archivo (sin llaves). `sealed` en clases que no se heredan y `record` para datos de entrada y salida.
 - **Listas:** como pide Visual Studio (IDE0305), una consulta LINQ se materializa con la expresión de colección
@@ -202,9 +206,9 @@ Además:
 
 ## Flujo de ramas
 
-`feature/*` → PR → `develop` (staging) → PR → `main` (producción). `hotfix/*` sale de `main`
-y vuelve a `main` y `develop`. `main` y `develop` protegidas (solo por PR). El CI
-(`.github/workflows/ci.yml`) compila y prueba cada PR.
+Según `ziaron-foundation/07-engineering/FLUJO-GIT.md`: `feature/*`, `fix/*`, `refactor/*`… salen de `develop`;
+`hotfix/*` sale de `main` y vuelve a `main` y `develop`; título del PR con su tipo (`feat:`, `fix:`…). `main` y
+`develop` protegidas (solo por PR). El CI (`.github/workflows/ci.yml`) compila y prueba cada PR.
 
 ## Seguridad (obligatorio)
 
