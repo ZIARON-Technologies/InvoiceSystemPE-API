@@ -25,8 +25,10 @@ solo agregar su adaptador y su configuración.
    descuentos en renovaciones, cambio de plan con límites excedidos, combinabilidad de promociones, referidos.
 7. **Cupo mensual:** cada guía de remisión consume cupo igual que un comprobante; el mes se cuenta por fecha de registro
    en hora de Perú (una fecha fiscal retroactiva no mueve el consumo). Confirmar ambas reglas.
-8. **Retención de auditoría y eventos técnicos** (propuesta: 5 años negocio/seguridad, 90 días técnicos; confirmar con
-   contador o asesor legal), archivado inmutable y usuario de base de datos con `DENY UPDATE/DELETE`.
+8. **Retención de auditoría y eventos técnicos:** decidida el 29/12/2026 (decisión 20 de `ziaron-foundation`): técnicos 90
+   días; seguridad y negocio 12 meses en la base y archivo inmutable en Blob hasta 5 años; comprobantes nunca antes de 5
+   años. Falta: confirmar el plazo con un contador, implementar la purga del Worker y el usuario de base de datos con
+   `DENY UPDATE/DELETE` sobre la auditoría.
 9. **Monitoreo:** proveedor (Datadog, Azure Monitor u otro), muestreo, retención y presupuesto; Query Store o Datadog DBM
    para planes de ejecución.
 10. **Registro con correo existente** (M5): hoy responde 409 "Ese correo ya tiene una cuenta" (permite saber si un correo
