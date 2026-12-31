@@ -403,6 +403,12 @@ public static partial class AppResponseCodes
 
             /// <summary>Código del mensaje Message131.</summary>
             public const string Message131 = "TechnicalErrors.Message131";
+
+            /// <summary>Código del mensaje Message132.</summary>
+            public const string Message132 = "TechnicalErrors.Message132";
+
+            /// <summary>Código del mensaje Message133.</summary>
+            public const string Message133 = "TechnicalErrors.Message133";
         }
     }
 }

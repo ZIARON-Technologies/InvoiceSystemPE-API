@@ -6,13 +6,22 @@ using Microsoft.Extensions.Logging;
 namespace InvoiceSystemPE.Infrastructure.Observabilidad;
 
 /// <summary>
-/// Comprueba que la base de datos responda. Cada comprobación tiene un tiempo máximo, para que la verificación de
-/// preparación no se quede esperando a una dependencia caída.
+/// Comprueba que la base de datos y el almacenamiento de archivos respondan. Cada comprobación tiene un tiempo máximo,
+/// para que la verificación de preparación no se quede esperando a una dependencia caída.
 /// </summary>
-public sealed class VerificadorDependencias(AppDbContext db, ILogger<VerificadorDependencias> logger) : IVerificadorDependencias
+public sealed class VerificadorDependencias(AppDbContext db, IAlmacenamientoArchivos almacenamiento, ILogger<VerificadorDependencias> logger) : IVerificadorDependencias
 {
     /// <summary>Nombre con el que se informa la base de datos.</summary>
     public const string BaseDatos = "baseDatos";
+
+    /// <summary>Nombre con el que se informa el almacenamiento de archivos.</summary>
+    public const string Almacenamiento = "almacenamiento";
+
+    /// <summary>
+    /// Archivo que se intenta leer para comprobar el almacenamiento. No necesita existir: si no existe, la lectura
+    /// devuelve vacío; si no hay acceso (permisos, red), falla.
+    /// </summary>
+    private const string RutaComprobacion = "salud/comprobacion";
 
     /// <summary>Tiempo máximo de cada comprobación.</summary>
     private static readonly TimeSpan TiempoMaximo = TimeSpan.FromSeconds(5);
@@ -23,8 +32,13 @@ public sealed class VerificadorDependencias(AppDbContext db, ILogger<Verificador
     public async Task<IReadOnlyList<DependenciaVerificada>> VerificarAsync(CancellationToken cancellationToken = default)
     {
         var baseDatos = await ComprobarAsync(BaseDatos, token => db.Database.CanConnectAsync(token), cancellationToken);
+        var archivos = await ComprobarAsync(Almacenamiento, async token =>
+        {
+            await almacenamiento.LeerAsync(RutaComprobacion, token);
+            return true;
+        }, cancellationToken);
 
-        return [baseDatos];
+        return [baseDatos, archivos];
     }
 
     /// <summary>Ejecuta una comprobación con tiempo máximo; un error o un tiempo agotado cuentan como no disponible.</summary>

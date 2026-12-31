@@ -91,6 +91,8 @@ public class HealthEndpointTests
             Assert.That(valor.GetProperty("status").GetString(), Is.EqualTo("OK"));
             Assert.That(dependencia.GetProperty("nombre").GetString(), Is.EqualTo("baseDatos"));
             Assert.That(dependencia.GetProperty("disponible").GetBoolean(), Is.True);
+            Assert.That(valor.GetProperty("dependencias")[1].GetProperty("nombre").GetString(), Is.EqualTo("almacenamiento"));
+            Assert.That(valor.GetProperty("dependencias")[1].GetProperty("disponible").GetBoolean(), Is.True);
         }
     }
 

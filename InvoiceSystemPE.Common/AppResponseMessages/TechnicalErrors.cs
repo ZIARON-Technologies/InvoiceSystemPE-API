@@ -401,5 +401,11 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje técnico Message131.</summary>
         public const string Message131 = "No se pudo descifrar un secreto guardado: faltan las llaves de Data Protection con que se cifró (ProteccionDatos). Vuelve a registrar las credenciales de la empresa.";
+
+        /// <summary>Mensaje técnico Message132.</summary>
+        public const string Message132 = "Almacenamiento:Proveedor = Blob requiere Almacenamiento:UrlCuenta (https) y Almacenamiento:Contenedor.";
+
+        /// <summary>Mensaje técnico Message133.</summary>
+        public const string Message133 = "Configura Almacenamiento:Proveedor = Blob (Azure) o Almacenamiento:RutaLocal: fuera de Development, sin un lugar persistente, los archivos se pierden al reiniciar.";
     }
 }

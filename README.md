@@ -306,6 +306,20 @@ User Id=<clientId de la identidad>;Encrypt=True;Connect Timeout=60;ConnectRetryC
   propias, que esa estrategia no admite sin reescribirlos.
 - En local nada cambia: sigues con tu SQL Server y tu cadena actual en user-secrets.
 
+Los archivos (XML, CDR, PDF, logos y vouchers) van en **Blob Storage**, también con la identidad administrada y con la
+misma ruta relativa que en disco:
+
+```
+Almacenamiento__Proveedor=Blob
+Almacenamiento__UrlCuenta=https://stzrnispdev.blob.core.windows.net
+Almacenamiento__Contenedor=documentos
+AZURE_CLIENT_ID=<clientId de la identidad>   # cuál identidad usar (también para Key Vault y Data Protection)
+```
+
+La identidad necesita el rol **Storage Blob Data Contributor** sobre la cuenta. En local sigue la carpeta de siempre
+(`Almacenamiento:Proveedor = Local`); fuera de Development, la carpeta local exige `RutaLocal` explícita, porque un
+contenedor pierde su disco al reiniciarse: sin ella, la aplicación no arranca.
+
 Permisos dentro de la base (los ejecuta un administrador de Entra del servidor, una vez por ambiente):
 
 ```sql
@@ -333,8 +347,8 @@ Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:
 - **Versión:** no se escribe en los `.csproj`. MinVer la calcula al compilar a partir de la última etiqueta `vX.Y.Z`
   (fuera de `main` sale como preliminar, por ejemplo `0.9.1-alpha.0.3`; sin etiquetas todavía, `0.0.0-alpha.0.N`), y
   `/api/health` la informa.
-- **Salud:** `/api/health` indica que la API responde; `/api/health/ready` comprueba además sus dependencias (hoy, la
-  base de datos) y responde 503 si alguna no responde, con el detalle en `metadata`. El despliegue solo envía tráfico a
+- **Salud:** `/api/health` indica que la API responde; `/api/health/ready` comprueba además sus dependencias (la base de
+  datos y el almacenamiento de archivos) y responde 503 si alguna no responde, con el detalle en `metadata`. El despliegue solo envía tráfico a
   una versión nueva cuando `/ready` responde 200.
   `/api/health/external` (por ahora sin sesión; más adelante, solo personal de plataforma) informa si responden SUNAT,
   las pasarelas, el correo y la consulta de RUC/DNI; es informativo, no decide el tráfico, y se reutiliza un minuto.

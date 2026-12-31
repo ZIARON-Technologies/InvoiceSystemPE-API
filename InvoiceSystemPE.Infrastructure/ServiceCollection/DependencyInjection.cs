@@ -118,7 +118,7 @@ public static class DependencyInjection
         services.AddScoped<IRepositorioAvisosRenovacion, AvisosRenovacionRepository>();
         services.AddScoped<IRepositorioLotesSunat, LotesSunatRepository>();
         services.Configure<OpcionesAlmacenamiento>(configuration.GetSection(OpcionesAlmacenamiento.Seccion));
-        services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();
+        services.AddSingleton(RegistroAlmacenamiento.Crear);
         services.Configure<OpcionesAnalisisArchivos>(configuration.GetSection(OpcionesAnalisisArchivos.Seccion));
         services.AddSingleton<IAnalizadorArchivos, AnalizadorClamAv>();
         services.AddScoped<IRepositorioDestinosTransferencia, DestinosTransferenciaRepository>();
