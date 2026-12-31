@@ -126,7 +126,7 @@ public static class DespatchAdviceXmlBuilder
 
     private static XElement CarrierSubmission(DespatchAdvice despatchAdvice, Company company)
     {
-        var payer = despatchAdvice.FreightPayer == "Tercero"
+        var payer = despatchAdvice.FreightPayer == "ThirdParty"
             ? "SUNAT_Envio_IndicadorPagadorFlete_Tercero"
             : "SUNAT_Envio_IndicadorPagadorFlete_Remitente";
 

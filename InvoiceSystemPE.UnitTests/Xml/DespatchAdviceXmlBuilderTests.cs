@@ -142,7 +142,7 @@ public class DespatchAdviceXmlBuilderTests
         despatchAdvice.SenderDocumentType = "6";
         despatchAdvice.SenderDocumentNumber = "20100070970";
         despatchAdvice.SenderName = "SUPERMERCADOS PERUANOS S.A.";
-        despatchAdvice.FreightPayer = "Tercero";
+        despatchAdvice.FreightPayer = "ThirdParty";
         despatchAdvice.PayerDocumentType = "6";
         despatchAdvice.PayerDocumentNumber = "20601234565";
         despatchAdvice.PayerName = "PAGADOR S.A.C.";

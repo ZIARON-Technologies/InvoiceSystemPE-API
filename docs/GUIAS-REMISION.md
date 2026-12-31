@@ -104,7 +104,7 @@ Los grupos que no aplican van en `null`. Los errores de campo llegan con la ruta
   "proveedor": null,                 // motivos 02 y 07
   "comprador": null,                 // motivo 03
   "remitente": null,                 // GRE transportista
-  "freightPayer": null,              // GRE transportista: "Remitente" | "Tercero"
+  "freightPayer": null,              // GRE transportista: "Sender" | "ThirdParty"
   "pagador": null,                   // si paga un tercero
   "partida": { "ubigeo": "150101", "direccion": "…", "codigoEstablecimiento": null },
   "llegada": { "ubigeo": "070101", "direccion": "…", "codigoEstablecimiento": null },

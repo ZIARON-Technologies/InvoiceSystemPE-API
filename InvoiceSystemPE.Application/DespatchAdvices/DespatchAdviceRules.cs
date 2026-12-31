@@ -51,7 +51,7 @@ public static partial class DespatchAdviceRules
     public const string PaysSender = "Sender";
 
     /// <summary>Pagador del flete: un tercero.</summary>
-    public const string PaysThirdParty = "Tercero";
+    public const string PaysThirdParty = "ThirdParty";
 
     /// <summary>Unidades del peso bruto.</summary>
     public static readonly IReadOnlyList<string> WeightUnits = ["KGM", "TNE"];

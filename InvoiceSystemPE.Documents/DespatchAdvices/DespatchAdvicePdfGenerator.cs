@@ -73,7 +73,7 @@ public sealed class DespatchAdvicePdfGenerator : IDespatchAdvicePdfGenerator
                     }
                     else
                     {
-                        Data(content, AppResponseMessages.DocumentLabels.FreightPayer, despatchAdvice.FreightPayer == "Tercero" ? $"{despatchAdvice.PayerName} ({IdentityDocument(despatchAdvice.PayerDocumentType, despatchAdvice.PayerDocumentNumber)})" : AppResponseMessages.DocumentLabels.Sender);
+                        Data(content, AppResponseMessages.DocumentLabels.FreightPayer, despatchAdvice.FreightPayer == "ThirdParty" ? $"{despatchAdvice.PayerName} ({IdentityDocument(despatchAdvice.PayerDocumentType, despatchAdvice.PayerDocumentNumber)})" : AppResponseMessages.DocumentLabels.Sender);
                     }
 
                     Data(content, AppResponseMessages.DocumentLabels.GrossWeight, $"{despatchAdvice.GrossWeight.ToString("0.###", CultureInfo.InvariantCulture)} {(despatchAdvice.WeightUnit == "TNE" ? "t" : "kg")}");
