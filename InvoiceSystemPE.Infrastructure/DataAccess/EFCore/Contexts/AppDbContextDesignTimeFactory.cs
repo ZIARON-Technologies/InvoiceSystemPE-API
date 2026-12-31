@@ -11,7 +11,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 /// (<c>ConnectionStrings__Default</c>) o, en la PC, de los user-secrets de la API; el bundle también acepta
 /// <c>--connection</c>.
 /// </summary>
-public sealed class AppDbContextDiseno : IDesignTimeDbContextFactory<AppDbContext>
+public sealed class AppDbContextDesignTimeFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
     /// <summary>Identificador de los user-secrets de la API (los mismos que usa el Worker); no es un secreto.</summary>
     private const string IdConfiguracionLocalApi = "6210f47e-50ca-49ab-98dd-7632316aedaf";

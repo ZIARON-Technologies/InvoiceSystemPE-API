@@ -25,7 +25,7 @@ COPY InvoiceSystemPE.Documents/InvoiceSystemPE.Documents.csproj InvoiceSystemPE.
 RUN dotnet restore InvoiceSystemPE.WebAPI/InvoiceSystemPE.WebAPI.csproj
 
 COPY . .
-# El contexto lo crea AppDbContextDiseno (no arranca la API): solo necesita la cadena de conexión.
+# El contexto lo crea AppDbContextDesignTimeFactory (no arranca la API): solo necesita la cadena de conexión.
 RUN dotnet ef migrations bundle --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI \
     --configuration Release --self-contained --target-runtime linux-x64 --output /out/efbundle
 

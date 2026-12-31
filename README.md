@@ -355,7 +355,7 @@ docker build -f docker/api.Dockerfile --build-arg VERSION=0.9.0 -t crzrn.azurecr
 - Las imágenes corren con el usuario sin privilegios de .NET, no como root, y no llevan pruebas, documentación ni
   herramientas (`.dockerignore`).
 - El job de migraciones es un ejecutable (bundle de EF Core) que solo necesita `ConnectionStrings__Default`: el
-  contexto lo crea `AppDbContextDiseno`, sin arrancar la API. Esa misma clase usan `dotnet ef` y la consola del
+  contexto lo crea `AppDbContextDesignTimeFactory`, sin arrancar la API. Esa misma clase usan `dotnet ef` y la consola del
   Administrador de paquetes en la PC (con la cadena de los user-secrets de la API).
 
 ## Reglas de desarrollo, ramas y versiones
