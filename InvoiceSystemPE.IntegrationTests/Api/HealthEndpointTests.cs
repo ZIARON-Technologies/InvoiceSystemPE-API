@@ -152,8 +152,8 @@ public class HealthEndpointTests
         {
             var servicios = new List<ServicioExternoVerificado>
             {
-                new("sunatBeta", ServicioExternoVerificado.Disponible, 120),
-                new("culqi", ServicioExternoVerificado.NoDisponible, 5000)
+                new("sunatBeta", true, ServicioExternoVerificado.Disponible, 120),
+                new("culqi", false, ServicioExternoVerificado.NoDisponible, 5000)
             };
             return Task.FromResult(new ServiciosExternosVerificados(DateTime.UtcNow, servicios));
         }

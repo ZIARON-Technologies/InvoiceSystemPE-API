@@ -64,7 +64,10 @@ public class VerificadorServiciosExternosTests
         return new VerificadorServiciosExternos(new FabricaFalsa(servidor), new MemoryCache(new MemoryCacheOptions()), configuracion, TimeProvider.System, NullLogger<VerificadorServiciosExternos>.Instance);
     }
 
-    /// <summary>Configuración con SUNAT, Culqi y la consulta de documentos activos; Izipay y el correo apagados.</summary>
+    /// <summary>
+    /// SUNAT, Culqi y la consulta de documentos activos; Izipay apagado pero con dirección; el correo por Azure con
+    /// cadena de conexión (sin endpoint suelto).
+    /// </summary>
     private static Dictionary<string, string> Configuracion()
     {
         return new Dictionary<string, string>
@@ -76,15 +79,16 @@ public class VerificadorServiciosExternosTests
             ["Pagos:Izipay:UrlSesion"] = "https://sandbox-api-pw.izipay.pe/security/v1/Token/Generate",
             ["Pagos:Culqi:Habilitado"] = "true",
             ["Pagos:Culqi:UrlBase"] = "https://api.culqi.com/",
-            ["Correo:Transporte"] = "Deshabilitado",
+            ["Correo:Transporte"] = "Azure",
+            ["Correo:Azure:CadenaConexion"] = "endpoint=https://acs-prueba.communication.azure.com/;accesskey=clave-de-prueba",
             ["ConsultaDocumentos:UrlBase"] = "https://api.decolecta.com/",
             ["ConsultaDocumentos:Token"] = "token-de-prueba"
         };
     }
 
     /// <summary>
-    /// Cada servicio queda OK, NO_DISPONIBLE (5xx o sin conexión) o SIN_CONFIGURAR (apagado); a SUNAT se le pide el
-    /// WSDL y al resto solo su raíz, sin credenciales.
+    /// Cada servicio queda OK o NO_DISPONIBLE (5xx o sin conexión), con <c>habilitado</c> según su uso en el ambiente;
+    /// SIN_CONFIGURAR solo si no tiene dirección. A SUNAT se le pide el WSDL y al resto solo su raíz, sin credenciales.
     /// </summary>
     /// <returns>La tarea de la prueba.</returns>
     [Test]
@@ -93,6 +97,7 @@ public class VerificadorServiciosExternosTests
         var servidor = new ServidorFalso();
         var resultado = await Crear(servidor, Configuracion()).VerificarAsync();
         var estados = resultado.Servicios.ToDictionary(s => s.Nombre, s => s.Estado);
+        var habilitados = resultado.Servicios.ToDictionary(s => s.Nombre, s => s.Habilitado);
 
         using (Assert.EnterMultipleScope())
         {
@@ -100,13 +105,17 @@ public class VerificadorServiciosExternosTests
             Assert.That(estados["sunatBeta"], Is.EqualTo(ServicioExternoVerificado.Disponible));
             Assert.That(estados["sunatProduccion"], Is.EqualTo(ServicioExternoVerificado.NoDisponible));
             Assert.That(estados["sunatGre"], Is.EqualTo(ServicioExternoVerificado.Disponible));
-            Assert.That(estados["izipay"], Is.EqualTo(ServicioExternoVerificado.SinConfigurar));
+            Assert.That(estados["izipay"], Is.EqualTo(ServicioExternoVerificado.Disponible), "Apagado, pero con dirección: se comprueba.");
+            Assert.That(habilitados["izipay"], Is.False);
             Assert.That(estados["culqi"], Is.EqualTo(ServicioExternoVerificado.NoDisponible));
-            Assert.That(estados["correo"], Is.EqualTo(ServicioExternoVerificado.SinConfigurar));
+            Assert.That(habilitados["culqi"], Is.True);
+            Assert.That(estados["correo"], Is.EqualTo(ServicioExternoVerificado.Disponible));
+            Assert.That(habilitados["correo"], Is.True);
             Assert.That(estados["consultaDocumentos"], Is.EqualTo(ServicioExternoVerificado.Disponible));
             Assert.That(servidor.Consultas, Does.Contain("https://e-beta.sunat.gob.pe/ol-ti-itcpfegem-beta/billService?wsdl"));
             Assert.That(servidor.Consultas, Does.Contain("https://api.decolecta.com/"));
-            Assert.That(servidor.Consultas.Any(url => url.Contains("izipay", StringComparison.Ordinal)), Is.False, "Izipay está apagado: no se consulta.");
+            Assert.That(servidor.Consultas, Does.Contain("https://acs-prueba.communication.azure.com/"), "Del correo solo se toma la dirección.");
+            Assert.That(servidor.Consultas.Any(url => url.Contains("clave-de-prueba", StringComparison.Ordinal)), Is.False, "La clave de acceso nunca se envía.");
         }
     }
 
