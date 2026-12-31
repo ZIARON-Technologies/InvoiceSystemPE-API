@@ -7,6 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net;
 using System.Text.Json;
+using InvoiceSystemPE.Domain.Models;
+using InvoiceSystemPE.IntegrationTests.Seed;
 
 namespace InvoiceSystemPE.IntegrationTests.Api;
 
@@ -52,7 +54,7 @@ public class HealthEndpointTests
     /// </summary>
     /// <returns>El resultado de la operación.</returns>
     [Test]
-    public async Task Health_responde_200_con_estado_OK()
+    public async Task Health_responds_200_with_status_ok()
     {
         var response = await _client.GetAsync("/api/health");
 
@@ -70,41 +72,41 @@ public class HealthEndpointTests
     /// <summary>Con la base de datos disponible, la preparación responde 200 con el detalle de cada dependencia.</summary>
     /// <returns>La tarea de la prueba.</returns>
     [Test]
-    public async Task Ready_responde_200_cuando_la_base_responde()
+    public async Task Ready_responds_200_when_the_base_responds()
     {
-        var baseDatos = $"health-{Guid.NewGuid()}";
+        var dataBase = $"health-{Guid.NewGuid()}";
         using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-            services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase(baseDatos));
+            services.AddSeededInMemoryDatabase(dataBase);
         }));
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync("/api/health/ready");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        var valor = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("value");
-        var dependencia = valor.GetProperty("dependencias")[0];
+        var value = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("value");
+        var dependency = value.GetProperty("dependencies")[0];
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(valor.GetProperty("status").GetString(), Is.EqualTo("OK"));
-            Assert.That(dependencia.GetProperty("nombre").GetString(), Is.EqualTo("baseDatos"));
-            Assert.That(dependencia.GetProperty("disponible").GetBoolean(), Is.True);
-            Assert.That(valor.GetProperty("dependencias")[1].GetProperty("nombre").GetString(), Is.EqualTo("almacenamiento"));
-            Assert.That(valor.GetProperty("dependencias")[1].GetProperty("disponible").GetBoolean(), Is.True);
+            Assert.That(value.GetProperty("status").GetString(), Is.EqualTo("OK"));
+            Assert.That(dependency.GetProperty("name").GetString(), Is.EqualTo("dataBase"));
+            Assert.That(dependency.GetProperty("available").GetBoolean(), Is.True);
+            Assert.That(value.GetProperty("dependencies")[1].GetProperty("name").GetString(), Is.EqualTo("storage"));
+            Assert.That(value.GetProperty("dependencies")[1].GetProperty("available").GetBoolean(), Is.True);
         }
     }
 
     /// <summary>Si una dependencia no responde, la preparación responde 503 para que el despliegue no envíe tráfico.</summary>
     /// <returns>La tarea de la prueba.</returns>
     [Test]
-    public async Task Ready_responde_503_cuando_una_dependencia_no_responde()
+    public async Task Ready_responds_503_when_one_dependency_not_responds()
     {
         using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
-            services.RemoveAll<IVerificadorDependencias>();
-            services.AddScoped<IVerificadorDependencias, VerificadorSinBase>();
+            services.RemoveAll<IDependencyChecker>();
+            services.AddScoped<IDependencyChecker, NoDatabaseChecker>();
         }));
         using var client = factory.CreateClient();
 
@@ -116,157 +118,157 @@ public class HealthEndpointTests
         {
             Assert.That(envelope.GetProperty("status").GetBoolean(), Is.False);
             Assert.That(envelope.GetProperty("messageCode").GetString(), Is.EqualTo("Availability.ServiceNotReady"));
-            Assert.That(envelope.GetProperty("metadata").GetProperty("status").GetString(), Is.EqualTo("NO_DISPONIBLE"));
-            Assert.That(envelope.GetProperty("metadata").GetProperty("dependencias")[0].GetProperty("disponible").GetBoolean(), Is.False);
+            Assert.That(envelope.GetProperty("metadata").GetProperty("status").GetString(), Is.EqualTo("UNAVAILABLE"));
+            Assert.That(envelope.GetProperty("metadata").GetProperty("dependencies")[0].GetProperty("available").GetBoolean(), Is.False);
         }
     }
 
     /// <summary>El estado de los servicios externos responde sin sesión y siempre con 200, aunque alguno falle.</summary>
     /// <returns>La tarea de la prueba.</returns>
     [Test]
-    public async Task External_responde_200_sin_sesion_con_el_estado_de_cada_servicio()
+    public async Task External_responds_200_without_session_with_the_status_of_each_service()
     {
         using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
-            services.RemoveAll<IVerificadorServiciosExternos>();
-            services.AddScoped<IVerificadorServiciosExternos, VerificadorExternosFalso>();
+            services.RemoveAll<IExternalServiceChecker>();
+            services.AddScoped<IExternalServiceChecker, FakeExternalServiceChecker>();
         }));
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync("/api/health/external");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        var servicios = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("value").GetProperty("servicios");
+        var services = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("value").GetProperty("services");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(servicios[0].GetProperty("nombre").GetString(), Is.EqualTo("sunatBeta"));
-            Assert.That(servicios[1].GetProperty("estado").GetString(), Is.EqualTo(ServicioExternoVerificado.NoDisponible));
+            Assert.That(services[0].GetProperty("name").GetString(), Is.EqualTo("sunatBeta"));
+            Assert.That(services[1].GetProperty("status").GetString(), Is.EqualTo(CheckedExternalService.NotAvailable));
         }
     }
 
     /// <summary>Verificador de prueba de servicios externos: no sale a internet.</summary>
-    private sealed class VerificadorExternosFalso : IVerificadorServiciosExternos
+    private sealed class FakeExternalServiceChecker : IExternalServiceChecker
     {
         /// <summary>Devuelve SUNAT beta disponible y Culqi caído.</summary>
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El estado simulado.</returns>
-        public Task<ServiciosExternosVerificados> VerificarAsync(CancellationToken cancellationToken = default)
+        public Task<ExternalServicesCheck> VerifyAsync(CancellationToken cancellationToken = default)
         {
-            var servicios = new List<ServicioExternoVerificado>
+            var services = new List<CheckedExternalService>
             {
-                new("sunatBeta", true, ServicioExternoVerificado.Disponible, 120),
-                new("culqi", false, ServicioExternoVerificado.NoDisponible, 5000)
+                new("sunatBeta", true, CheckedExternalService.Available, 120),
+                new("culqi", false, CheckedExternalService.NotAvailable, 5000)
             };
-            return Task.FromResult(new ServiciosExternosVerificados(DateTime.UtcNow, servicios));
+            return Task.FromResult(new ExternalServicesCheck(DateTime.UtcNow, services));
         }
     }
 
     /// <summary>Verificador de prueba: la base de datos no responde.</summary>
-    private sealed class VerificadorSinBase : IVerificadorDependencias
+    private sealed class NoDatabaseChecker : IDependencyChecker
     {
         /// <summary>Devuelve la base de datos como no disponible.</summary>
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El estado de la base de datos.</returns>
-        public Task<IReadOnlyList<DependenciaVerificada>> VerificarAsync(CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<CheckedDependency>> VerifyAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult<IReadOnlyList<DependenciaVerificada>>([new("baseDatos", false)]);
+            return Task.FromResult<IReadOnlyList<CheckedDependency>>([new("dataBase", false)]);
         }
     }
 
     /// <summary>Swagger no documenta el token de refresco reservado a la cookie.</summary>
     [Test]
-    public async Task Swagger_no_expone_el_token_de_refresco()
+    public async Task Swagger_not_exposes_the_token_of_refresh()
     {
-        var documento = await _client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
-        var propiedades = documento.GetProperty("components").GetProperty("schemas").GetProperty("SesionDatos").GetProperty("properties");
+        var document = await _client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
+        var properties = document.GetProperty("components").GetProperty("schemas").GetProperty("SessionData").GetProperty("properties");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(propiedades.TryGetProperty("accessToken", out _), Is.True);
-            Assert.That(propiedades.TryGetProperty("refreshToken", out _), Is.False);
-            Assert.That(propiedades.TryGetProperty("refreshTokenExpires", out _), Is.False);
+            Assert.That(properties.TryGetProperty("accessToken", out _), Is.True);
+            Assert.That(properties.TryGetProperty("refreshToken", out _), Is.False);
+            Assert.That(properties.TryGetProperty("refreshTokenExpires", out _), Is.False);
         }
     }
 
     /// <summary>Swagger refleja las envolturas del registro y del inicio de sesión.</summary>
     [Test]
-    public async Task Swagger_interno_documenta_respuestas_de_autenticacion()
+    public async Task Swagger_internal_documents_responses_of_authentication()
     {
-        var documento = await _client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
-        var rutas = documento.GetProperty("paths");
-        var registro = rutas.GetProperty("/api/auth/registro").GetProperty("post").GetProperty("responses");
-        var ingreso = rutas.GetProperty("/api/auth/iniciar-sesion").GetProperty("post").GetProperty("responses");
-        var descarga = rutas.GetProperty("/api/guias-remision/{idPublico}/cdr").GetProperty("get").GetProperty("responses");
-        var reporte = rutas.GetProperty("/api/panel/ventas/exportar-sire").GetProperty("get").GetProperty("responses");
-        var compartido = rutas.GetProperty("/api/publico/comprobantes/{token}").GetProperty("get").GetProperty("responses");
-        var clientes = rutas.GetProperty("/api/clientes").GetProperty("get").GetProperty("responses");
-        var productos = rutas.GetProperty("/api/productos").GetProperty("post").GetProperty("responses");
-        var series = rutas.GetProperty("/api/series").GetProperty("get").GetProperty("responses");
-        var comprobantes = rutas.GetProperty("/api/comprobantes").GetProperty("post").GetProperty("responses");
-        var guias = rutas.GetProperty("/api/guias-remision").GetProperty("get").GetProperty("responses");
-        var webhooks = rutas.GetProperty("/api/webhooks").GetProperty("post").GetProperty("responses");
-        var panel = rutas.GetProperty("/api/panel").GetProperty("get").GetProperty("responses");
-        var tarjetas = rutas.GetProperty("/api/configuracion/plan/tarjetas").GetProperty("get").GetProperty("responses");
-        var cotizacion = rutas.GetProperty("/api/configuracion/plan/cotizacion").GetProperty("post").GetProperty("responses");
-        var checkout = rutas.GetProperty("/api/configuracion/plan/ordenes/{idPublico}/checkout").GetProperty("post").GetProperty("responses");
-        var personalizado = rutas.GetProperty("/api/configuracion/plan/personalizado").GetProperty("post").GetProperty("responses");
-        var renovacion = rutas.GetProperty("/api/configuracion/plan/renovacion/proyeccion").GetProperty("get").GetProperty("responses");
-        var cupones = rutas.GetProperty("/api/plataforma/cupones").GetProperty("get").GetProperty("responses");
-        var vouchers = rutas.GetProperty("/api/plataforma/vouchers").GetProperty("get").GetProperty("responses");
-        var cuentas = rutas.GetProperty("/api/plataforma/panel/cuentas").GetProperty("get").GetProperty("responses");
-        var auditoria = rutas.GetProperty("/api/plataforma/auditoria").GetProperty("get").GetProperty("responses");
+        var document = await _client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
+        var paths = document.GetProperty("paths");
+        var record = paths.GetProperty("/api/auth/sign-up").GetProperty("post").GetProperty("responses");
+        var income = paths.GetProperty("/api/auth/sign-in").GetProperty("post").GetProperty("responses");
+        var download = paths.GetProperty("/api/despatch-advices/{publicId}/cdr").GetProperty("get").GetProperty("responses");
+        var report = paths.GetProperty("/api/panel/sales/export-sire").GetProperty("get").GetProperty("responses");
+        var shared = paths.GetProperty("/api/public/documents/{token}").GetProperty("get").GetProperty("responses");
+        var customers = paths.GetProperty("/api/customers").GetProperty("get").GetProperty("responses");
+        var products = paths.GetProperty("/api/products").GetProperty("post").GetProperty("responses");
+        var series = paths.GetProperty("/api/series").GetProperty("get").GetProperty("responses");
+        var documents = paths.GetProperty("/api/documents").GetProperty("post").GetProperty("responses");
+        var despatchAdvices = paths.GetProperty("/api/despatch-advices").GetProperty("get").GetProperty("responses");
+        var webhooks = paths.GetProperty("/api/webhooks").GetProperty("post").GetProperty("responses");
+        var panel = paths.GetProperty("/api/panel").GetProperty("get").GetProperty("responses");
+        var cards = paths.GetProperty("/api/settings/plan/cards").GetProperty("get").GetProperty("responses");
+        var quote = paths.GetProperty("/api/settings/plan/quote").GetProperty("post").GetProperty("responses");
+        var checkout = paths.GetProperty("/api/settings/plan/orders/{publicId}/checkout").GetProperty("post").GetProperty("responses");
+        var custom = paths.GetProperty("/api/settings/plan/custom").GetProperty("post").GetProperty("responses");
+        var renewal = paths.GetProperty("/api/settings/plan/renewal/projection").GetProperty("get").GetProperty("responses");
+        var coupons = paths.GetProperty("/api/platform/coupons").GetProperty("get").GetProperty("responses");
+        var vouchers = paths.GetProperty("/api/platform/vouchers").GetProperty("get").GetProperty("responses");
+        var accounts = paths.GetProperty("/api/platform/panel/accounts").GetProperty("get").GetProperty("responses");
+        var audit = paths.GetProperty("/api/platform/audit").GetProperty("get").GetProperty("responses");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(registro.GetProperty("201").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(registro.GetProperty("400").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(ingreso.GetProperty("200").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(ingreso.GetProperty("202").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(descarga.TryGetProperty("200", out _), Is.True);
-            Assert.That(descarga.GetProperty("404").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(descarga.GetProperty("409").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(reporte.TryGetProperty("200", out _), Is.True);
-            Assert.That(reporte.GetProperty("400").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(reporte.GetProperty("404").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(compartido.GetProperty("200").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(compartido.GetProperty("404").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(clientes.GetProperty("200").ToString(), Does.Contain("ClienteDetalle"));
-            Assert.That(productos.GetProperty("201").ToString(), Does.Contain("ProductoDetalle"));
-            Assert.That(series.GetProperty("200").ToString(), Does.Contain("SerieDetalle"));
-            Assert.That(comprobantes.GetProperty("201").ToString(), Does.Contain("ComprobanteDetalle"));
-            Assert.That(guias.GetProperty("200").ToString(), Does.Contain("GuiaRemisionResumen"));
-            Assert.That(webhooks.GetProperty("201").ToString(), Does.Contain("WebhookDetalle"));
-            Assert.That(panel.GetProperty("200").ToString(), Does.Contain("PanelEmpresa"));
-            Assert.That(tarjetas.GetProperty("200").ToString(), Does.Contain("TarjetaPagoDetalle"));
-            Assert.That(cotizacion.GetProperty("200").ToString(), Does.Contain("CotizacionPlan"));
-            Assert.That(checkout.GetProperty("200").ToString(), Does.Contain("CheckoutDetalle"));
-            Assert.That(personalizado.GetProperty("200").ToString(), Does.Contain("SolicitudPlanPersonalizadoDetalle"));
-            Assert.That(renovacion.GetProperty("200").ToString(), Does.Contain("ProyeccionRenovacion"));
-            Assert.That(cupones.GetProperty("200").ToString(), Does.Contain("CuponPromocionalDetalle"));
-            Assert.That(vouchers.GetProperty("200").ToString(), Does.Contain("VoucherRevision"));
-            Assert.That(cuentas.GetProperty("200").ToString(), Does.Contain("CuentaPlataformaDetalle"));
-            Assert.That(auditoria.GetProperty("200").ToString(), Does.Contain("RegistroAuditoriaConsulta"));
+            Assert.That(record.GetProperty("201").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(record.GetProperty("400").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(income.GetProperty("200").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(income.GetProperty("202").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(download.TryGetProperty("200", out _), Is.True);
+            Assert.That(download.GetProperty("404").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(download.GetProperty("409").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(report.TryGetProperty("200", out _), Is.True);
+            Assert.That(report.GetProperty("400").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(report.GetProperty("404").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(shared.GetProperty("200").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(shared.GetProperty("404").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(customers.GetProperty("200").ToString(), Does.Contain("CustomerDetail"));
+            Assert.That(products.GetProperty("201").ToString(), Does.Contain("ProductDetail"));
+            Assert.That(series.GetProperty("200").ToString(), Does.Contain("DocumentSeriesDetail"));
+            Assert.That(documents.GetProperty("201").ToString(), Does.Contain("DocumentDetail"));
+            Assert.That(despatchAdvices.GetProperty("200").ToString(), Does.Contain("DespatchAdviceSummary"));
+            Assert.That(webhooks.GetProperty("201").ToString(), Does.Contain("DetailWebhook"));
+            Assert.That(panel.GetProperty("200").ToString(), Does.Contain("CompanyPanel"));
+            Assert.That(cards.GetProperty("200").ToString(), Does.Contain("PaymentCardDetail"));
+            Assert.That(quote.GetProperty("200").ToString(), Does.Contain("PlanQuote"));
+            Assert.That(checkout.GetProperty("200").ToString(), Does.Contain("DetailCheckout"));
+            Assert.That(custom.GetProperty("200").ToString(), Does.Contain("CustomPlanRequestDetail"));
+            Assert.That(renewal.GetProperty("200").ToString(), Does.Contain("RenewalProjection"));
+            Assert.That(coupons.GetProperty("200").ToString(), Does.Contain("PromoCouponDetail"));
+            Assert.That(vouchers.GetProperty("200").ToString(), Does.Contain("VoucherReview"));
+            Assert.That(accounts.GetProperty("200").ToString(), Does.Contain("PlatformAccountDetail"));
+            Assert.That(audit.GetProperty("200").ToString(), Does.Contain("AuditLogEntry"));
         }
     }
     /// <summary>La documentación pública describe las respuestas JSON con su envoltura.</summary>
     [Test]
-    public async Task Swagger_publico_documenta_respuestas_tipadas()
+    public async Task Swagger_public_documents_responses_typed()
     {
-        var documento = await _client.GetFromJsonAsync<JsonElement>("/swagger/publico-v1/swagger.json");
-        var rutas = documento.GetProperty("paths");
-        var creacion = rutas.GetProperty("/api/v1/comprobantes").GetProperty("post").GetProperty("responses");
-        var guia = rutas.GetProperty("/api/v1/guias-remision/{idPublico}").GetProperty("get").GetProperty("responses");
-        var descarga = rutas.GetProperty("/api/v1/comprobantes/{idPublico}/xml").GetProperty("get").GetProperty("responses");
+        var document = await _client.GetFromJsonAsync<JsonElement>("/swagger/public-v1/swagger.json");
+        var paths = document.GetProperty("paths");
+        var creation = paths.GetProperty("/api/v1/documents").GetProperty("post").GetProperty("responses");
+        var despatchAdvice = paths.GetProperty("/api/v1/despatch-advices/{publicId}").GetProperty("get").GetProperty("responses");
+        var download = paths.GetProperty("/api/v1/documents/{publicId}/xml").GetProperty("get").GetProperty("responses");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(creacion.GetProperty("201").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(creacion.GetProperty("400").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(guia.GetProperty("200").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(guia.GetProperty("404").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(descarga.TryGetProperty("200", out _), Is.True);
-            Assert.That(descarga.GetProperty("404").ToString(), Does.Contain("ApiResponse"));
-            Assert.That(descarga.GetProperty("409").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(creation.GetProperty("201").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(creation.GetProperty("400").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(despatchAdvice.GetProperty("200").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(despatchAdvice.GetProperty("404").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(download.TryGetProperty("200", out _), Is.True);
+            Assert.That(download.GetProperty("404").ToString(), Does.Contain("ApiResponse"));
+            Assert.That(download.GetProperty("409").ToString(), Does.Contain("ApiResponse"));
 
         }
     }
@@ -275,16 +277,16 @@ public class HealthEndpointTests
     /// </summary>
     /// <returns>El resultado de la operación.</returns>
     [Test]
-    public async Task Swagger_documenta_los_endpoints_con_sus_comentarios()
+    public async Task Swagger_documents_the_endpoints_with_its_comments()
     {
-        var documento = await _client.GetStringAsync("/swagger/v1/swagger.json");
+        var document = await _client.GetStringAsync("/swagger/v1/swagger.json");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(documento, Does.Contain("/api/comprobantes/{idPublico}/reenviar"));
-            Assert.That(documento, Does.Contain("/api/series"));
-            Assert.That(documento, Does.Contain("Emite una factura, boleta o nota electrónica y la envía a SUNAT"), "Incluye los comentarios /// de los controladores.");
-            Assert.That(documento, Does.Contain("Serie activa del tipo de documento"), "Incluye los comentarios /// de los modelos.");
+            Assert.That(document, Does.Contain("/api/documents/{publicId}/resend"));
+            Assert.That(document, Does.Contain("/api/series"));
+            Assert.That(document, Does.Contain("Emite una factura, boleta o nota electrónica y la envía a SUNAT"), "Incluye los comentarios /// de los controladores.");
+            Assert.That(document, Does.Contain("Serie activa del tipo de documento"), "Incluye los comentarios /// de los modelos.");
         }
     }
 }

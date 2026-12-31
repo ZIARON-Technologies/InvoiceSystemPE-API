@@ -1,0 +1,35 @@
+namespace InvoiceSystemPE.Sunat;
+
+/// <summary>
+/// Configuración del envío a SUNAT (sección <c>Sunat</c> de appsettings). No lleva secretos: el usuario SOL y el
+/// certificado de cada empresa los entrega <c>ICredencialesSunat</c>.
+/// </summary>
+public sealed class SunatOptions
+{
+    /// <summary>
+    /// Nombre de la sección en la configuración.
+    /// </summary>
+    public const string Section = "Sunat";
+
+    /// <summary>
+    /// Servicio de facturas, boletas y notas en el ambiente de pruebas (beta). Fuente: "Pautas servicio BETA",
+    /// orientacion.sunat.gob.pe.
+    /// </summary>
+    public string UrlBeta { get; set; }
+
+    /// <summary>
+    /// Servicio de facturas, boletas y notas en producción (Manual del programador de SUNAT).
+    /// </summary>
+    public string ProductionUrl { get; set; }
+
+    /// <summary>
+    /// Tiempo máximo de espera de una respuesta, en segundos.
+    /// </summary>
+    public int WaitSeconds { get; set; }
+
+    /// <summary>
+    /// Algoritmo de la firma: <c>SHA1</c> (RSA-SHA1, el de los ejemplos del Manual del programador de SUNAT) o
+    /// <c>SHA256</c>. Ver <c>docs/EMISION-SUNAT.md</c>, sección 2.2.
+    /// </summary>
+    public string SignatureAlgorithm { get; set; }
+}

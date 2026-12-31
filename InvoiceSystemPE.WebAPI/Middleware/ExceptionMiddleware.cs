@@ -1,6 +1,6 @@
-using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Application.Shared;
 using InvoiceSystemPE.Common;
-using InvoiceSystemPE.Common.Observabilidad;
+using InvoiceSystemPE.Common.Observability;
 using InvoiceSystemPE.Domain.Interfaces;
 
 namespace InvoiceSystemPE.WebAPI.Middleware;
@@ -11,8 +11,8 @@ namespace InvoiceSystemPE.WebAPI.Middleware;
 /// </summary>
 /// <param name="next">Siguiente middleware del pipeline.</param>
 /// <param name="logger">Registro de la excepción.</param>
-/// <param name="eventos">Cola de eventos técnicos (sin bloquear la respuesta).</param>
-public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger, IRegistroEventosTecnicos eventos)
+/// <param name="events">Cola de eventos técnicos (sin bloquear la respuesta).</param>
+public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger, ITechnicalEventLog events)
 {
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -46,10 +46,10 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
 #pragma warning disable S6667
             logger.LogError(AppResponseMessages.TechnicalLogs.Message037, ex.GetType().Name, context.Request.Method, context.TraceIdentifier);
 #pragma warning restore S6667
-            var tipo = ex is TimeoutException or OperationCanceledException ? EventosTecnicos.TiempoAgotado : EventosTecnicos.ErrorNoControlado;
-            var evento = TrazabilidadSolicitudMiddleware.Evento(context, tipo, TrazabilidadSolicitudMiddleware.Plantilla(context), null, ex.GetType().Name);
-            evento.Codigo = StatusCodes.Status500InternalServerError;
-            eventos.Registrar(evento);
+            var type = ex is TimeoutException or OperationCanceledException ? TechnicalEvents.ExhaustedTime : TechnicalEvents.ControlledNotError;
+            var eventItem = RequestTraceabilityMiddleware.Event(context, type, RequestTraceabilityMiddleware.Template(context), null, ex.GetType().Name);
+            eventItem.Code = StatusCodes.Status500InternalServerError;
+            events.Register(eventItem);
 
             if (context.Response.HasStarted)
             {

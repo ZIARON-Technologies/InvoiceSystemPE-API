@@ -29,9 +29,9 @@ o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
   usuario los revise en Visual Studio (Git Changes). El commit, el push y los pull requests se hacen solo
   cuando él lo confirma. Al terminar, listar qué archivos se crearon y cuáles se modificaron.
 - Archivos `.cs`: sin línea vacía al final, y con los `using` separados por grupos (System primero).
-- Nullable está deshabilitado en todos los proyectos: no usar el operador `!` (`null!`, `valor!.X`), que solo genera el
+- Nullable está deshabilitado en todos los proyectos: no usar el operador `!` (`null!`, `value!.X`), que solo genera el
   mensaje S8970.
-- Observabilidad: `TelemetriaSistema` para actividades y métricas propias; exportación con `AddTelemetriaExportable`
+- Observabilidad: `SystemTelemetry` para actividades y métricas propias; exportación con `ExportableTelemetryAdd`
   (sección `OpenTelemetry`, apagada por defecto). Nunca agregar a una traza cuerpos, cabeceras, texto SQL, tokens ni datos
   de tarjeta.
 
@@ -80,38 +80,52 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
 - Errores no controlados → `ExceptionMiddleware` responde `ProblemDetails` con `traceId`
   (sin detalles internos).
 - Pruebas con NUnit (como en peajes).
-- Entidades en español y **sin sufijo** (`Comprobante`, `Empresa`; base `EntidadAuditable`); tablas en
-  singular, PascalCase y sin prefijos (`TB_` no). Claves **identity** (`smallint`/`int`/`bigint`)
-  y `IdPublico` (Guid) en lo que expone la API: la API nunca muestra el `Id` interno.
-- Toda entidad de una empresa implementa `IPerteneceAEmpresa`; `AppDbContext` le aplica el filtro por
-  empresa (`IEmpresaActual`). Sin empresa activa, las consultas no devuelven nada.
+- Todo el código en inglés (decisión 28): clases, métodos, variables, archivos, carpetas, rutas, JSON y claves de
+  configuración; los nombres de SUNAT, Culqi, Izipay y Decolecta no se tocan. Entidades **sin sufijo** (`Document`,
+  `Company`; base `AuditableEntity`); tablas en singular y PascalCase dentro de su esquema (`Billing`, `Catalog`,
+  `Security`, `Platform`, `Integration`, `Audit`; nunca `dbo`), sin prefijos de tabla (`TB_` no) y con prefijo en
+  restricciones e índices (`PK_`, `FK_`, `IX_`, `UX_`, `CK_`). Texto en `varchar` con intercalación UTF-8. Claves **identity** (`smallint`/`int`/`bigint`)
+  y `PublicId` (Guid) en lo que expone la API: la API nunca muestra el `Id` interno.
+- Toda entidad de una empresa implementa `ICompanyOwned`; `AppDbContext` le aplica el filtro por
+  empresa (`ICurrentCompany`). Sin empresa activa, las consultas no devuelven nada.
 - Los códigos de catálogo SUNAT se guardan tal cual (`"01"`, `"PEN"`, `"10"`). Los catálogos viven en
-  **tablas maestras** (`Catalogo`, `CatalogoItem`, `ProductoSunat`): consultarlos SIEMPRE con
-  `ICatalogosSunat` / `IProductosSunat`. Las clases `CatalogosSunat` y `CodigosProductoSunat` de `Common`
-  son solo datos semilla (carga inicial y pruebas): no usarlas en la lógica. En código solo quedan las
-  constantes de `Common/Catalogs/Codigos.cs`; no escribir códigos sueltos. `Catalogs/Data` no se edita a
-  mano (se regenera con `tools/catalogos/generar_catalogos.py`).
+  **tablas maestras** (`Catalog`, `SunatCatalogItem`, `SunatProduct`): consultarlos SIEMPRE con
+  `ISunatCatalogRepository` / `ISunatProductRepository`. En código solo quedan las constantes de los códigos de los
+  que depende la lógica (`Common/Catalogs`: `DocumentType`, `Tax`, `IgvAffectationType`…); no escribir códigos sueltos.
+- **Datos de referencia fuera del código (decisión 31):** catálogos, productos, ubigeo, códigos de retorno, idiomas y
+  textos, permisos y perfiles predefinidos y planes se cargan con los scripts idempotentes de `database/seed`, que ejecuta
+  la migración `ReferenceData` (ver `database/README.md`); datos nuevos ⇒ filas en el script y una migración que lo
+  vuelva a ejecutar. Nada de listas, archivos embebidos ni inicializadores con datos en el
+  código. Un mensaje nuevo en `AppResponseMessages` lleva su fila es-PE y en-US en `05-localization.sql`.
+- **Documentación:** cada tipo y miembro lleva su propio `/// <summary>` (con `<param>` y `<returns>`), también los que
+  implementan una interfaz: nunca `/// <inheritdoc />`. Todos los `.csproj` generan el archivo de documentación, así que
+  el compilador avisa si falta (CS1591).
+- **Analizadores:** sin advertencias ni mensajes de Visual Studio (IDE, CA, Sonar, NUnit); se aplica lo que piden,
+  incluidas las expresiones de colección `[.. ]` cuando IDE0305/IDE0028 las sugieren.
+- **Un tipo por archivo**, con el nombre del tipo. `Domain/Interfaces` solo tiene contratos (`I*`); los registros que
+  usan esos contratos van en `Domain/Models` y las excepciones en `Domain/Exceptions`. Las clases de prueba terminan
+  en `Tests`; los dobles de prueba van en `UnitTests/TestDoubles`.
 - **Tipos de datos (pedido del usuario):** texto siempre `varchar`/`char` (convención `AreUnicode(false)` en
   `AppDbContext`); nunca `nvarchar`, `text`, `ntext`, `image`, `datetime` ni `money`. Fechas `datetime2`/`date`,
   importes `decimal`. Ver D11 en `docs/MODELO-DATOS.md`.
 - Cambio en una entidad ⇒ nueva migración (`dotnet ef migrations add`, ver `docs/MODELO-DATOS.md`).
   Una sola migración por rama y, si se aplica en la base de dev compartida, con el turno de migración
   (`ziaron-foundation/07-engineering/FLUJO-GIT.md`, sección "Migraciones de base de datos").
-- Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno. Igual `Jwt:Clave`.
-- Sesión: el token de acceso (JWT, 15 min) solo lleva `IdPublico` de usuario y empresa y el id de la sesión
-  (claims en `ClaimsSesion`); `EmpresaActualMiddleware` fija la empresa activa a partir de él. El token de refresco
-  va en la cookie HttpOnly `isp_sesion` y en la base solo su hash.
-- **Sesión única** (`Sesion:SesionUnica`): al iniciar sesión se revocan las demás (`MotivoRevocacion.OtraSesion`) y
-  `SesionActivaMiddleware` rechaza (401 `sesion-reemplazada`) los tokens de una sesión cerrada. Toda revocación de un
+- Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno. Igual `Jwt:Password`.
+- Sesión: el token de acceso (JWT, 15 min) solo lleva `PublicId` de usuario y empresa y el id de la sesión
+  (claims en `SessionClaims`); `CurrentCompanyMiddleware` fija la empresa activa a partir de él. El token de refresco
+  va en la cookie HttpOnly `isp_session` y en la base solo su hash.
+- **Sesión única** (`Session:UniqueSession`): al iniciar sesión se revocan las demás (`RevocationReason.OtherSession`) y
+  `ActiveSessionMiddleware` rechaza (401 `session-replaced`) los tokens de una sesión cerrada. Toda revocación de un
   token lleva su motivo: solo el reuso de uno **renovado** se toma como robo. Con varias empresas, el inicio de sesión
   empieza sin empresa (el frontend pide elegir).
-- **Empresa de la pantalla:** si llega la cabecera `X-Empresa` y no es la del token, `EmpresaActualMiddleware`
-  responde 409 `empresa-cambiada` (cambió de empresa en otra pestaña) y no ejecuta nada.
+- **Empresa de la pantalla:** si llega la cabecera `X-Company` y no es la del token, `CurrentCompanyMiddleware`
+  responde 409 `company-changed` (cambió de empresa en otra pestaña) y no ejecuta nada.
 - **Autorización por defecto:** la API tiene `FallbackPolicy` (todo endpoint exige token). Un endpoint público se
-  marca con `[AllowAnonymous]` a propósito. Límites de peticiones en la sección `RateLimit` (`OpcionesRateLimit`):
-  global por usuario o IP, `LimiteAutenticacion` y `LimiteEmision`.
-- **Permisos:** códigos en `Common/Seguridad/Permisos.cs` (también la lista de perfiles predefinidos). Viajan en
-  el token (claim `permiso`) y cada endpoint de una empresa lleva `[RequierePermiso(Permisos.X)]`, que además
+  marca con `[AllowAnonymous]` a propósito. Límites de peticiones en la sección `RateLimit` (`RateLimitOptions`):
+  global por usuario o IP, `AuthenticationLimit` y `IssuanceLimit`.
+- **Permisos:** códigos en `Common/Security/Permissions.cs` (también la lista de perfiles predefinidos). Viajan en
+  el token (claim `permission`) y cada endpoint de una empresa lleva `[RequiresPermission(Permissions.X)]`, que además
   exige empresa activa. Permiso nuevo ⇒ constante, módulo y, si aplica, perfiles predefinidos (y migración de
   datos para las cuentas existentes).
 - **Interfaces (contratos):** todo lo que se registra en la inyección de dependencias se expone por una interfaz
@@ -119,47 +133,48 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   servicio o prueba que lo pide al contenedor) recibe la interfaz, nunca la clase. La interfaz y la clase llevan cada
   una su `/// <summary>` completo (no se reemplaza por `inheritdoc` en las clases nuevas). Los repositorios y
   proveedores externos se definen en Domain/Application y los implementa Infrastructure. Si una clase cumple dos
-  contratos con una sola instancia (p. ej. `EmpresaActual`, `ColaEventosTecnicos`), se registra la clase una vez y
+  contratos con una sola instancia (p. ej. `CurrentCompany`, `TechnicalEventQueue`), se registra la clase una vez y
   cada interfaz apunta a ella. Sin interfaz propia solo quedan las opciones de configuración (`OpcionesXxx`), los
   `BackgroundService`, los middleware y el interceptor de EF Core, porque el framework ya define su contrato.
-- **Casos de uso** en `Application/<Modulo>/<Modulo>Service.cs` con su interfaz; devuelven `Resultado<T>`
-  (`Application/Comun`) y los controladores heredan de `ApiController`, que lo traduce a 400/403/404/409 con
+- **Casos de uso** en `Application/<Modulo>/<Modulo>Service.cs` con su interfaz; devuelven `ApiResponse<T>`
+  (`Application/Shared`) y los controladores heredan de `ApiController`, que lo traduce a 400/403/404/409 con
   `ProblemDetails`. Mensajes de error en lenguaje claro para el usuario final; errores de campo en camelCase.
-- Datos de una empresa: siempre de la **empresa activa** (`ApiController.EmpresaActual`), nunca un `empresaId`
+- Datos de una empresa: siempre de la **empresa activa** (`ApiController.CurrentCompany`), nunca un `companyId`
   recibido del cliente.
-- **Emisión:** el número de la serie se toma con `IRepositorioSeries.TomarSiguienteNumeroAsync` dentro de la
-  transacción de `IRepositorioComprobantes.IniciarTransaccionAsync` y **después** de validar (sin saltos ni
-  duplicados). Todo envío a SUNAT pasa por `IEnvioComprobantes` (control de concurrencia con `RowVersion`: la API y
-  el Worker nunca envían lo mismo dos veces). Fechas: `FechaEmision` en hora de Perú (`HoraPeru`); `FechaEnvio`,
-  `FechaRespuesta` y `ProximoIntento` en UTC.
-- **SUNAT:** códigos de retorno solo con `CodigosRetornoSunat` (traduce a mensajes claros y clasifica: aceptado,
-  rechazado, no recibido o error temporal). `Sunat/Errores/Data` no se edita a mano (`tools/sunat/generar_codigos_retorno.py`).
-- **Credenciales SUNAT** solo con `ICredencialesSunat`: las que la empresa registra en "Certificado digital" (en beta
+- **Emisión:** el número de la serie se toma con `IDocumentSeriesRepository.TakeNumberNextAsync` dentro de la
+  transacción de `IDocumentRepository.StartTransactionAsync` y **después** de validar (sin saltos ni
+  duplicados). Todo envío a SUNAT pasa por `IDocumentSubmitter` (control de concurrencia con `RowVersion`: la API y
+  el Worker nunca envían lo mismo dos veces). Fechas: `IssueDate` en hora de Perú (`PeruTime`); `SubmissionDate`,
+  `ResponseDate` y `NextAttemptAt` en UTC.
+- **SUNAT:** códigos de retorno solo con `SunatResponseCodes` (traduce a mensajes claros y clasifica: aceptado,
+  rechazado, no recibido o error temporal). Las descripciones oficiales están en la tabla `Catalog.SunatResponseCode`
+  (`ISunatResponseCodeRepository`), cargada con `database/seed/04-sunat-response-codes.sql`.
+- **Credenciales SUNAT** solo con `ISunatCredentials`: las que la empresa registra en "Certificado digital" (en beta
   también; si no las registró, el respaldo `Sunat:Beta` de user-secrets y un certificado autofirmado). Los secretos
-  (clave SOL, .pfx y su contraseña) solo con `IAlmacenSecretos`: por defecto la tabla `Secreto`, **cifrados con Data
-  Protection** (llaves fuera de la base); `Secretos:Almacen = KeyVault` para Key Vault. Nunca legibles en la base ni en
-  el repo. Archivos (XML y CDR) solo con `IAlmacenamientoArchivos`.
-- **Operaciones de la factura:** importes con `OperacionesTributarias` (`Domain/Calculo`) y reglas en
-  `ValidadorComprobante.Operaciones.cs`; anticipos con `ComprobanteAnticipo` (un anticipo se descuenta una sola vez) y
-  cuotas hasta el **neto pendiente** (total − detracción − retención). Códigos solo con las constantes de `Codigos.cs`
-  (`TipoOperacion`, `CargoDescuento`, `TipoDocumentoRelacionado`).
-- **GRE:** reglas en `ReglasGuiaRemision` (las replica `guia-remision.model.ts` de la UI) y contrato en
-  `docs/GUIAS-REMISION.md`. Los errores de listas van como `items[0].cantidad`.
-- **Correos:** solo con `IServicioCorreo.EnviarAsync(MensajeCorreo)`. Correo nuevo = un `record` en `Domain/Correo` y
-  su plantilla (`Infrastructure/Correo/Plantillas/<nombre>.html` y `.txt`, dentro de `base`), registrado en
-  `PlantillasCorreo`. Nunca HTML armado en la lógica ni remitentes, URLs o claves en el código (sección `Correo`). El
-  medio es `IEnvioCorreo` (`Deshabilitado`, `CarpetaLocal` en Development; el proveedor real va en la Etapa 7).
+  (clave SOL, .pfx y su contraseña) solo con `ISecretStore`: por defecto la tabla `Secret`, **cifrados con Data
+  Protection** (llaves fuera de la base); `Secrets:Store = KeyVault` para Key Vault. Nunca legibles en la base ni en
+  el repo. Archivos (XML y CDR) solo con `IFileStorage`.
+- **Operaciones de la factura:** importes con `TaxOperations` (`Domain/Calculation`) y reglas en
+  `DocumentValidator.Operations.cs`; anticipos con `DocumentPrepayment` (un anticipo se descuenta una sola vez) y
+  cuotas hasta el **neto pendiente** (total − detracción − retención). Códigos solo con las constantes de `Codes.cs`
+  (`OperationType`, `DiscountCharge`, `RelatedDocumentType`).
+- **GRE:** reglas en `DespatchAdviceRules` (las replica `despatch-advice.model.ts` de la UI) y contrato en
+  `docs/GUIAS-REMISION.md`. Los errores de listas van como `items[0].quantity`.
+- **Correos:** solo con `IEmailService.SendAsync(EmailMessage)`. Correo nuevo = un `record` en `Domain/Email` y
+  su plantilla (`Infrastructure/Email/Templates/<name>.html` y `.txt`, dentro de `base`), registrado en
+  `EmailTemplateRenderer`. Nunca HTML armado en la lógica ni remitentes, URLs o claves en el código (sección `Email`). El
+  medio es `IEmailSender` (`Disabled`, `LocalFolder` en Development; el proveedor real va en la Etapa 7).
 - **Acciones críticas** (perfiles, accesos, API keys, credenciales SUNAT y lo que se agregue de ese nivel) llevan
-  `[RequiereReautenticacion]`. Los eventos de seguridad de
-  la cuenta pasan por `IAvisosSeguridad` (auditoría + aviso por correo) con acciones de `AccionesAuditoria`; nunca se
+  `[RequiresReauthentication]`. Los eventos de seguridad de
+  la cuenta pasan por `ISecurityNotifier` (auditoría + aviso por correo) con acciones de `AuditActions`; nunca se
   guardan secretos ni códigos en la auditoría.
-- **Quitar un acceso** es baja lógica (`EmpresaUsuario.BajaEl`): toda consulta de accesos filtra `BajaEl == null`.
-- **Seguridad transversal** (`docs/SEGURIDAD.md`): las cabeceras las pone `CabecerasSeguridadMiddleware`; no
-  quitarlas por endpoint. Toda URL que venga de un usuario se valida con `DireccionesRed.EsHostPublico` y se llama con
-  un `HttpClient` que use `EnvioWebhooks.CrearManejador` (IP pública al conectar, sin redirecciones). Endpoints que lean
-  la cookie de sesión llevan `[OrigenConfiable]`. El límite global de cuerpo es 1 MB: un endpoint que reciba más sube el
+- **Quitar un acceso** es baja lógica (`CompanyUser.VoidedAt`): toda consulta de accesos filtra `VoidedAt == null`.
+- **Seguridad transversal** (`docs/SEGURIDAD.md`): las cabeceras las pone `SecurityHeaderMiddleware`; no
+  quitarlas por endpoint. Toda URL que venga de un usuario se valida con `NetworkAddresses.IsPublicHost` y se llama con
+  un `HttpClient` que use `WebhookSender.CreateHandler` (IP pública al conectar, sin redirecciones). Endpoints que lean
+  la cookie de sesión llevan `[TrustedOrigin]`. El límite global de cuerpo es 1 MB: un endpoint que reciba más sube el
   suyo con `[RequestSizeLimit]`. IP del cliente detrás de un proxy solo con la sección `ProxyInverso`; llaves de Data
-  Protection con `AddProteccionDatos` (sección `ProteccionDatos`).
+  Protection con `AddDataProtectionKeys` (sección `DataProtection`).
 - WebAPI y Application generan su archivo de documentación XML: los comentarios `///` de controladores y modelos
   salen en Swagger. Documentar cada endpoint, caso de uso y modelo público.
 
@@ -170,12 +185,12 @@ archivo: Opciones → C# → Avanzado → análisis en segundo plano: "Toda la s
 
 | Elemento | Estilo | Ejemplo |
 |---|---|---|
-| Clases, records, interfaces (`I`), enums, métodos, propiedades, eventos | PascalCase | `CrearAsync`, `RazonSocial`, `IEnvioWebhooks` |
-| Constantes (`const`) y campos `static readonly` | PascalCase (no MAYÚSCULAS) | `ClaveMaximo`, `OpcionesJson` |
+| Clases, records, interfaces (`I`), enums, métodos, propiedades, eventos | PascalCase | `CreateAsync`, `LegalName`, `IWebhookSender` |
+| Constantes (`const`) y campos `static readonly` | PascalCase (no MAYÚSCULAS) | `MaxPassword`, `JsonOptions` |
 | Variables locales, parámetros y elementos de tuplas desarmadas | camelCase | `total`, `var (items, total) = ...` |
 | Campos privados de instancia | `_camelCase` | `_protector` |
-| Records posicionales: propiedades generadas | PascalCase | `record EmpresaDetalle(string RazonSocial)` |
-| Propiedades JSON de la API | camelCase | `razonSocial`, `idPublico` |
+| Records posicionales: propiedades generadas | PascalCase | `record CompanyDetail(string LegalName)` |
+| Propiedades JSON de la API | camelCase | `legalName`, `publicId` |
 
 Además:
 
@@ -186,13 +201,13 @@ Además:
 
 - `namespace X;` de archivo (sin llaves). `sealed` en clases que no se heredan y `record` para datos de entrada y salida.
 - **Listas:** como pide Visual Studio (IDE0305), una consulta LINQ se materializa con la expresión de colección
-  `[.. consulta]` (equivale a `.ToList()` / `.ToArray()` según el tipo de destino; `..` = "todos los elementos de").
+  `[.. query]` (equivale a `.ToList()` / `.ToArray()` según el tipo de destino; `..` = "todos los elementos de").
   Regla para decidir: si el destino tiene **tipo declarado** (lo que devuelve el método, una propiedad, un parámetro o
-  una variable con tipo), `[.. consulta]`; si es **`var`**, `.ToList()`, porque `[..]` necesita saber qué tipo crear.
+  una variable con tipo), `[.. query]`; si es **`var`**, `.ToList()`, porque `[..]` necesita saber qué tipo crear.
   `.ToHashSet()` y `.ToDictionary()` se mantienen. Listas literales cortas: `["a", "b"]` o `[]`. Para comprobarlo:
   `dotnet format style InvoiceSystemPE.sln --verify-no-changes --diagnostics IDE0305 --severity info` (sin avisos).
-- **Sin operador `!` (null-forgiving):** los proyectos tienen `<Nullable>disable</Nullable>`, así que `x!.Valor` no
-  aporta nada y Sonar lo marca (S8970). Usar `x.Valor`, `x?.Valor` o validar el nulo antes.
+- **Sin operador `!` (null-forgiving):** los proyectos tienen `<Nullable>disable</Nullable>`, así que `x!.Value` no
+  aporta nada y Sonar lo marca (S8970). Usar `x.Value`, `x?.Value` o validar el nulo antes.
 - **Validaciones con `if` y llaves** (guard clauses: `if (...) { return ...; }` y luego el caso normal). El ternario solo
   para elecciones simples de una línea; nunca encadenado ni con `throw` dentro.
 - Constructores primarios cuando la clase solo guarda dependencias (`public sealed class X(IRepo repo)`).
@@ -200,7 +215,7 @@ Además:
   `static readonly`, nunca creado en cada llamada.
 - Pruebas: dos o más `Assert` seguidos van SIEMPRE dentro de `using (Assert.EnterMultipleScope()) { ... }` (evita el
   mensaje NUnit2045), también después de leer un dato de la base; arreglos esperados en campos
-  `static readonly` con nombre claro (`ErroresPagador`); dependencias entre pruebas con `[DependsOnTest]` (no `Order`).
+  `static readonly` con nombre claro (`PayerErrors`); dependencias entre pruebas con `[DependsOnTest]` (no `Order`).
 - DTO de un servicio externo: propiedades en PascalCase con `[JsonPropertyName("nombre_externo")]`.
 - Las migraciones (`Migrations/*.cs`) son código generado: no se analizan ni se editan a mano.
 - Sin archivos de supresión globales: una regla que no aplique se apaga en el propio código, en el lugar puntual, con
@@ -217,7 +232,7 @@ Según `ziaron-foundation/07-engineering/FLUJO-GIT.md`: `feature/*`, `fix/*`, `r
 - **Nunca** subir secretos al repo: cadenas de conexión con contraseña, claves JWT,
   certificados `.pfx`, usuarios/claves SOL, API keys. En local: `dotnet user-secrets`;
   en Azure: Key Vault / variables de entorno. `appsettings.json` solo con valores no sensibles.
-- Certificados y claves SOL de cada empresa cliente: cifrados con Data Protection en la tabla `Secreto` (o en Key Vault).
+- Certificados y claves SOL de cada empresa cliente: cifrados con Data Protection en la tabla `Secret` (o en Key Vault).
 - Aislamiento entre empresas (multi-tenant) obligatorio en toda consulta (Etapa 4).
 
 ## Paquetes

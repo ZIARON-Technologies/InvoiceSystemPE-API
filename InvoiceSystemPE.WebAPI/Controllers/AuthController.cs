@@ -1,12 +1,12 @@
-using InvoiceSystemPE.Application.Autenticacion;
-using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Application.MiPerfil;
-using InvoiceSystemPE.Domain.Interfaces;
-using InvoiceSystemPE.WebAPI.Seguridad;
+using InvoiceSystemPE.Application.Authentication;
+using InvoiceSystemPE.Application.Shared;
+using InvoiceSystemPE.Application.MyProfile;
+using InvoiceSystemPE.WebAPI.Security;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using InvoiceSystemPE.Domain.Models;
 
 namespace InvoiceSystemPE.WebAPI.Controllers;
 
@@ -15,48 +15,82 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// memoria); el de refresco, en una cookie HttpOnly.
 /// </summary>
 [Route("api/auth")]
-[OrigenConfiable]
-public class AuthController(IAutenticacionService autenticacion, IMiPerfilService perfil) : ApiController
+[TrustedOrigin]
+public class AuthController(IAuthenticationService authentication, IMyProfileService myProfile) : ApiController
 {
 
-    public sealed record RegistroRequest(string Nombres, string ApellidoPaterno, string ApellidoMaterno, string Correo, string Clave);
+    /// <summary>
+    /// Datos del formulario de registro.
+    /// </summary>
+    /// <param name="Names">Nombres.</param>
+    /// <param name="PaternalSurname">Apellido paterno.</param>
+    /// <param name="MaternalSurname">Apellido materno.</param>
+    /// <param name="Email">Correo electrónico.</param>
+    /// <param name="Password">Contraseña.</param>
+    public sealed record SignUpRequest(string Names, string PaternalSurname, string MaternalSurname, string Email, string Password);
 
-    public sealed record InicioSesionRequest(string Correo, string Clave);
+    /// <summary>
+    /// Correo y contraseña para iniciar sesión.
+    /// </summary>
+    /// <param name="Email">Correo electrónico.</param>
+    /// <param name="Password">Contraseña.</param>
+    public sealed record SignInRequest(string Email, string Password);
 
-    public sealed record CambiarEmpresaRequest([property: System.Text.Json.Serialization.JsonRequired] Guid IdPublico);
+    /// <summary>
+    /// Empresa a la que se cambia la sesión.
+    /// </summary>
+    /// <param name="PublicId">Identificador público.</param>
+    public sealed record ChangeCompanyRequest([property: System.Text.Json.Serialization.JsonRequired] Guid PublicId);
 
-    public sealed record RecuperarClaveRequest(string Correo);
+    /// <summary>
+    /// Correo de la cuenta que quiere recuperar su contraseña.
+    /// </summary>
+    /// <param name="Email">Correo electrónico.</param>
+    public sealed record RecoverPasswordRequest(string Email);
 
-    public sealed record ReenviarConfirmacionRequest(string Correo);
+    /// <summary>
+    /// Correo al que se reenvía la confirmación.
+    /// </summary>
+    /// <param name="Email">Correo electrónico.</param>
+    public sealed record ResendConfirmationRequest(string Email);
 
-    public sealed record ConfirmarCorreoRequest(string Token);
+    /// <summary>
+    /// Token del enlace de confirmación.
+    /// </summary>
+    /// <param name="Token">Token recibido por correo.</param>
+    public sealed record ConfirmEmailRequest(string Token);
 
-    public sealed record RestablecerClaveRequest(string Token, string ClaveNueva);
+    /// <summary>
+    /// Token del enlace de recuperación y contraseña nueva.
+    /// </summary>
+    /// <param name="Token">Token recibido por correo.</param>
+    /// <param name="NewPassword">Contraseña nueva.</param>
+    public sealed record ResetPasswordRequest(string Token, string NewPassword);
 
     /// <summary>Segundo paso del inicio de sesión con verificación en dos pasos.</summary>
-    /// <param name="Desafio">Desafío recibido en la respuesta de <c>iniciar-sesion</c>.</param>
-    /// <param name="Codigo">Seis dígitos de la aplicación autenticadora o un código de recuperación (<c>ABCDE-FGHJK</c>).</param>
-    public sealed record SegundoFactorRequest([property: System.Text.Json.Serialization.JsonRequired] Guid Desafio, string Codigo);
+    /// <param name="Challenge">Desafío recibido en la respuesta de <c>iniciar-sesion</c>.</param>
+    /// <param name="Code">Seis dígitos de la aplicación autenticadora o un código de recuperación (<c>ABCDE-FGHJK</c>).</param>
+    public sealed record SecondFactorRequest([property: System.Text.Json.Serialization.JsonRequired] Guid Challenge, string Code);
 
     /// <summary>Pedido de un código de recuperación por correo.</summary>
-    /// <param name="Correo">Correo de la cuenta.</param>
-    public sealed record CodigoRecuperacionRequest(string Correo);
+    /// <param name="Email">Correo de la cuenta.</param>
+    public sealed record RecoveryCodeRequest(string Email);
 
     /// <summary>Restablecer la contraseña con el código recibido por correo.</summary>
-    /// <param name="Correo">Correo de la cuenta.</param>
-    /// <param name="Codigo">Código de seis dígitos recibido por correo.</param>
-    /// <param name="ClaveNueva">Contraseña nueva.</param>
-    public sealed record RestablecerConCodigoRequest(string Correo, string Codigo, string ClaveNueva);
+    /// <param name="Email">Correo de la cuenta.</param>
+    /// <param name="Code">Código de seis dígitos recibido por correo.</param>
+    /// <param name="NewPassword">Contraseña nueva.</param>
+    public sealed record ResetWithCodeRequest(string Email, string Code, string NewPassword);
 
     /// <summary>Pide un código de respaldo al celular verificado durante el segundo paso.</summary>
-    /// <param name="Desafio">Desafío recibido al validar la contraseña.</param>
-    /// <param name="Canal">Mensaje de texto, llamada o WhatsApp.</param>
-    public sealed record CodigoTelefonoDesafioRequest([property: System.Text.Json.Serialization.JsonRequired] Guid Desafio, [property: System.Text.Json.Serialization.JsonRequired] CanalVerificacion Canal);
+    /// <param name="Challenge">Desafío recibido al validar la contraseña.</param>
+    /// <param name="Channel">Mensaje de texto, llamada o WhatsApp.</param>
+    public sealed record ChallengePhoneCodeRequest([property: System.Text.Json.Serialization.JsonRequired] Guid Challenge, [property: System.Text.Json.Serialization.JsonRequired] VerificationChannel Channel);
 
     /// <summary>Confirma el correo con el código de 6 dígitos.</summary>
-    /// <param name="Correo">Correo de la cuenta.</param>
-    /// <param name="Codigo">Código recibido.</param>
-    public sealed record ConfirmarCorreoConCodigoRequest(string Correo, string Codigo);
+    /// <param name="Email">Correo de la cuenta.</param>
+    /// <param name="Code">Código recibido.</param>
+    public sealed record ConfirmEmailWithCodeRequest(string Email, string Code);
 
     /// <summary>
     /// Crea la cuenta y su período de prueba. No inicia sesión ni entrega tokens: la persona debe entrar
@@ -66,22 +100,22 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [AllowAnonymous]
-    [HttpPost("registro")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
+    [HttpPost("sign-up")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Registrar(RegistroRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Register(SignUpRequest request, CancellationToken cancellationToken)
     {
-        var resultado = await autenticacion.RegistrarAsync(new SolicitudRegistro(request.Nombres ?? "", request.ApellidoPaterno ?? "", request.ApellidoMaterno ?? "", request.Correo ?? "", request.Clave ?? ""), cancellationToken);
+        var result = await authentication.RegisterAsync(new SignUpCommand(request.Names ?? "", request.PaternalSurname ?? "", request.MaternalSurname ?? "", request.Email ?? "", request.Password ?? ""), cancellationToken);
 
-        if (resultado.Status)
+        if (result.Status)
         {
-            return StatusCode(StatusCodes.Status201Created, resultado);
+            return StatusCode(StatusCodes.Status201Created, result);
         }
         else
         {
-            return StatusCode(resultado.HttpStatusCode, resultado);
+            return StatusCode(result.HttpStatusCode, result);
         }
     }
 
@@ -93,33 +127,33 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [AllowAnonymous]
-    [HttpPost("iniciar-sesion")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
-    [ProducesResponseType<ApiResponse<SesionDatos>>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ApiResponse<DesafioSegundoFactorDatos>>(StatusCodes.Status202Accepted)]
+    [HttpPost("sign-in")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
+    [ProducesResponseType<ApiResponse<SessionData>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<SecondFactorChallengeData>>(StatusCodes.Status202Accepted)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status423Locked)]
-    public async Task<IActionResult> IniciarSesion(InicioSesionRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> SignIn(SignInRequest request, CancellationToken cancellationToken)
     {
-        var resultado = await autenticacion.IniciarSesionPublicaAsync(new SolicitudInicioSesion(request.Correo ?? "", request.Clave ?? ""), Cliente(), cancellationToken);
+        var result = await authentication.PublicSignInAsync(new SignInCommand(request.Email ?? "", request.Password ?? ""), Customer(), cancellationToken);
 
-        if (resultado.Status)
+        if (result.Status)
         {
-            if (resultado.Value is SesionDatos sesion)
+            if (result.Value is SessionData session)
             {
-                CookieRefresco.Escribir(Response, sesion.RefreshToken, sesion.RefreshTokenExpires);
+                RefreshCookie.Write(Response, session.RefreshToken, session.RefreshTokenExpires);
             }
 
-            return StatusCode(resultado.HttpStatusCode, resultado);
+            return StatusCode(result.HttpStatusCode, result);
         }
         else
         {
-            if (resultado.AuthenticationError is ErrorAutenticacion.SesionInvalida or ErrorAutenticacion.SesionReemplazada or ErrorAutenticacion.CuentaInactiva)
+            if (result.AuthenticationError is AuthenticationErrorKind.InvalidSession or AuthenticationErrorKind.ReplacedSession or AuthenticationErrorKind.InactiveAccount)
             {
-                CookieRefresco.Borrar(Response);
+                RefreshCookie.Delete(Response);
             }
 
-            return StatusCode(resultado.HttpStatusCode, resultado);
+            return StatusCode(result.HttpStatusCode, result);
         }
     }
 
@@ -133,32 +167,32 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>La sesión abierta o el motivo del rechazo.</returns>
     [AllowAnonymous]
-    [HttpPost("segundo-factor")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
-    [ProducesResponseType<ApiResponse<SesionDatos>>(StatusCodes.Status200OK)]
+    [HttpPost("second-factor")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
+    [ProducesResponseType<ApiResponse<SessionData>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status423Locked)]
-    public async Task<IActionResult> SegundoFactor(SegundoFactorRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> SecondFactor(SecondFactorRequest request, CancellationToken cancellationToken)
     {
-        var resultado = await autenticacion.VerificarSegundoFactorPublicoAsync(new SolicitudSegundoFactor(request.Desafio, request.Codigo ?? ""), Cliente(), cancellationToken);
+        var result = await authentication.VerifyPublicSecondFactorAsync(new SecondFactorCommand(request.Challenge, request.Code ?? ""), Customer(), cancellationToken);
 
-        if (resultado.Status)
+        if (result.Status)
         {
-            if (resultado.Value is SesionDatos sesion)
+            if (result.Value is SessionData session)
             {
-                CookieRefresco.Escribir(Response, sesion.RefreshToken, sesion.RefreshTokenExpires);
+                RefreshCookie.Write(Response, session.RefreshToken, session.RefreshTokenExpires);
             }
 
-            return StatusCode(resultado.HttpStatusCode, resultado);
+            return StatusCode(result.HttpStatusCode, result);
         }
         else
         {
-            if (resultado.AuthenticationError is ErrorAutenticacion.SesionInvalida or ErrorAutenticacion.SesionReemplazada or ErrorAutenticacion.CuentaInactiva)
+            if (result.AuthenticationError is AuthenticationErrorKind.InvalidSession or AuthenticationErrorKind.ReplacedSession or AuthenticationErrorKind.InactiveAccount)
             {
-                CookieRefresco.Borrar(Response);
+                RefreshCookie.Delete(Response);
             }
 
-            return StatusCode(resultado.HttpStatusCode, resultado);
+            return StatusCode(result.HttpStatusCode, result);
         }
     }
 
@@ -168,30 +202,30 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [AllowAnonymous]
-    [HttpPost("renovar")]
-    [ProducesResponseType<ApiResponse<SesionDatos>>(StatusCodes.Status200OK)]
+    [HttpPost("renew")]
+    [ProducesResponseType<ApiResponse<SessionData>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> Renovar(CancellationToken cancellationToken)
+    public async Task<IActionResult> Renew(CancellationToken cancellationToken)
     {
-        var resultado = await autenticacion.RenovarPublicaAsync(CookieRefresco.Leer(Request), Cliente(), cancellationToken);
+        var result = await authentication.RenewPublicAsync(RefreshCookie.Read(Request), Customer(), cancellationToken);
 
-        if (resultado.Status)
+        if (result.Status)
         {
-            if (resultado.Value is SesionDatos sesion)
+            if (result.Value is SessionData session)
             {
-                CookieRefresco.Escribir(Response, sesion.RefreshToken, sesion.RefreshTokenExpires);
+                RefreshCookie.Write(Response, session.RefreshToken, session.RefreshTokenExpires);
             }
 
-            return StatusCode(resultado.HttpStatusCode, resultado);
+            return StatusCode(result.HttpStatusCode, result);
         }
         else
         {
-            if (resultado.AuthenticationError is ErrorAutenticacion.SesionInvalida or ErrorAutenticacion.SesionReemplazada or ErrorAutenticacion.CuentaInactiva)
+            if (result.AuthenticationError is AuthenticationErrorKind.InvalidSession or AuthenticationErrorKind.ReplacedSession or AuthenticationErrorKind.InactiveAccount)
             {
-                CookieRefresco.Borrar(Response);
+                RefreshCookie.Delete(Response);
             }
 
-            return StatusCode(resultado.HttpStatusCode, resultado);
+            return StatusCode(result.HttpStatusCode, result);
         }
     }
 
@@ -201,12 +235,12 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [AllowAnonymous]
-    [HttpPost("cerrar-sesion")]
+    [HttpPost("sign-out")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> CerrarSesion(CancellationToken cancellationToken)
+    public async Task<IActionResult> SignOut(CancellationToken cancellationToken)
     {
-        await autenticacion.CerrarSesionAsync(CookieRefresco.Leer(Request), cancellationToken);
-        CookieRefresco.Borrar(Response);
+        await authentication.SignOutAsync(RefreshCookie.Read(Request), cancellationToken);
+        RefreshCookie.Delete(Response);
 
         return NoContent();
     }
@@ -218,30 +252,30 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [Authorize]
-    [HttpPost("empresa")]
-    [ProducesResponseType<ApiResponse<SesionDatos>>(StatusCodes.Status200OK)]
+    [HttpPost("company")]
+    [ProducesResponseType<ApiResponse<SessionData>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> CambiarEmpresa(CambiarEmpresaRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangeCompany(ChangeCompanyRequest request, CancellationToken cancellationToken)
     {
-        var resultado = await autenticacion.CambiarEmpresaPublicaAsync(CookieRefresco.Leer(Request), request.IdPublico, Cliente(), cancellationToken);
+        var result = await authentication.ChangePublicCompanyAsync(RefreshCookie.Read(Request), request.PublicId, Customer(), cancellationToken);
 
-        if (resultado.Status)
+        if (result.Status)
         {
-            if (resultado.Value is SesionDatos sesion)
+            if (result.Value is SessionData session)
             {
-                CookieRefresco.Escribir(Response, sesion.RefreshToken, sesion.RefreshTokenExpires);
+                RefreshCookie.Write(Response, session.RefreshToken, session.RefreshTokenExpires);
             }
 
-            return StatusCode(resultado.HttpStatusCode, resultado);
+            return StatusCode(result.HttpStatusCode, result);
         }
         else
         {
-            if (resultado.AuthenticationError is ErrorAutenticacion.SesionInvalida or ErrorAutenticacion.SesionReemplazada or ErrorAutenticacion.CuentaInactiva)
+            if (result.AuthenticationError is AuthenticationErrorKind.InvalidSession or AuthenticationErrorKind.ReplacedSession or AuthenticationErrorKind.InactiveAccount)
             {
-                CookieRefresco.Borrar(Response);
+                RefreshCookie.Delete(Response);
             }
 
-            return StatusCode(resultado.HttpStatusCode, resultado);
+            return StatusCode(result.HttpStatusCode, result);
         }
     }
 
@@ -250,17 +284,17 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// mantiene: por eso va bajo /api/auth, donde viaja la cookie). Tras cambiar una contraseña temporal, el
     /// frontend llama a /renovar para recibir un token completo.
     /// </summary>
-    /// <param name="cambio">Valor de entrada 'cambio'.</param>
+    /// <param name="change">Valor de entrada 'change'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [Authorize]
-    [HttpPost("cambiar-clave")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
+    [HttpPost("change-password")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CambiarClave(CambioClave cambio, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangePassword(PasswordChange change, CancellationToken cancellationToken)
     {
-        var operationResponse = await perfil.CambiarClaveAsync(UsuarioActual, cambio, CookieRefresco.Leer(Request), cancellationToken);
+        var operationResponse = await myProfile.ChangePasswordAsync(CurrentUser, change, RefreshCookie.Read(Request), cancellationToken);
 
         if (operationResponse.Status)
         {
@@ -279,12 +313,12 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [AllowAnonymous]
-    [HttpPost("recuperar-clave")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
+    [HttpPost("recover-password")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status202Accepted)]
-    public async Task<IActionResult> RecuperarClave(RecuperarClaveRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> RecoverPassword(RecoverPasswordRequest request, CancellationToken cancellationToken)
     {
-        var response = await autenticacion.SolicitarRecuperacionAsync(request.Correo, cancellationToken);
+        var response = await authentication.RequestRecoveryAsync(request.Email, cancellationToken);
 
         if (response.Status)
         {
@@ -296,18 +330,17 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
         }
     }
 
-    /// <summary>Solicita otro enlace para confirmar el correo. La respuesta no revela el estado de la cuenta.</summary>
     /// <summary>
     /// Indica si el envío de correos está activo (recuperar contraseña, confirmar correo e invitaciones). Es un dato
     /// general del sistema, igual para cualquier visitante: no revela si un correo tiene cuenta.
     /// </summary>
     /// <returns><c>true</c> si hay proveedor de correo configurado.</returns>
     [AllowAnonymous]
-    [HttpGet("correo-activo")]
+    [HttpGet("active-email")]
     [ProducesResponseType<ApiResponse<bool>>(StatusCodes.Status200OK)]
-    public IActionResult CorreoActivo()
+    public IActionResult ActiveEmail()
     {
-        return Ok(ApiResponse<bool>.Ok(autenticacion.CorreoActivo));
+        return Ok(ApiResponse<bool>.Ok(authentication.ActiveEmail));
     }
 
     /// <summary>
@@ -317,12 +350,12 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="request">Correo de la cuenta.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     [AllowAnonymous]
-    [HttpPost("recuperar-clave/codigo")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
+    [HttpPost("recover-password/code")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status202Accepted)]
-    public async Task<IActionResult> RecuperarClaveConCodigo(CodigoRecuperacionRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> RecoverPasswordWithCode(RecoveryCodeRequest request, CancellationToken cancellationToken)
     {
-        var response = await autenticacion.SolicitarCodigoRecuperacionAsync(request.Correo, cancellationToken);
+        var response = await authentication.RequestRecoveryCodeAsync(request.Email, cancellationToken);
 
         if (response.Status)
         {
@@ -336,19 +369,19 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
 
     /// <summary>
     /// Restablece la contraseña con el código recibido por correo. El código vence a los minutos configurados
-    /// (<c>Correo:MinutosVigenciaCodigo</c>) y se anula tras <c>Correo:IntentosCodigo</c> intentos. Cierra todas
+    /// (<c>Email:CodeValidityMinutes</c>) y se anula tras <c>Email:CodeAttempts</c> intentos. Cierra todas
     /// las sesiones abiertas.
     /// </summary>
     /// <param name="request">Correo, código y contraseña nueva.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     [AllowAnonymous]
-    [HttpPost("restablecer-clave/codigo")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
+    [HttpPost("reset-password/code")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RestablecerClaveConCodigo(RestablecerConCodigoRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ResetPasswordWithCode(ResetWithCodeRequest request, CancellationToken cancellationToken)
     {
-        var operationResponse = await autenticacion.RestablecerClaveConCodigoAsync(request.Correo, request.Codigo, request.ClaveNueva, cancellationToken);
+        var operationResponse = await authentication.ResetPasswordWithCodeAsync(request.Email, request.Code, request.NewPassword, cancellationToken);
 
         if (operationResponse.Status)
         {
@@ -360,13 +393,17 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
         }
     }
 
+    /// <summary>Reenvía el enlace para confirmar el correo. La respuesta no revela si la cuenta existe.</summary>
+    /// <param name="request">Correo de la cuenta.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Respuesta genérica.</returns>
     [AllowAnonymous]
-    [HttpPost("reenviar-confirmacion")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
+    [HttpPost("resend-confirmation")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status202Accepted)]
-    public async Task<IActionResult> ReenviarConfirmacion(ReenviarConfirmacionRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ResendConfirmation(ResendConfirmationRequest request, CancellationToken cancellationToken)
     {
-        var response = await autenticacion.SolicitarConfirmacionCorreoAsync(request.Correo, cancellationToken);
+        var response = await authentication.RequestEmailConfirmationAsync(request.Email, cancellationToken);
 
         if (response.Status)
         {
@@ -386,12 +423,12 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>202 siempre.</returns>
     [AllowAnonymous]
-    [HttpPost("reenviar-confirmacion/codigo")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
+    [HttpPost("resend-confirmation/code")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status202Accepted)]
-    public async Task<IActionResult> ReenviarConfirmacionConCodigo(ReenviarConfirmacionRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ResendConfirmationWithCode(ResendConfirmationRequest request, CancellationToken cancellationToken)
     {
-        var response = await autenticacion.SolicitarCodigoConfirmacionAsync(request.Correo, cancellationToken);
+        var response = await authentication.RequestConfirmationCodeAsync(request.Email, cancellationToken);
 
         if (response.Status)
         {
@@ -408,13 +445,13 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>204 si quedó confirmado; 400 con un mensaje neutro si el código no sirve.</returns>
     [AllowAnonymous]
-    [HttpPost("confirmar-correo/codigo")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
+    [HttpPost("confirm-email/code")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ConfirmarCorreoConCodigo(ConfirmarCorreoConCodigoRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ConfirmEmailWithCode(ConfirmEmailWithCodeRequest request, CancellationToken cancellationToken)
     {
-        var operationResponse = await autenticacion.ConfirmarCorreoConCodigoAsync(request.Correo, request.Codigo, cancellationToken);
+        var operationResponse = await authentication.ConfirmEmailWithCodeAsync(request.Email, request.Code, cancellationToken);
 
         if (operationResponse.Status)
         {
@@ -434,34 +471,34 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>El celular enmascarado al que se envió.</returns>
     [AllowAnonymous]
-    [HttpPost("segundo-factor/telefono")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
-    [ProducesResponseType<ApiResponse<DestinoRespuesta>>(StatusCodes.Status200OK)]
+    [HttpPost("second-factor/phone")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
+    [ProducesResponseType<ApiResponse<ResponseDestination>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> CodigoTelefonoDesafio(CodigoTelefonoDesafioRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChallengePhoneCode(ChallengePhoneCodeRequest request, CancellationToken cancellationToken)
     {
-        var resultado = await autenticacion.EnviarCodigoTelefonoDesafioAsync(new SolicitudCodigoTelefonoDesafio(request.Desafio, request.Canal), cancellationToken);
-        if (resultado.Status)
+        var result = await authentication.SendChallengePhoneCodeAsync(new ChallengePhoneCodeCommand(request.Challenge, request.Channel), cancellationToken);
+        if (result.Status)
         {
-            return Ok(resultado);
+            return Ok(result);
         }
         else
         {
-            return StatusCode(resultado.HttpStatusCode, resultado);
+            return StatusCode(result.HttpStatusCode, result);
         }
     }
 
 
     /// <summary>Confirma la cuenta mediante un enlace de un solo uso enviado al correo registrado.</summary>
     [AllowAnonymous]
-    [HttpPost("confirmar-correo")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
+    [HttpPost("confirm-email")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ConfirmarCorreo(ConfirmarCorreoRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ConfirmEmail(ConfirmEmailRequest request, CancellationToken cancellationToken)
     {
-        var operationResponse = await autenticacion.ConfirmarCorreoAsync(request.Token, cancellationToken);
+        var operationResponse = await authentication.ConfirmEmailAsync(request.Token, cancellationToken);
 
         if (operationResponse.Status)
         {
@@ -475,20 +512,20 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
 
     /// <summary>
     /// Restablece la contraseña con el enlace del correo. El enlace vence a los minutos configurados
-    /// (<c>Correo:MinutosVigenciaRecuperacion</c>) y deja de servir apenas se cambia la contraseña. Cierra todas las
+    /// (<c>Email:RecoveryValidityMinutes</c>) y deja de servir apenas se cambia la contraseña. Cierra todas las
     /// sesiones.
     /// </summary>
     /// <param name="request">Token y contraseña nueva.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>204 si se cambió, 400 si el token venció o la contraseña no cumple las reglas.</returns>
     [AllowAnonymous]
-    [HttpPost("restablecer-clave")]
-    [EnableRateLimiting(Program.LimiteAutenticacion)]
+    [HttpPost("reset-password")]
+    [EnableRateLimiting(Program.AuthenticationLimit)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RestablecerClave(RestablecerClaveRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
-        var operationResponse = await autenticacion.RestablecerClaveAsync(request.Token, request.ClaveNueva, cancellationToken);
+        var operationResponse = await authentication.ResetPasswordAsync(request.Token, request.NewPassword, cancellationToken);
 
         if (operationResponse.Status)
         {
@@ -504,7 +541,7 @@ public class AuthController(IAutenticacionService autenticacion, IMiPerfilServic
     /// Ejecuta la operación correspondiente.
     /// </summary>
     /// <returns>El resultado de la operación.</returns>
-    private ClienteSesion Cliente()
+    private SessionClient Customer()
     {
         return new(HttpContext.Connection.RemoteIpAddress?.ToString(), Request.Headers.UserAgent.ToString());
     }

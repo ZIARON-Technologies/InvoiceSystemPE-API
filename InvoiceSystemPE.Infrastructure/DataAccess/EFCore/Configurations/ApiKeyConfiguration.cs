@@ -5,6 +5,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Configurations;
 
+/// <summary>
+/// Configuración de la tabla <c>Security.ApiKey</c> (entidad <see cref="ApiKey"/>).
+/// </summary>
 public class ApiKeyConfiguration : IEntityTypeConfiguration<ApiKey>
 {
 
@@ -14,13 +17,13 @@ public class ApiKeyConfiguration : IEntityTypeConfiguration<ApiKey>
     /// <param name="builder">Valor de entrada 'builder'.</param>
     public void Configure(EntityTypeBuilder<ApiKey> builder)
     {
-        builder.ToTable("ApiKey");
-        builder.Property(x => x.Nombre).HasMaxLength(80).IsRequired();
-        builder.Property(x => x.Prefijo).Ascii(20).IsRequired();
-        builder.Property(x => x.HashClave).Ascii(100).IsRequired();
-        builder.HasOne(x => x.Cuenta).WithMany(x => x.ApiKeys).HasForeignKey(x => x.CuentaId);
-        builder.HasOne(x => x.Empresa).WithMany().HasForeignKey(x => x.EmpresaId);
-        builder.HasIndex(x => x.HashClave).IsUnique();
-        builder.HasIndex(x => x.IdPublico).IsUnique();
+        builder.ToTable("ApiKey", "Security");
+        builder.Property(x => x.Name).HasMaxLength(80).IsRequired();
+        builder.Property(x => x.Prefix).Ascii(20).IsRequired();
+        builder.Property(x => x.KeyHash).Ascii(100).IsRequired();
+        builder.HasOne(x => x.Account).WithMany(x => x.ApiKeys).HasForeignKey(x => x.AccountId);
+        builder.HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId);
+        builder.HasIndex(x => x.KeyHash).IsUnique();
+        builder.HasIndex(x => x.PublicId).IsUnique();
     }
 }

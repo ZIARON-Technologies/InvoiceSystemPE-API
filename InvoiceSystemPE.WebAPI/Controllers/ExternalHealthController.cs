@@ -1,8 +1,8 @@
-using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Application.Monitoreo;
-using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Application.Shared;
+using InvoiceSystemPE.Application.Monitoring;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using InvoiceSystemPE.Domain.Models;
 
 namespace InvoiceSystemPE.WebAPI.Controllers;
 
@@ -14,7 +14,7 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// </summary>
 [AllowAnonymous]
 [Route("api/health/external")]
-public sealed class ExternalHealthController(IEstadoServicioService servicio) : ApiController
+public sealed class ExternalHealthController(IHealthService service) : ApiController
 {
     /// <summary>
     /// Indica si responde cada servicio externo y en cuánto tiempo. La comprobación se reutiliza durante un minuto.
@@ -22,11 +22,11 @@ public sealed class ExternalHealthController(IEstadoServicioService servicio) : 
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
-    [ProducesResponseType<ApiResponse<ServiciosExternosVerificados>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<ExternalServicesCheck>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        var response = await servicio.ObtenerServiciosExternosAsync(cancellationToken);
+        var response = await service.GetExternalServicesAsync(cancellationToken);
 
         if (response.Status)
         {

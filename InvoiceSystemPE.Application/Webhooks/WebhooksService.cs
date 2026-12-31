@@ -1,178 +1,170 @@
-using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Application.Shared;
 using InvoiceSystemPE.Common;
-using InvoiceSystemPE.Common.Enums;
-using InvoiceSystemPE.Common.Seguridad;
+using InvoiceSystemPE.Common.Security;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using System.Security.Cryptography;
 
 namespace InvoiceSystemPE.Application.Webhooks;
 
-/// <summary>Datos para registrar o editar un destino de eventos.</summary>
-public sealed record DatosWebhook(string Url, IReadOnlyList<string> Eventos, bool Activo);
-
-/// <summary>Webhook visible para el cliente. El secreto solo se retorna al crearlo o regenerarlo.</summary>
-public sealed record WebhookDetalle(Guid IdPublico, string Url, IReadOnlyList<string> Eventos, bool Activo, DateTime? UltimaEntregaEl, string Secreto = null);
-
-/// <summary>Evento al que se puede suscribir un webhook.</summary>
-public sealed record EventoWebhook(string Codigo, string Descripcion);
-
-/// <summary>Una entrega (intento de aviso) de un webhook, para el historial.</summary>
-public sealed record EntregaWebhook(Guid IdPublico, string Evento, string IdEvento, EstadoEntregaWebhook Estado, int Intentos, int? CodigoRespuesta, DateTime? EntregadaEl, DateTime? ProximoIntento);
-
 /// <summary>Administra los destinos de eventos de integraciones de una empresa.</summary>
-public interface IWebhooksService
-{
-    /// <summary>Eventos que se pueden elegir al registrar un webhook.</summary>
-    ApiResponse<IReadOnlyList<EventoWebhook>> Eventos();
-
-    /// <summary>Últimas entregas de un webhook (historial con su estado y la respuesta HTTP).</summary>
-    Task<ApiResponse<IReadOnlyList<EntregaWebhook>>> EntregasAsync(Guid idPublico, CancellationToken cancellationToken = default);
-
-    Task<ApiResponse<IReadOnlyList<WebhookDetalle>>> ListarAsync(CancellationToken cancellationToken = default);
-    Task<ApiResponse<WebhookDetalle>> CrearAsync(int empresaId, DatosWebhook datos, CancellationToken cancellationToken = default);
-    Task<ApiResponse<WebhookDetalle>> ActualizarAsync(Guid idPublico, DatosWebhook datos, CancellationToken cancellationToken = default);
-    Task<ApiResponse<WebhookDetalle>> RegenerarSecretoAsync(Guid idPublico, CancellationToken cancellationToken = default);
-    Task<ApiResponse<bool>> EliminarAsync(Guid idPublico, CancellationToken cancellationToken = default);
-}
-
-/// <inheritdoc />
-public sealed class WebhooksService(IRepositorioWebhooks webhooks, IProtectorDatosSensibles protector, IRegistroAuditoria auditoria) : IWebhooksService
+public sealed class WebhooksService(IWebhookRepository webhookRepository, ISensitiveDataProtector protector, IAuditLog audit) : IWebhooksService
 {
     /// <summary>Eventos disponibles; la UI los lista desde <c>GET api/webhooks/eventos</c>.</summary>
-    private static readonly IReadOnlyList<EventoWebhook> Disponibles =
+    private static readonly IReadOnlyList<WebhookEvent> Available =
     [
-        new("comprobante.estado-cambiado", AppResponseMessages.Webhook.DocumentStatusChanged),
-        new("guia-remision.estado-cambiado", AppResponseMessages.Webhook.GuideStatusChanged)
+        new("document.changed-status", AppResponseMessages.Webhook.DocumentStatusChanged),
+        new("despatch-advice.changed-status", AppResponseMessages.Webhook.GuideStatusChanged)
     ];
 
-    private static readonly HashSet<string> EventosPermitidos = new(Disponibles.Select(x => x.Codigo), StringComparer.Ordinal);
+    private static readonly HashSet<string> AllowedEvents = new(Available.Select(x => x.Code), StringComparer.Ordinal);
 
     /// <summary>Cantidad de entregas que muestra el historial.</summary>
-    private const int EntregasRecientes = 20;
+    private const int RecentDeliveries = 20;
 
-    /// <inheritdoc />
-    public ApiResponse<IReadOnlyList<EventoWebhook>> Eventos() => ApiResponse<IReadOnlyList<EventoWebhook>>.Ok(Disponibles, AppResponseMessages.Operations.WebhookEventsListed, AppResponseCodes.Messages.Operations.WebhookEventsListed);
+    /// <summary>Eventos que se pueden elegir al registrar un webhook.</summary>
+    public ApiResponse<IReadOnlyList<WebhookEvent>> Events() => ApiResponse<IReadOnlyList<WebhookEvent>>.Ok(Available, AppResponseMessages.Operations.WebhookEventsListed, AppResponseCodes.Messages.Operations.WebhookEventsListed);
 
-    /// <inheritdoc />
-    public async Task<ApiResponse<IReadOnlyList<EntregaWebhook>>> EntregasAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    /// <summary>Últimas entregas de un webhook (historial con su estado y la respuesta HTTP).</summary>
+    public async Task<ApiResponse<IReadOnlyList<WebhookDeliveryItem>>> DeliveriesAsync(Guid publicId, CancellationToken cancellationToken = default)
     {
-        var webhook = await webhooks.ObtenerAsync(idPublico, cancellationToken);
+        var webhook = await webhookRepository.GetAsync(publicId, cancellationToken);
         if (webhook is null)
         {
-            return ApiResponse<IReadOnlyList<EntregaWebhook>>.NotFound(AppResponseMessages.Webhook.NotFound, AppResponseCodes.Messages.Webhook.NotFound);
+            return ApiResponse<IReadOnlyList<WebhookDeliveryItem>>.NotFound(AppResponseMessages.Webhook.NotFound, AppResponseCodes.Messages.Webhook.NotFound);
         }
 
-        var entregas = await webhooks.RecientesAsync(webhook.Id, EntregasRecientes, cancellationToken);
+        var deliveries = await webhookRepository.RecentAsync(webhook.Id, RecentDeliveries, cancellationToken);
 
-        return ApiResponse<IReadOnlyList<EntregaWebhook>>.Ok([.. entregas.Select(x => new EntregaWebhook(x.IdPublico, x.Evento, x.IdEvento, x.Estado, x.Intentos, x.CodigoRespuesta, x.EntregadaEl, x.ProximoIntento))], AppResponseMessages.Operations.WebhookDeliveriesListed, AppResponseCodes.Messages.Operations.WebhookDeliveriesListed);
+        return ApiResponse<IReadOnlyList<WebhookDeliveryItem>>.Ok([.. deliveries.Select(x => new WebhookDeliveryItem(x.PublicId, x.Event, x.EventId, x.Status, x.Attempts, x.ResponseCode, x.DeliveredAt, x.NextAttemptAt))], AppResponseMessages.Operations.WebhookDeliveriesListed, AppResponseCodes.Messages.Operations.WebhookDeliveriesListed);
     }
 
-    public async Task<ApiResponse<IReadOnlyList<WebhookDetalle>>> ListarAsync(CancellationToken cancellationToken = default)
+    /// <summary>Webhooks de la empresa activa.</summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Los webhooks.</returns>
+    public async Task<ApiResponse<IReadOnlyList<DetailWebhook>>> ListAsync(CancellationToken cancellationToken = default)
     {
-        var items = await webhooks.ListarAsync(cancellationToken);
+        var items = await webhookRepository.ListAsync(cancellationToken);
 
-        return ApiResponse<IReadOnlyList<WebhookDetalle>>.Ok([.. items.Select(x => Mapear(x))], AppResponseMessages.Operations.WebhooksListed, AppResponseCodes.Messages.Operations.WebhooksListed);
+        return ApiResponse<IReadOnlyList<DetailWebhook>>.Ok([.. items.Select(x => Map(x))], AppResponseMessages.Operations.WebhooksListed, AppResponseCodes.Messages.Operations.WebhooksListed);
     }
 
-    public async Task<ApiResponse<WebhookDetalle>> CrearAsync(int empresaId, DatosWebhook datos, CancellationToken cancellationToken = default)
+    /// <summary>Crea un webhook y devuelve su secreto una sola vez.</summary>
+    /// <param name="companyId">Identificador interno de la empresa.</param>
+    /// <param name="data">URL y eventos.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El webhook creado con su secreto.</returns>
+    public async Task<ApiResponse<DetailWebhook>> CreateAsync(int companyId, WebhookData data, CancellationToken cancellationToken = default)
     {
-        var validacion = Validar(datos);
-        if (!validacion.Status)
+        var validation = Validate(data);
+        if (!validation.Status)
         {
-            return ApiResponse<WebhookDetalle>.Invalid(validacion.FieldErrors, validacion.MessageCode, validacion.MessageCodes);
+            return ApiResponse<DetailWebhook>.Invalid(validation.FieldErrors, validation.MessageCode, validation.MessageCodes);
         }
 
-        var secreto = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
         var webhook = new Webhook
         {
-            EmpresaId = empresaId,
-            Url = validacion.Value.Url,
-            Eventos = string.Join(',', validacion.Value.Eventos),
-            Activo = validacion.Value.Activo,
-            SecretoProtegido = protector.Proteger(secreto)
+            CompanyId = companyId,
+            Url = validation.Value.Url,
+            Events = string.Join(',', validation.Value.Events),
+            Active = validation.Value.Active,
+            ProtectedSecret = protector.Protect(secret)
         };
-        webhooks.Agregar(webhook);
-        await webhooks.GuardarCambiosAsync(cancellationToken);
+        webhookRepository.Add(webhook);
+        await webhookRepository.SaveChangesAsync(cancellationToken);
         // La URL puede llevar credenciales del cliente en la consulta: se audita solo el servidor.
-        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.WebhookCreado, empresaId, nameof(Webhook), webhook.IdPublico.ToString(), new { Servidor = Servidor(webhook.Url), webhook.Eventos, webhook.Activo }, cancellationToken);
+        await audit.RegisterOperationAsync(AuditActions.CreatedWebhook, companyId, nameof(Webhook), webhook.PublicId.ToString(), new { Server = Server(webhook.Url), webhook.Events, webhook.Active }, cancellationToken);
 
-        return ApiResponse<WebhookDetalle>.Ok(Mapear(webhook, secreto), AppResponseMessages.Operations.WebhookCreated, AppResponseCodes.Messages.Operations.WebhookCreated);
+        return ApiResponse<DetailWebhook>.Ok(Map(webhook, secret), AppResponseMessages.Operations.WebhookCreated, AppResponseCodes.Messages.Operations.WebhookCreated);
     }
 
-    public async Task<ApiResponse<WebhookDetalle>> ActualizarAsync(Guid idPublico, DatosWebhook datos, CancellationToken cancellationToken = default)
+    /// <summary>Cambia la URL, los eventos o el estado de un webhook.</summary>
+    /// <param name="publicId">Identificador público del webhook.</param>
+    /// <param name="data">URL y eventos.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El webhook actualizado.</returns>
+    public async Task<ApiResponse<DetailWebhook>> UpdateAsync(Guid publicId, WebhookData data, CancellationToken cancellationToken = default)
     {
-        var webhook = await webhooks.ObtenerAsync(idPublico, cancellationToken);
+        var webhook = await webhookRepository.GetAsync(publicId, cancellationToken);
         if (webhook is null)
         {
-            return ApiResponse<WebhookDetalle>.NotFound(AppResponseMessages.Webhook.NotFound, AppResponseCodes.Messages.Webhook.NotFound);
+            return ApiResponse<DetailWebhook>.NotFound(AppResponseMessages.Webhook.NotFound, AppResponseCodes.Messages.Webhook.NotFound);
         }
 
-        var validacion = Validar(datos);
-        if (!validacion.Status)
+        var validation = Validate(data);
+        if (!validation.Status)
         {
-            return ApiResponse<WebhookDetalle>.Invalid(validacion.FieldErrors, validacion.MessageCode, validacion.MessageCodes);
+            return ApiResponse<DetailWebhook>.Invalid(validation.FieldErrors, validation.MessageCode, validation.MessageCodes);
         }
 
-        webhook.Url = validacion.Value.Url;
-        webhook.Eventos = string.Join(',', validacion.Value.Eventos);
-        webhook.Activo = validacion.Value.Activo;
-        await webhooks.GuardarCambiosAsync(cancellationToken);
-        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.WebhookActualizado, webhook.EmpresaId, nameof(Webhook), webhook.IdPublico.ToString(), new { Servidor = Servidor(webhook.Url), webhook.Eventos, webhook.Activo }, cancellationToken);
+        webhook.Url = validation.Value.Url;
+        webhook.Events = string.Join(',', validation.Value.Events);
+        webhook.Active = validation.Value.Active;
+        await webhookRepository.SaveChangesAsync(cancellationToken);
+        await audit.RegisterOperationAsync(AuditActions.UpdatedWebhook, webhook.CompanyId, nameof(Webhook), webhook.PublicId.ToString(), new { Server = Server(webhook.Url), webhook.Events, webhook.Active }, cancellationToken);
 
-        return ApiResponse<WebhookDetalle>.Ok(Mapear(webhook), AppResponseMessages.Operations.WebhookUpdated, AppResponseCodes.Messages.Operations.WebhookUpdated);
+        return ApiResponse<DetailWebhook>.Ok(Map(webhook), AppResponseMessages.Operations.WebhookUpdated, AppResponseCodes.Messages.Operations.WebhookUpdated);
     }
 
-    public async Task<ApiResponse<WebhookDetalle>> RegenerarSecretoAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    /// <summary>Genera un secreto nuevo y lo devuelve una sola vez.</summary>
+    /// <param name="publicId">Identificador público del webhook.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El webhook con su secreto nuevo.</returns>
+    public async Task<ApiResponse<DetailWebhook>> RegenerateSecretAsync(Guid publicId, CancellationToken cancellationToken = default)
     {
-        var webhook = await webhooks.ObtenerAsync(idPublico, cancellationToken);
+        var webhook = await webhookRepository.GetAsync(publicId, cancellationToken);
         if (webhook is null)
         {
-            return ApiResponse<WebhookDetalle>.NotFound(AppResponseMessages.Webhook.NotFound, AppResponseCodes.Messages.Webhook.NotFound);
+            return ApiResponse<DetailWebhook>.NotFound(AppResponseMessages.Webhook.NotFound, AppResponseCodes.Messages.Webhook.NotFound);
         }
 
-        var secreto = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
-        webhook.SecretoProtegido = protector.Proteger(secreto);
-        await webhooks.GuardarCambiosAsync(cancellationToken);
-        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.WebhookSecretoRegenerado, webhook.EmpresaId, nameof(Webhook), webhook.IdPublico.ToString(), null, cancellationToken);
+        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        webhook.ProtectedSecret = protector.Protect(secret);
+        await webhookRepository.SaveChangesAsync(cancellationToken);
+        await audit.RegisterOperationAsync(AuditActions.RegeneratedSecretWebhook, webhook.CompanyId, nameof(Webhook), webhook.PublicId.ToString(), null, cancellationToken);
 
-        return ApiResponse<WebhookDetalle>.Ok(Mapear(webhook, secreto), AppResponseMessages.Operations.WebhookSecretRegenerated, AppResponseCodes.Messages.Operations.WebhookSecretRegenerated);
+        return ApiResponse<DetailWebhook>.Ok(Map(webhook, secret), AppResponseMessages.Operations.WebhookSecretRegenerated, AppResponseCodes.Messages.Operations.WebhookSecretRegenerated);
     }
 
-    public async Task<ApiResponse<bool>> EliminarAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    /// <summary>Elimina un webhook con sus entregas.</summary>
+    /// <param name="publicId">Identificador público del webhook.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns><c>true</c> si se eliminó.</returns>
+    public async Task<ApiResponse<bool>> DeleteAsync(Guid publicId, CancellationToken cancellationToken = default)
     {
-        var webhook = await webhooks.ObtenerAsync(idPublico, cancellationToken);
+        var webhook = await webhookRepository.GetAsync(publicId, cancellationToken);
         if (webhook is null)
         {
             return ApiResponse<bool>.NotFound(AppResponseMessages.Webhook.NotFound, AppResponseCodes.Messages.Webhook.NotFound);
         }
 
-        webhooks.Eliminar(webhook);
-        await webhooks.GuardarCambiosAsync(cancellationToken);
-        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.WebhookEliminado, webhook.EmpresaId, nameof(Webhook), webhook.IdPublico.ToString(), new { Servidor = Servidor(webhook.Url) }, cancellationToken);
+        webhookRepository.Delete(webhook);
+        await webhookRepository.SaveChangesAsync(cancellationToken);
+        await audit.RegisterOperationAsync(AuditActions.DeletedWebhook, webhook.CompanyId, nameof(Webhook), webhook.PublicId.ToString(), new { Server = Server(webhook.Url) }, cancellationToken);
 
         return ApiResponse<bool>.Ok(true);
     }
 
-    private static ApiResponse<DatosWebhook> Validar(DatosWebhook datos)
+    private static ApiResponse<WebhookData> Validate(WebhookData data)
     {
-        if (datos is null || !Uri.TryCreate(datos.Url?.Trim(), UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo) || !DireccionesRed.EsHostPublico(uri.Host))
+        if (data is null || !Uri.TryCreate(data.Url?.Trim(), UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo) || !NetworkAddresses.IsPublicHost(uri.Host))
         {
-            return ApiResponse<DatosWebhook>.Invalid("url", AppResponseMessages.Webhook.InvalidUrl, AppResponseCodes.Messages.Webhook.InvalidUrl);
+            return ApiResponse<WebhookData>.Invalid("url", AppResponseMessages.Webhook.InvalidUrl, AppResponseCodes.Messages.Webhook.InvalidUrl);
         }
 
-        var eventos = (datos.Eventos ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.Ordinal).ToList();
-        if (eventos.Count == 0 || eventos.Any(x => !EventosPermitidos.Contains(x)))
+        var events = (data.Events ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.Ordinal).ToList();
+        if (events.Count == 0 || events.Any(x => !AllowedEvents.Contains(x)))
         {
-            return ApiResponse<DatosWebhook>.Invalid("eventos", AppResponseMessages.Webhook.InvalidEvents, AppResponseCodes.Messages.Webhook.InvalidEvents);
+            return ApiResponse<WebhookData>.Invalid("events", AppResponseMessages.Webhook.InvalidEvents, AppResponseCodes.Messages.Webhook.InvalidEvents);
         }
 
-        return ApiResponse<DatosWebhook>.Ok(new DatosWebhook(uri.AbsoluteUri, eventos, datos.Activo));
+        return ApiResponse<WebhookData>.Ok(new WebhookData(uri.AbsoluteUri, events, data.Active));
     }
 
-    private static WebhookDetalle Mapear(Webhook webhook, string secreto = null)
+    private static DetailWebhook Map(Webhook webhook, string secret = null)
     {
-        return new WebhookDetalle(webhook.IdPublico, webhook.Url, webhook.Eventos.Split(',', StringSplitOptions.RemoveEmptyEntries), webhook.Activo, webhook.UltimaEntregaEl, secreto);
+        return new DetailWebhook(webhook.PublicId, webhook.Url, webhook.Events.Split(',', StringSplitOptions.RemoveEmptyEntries), webhook.Active, webhook.LastDeliveryAt, secret);
     }
 
     /// <summary>
@@ -180,7 +172,7 @@ public sealed class WebhooksService(IRepositorioWebhooks webhooks, IProtectorDat
     /// </summary>
     /// <param name="url">URL del webhook.</param>
     /// <returns>El servidor, o null si la URL no es válida.</returns>
-    private static string Servidor(string url)
+    private static string Server(string url)
     {
         return Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.Host : null;
     }

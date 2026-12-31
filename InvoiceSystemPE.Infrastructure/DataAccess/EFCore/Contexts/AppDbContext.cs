@@ -6,140 +6,140 @@ using System.Linq.Expressions;
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 
 /// <param name="options">Opciones del contexto.</param>
-/// <param name="empresaActual">Empresa activa para el filtro de los datos de cada empresa.</param>
-public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual empresaActual) : DbContext(options)
+/// <param name="currentCompany">Empresa activa para el filtro de los datos de cada empresa.</param>
+public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentCompany currentCompany) : DbContext(options)
 {
     // Plataforma
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Plan> Planes
+    public DbSet<SubscriptionPlan> Plans
     {
         get
         {
-            return Set<Plan>();
+            return Set<SubscriptionPlan>();
         }
     }
 
     /// <summary>Beneficios comerciales de los planes.</summary>
-    public DbSet<PlanBeneficio> PlanesBeneficios
+    public DbSet<PlanBenefit> BenefitPlans
     {
         get
         {
-            return Set<PlanBeneficio>();
+            return Set<PlanBenefit>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Cuenta> Cuentas
+    public DbSet<Account> Accounts
     {
         get
         {
-            return Set<Cuenta>();
+            return Set<Account>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Suscripcion> Suscripciones
+    public DbSet<Subscription> Subscriptions
     {
         get
         {
-            return Set<Suscripcion>();
+            return Set<Subscription>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Usuario> Usuarios
+    public DbSet<AppUser> Users
     {
         get
         {
-            return Set<Usuario>();
+            return Set<AppUser>();
         }
     }
 
     /// <summary>Desafíos de segundo factor pendientes entre la contraseña y la sesión.</summary>
-    public DbSet<DesafioMfa> DesafiosMfa
+    public DbSet<MfaChallenge> MfaChallenges
     {
         get
         {
-            return Set<DesafioMfa>();
+            return Set<MfaChallenge>();
         }
     }
 
     /// <summary>Hashes de los códigos de recuperación MFA.</summary>
-    public DbSet<CodigoRecuperacionMfa> CodigosRecuperacionMfa
+    public DbSet<MfaRecoveryCode> MfaRecoveryCodes
     {
         get
         {
-            return Set<CodigoRecuperacionMfa>();
+            return Set<MfaRecoveryCode>();
         }
     }
 
     /// <summary>Contraseñas que cada usuario ya usó (solo hash).</summary>
-    public DbSet<ClaveAnterior> ClavesAnteriores
+    public DbSet<PasswordHistory> PreviousPasswords
     {
         get
         {
-            return Set<ClaveAnterior>();
+            return Set<PasswordHistory>();
         }
     }
 
     /// <summary>Códigos de verificación de un solo uso (solo hash).</summary>
-    public DbSet<CodigoVerificacion> CodigosVerificacion
+    public DbSet<VerificationCode> VerificationCodes
     {
         get
         {
-            return Set<CodigoVerificacion>();
+            return Set<VerificationCode>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<CuentaUsuario> CuentasUsuarios
+    public DbSet<AccountUser> UserAccounts
     {
         get
         {
-            return Set<CuentaUsuario>();
+            return Set<AccountUser>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<TokenRefresco> TokensRefresco
+    public DbSet<RefreshToken> RefreshTokens
     {
         get
         {
-            return Set<TokenRefresco>();
+            return Set<RefreshToken>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Perfil> Perfiles
+    public DbSet<Role> Roles
     {
         get
         {
-            return Set<Perfil>();
+            return Set<Role>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<PerfilPermiso> PerfilesPermisos
+    public DbSet<RolePermission> RolePermissions
     {
         get
         {
-            return Set<PerfilPermiso>();
+            return Set<RolePermission>();
         }
     }
 
@@ -157,11 +157,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Auditoria> Auditorias
+    public DbSet<AuditLog> Audits
     {
         get
         {
-            return Set<Auditoria>();
+            return Set<AuditLog>();
         }
     }
 
@@ -169,33 +169,132 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Catalogo> Catalogos
+    public DbSet<SunatCatalog> Catalogs
     {
         get
         {
-            return Set<Catalogo>();
+            return Set<SunatCatalog>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<CatalogoItem> CatalogosItems
+    public DbSet<SunatCatalogItem> ItemCatalogs
     {
         get
         {
-            return Set<CatalogoItem>();
+            return Set<SunatCatalogItem>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ProductoSunat> ProductosSunat
+    public DbSet<SunatProduct> SunatProducts
     {
         get
         {
-            return Set<ProductoSunat>();
+            return Set<SunatProduct>();
+        }
+    }
+
+    /// <summary>
+    /// Códigos de retorno de SUNAT (tabla maestra global).
+    /// </summary>
+    public DbSet<SunatResponseCode> SunatResponseCodes
+    {
+        get
+        {
+            return Set<SunatResponseCode>();
+        }
+    }
+
+    /// <summary>
+    /// Grupos de permisos de empresa.
+    /// </summary>
+    public DbSet<PermissionGroup> PermissionGroups
+    {
+        get
+        {
+            return Set<PermissionGroup>();
+        }
+    }
+
+    /// <summary>
+    /// Permisos que se pueden dar a un perfil de empresa.
+    /// </summary>
+    public DbSet<Permission> Permissions
+    {
+        get
+        {
+            return Set<Permission>();
+        }
+    }
+
+    /// <summary>
+    /// Perfiles predefinidos que se copian a cada cuenta nueva.
+    /// </summary>
+    public DbSet<RoleTemplate> RoleTemplates
+    {
+        get
+        {
+            return Set<RoleTemplate>();
+        }
+    }
+
+    /// <summary>
+    /// Permisos de los perfiles predefinidos.
+    /// </summary>
+    public DbSet<RoleTemplatePermission> RoleTemplatePermissions
+    {
+        get
+        {
+            return Set<RoleTemplatePermission>();
+        }
+    }
+
+    /// <summary>
+    /// Traducciones de los planes.
+    /// </summary>
+    public DbSet<PlanTranslation> PlanTranslations
+    {
+        get
+        {
+            return Set<PlanTranslation>();
+        }
+    }
+
+    /// <summary>
+    /// Idiomas disponibles para los textos.
+    /// </summary>
+    public DbSet<Language> Languages
+    {
+        get
+        {
+            return Set<Language>();
+        }
+    }
+
+    /// <summary>
+    /// Textos de la aplicación por clave.
+    /// </summary>
+    public DbSet<TextEntry> TextEntries
+    {
+        get
+        {
+            return Set<TextEntry>();
+        }
+    }
+
+    /// <summary>
+    /// Contenido de cada texto por idioma.
+    /// </summary>
+    public DbSet<TextTranslation> TextTranslations
+    {
+        get
+        {
+            return Set<TextTranslation>();
         }
     }
 
@@ -214,42 +313,42 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Empresa> Empresas
+    public DbSet<Company> Companies
     {
         get
         {
-            return Set<Empresa>();
+            return Set<Company>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<EmpresaCredencial> EmpresasCredenciales
+    public DbSet<CompanyCredential> CredentialCompanies
     {
         get
         {
-            return Set<EmpresaCredencial>();
+            return Set<CompanyCredential>();
         }
     }
 
     /// <summary>Secretos cifrados (clave SOL y certificado de cada empresa).</summary>
-    public DbSet<Secreto> Secretos
+    public DbSet<Secret> Secrets
     {
         get
         {
-            return Set<Secreto>();
+            return Set<Secret>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<EmpresaUsuario> EmpresasUsuarios
+    public DbSet<CompanyUser> UserCompanies
     {
         get
         {
-            return Set<EmpresaUsuario>();
+            return Set<CompanyUser>();
         }
     }
 
@@ -263,44 +362,44 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
     }
 
     /// <summary>Historial de entregas e intentos de los webhooks.</summary>
-    public DbSet<WebhookEntrega> WebhooksEntregas
+    public DbSet<WebhookDelivery> DeliveriesWebhooks
     {
         get
         {
-            return Set<WebhookEntrega>();
+            return Set<WebhookDelivery>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Serie> Series
+    public DbSet<DocumentSeries> Series
     {
         get
         {
-            return Set<Serie>();
+            return Set<DocumentSeries>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Cliente> Clientes
+    public DbSet<Customer> Customers
     {
         get
         {
-            return Set<Cliente>();
+            return Set<Customer>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Producto> Productos
+    public DbSet<Product> Products
     {
         get
         {
-            return Set<Producto>();
+            return Set<Product>();
         }
     }
 
@@ -308,133 +407,133 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<Comprobante> Comprobantes
+    public DbSet<Document> Documents
     {
         get
         {
-            return Set<Comprobante>();
+            return Set<Document>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ComprobanteItem> ComprobantesItems
+    public DbSet<DocumentLine> ItemDocuments
     {
         get
         {
-            return Set<ComprobanteItem>();
+            return Set<DocumentLine>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ComprobanteCuota> ComprobantesCuotas
+    public DbSet<DocumentInstallment> InstallmentDocuments
     {
         get
         {
-            return Set<ComprobanteCuota>();
+            return Set<DocumentInstallment>();
         }
     }
 
     /// <summary>Anticipos descontados en las facturas finales.</summary>
-    public DbSet<ComprobanteAnticipo> ComprobantesAnticipos
+    public DbSet<DocumentPrepayment> PrepaymentDocuments
     {
         get
         {
-            return Set<ComprobanteAnticipo>();
+            return Set<DocumentPrepayment>();
         }
     }
 
     /// <summary>Guías de Remisión Electrónica remitente y transportista.</summary>
-    public DbSet<GuiaRemision> GuiasRemision
+    public DbSet<DespatchAdvice> DespatchAdvices
     {
         get
         {
-            return Set<GuiaRemision>();
+            return Set<DespatchAdvice>();
         }
     }
 
     /// <summary>Bienes trasladados por las guías electrónicas.</summary>
-    public DbSet<GuiaRemisionItem> GuiasRemisionItems
+    public DbSet<DespatchAdviceLine> ItemDespatchAdvices
     {
         get
         {
-            return Set<GuiaRemisionItem>();
+            return Set<DespatchAdviceLine>();
         }
     }
 
     /// <summary>Documentos relacionados a las guías electrónicas.</summary>
-    public DbSet<GuiaRemisionDocumento> GuiasRemisionDocumentos
+    public DbSet<DespatchAdviceRelatedDocument> DocumentDespatchAdvices
     {
         get
         {
-            return Set<GuiaRemisionDocumento>();
+            return Set<DespatchAdviceRelatedDocument>();
         }
     }
 
     /// <summary>Enlaces públicos temporales y revocables para compartir comprobantes.</summary>
-    public DbSet<EnlaceCompartirComprobante> EnlacesCompartirComprobantes
+    public DbSet<DocumentShareLink> LinksShareDocuments
     {
         get
         {
-            return Set<EnlaceCompartirComprobante>();
+            return Set<DocumentShareLink>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ResumenDiario> ResumenesDiarios
+    public DbSet<DailySummary> DailySummaries
     {
         get
         {
-            return Set<ResumenDiario>();
+            return Set<DailySummary>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ResumenDiarioDetalle> ResumenesDiariosDetalles
+    public DbSet<DailySummaryLine> DailySummariesDetails
     {
         get
         {
-            return Set<ResumenDiarioDetalle>();
+            return Set<DailySummaryLine>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ComunicacionBaja> ComunicacionesBaja
+    public DbSet<VoidingCommunication> VoidingCommunications
     {
         get
         {
-            return Set<ComunicacionBaja>();
+            return Set<VoidingCommunication>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<ComunicacionBajaDetalle> ComunicacionesBajaDetalles
+    public DbSet<VoidingCommunicationLine> VoidingCommunicationDetails
     {
         get
         {
-            return Set<ComunicacionBajaDetalle>();
+            return Set<VoidingCommunicationLine>();
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DbSet<EnvioSunat> EnviosSunat
+    public DbSet<SunatSubmission> SunatSubmissions
     {
         get
         {
-            return Set<EnvioSunat>();
+            return Set<SunatSubmission>();
         }
     }
 
@@ -444,34 +543,60 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
     /// <param name="configurationBuilder">Valor de entrada 'configurationBuilder'.</param>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // Política solicitada: todas las cadenas persistidas usan varchar salvo una configuración explícita futura.
-        configurationBuilder.Properties<string>().AreUnicode(false);
+        // Todas las cadenas persistidas usan varchar con intercalación UTF-8 (nunca nvarchar), salvo una configuración explícita futura.
+        configurationBuilder.Properties<string>().AreUnicode(false).UseCollation(DatabaseCollation);
 
         // Importes en soles/dólares con 2 decimales, salvo que la configuración de la entidad indique otra precisión.
         configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
     }
 
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// Intercalación de la base: Latin1 sin distinguir mayúsculas y con UTF-8 en varchar, para guardar cualquier texto sin nvarchar.
     /// </summary>
-    /// <param name="modelBuilder">Valor de entrada 'modelBuilder'.</param>
+    public const string DatabaseCollation = "Latin1_General_100_CI_AS_SC_UTF8";
+
+    /// <summary>
+    /// Prefijo que EF Core da por defecto a los índices.
+    /// </summary>
+    private const string IndexPrefix = "IX_";
+
+    /// <summary>
+    /// Prefijo de los índices únicos según la nomenclatura de la base.
+    /// </summary>
+    private const string UniqueIndexPrefix = "UX_";
+
+    /// <summary>
+    /// Arma el modelo: configuraciones de cada entidad, intercalación, borrado restringido, filtro por empresa y nombres de índices.
+    /// </summary>
+    /// <param name="modelBuilder">Constructor del modelo.</param>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.UseCollation(DatabaseCollation);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             // Nada se borra en cascada, salvo lo que la configuración de la entidad marque de forma explícita.
             foreach (var fk in entityType.GetForeignKeys().Where(fk => !fk.IsOwnership && fk.DeleteBehavior == DeleteBehavior.Cascade
-                         && !SeBorraConSuPadre(fk.DeclaringEntityType.ClrType, fk.PrincipalEntityType.ClrType)))
+                         && !DeletesWithParent(fk.DeclaringEntityType.ClrType, fk.PrincipalEntityType.ClrType)))
             {
                 fk.DeleteBehavior = DeleteBehavior.Restrict;
             }
 
             // Aislamiento entre empresas: filtro automático en toda entidad que pertenece a una empresa.
-            if (typeof(IPerteneceAEmpresa).IsAssignableFrom(entityType.ClrType))
+            if (typeof(ICompanyOwned).IsAssignableFrom(entityType.ClrType))
             {
-                modelBuilder.Entity(entityType.ClrType).HasQueryFilter(CrearFiltroEmpresa(entityType.ClrType));
+                modelBuilder.Entity(entityType.ClrType).HasQueryFilter(CreateCompanyFilter(entityType.ClrType));
+            }
+
+            // Nomenclatura de la base (decisión 30): los índices únicos llevan el prefijo UX_ en lugar de IX_.
+            foreach (var index in entityType.GetIndexes().Where(index => index.IsUnique))
+            {
+                var name = index.GetDatabaseName();
+                if (name is not null && name.StartsWith(IndexPrefix, StringComparison.Ordinal))
+                {
+                    index.SetDatabaseName(UniqueIndexPrefix + name[IndexPrefix.Length..]);
+                }
             }
         }
     }
@@ -479,52 +604,52 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
     /// <summary>
     /// Hijos que se borran con su padre: ítems y cuotas del comprobante, permisos del perfil.
     /// </summary>
-    /// <param name="hijo">Valor de entrada 'hijo'.</param>
-    /// <param name="padre">Valor de entrada 'padre'.</param>
+    /// <param name="child">Valor de entrada 'child'.</param>
+    /// <param name="parent">Valor de entrada 'parent'.</param>
     /// <returns>El resultado de la operación.</returns>
-    private static bool SeBorraConSuPadre(Type hijo, Type padre)
+    private static bool DeletesWithParent(Type child, Type parent)
     {
-        return (padre == typeof(Comprobante) && (hijo == typeof(ComprobanteItem) || hijo == typeof(ComprobanteCuota) || hijo == typeof(ComprobanteAnticipo)))
-        || (padre == typeof(GuiaRemision) && (hijo == typeof(GuiaRemisionItem) || hijo == typeof(GuiaRemisionDocumento)))
-        || (padre == typeof(Webhook) && hijo == typeof(WebhookEntrega))
-        || (padre == typeof(Perfil) && hijo == typeof(PerfilPermiso));
+        return (parent == typeof(Document) && (child == typeof(DocumentLine) || child == typeof(DocumentInstallment) || child == typeof(DocumentPrepayment)))
+        || (parent == typeof(DespatchAdvice) && (child == typeof(DespatchAdviceLine) || child == typeof(DespatchAdviceRelatedDocument)))
+        || (parent == typeof(Webhook) && child == typeof(WebhookDelivery))
+        || (parent == typeof(Role) && child == typeof(RolePermission));
     }
 
     /// <summary>
-    /// e => SinFiltro || e.EmpresaId == EmpresaActualId (si no hay empresa activa, no devuelve nada).
+    /// e => WithoutFilter || e.CompanyId == CurrentCompanyId (si no hay empresa activa, no devuelve nada).
     /// </summary>
-    /// <param name="tipo">Valor de entrada 'tipo'.</param>
+    /// <param name="type">Valor de entrada 'type'.</param>
     /// <returns>El resultado de la operación.</returns>
-    private LambdaExpression CrearFiltroEmpresa(Type tipo)
+    private LambdaExpression CreateCompanyFilter(Type type)
     {
-        var e = Expression.Parameter(tipo, "e");
-        var contexto = Expression.Constant(this);
-        var sinFiltro = Expression.Property(contexto, nameof(SinFiltroEmpresa));
-        var empresaId = Expression.Convert(Expression.Property(e, nameof(IPerteneceAEmpresa.EmpresaId)), typeof(int?));
-        var actual = Expression.Property(contexto, nameof(EmpresaActualId));
+        var e = Expression.Parameter(type, "e");
+        var context = Expression.Constant(this);
+        var withoutFilter = Expression.Property(context, nameof(WithoutCompanyFilter));
+        var companyId = Expression.Convert(Expression.Property(e, nameof(ICompanyOwned.CompanyId)), typeof(int?));
+        var current = Expression.Property(context, nameof(CurrentCompanyId));
 
-        return Expression.Lambda(Expression.OrElse(sinFiltro, Expression.Equal(empresaId, actual)), e);
+        return Expression.Lambda(Expression.OrElse(withoutFilter, Expression.Equal(companyId, current)), e);
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public int? EmpresaActualId
+    public int? CurrentCompanyId
     {
         get
         {
-            return empresaActual.EmpresaId;
+            return currentCompany.CompanyId;
         }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public bool SinFiltroEmpresa
+    public bool WithoutCompanyFilter
     {
         get
         {
-            return empresaActual.SinFiltro;
+            return currentCompany.WithoutFilter;
         }
     }
 
@@ -535,7 +660,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
     /// <returns>El resultado de la operación.</returns>
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        CompletarAuditoria();
+        CompleteAudit();
 
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
@@ -548,7 +673,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
     /// <returns>El resultado de la operación.</returns>
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        CompletarAuditoria();
+        CompleteAudit();
 
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
@@ -556,22 +681,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaActual
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    private void CompletarAuditoria()
+    private void CompleteAudit()
     {
-        var ahora = DateTime.UtcNow;
-        foreach (var entry in ChangeTracker.Entries<EntidadAuditable>())
+        var now = DateTime.UtcNow;
+        foreach (var entry in ChangeTracker.Entries<AuditableEntity>())
         {
             if (entry.State == EntityState.Added)
             {
-                entry.Entity.CreadoEl = ahora;
+                entry.Entity.CreatedAt = now;
             }
             else
             {
                 if (entry.State == EntityState.Modified)
                 {
-                    entry.Entity.ModificadoEl = ahora;
-                    entry.Property(x => x.CreadoEl).IsModified = false;
-                    entry.Property(x => x.CreadoPor).IsModified = false;
+                    entry.Entity.ModifiedAt = now;
+                    entry.Property(x => x.CreatedAt).IsModified = false;
+                    entry.Property(x => x.CreatedBy).IsModified = false;
                 }
             }
         }

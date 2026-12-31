@@ -10,44 +10,44 @@ public static partial class AppResponseCodes
             /// <summary>Identificador del reporte de telemetría recibido.</summary>
             public const string TelemetryReceived = "EndpointOperations.TelemetryReceived";
 
-            /// <summary>Mensaje PlataformaPanelConsultarEliminacionTarjeta.</summary>
-            public const string PlataformaPanelConsultarEliminacionTarjeta = "EndpointOperations.PlataformaPanelConsultarEliminacionTarjeta";
+            /// <summary>Mensaje PlatformPanelQueryDeletionCard.</summary>
+            public const string PlatformPanelQueryDeletionCard = "EndpointOperations.PlatformPanelQueryDeletionCard";
 
-            /// <summary>Mensaje PlataformaPanelConciliarTarjeta.</summary>
-            public const string PlataformaPanelConciliarTarjeta = "EndpointOperations.PlataformaPanelConciliarTarjeta";
+            /// <summary>Mensaje PlatformPanelReconcileCard.</summary>
+            public const string PlatformPanelReconcileCard = "EndpointOperations.PlatformPanelReconcileCard";
 
-            /// <summary>Mensaje PlataformaPanelListarTarjetasPendientes.</summary>
-            public const string PlataformaPanelListarTarjetasPendientes = "EndpointOperations.PlataformaPanelListarTarjetasPendientes";
+            /// <summary>Mensaje PlatformPanelListCardsPending.</summary>
+            public const string PlatformPanelListCardsPending = "EndpointOperations.PlatformPanelListCardsPending";
 
-            /// <summary>Mensaje PlataformaPanelConciliar.</summary>
-            public const string PlataformaPanelConciliar = "EndpointOperations.PlataformaPanelConciliar";
+            /// <summary>Mensaje PlatformPanelReconcile.</summary>
+            public const string PlatformPanelReconcile = "EndpointOperations.PlatformPanelReconcile";
 
-            /// <summary>Mensaje PlataformaPanelCerrarIntento.</summary>
-            public const string PlataformaPanelCerrarIntento = "EndpointOperations.PlataformaPanelCerrarIntento";
+            /// <summary>Mensaje PlatformPanelCloseAttempt.</summary>
+            public const string PlatformPanelCloseAttempt = "EndpointOperations.PlatformPanelCloseAttempt";
 
-            /// <summary>Mensaje PlataformaPanelListarIntentosPendientes.</summary>
-            public const string PlataformaPanelListarIntentosPendientes = "EndpointOperations.PlataformaPanelListarIntentosPendientes";
+            /// <summary>Mensaje PlatformPanelListAttemptsPending.</summary>
+            public const string PlatformPanelListAttemptsPending = "EndpointOperations.PlatformPanelListAttemptsPending";
 
-            /// <summary>Mensaje PlataformaPanelRevisarIncidencia.</summary>
-            public const string PlataformaPanelRevisarIncidencia = "EndpointOperations.PlataformaPanelRevisarIncidencia";
+            /// <summary>Mensaje PlatformPanelReviewIncident.</summary>
+            public const string PlatformPanelReviewIncident = "EndpointOperations.PlatformPanelReviewIncident";
 
-            /// <summary>Mensaje PlataformaPanelListarIncidencias.</summary>
-            public const string PlataformaPanelListarIncidencias = "EndpointOperations.PlataformaPanelListarIncidencias";
+            /// <summary>Mensaje PlatformPanelListIncidents.</summary>
+            public const string PlatformPanelListIncidents = "EndpointOperations.PlatformPanelListIncidents";
 
-            /// <summary>Mensaje PlataformaPanelObtener.</summary>
-            public const string PlataformaPanelObtener = "EndpointOperations.PlataformaPanelObtener";
+            /// <summary>Mensaje PlatformPanelGet.</summary>
+            public const string PlatformPanelGet = "EndpointOperations.PlatformPanelGet";
 
-            /// <summary>Mensaje PlataformaPanelListarPagosCuenta.</summary>
-            public const string PlataformaPanelListarPagosCuenta = "EndpointOperations.PlataformaPanelListarPagosCuenta";
+            /// <summary>Mensaje PlatformPanelListPaymentsAccount.</summary>
+            public const string PlatformPanelListPaymentsAccount = "EndpointOperations.PlatformPanelListPaymentsAccount";
 
-            /// <summary>Mensaje PlataformaPanelListarPeriodosCuenta.</summary>
-            public const string PlataformaPanelListarPeriodosCuenta = "EndpointOperations.PlataformaPanelListarPeriodosCuenta";
+            /// <summary>Mensaje PlatformPanelListPeriodsAccount.</summary>
+            public const string PlatformPanelListPeriodsAccount = "EndpointOperations.PlatformPanelListPeriodsAccount";
 
-            /// <summary>Mensaje PlataformaPanelListarCuentas.</summary>
-            public const string PlataformaPanelListarCuentas = "EndpointOperations.PlataformaPanelListarCuentas";
+            /// <summary>Mensaje PlatformPanelListAccounts.</summary>
+            public const string PlatformPanelListAccounts = "EndpointOperations.PlatformPanelListAccounts";
 
-            /// <summary>Mensaje ComprobantesCompartidosObtener.</summary>
-            public const string ComprobantesCompartidosObtener = "EndpointOperations.ComprobantesCompartidosObtener";
+            /// <summary>Mensaje DocumentsSharedGet.</summary>
+            public const string DocumentsSharedGet = "EndpointOperations.DocumentsSharedGet";
 
             /// <summary>Mensaje HealthGet.</summary>
             public const string HealthGet = "EndpointOperations.HealthGet";
@@ -59,336 +59,339 @@ public static partial class AppResponseCodes
             public const string HealthExternalGet = "EndpointOperations.HealthExternalGet";
 
 
-            /// <summary>Mensaje SeguridadListarPermisos.</summary>
-            public const string SeguridadListarPermisos = "EndpointOperations.SeguridadListarPermisos";
+            /// <summary>Mensaje SecurityListPermissions.</summary>
+            public const string SecurityListPermissions = "EndpointOperations.SecurityListPermissions";
 
-            /// <summary>Mensaje SeguridadListarPerfiles.</summary>
-            public const string SeguridadListarPerfiles = "EndpointOperations.SeguridadListarPerfiles";
+            /// <summary>Mensaje SecurityListRoles.</summary>
+            public const string SecurityListRoles = "EndpointOperations.SecurityListRoles";
 
-            /// <summary>Mensaje SeguridadCrearPerfil.</summary>
-            public const string SeguridadCrearPerfil = "EndpointOperations.SeguridadCrearPerfil";
+            /// <summary>Mensaje SecurityCreateRole.</summary>
+            public const string SecurityCreateRole = "EndpointOperations.SecurityCreateRole";
 
-            /// <summary>Mensaje SeguridadActualizarPerfil.</summary>
-            public const string SeguridadActualizarPerfil = "EndpointOperations.SeguridadActualizarPerfil";
+            /// <summary>Mensaje SecurityUpdateRole.</summary>
+            public const string SecurityUpdateRole = "EndpointOperations.SecurityUpdateRole";
 
-            /// <summary>Mensaje SeguridadEliminarPerfil.</summary>
-            public const string SeguridadEliminarPerfil = "EndpointOperations.SeguridadEliminarPerfil";
+            /// <summary>Mensaje SecurityDeleteRole.</summary>
+            public const string SecurityDeleteRole = "EndpointOperations.SecurityDeleteRole";
 
-            /// <summary>Mensaje SeguridadListarUsuarios.</summary>
-            public const string SeguridadListarUsuarios = "EndpointOperations.SeguridadListarUsuarios";
+            /// <summary>Mensaje SecurityListUsers.</summary>
+            public const string SecurityListUsers = "EndpointOperations.SecurityListUsers";
 
-            /// <summary>Mensaje SeguridadAgregarUsuario.</summary>
-            public const string SeguridadAgregarUsuario = "EndpointOperations.SeguridadAgregarUsuario";
+            /// <summary>Mensaje SecurityAddUser.</summary>
+            public const string SecurityAddUser = "EndpointOperations.SecurityAddUser";
 
-            /// <summary>Mensaje SeguridadActualizarAcceso.</summary>
-            public const string SeguridadActualizarAcceso = "EndpointOperations.SeguridadActualizarAcceso";
+            /// <summary>Mensaje SecurityUpdateAccess.</summary>
+            public const string SecurityUpdateAccess = "EndpointOperations.SecurityUpdateAccess";
 
-            /// <summary>Mensaje SeguridadQuitarAcceso.</summary>
-            public const string SeguridadQuitarAcceso = "EndpointOperations.SeguridadQuitarAcceso";
+            /// <summary>Mensaje SecurityRemoveAccess.</summary>
+            public const string SecurityRemoveAccess = "EndpointOperations.SecurityRemoveAccess";
 
-            /// <summary>Mensaje SeguridadRestablecerAcceso.</summary>
-            public const string SeguridadRestablecerAcceso = "EndpointOperations.SeguridadRestablecerAcceso";
+            /// <summary>Mensaje SecurityResetAccess.</summary>
+            public const string SecurityResetAccess = "EndpointOperations.SecurityResetAccess";
 
-            /// <summary>Mensaje SeguridadCuentaEstado.</summary>
-            public const string SeguridadCuentaEstado = "EndpointOperations.SeguridadCuentaEstado";
+            /// <summary>Mensaje SecurityAccountStatus.</summary>
+            public const string SecurityAccountStatus = "EndpointOperations.SecurityAccountStatus";
 
-            /// <summary>Mensaje SeguridadCuentaIniciarMfa.</summary>
-            public const string SeguridadCuentaIniciarMfa = "EndpointOperations.SeguridadCuentaIniciarMfa";
+            /// <summary>Mensaje SecurityAccountStartMfa.</summary>
+            public const string SecurityAccountStartMfa = "EndpointOperations.SecurityAccountStartMfa";
 
-            /// <summary>Mensaje SeguridadCuentaConfirmarMfa.</summary>
-            public const string SeguridadCuentaConfirmarMfa = "EndpointOperations.SeguridadCuentaConfirmarMfa";
+            /// <summary>Mensaje SecurityAccountConfirmMfa.</summary>
+            public const string SecurityAccountConfirmMfa = "EndpointOperations.SecurityAccountConfirmMfa";
 
-            /// <summary>Mensaje SeguridadCuentaRegenerarCodigos.</summary>
-            public const string SeguridadCuentaRegenerarCodigos = "EndpointOperations.SeguridadCuentaRegenerarCodigos";
+            /// <summary>Mensaje SecurityAccountRegenerateCodes.</summary>
+            public const string SecurityAccountRegenerateCodes = "EndpointOperations.SecurityAccountRegenerateCodes";
 
-            /// <summary>Mensaje SeguridadCuentaDesactivarMfa.</summary>
-            public const string SeguridadCuentaDesactivarMfa = "EndpointOperations.SeguridadCuentaDesactivarMfa";
+            /// <summary>Mensaje SecurityAccountDeactivateMfa.</summary>
+            public const string SecurityAccountDeactivateMfa = "EndpointOperations.SecurityAccountDeactivateMfa";
 
-            /// <summary>Mensaje SeguridadCuentaEnviarCodigoTelefono.</summary>
-            public const string SeguridadCuentaEnviarCodigoTelefono = "EndpointOperations.SeguridadCuentaEnviarCodigoTelefono";
+            /// <summary>Mensaje SecurityAccountSendCodePhone.</summary>
+            public const string SecurityAccountSendCodePhone = "EndpointOperations.SecurityAccountSendCodePhone";
 
-            /// <summary>Mensaje SeguridadCuentaVerificarTelefono.</summary>
-            public const string SeguridadCuentaVerificarTelefono = "EndpointOperations.SeguridadCuentaVerificarTelefono";
+            /// <summary>Mensaje SecurityAccountVerifyPhone.</summary>
+            public const string SecurityAccountVerifyPhone = "EndpointOperations.SecurityAccountVerifyPhone";
 
-            /// <summary>Mensaje SeguridadCuentaActividad.</summary>
-            public const string SeguridadCuentaActividad = "EndpointOperations.SeguridadCuentaActividad";
+            /// <summary>Mensaje SecurityAccountActivity.</summary>
+            public const string SecurityAccountActivity = "EndpointOperations.SecurityAccountActivity";
 
-            /// <summary>Mensaje SeguridadCuentaReautenticar.</summary>
-            public const string SeguridadCuentaReautenticar = "EndpointOperations.SeguridadCuentaReautenticar";
+            /// <summary>Mensaje SecurityAccountReauthenticate.</summary>
+            public const string SecurityAccountReauthenticate = "EndpointOperations.SecurityAccountReauthenticate";
 
-            /// <summary>Mensaje SolicitudesPlanPersonalizadoRegistrar.</summary>
-            public const string SolicitudesPlanPersonalizadoRegistrar = "EndpointOperations.SolicitudesPlanPersonalizadoRegistrar";
+            /// <summary>Mensaje RequestsCustomPlanRegister.</summary>
+            public const string RequestsCustomPlanRegister = "EndpointOperations.RequestsCustomPlanRegister";
 
-            /// <summary>Mensaje SolicitudesPlanPersonalizadoRetirar.</summary>
-            public const string SolicitudesPlanPersonalizadoRetirar = "EndpointOperations.SolicitudesPlanPersonalizadoRetirar";
+            /// <summary>Mensaje RequestsCustomPlanWithdraw.</summary>
+            public const string RequestsCustomPlanWithdraw = "EndpointOperations.RequestsCustomPlanWithdraw";
 
-            /// <summary>Mensaje SolicitudesPlanPersonalizadoObtenerPropuesta.</summary>
-            public const string SolicitudesPlanPersonalizadoObtenerPropuesta = "EndpointOperations.SolicitudesPlanPersonalizadoObtenerPropuesta";
+            /// <summary>Mensaje RequestsCustomPlanGetProposal.</summary>
+            public const string RequestsCustomPlanGetProposal = "EndpointOperations.RequestsCustomPlanGetProposal";
 
-            /// <summary>Mensaje SolicitudesPlanPersonalizadoHistorial.</summary>
-            public const string SolicitudesPlanPersonalizadoHistorial = "EndpointOperations.SolicitudesPlanPersonalizadoHistorial";
+            /// <summary>Mensaje RequestsCustomPlanHistory.</summary>
+            public const string RequestsCustomPlanHistory = "EndpointOperations.RequestsCustomPlanHistory";
 
-            /// <summary>Mensaje SolicitudesPlanPersonalizadoCotizarInmediata.</summary>
-            public const string SolicitudesPlanPersonalizadoCotizarInmediata = "EndpointOperations.SolicitudesPlanPersonalizadoCotizarInmediata";
+            /// <summary>Mensaje RequestsCustomPlanQuoteImmediate.</summary>
+            public const string RequestsCustomPlanQuoteImmediate = "EndpointOperations.RequestsCustomPlanQuoteImmediate";
 
-            /// <summary>Mensaje SolicitudesPlanPersonalizadoAceptar.</summary>
-            public const string SolicitudesPlanPersonalizadoAceptar = "EndpointOperations.SolicitudesPlanPersonalizadoAceptar";
+            /// <summary>Mensaje RequestsCustomPlanAccept.</summary>
+            public const string RequestsCustomPlanAccept = "EndpointOperations.RequestsCustomPlanAccept";
 
-            /// <summary>Mensaje SolicitudesPlanPersonalizadoCrearOrden.</summary>
-            public const string SolicitudesPlanPersonalizadoCrearOrden = "EndpointOperations.SolicitudesPlanPersonalizadoCrearOrden";
+            /// <summary>Mensaje RequestsCustomPlanCreateOrder.</summary>
+            public const string RequestsCustomPlanCreateOrder = "EndpointOperations.RequestsCustomPlanCreateOrder";
 
-            /// <summary>Mensaje SolicitudesPlanPersonalizadoCrearOrdenInmediata.</summary>
-            public const string SolicitudesPlanPersonalizadoCrearOrdenInmediata = "EndpointOperations.SolicitudesPlanPersonalizadoCrearOrdenInmediata";
+            /// <summary>Mensaje RequestsCustomPlanCreateOrderImmediate.</summary>
+            public const string RequestsCustomPlanCreateOrderImmediate = "EndpointOperations.RequestsCustomPlanCreateOrderImmediate";
 
-            /// <summary>Mensaje SolicitudesPlanPersonalizadoAplicarGratuita.</summary>
-            public const string SolicitudesPlanPersonalizadoAplicarGratuita = "EndpointOperations.SolicitudesPlanPersonalizadoAplicarGratuita";
+            /// <summary>Mensaje RequestsCustomPlanApplyFree.</summary>
+            public const string RequestsCustomPlanApplyFree = "EndpointOperations.RequestsCustomPlanApplyFree";
 
-            /// <summary>Mensaje SolicitudesPlanPersonalizadoListar.</summary>
-            public const string SolicitudesPlanPersonalizadoListar = "EndpointOperations.SolicitudesPlanPersonalizadoListar";
+            /// <summary>Mensaje RequestsCustomPlanList.</summary>
+            public const string RequestsCustomPlanList = "EndpointOperations.RequestsCustomPlanList";
 
-            /// <summary>Mensaje SuscripcionConsultarMediosPago.</summary>
-            public const string SuscripcionConsultarMediosPago = "EndpointOperations.SuscripcionConsultarMediosPago";
+            /// <summary>Mensaje SubscriptionQueryMethodsPayment.</summary>
+            public const string SubscriptionQueryMethodsPayment = "EndpointOperations.SubscriptionQueryMethodsPayment";
 
-            /// <summary>Mensaje SuscripcionConsultarTransferencia.</summary>
-            public const string SuscripcionConsultarTransferencia = "EndpointOperations.SuscripcionConsultarTransferencia";
+            /// <summary>Mensaje SubscriptionQueryTransfer.</summary>
+            public const string SubscriptionQueryTransfer = "EndpointOperations.SubscriptionQueryTransfer";
 
-            /// <summary>Mensaje SuscripcionListarPlanes.</summary>
-            public const string SuscripcionListarPlanes = "EndpointOperations.SuscripcionListarPlanes";
+            /// <summary>Mensaje SubscriptionListPlans.</summary>
+            public const string SubscriptionListPlans = "EndpointOperations.SubscriptionListPlans";
 
-            /// <summary>Mensaje SuscripcionObtener.</summary>
-            public const string SuscripcionObtener = "EndpointOperations.SuscripcionObtener";
+            /// <summary>Mensaje SubscriptionGet.</summary>
+            public const string SubscriptionGet = "EndpointOperations.SubscriptionGet";
 
-            /// <summary>Mensaje SuscripcionCotizar.</summary>
-            public const string SuscripcionCotizar = "EndpointOperations.SuscripcionCotizar";
+            /// <summary>Mensaje SubscriptionQuote.</summary>
+            public const string SubscriptionQuote = "EndpointOperations.SubscriptionQuote";
 
-            /// <summary>Mensaje SuscripcionCotizarCupon.</summary>
-            public const string SuscripcionCotizarCupon = "EndpointOperations.SuscripcionCotizarCupon";
+            /// <summary>Mensaje SubscriptionQuoteCoupon.</summary>
+            public const string SubscriptionQuoteCoupon = "EndpointOperations.SubscriptionQuoteCoupon";
 
-            /// <summary>Mensaje SuscripcionCotizarCambio.</summary>
-            public const string SuscripcionCotizarCambio = "EndpointOperations.SuscripcionCotizarCambio";
+            /// <summary>Mensaje SubscriptionQuoteChange.</summary>
+            public const string SubscriptionQuoteChange = "EndpointOperations.SubscriptionQuoteChange";
 
-            /// <summary>Mensaje SuscripcionCrearOrden.</summary>
-            public const string SuscripcionCrearOrden = "EndpointOperations.SuscripcionCrearOrden";
+            /// <summary>Mensaje SubscriptionCreateOrder.</summary>
+            public const string SubscriptionCreateOrder = "EndpointOperations.SubscriptionCreateOrder";
 
-            /// <summary>Mensaje SuscripcionCrearOrdenConCupon.</summary>
-            public const string SuscripcionCrearOrdenConCupon = "EndpointOperations.SuscripcionCrearOrdenConCupon";
+            /// <summary>Mensaje SubscriptionCreateOrderWithCoupon.</summary>
+            public const string SubscriptionCreateOrderWithCoupon = "EndpointOperations.SubscriptionCreateOrderWithCoupon";
 
-            /// <summary>Mensaje SuscripcionAplicarCuponSinCobro.</summary>
-            public const string SuscripcionAplicarCuponSinCobro = "EndpointOperations.SuscripcionAplicarCuponSinCobro";
+            /// <summary>Mensaje SubscriptionApplyCouponWithoutCharge.</summary>
+            public const string SubscriptionApplyCouponWithoutCharge = "EndpointOperations.SubscriptionApplyCouponWithoutCharge";
 
-            /// <summary>Mensaje SuscripcionLiberarCupon.</summary>
-            public const string SuscripcionLiberarCupon = "EndpointOperations.SuscripcionLiberarCupon";
+            /// <summary>Mensaje SubscriptionReleaseCoupon.</summary>
+            public const string SubscriptionReleaseCoupon = "EndpointOperations.SubscriptionReleaseCoupon";
 
-            /// <summary>Mensaje SuscripcionCrearOrdenCambio.</summary>
-            public const string SuscripcionCrearOrdenCambio = "EndpointOperations.SuscripcionCrearOrdenCambio";
+            /// <summary>Mensaje SubscriptionCreateOrderChange.</summary>
+            public const string SubscriptionCreateOrderChange = "EndpointOperations.SubscriptionCreateOrderChange";
 
-            /// <summary>Mensaje SuscripcionAceptarOrdenCambio.</summary>
-            public const string SuscripcionAceptarOrdenCambio = "EndpointOperations.SuscripcionAceptarOrdenCambio";
+            /// <summary>Mensaje SubscriptionAcceptOrderChange.</summary>
+            public const string SubscriptionAcceptOrderChange = "EndpointOperations.SubscriptionAcceptOrderChange";
 
-            /// <summary>Mensaje SuscripcionAplicarCambioSinCobro.</summary>
-            public const string SuscripcionAplicarCambioSinCobro = "EndpointOperations.SuscripcionAplicarCambioSinCobro";
+            /// <summary>Mensaje SubscriptionApplyChangeWithoutCharge.</summary>
+            public const string SubscriptionApplyChangeWithoutCharge = "EndpointOperations.SubscriptionApplyChangeWithoutCharge";
 
-            /// <summary>Mensaje SuscripcionListarOrdenes.</summary>
-            public const string SuscripcionListarOrdenes = "EndpointOperations.SuscripcionListarOrdenes";
+            /// <summary>Mensaje SubscriptionListOrders.</summary>
+            public const string SubscriptionListOrders = "EndpointOperations.SubscriptionListOrders";
 
-            /// <summary>Mensaje SuscripcionPrepararCheckout.</summary>
-            public const string SuscripcionPrepararCheckout = "EndpointOperations.SuscripcionPrepararCheckout";
+            /// <summary>Mensaje SubscriptionPrepareCheckout.</summary>
+            public const string SubscriptionPrepareCheckout = "EndpointOperations.SubscriptionPrepareCheckout";
 
-            /// <summary>Mensaje SuscripcionObtenerCheckout.</summary>
-            public const string SuscripcionObtenerCheckout = "EndpointOperations.SuscripcionObtenerCheckout";
+            /// <summary>Mensaje SubscriptionGetCheckout.</summary>
+            public const string SubscriptionGetCheckout = "EndpointOperations.SubscriptionGetCheckout";
 
-            /// <summary>Mensaje SuscripcionVerificarPago.</summary>
-            public const string SuscripcionVerificarPago = "EndpointOperations.SuscripcionVerificarPago";
+            /// <summary>Mensaje SubscriptionVerifyPayment.</summary>
+            public const string SubscriptionVerifyPayment = "EndpointOperations.SubscriptionVerifyPayment";
 
-            /// <summary>Mensaje SuscripcionConciliarPago.</summary>
-            public const string SuscripcionConciliarPago = "EndpointOperations.SuscripcionConciliarPago";
+            /// <summary>Mensaje SubscriptionReconcilePayment.</summary>
+            public const string SubscriptionReconcilePayment = "EndpointOperations.SubscriptionReconcilePayment";
 
-            /// <summary>Mensaje SuscripcionCrearCargo.</summary>
-            public const string SuscripcionCrearCargo = "EndpointOperations.SuscripcionCrearCargo";
+            /// <summary>Mensaje SubscriptionCreateCharge.</summary>
+            public const string SubscriptionCreateCharge = "EndpointOperations.SubscriptionCreateCharge";
 
-            /// <summary>Mensaje SuscripcionPrepararSesionIzipay.</summary>
-            public const string SuscripcionPrepararSesionIzipay = "EndpointOperations.SuscripcionPrepararSesionIzipay";
+            /// <summary>Mensaje SubscriptionPrepareSessionIzipay.</summary>
+            public const string SubscriptionPrepareSessionIzipay = "EndpointOperations.SubscriptionPrepareSessionIzipay";
 
-            /// <summary>Mensaje SuscripcionConsultarIzipay.</summary>
-            public const string SuscripcionConsultarIzipay = "EndpointOperations.SuscripcionConsultarIzipay";
+            /// <summary>Mensaje SubscriptionQueryIzipay.</summary>
+            public const string SubscriptionQueryIzipay = "EndpointOperations.SubscriptionQueryIzipay";
 
-            /// <summary>Mensaje SuscripcionContinuarCargo.</summary>
-            public const string SuscripcionContinuarCargo = "EndpointOperations.SuscripcionContinuarCargo";
+            /// <summary>Mensaje SubscriptionContinueCharge.</summary>
+            public const string SubscriptionContinueCharge = "EndpointOperations.SubscriptionContinueCharge";
 
-            /// <summary>Mensaje SuscripcionConsultarCargo.</summary>
-            public const string SuscripcionConsultarCargo = "EndpointOperations.SuscripcionConsultarCargo";
+            /// <summary>Mensaje SubscriptionQueryCharge.</summary>
+            public const string SubscriptionQueryCharge = "EndpointOperations.SubscriptionQueryCharge";
 
-            /// <summary>Mensaje SuscripcionRegistrarVoucher.</summary>
-            public const string SuscripcionRegistrarVoucher = "EndpointOperations.SuscripcionRegistrarVoucher";
+            /// <summary>Mensaje SubscriptionRegisterVoucher.</summary>
+            public const string SubscriptionRegisterVoucher = "EndpointOperations.SubscriptionRegisterVoucher";
 
-            /// <summary>Mensaje SuscripcionObtenerVoucher.</summary>
-            public const string SuscripcionObtenerVoucher = "EndpointOperations.SuscripcionObtenerVoucher";
+            /// <summary>Mensaje SubscriptionGetVoucher.</summary>
+            public const string SubscriptionGetVoucher = "EndpointOperations.SubscriptionGetVoucher";
 
-            /// <summary>Mensaje TarjetasPagoCondiciones.</summary>
-            public const string TarjetasPagoCondiciones = "EndpointOperations.TarjetasPagoCondiciones";
+            /// <summary>Mensaje PaymentCardsTerms.</summary>
+            public const string PaymentCardsTerms = "EndpointOperations.PaymentCardsTerms";
 
-            /// <summary>Mensaje TarjetasPagoListar.</summary>
-            public const string TarjetasPagoListar = "EndpointOperations.TarjetasPagoListar";
+            /// <summary>Mensaje PaymentCardsList.</summary>
+            public const string PaymentCardsList = "EndpointOperations.PaymentCardsList";
 
-            /// <summary>Mensaje TarjetasPagoRegistrar.</summary>
-            public const string TarjetasPagoRegistrar = "EndpointOperations.TarjetasPagoRegistrar";
+            /// <summary>Mensaje PaymentCardsRegister.</summary>
+            public const string PaymentCardsRegister = "EndpointOperations.PaymentCardsRegister";
 
-            /// <summary>Mensaje TarjetasPagoAceptacion.</summary>
-            public const string TarjetasPagoAceptacion = "EndpointOperations.TarjetasPagoAceptacion";
+            /// <summary>Mensaje PaymentCardsAcceptance.</summary>
+            public const string PaymentCardsAcceptance = "EndpointOperations.PaymentCardsAcceptance";
 
-            /// <summary>Mensaje TarjetasPagoDeshabilitar.</summary>
-            public const string TarjetasPagoDeshabilitar = "EndpointOperations.TarjetasPagoDeshabilitar";
+            /// <summary>Mensaje PaymentCardsDisable.</summary>
+            public const string PaymentCardsDisable = "EndpointOperations.PaymentCardsDisable";
 
-            /// <summary>Mensaje TarjetasPagoEliminarEnProveedor.</summary>
-            public const string TarjetasPagoEliminarEnProveedor = "EndpointOperations.TarjetasPagoEliminarEnProveedor";
+            /// <summary>Mensaje PaymentCardsDeleteEnProvider.</summary>
+            public const string PaymentCardsDeleteEnProvider = "EndpointOperations.PaymentCardsDeleteEnProvider";
 
 
-            /// <summary>Mensaje ApiKeysListar.</summary>
-            public const string ApiKeysListar = "EndpointOperations.ApiKeysListar";
+            /// <summary>Mensaje ApiKeysList.</summary>
+            public const string ApiKeysList = "EndpointOperations.ApiKeysList";
 
-            /// <summary>Mensaje ApiKeysCrear.</summary>
-            public const string ApiKeysCrear = "EndpointOperations.ApiKeysCrear";
+            /// <summary>Mensaje ApiKeysCreate.</summary>
+            public const string ApiKeysCreate = "EndpointOperations.ApiKeysCreate";
 
-            /// <summary>Mensaje ApiKeysRevocar.</summary>
-            public const string ApiKeysRevocar = "EndpointOperations.ApiKeysRevocar";
+            /// <summary>Mensaje ApiKeysRevoke.</summary>
+            public const string ApiKeysRevoke = "EndpointOperations.ApiKeysRevoke";
 
-            /// <summary>Mensaje AuditoriaEmpresaListar.</summary>
-            public const string AuditoriaEmpresaListar = "EndpointOperations.AuditoriaEmpresaListar";
+            /// <summary>Mensaje AuditCompanyList.</summary>
+            public const string AuditCompanyList = "EndpointOperations.AuditCompanyList";
 
-            /// <summary>Mensaje CatalogoProductosBuscarProductos.</summary>
-            public const string CatalogoProductosBuscarProductos = "EndpointOperations.CatalogoProductosBuscarProductos";
+            /// <summary>Mensaje CatalogProductsSearchProducts.</summary>
+            public const string CatalogProductsSearchProducts = "EndpointOperations.CatalogProductsSearchProducts";
 
-            /// <summary>Mensaje CatalogoProductosValidarProducto.</summary>
-            public const string CatalogoProductosValidarProducto = "EndpointOperations.CatalogoProductosValidarProducto";
+            /// <summary>Mensaje CatalogProductsValidateProduct.</summary>
+            public const string CatalogProductsValidateProduct = "EndpointOperations.CatalogProductsValidateProduct";
 
-            /// <summary>Mensaje CatalogosObtener.</summary>
-            public const string CatalogosObtener = "EndpointOperations.CatalogosObtener";
+            /// <summary>Mensaje CatalogsGet.</summary>
+            public const string CatalogsGet = "EndpointOperations.CatalogsGet";
 
-            /// <summary>Mensaje CatalogoUbigeosBuscarUbigeos.</summary>
-            public const string CatalogoUbigeosBuscarUbigeos = "EndpointOperations.CatalogoUbigeosBuscarUbigeos";
+            /// <summary>Mensaje CatalogUbigeosSearchUbigeos.</summary>
+            public const string CatalogUbigeosSearchUbigeos = "EndpointOperations.CatalogUbigeosSearchUbigeos";
 
-            /// <summary>Mensaje CredencialesEmpresaObtener.</summary>
-            public const string CredencialesEmpresaObtener = "EndpointOperations.CredencialesEmpresaObtener";
+            /// <summary>Mensaje CredentialsCompanyGet.</summary>
+            public const string CredentialsCompanyGet = "EndpointOperations.CredentialsCompanyGet";
 
-            /// <summary>Mensaje CredencialesEmpresaGuardar.</summary>
-            public const string CredencialesEmpresaGuardar = "EndpointOperations.CredencialesEmpresaGuardar";
+            /// <summary>Mensaje CredentialsCompanySave.</summary>
+            public const string CredentialsCompanySave = "EndpointOperations.CredentialsCompanySave";
 
-            /// <summary>Mensaje LotesListar.</summary>
-            public const string LotesListar = "EndpointOperations.LotesListar";
+            /// <summary>Mensaje BatchesList.</summary>
+            public const string BatchesList = "EndpointOperations.BatchesList";
 
-            /// <summary>Mensaje LotesObtener.</summary>
-            public const string LotesObtener = "EndpointOperations.LotesObtener";
+            /// <summary>Mensaje BatchesGet.</summary>
+            public const string BatchesGet = "EndpointOperations.BatchesGet";
 
-            /// <summary>Mensaje MiPerfilObtener.</summary>
-            public const string MiPerfilObtener = "EndpointOperations.MiPerfilObtener";
+            /// <summary>Mensaje MyProfileGet.</summary>
+            public const string MyProfileGet = "EndpointOperations.MyProfileGet";
 
-            /// <summary>Mensaje MiPerfilActualizar.</summary>
-            public const string MiPerfilActualizar = "EndpointOperations.MiPerfilActualizar";
+            /// <summary>Mensaje MyProfileUpdate.</summary>
+            public const string MyProfileUpdate = "EndpointOperations.MyProfileUpdate";
 
-            /// <summary>Mensaje PanelObtenerEmpresa.</summary>
-            public const string PanelObtenerEmpresa = "EndpointOperations.PanelObtenerEmpresa";
+            /// <summary>Mensaje PanelGetCompany.</summary>
+            public const string PanelGetCompany = "EndpointOperations.PanelGetCompany";
 
-            /// <summary>Mensaje PanelObtenerMultiempresa.</summary>
-            public const string PanelObtenerMultiempresa = "EndpointOperations.PanelObtenerMultiempresa";
+            /// <summary>Mensaje PanelGetMulticompany.</summary>
+            public const string PanelGetMulticompany = "EndpointOperations.PanelGetMulticompany";
 
-            /// <summary>Mensaje PanelObtenerVentas.</summary>
-            public const string PanelObtenerVentas = "EndpointOperations.PanelObtenerVentas";
+            /// <summary>Mensaje PanelGetSales.</summary>
+            public const string PanelGetSales = "EndpointOperations.PanelGetSales";
 
-            /// <summary>Mensaje PlataformaAccesoListar.</summary>
-            public const string PlataformaAccesoListar = "EndpointOperations.PlataformaAccesoListar";
+            /// <summary>Mensaje PlatformAccessList.</summary>
+            public const string PlatformAccessList = "EndpointOperations.PlatformAccessList";
 
-            /// <summary>Mensaje PlataformaAuditoriaAuditoria.</summary>
-            public const string PlataformaAuditoriaAuditoria = "EndpointOperations.PlataformaAuditoriaAuditoria";
+            /// <summary>Mensaje PlatformAuditAudit.</summary>
+            public const string PlatformAuditAudit = "EndpointOperations.PlatformAuditAudit";
 
-            /// <summary>Mensaje PlataformaAuditoriaEventosTecnicos.</summary>
-            public const string PlataformaAuditoriaEventosTecnicos = "EndpointOperations.PlataformaAuditoriaEventosTecnicos";
+            /// <summary>Mensaje PlatformAuditTechnicalEvents.</summary>
+            public const string PlatformAuditTechnicalEvents = "EndpointOperations.PlatformAuditTechnicalEvents";
 
-            /// <summary>Mensaje PlataformaCuponesListar.</summary>
-            public const string PlataformaCuponesListar = "EndpointOperations.PlataformaCuponesListar";
+            /// <summary>Mensaje PlatformCouponsList.</summary>
+            public const string PlatformCouponsList = "EndpointOperations.PlatformCouponsList";
 
-            /// <summary>Mensaje PlataformaCuponesCrear.</summary>
-            public const string PlataformaCuponesCrear = "EndpointOperations.PlataformaCuponesCrear";
+            /// <summary>Mensaje PlatformCouponsCreate.</summary>
+            public const string PlatformCouponsCreate = "EndpointOperations.PlatformCouponsCreate";
 
-            /// <summary>Mensaje PlataformaCuponesDesactivar.</summary>
-            public const string PlataformaCuponesDesactivar = "EndpointOperations.PlataformaCuponesDesactivar";
+            /// <summary>Mensaje PlatformCouponsDeactivate.</summary>
+            public const string PlatformCouponsDeactivate = "EndpointOperations.PlatformCouponsDeactivate";
 
-            /// <summary>Mensaje PlataformaDestinosTransferenciaListar.</summary>
-            public const string PlataformaDestinosTransferenciaListar = "EndpointOperations.PlataformaDestinosTransferenciaListar";
+            /// <summary>Mensaje PlatformDestinationsTransferList.</summary>
+            public const string PlatformDestinationsTransferList = "EndpointOperations.PlatformDestinationsTransferList";
 
-            /// <summary>Mensaje PlataformaDestinosTransferenciaCrear.</summary>
-            public const string PlataformaDestinosTransferenciaCrear = "EndpointOperations.PlataformaDestinosTransferenciaCrear";
+            /// <summary>Mensaje PlatformDestinationsTransferCreate.</summary>
+            public const string PlatformDestinationsTransferCreate = "EndpointOperations.PlatformDestinationsTransferCreate";
 
-            /// <summary>Mensaje PlataformaDestinosTransferenciaDesactivar.</summary>
-            public const string PlataformaDestinosTransferenciaDesactivar = "EndpointOperations.PlataformaDestinosTransferenciaDesactivar";
+            /// <summary>Mensaje PlatformDestinationsTransferDeactivate.</summary>
+            public const string PlatformDestinationsTransferDeactivate = "EndpointOperations.PlatformDestinationsTransferDeactivate";
 
-            /// <summary>Mensaje PlataformaEntidadesFinancierasListar.</summary>
-            public const string PlataformaEntidadesFinancierasListar = "EndpointOperations.PlataformaEntidadesFinancierasListar";
+            /// <summary>Mensaje PlatformFinancialInstitutionsList.</summary>
+            public const string PlatformFinancialInstitutionsList = "EndpointOperations.PlatformFinancialInstitutionsList";
 
-            /// <summary>Mensaje PlataformaEntidadesFinancierasCrear.</summary>
-            public const string PlataformaEntidadesFinancierasCrear = "EndpointOperations.PlataformaEntidadesFinancierasCrear";
+            /// <summary>Mensaje PlatformFinancialInstitutionsCreate.</summary>
+            public const string PlatformFinancialInstitutionsCreate = "EndpointOperations.PlatformFinancialInstitutionsCreate";
 
-            /// <summary>Mensaje PlataformaEntidadesFinancierasActualizar.</summary>
-            public const string PlataformaEntidadesFinancierasActualizar = "EndpointOperations.PlataformaEntidadesFinancierasActualizar";
+            /// <summary>Mensaje PlatformFinancialInstitutionsUpdate.</summary>
+            public const string PlatformFinancialInstitutionsUpdate = "EndpointOperations.PlatformFinancialInstitutionsUpdate";
 
-            /// <summary>Mensaje PlataformaPermisosListar.</summary>
-            public const string PlataformaPermisosListar = "EndpointOperations.PlataformaPermisosListar";
+            /// <summary>Mensaje PlatformPermissionsList.</summary>
+            public const string PlatformPermissionsList = "EndpointOperations.PlatformPermissionsList";
 
-            /// <summary>Mensaje PlataformaPermisosCambiar.</summary>
-            public const string PlataformaPermisosCambiar = "EndpointOperations.PlataformaPermisosCambiar";
+            /// <summary>Mensaje PlatformPermissionsChange.</summary>
+            public const string PlatformPermissionsChange = "EndpointOperations.PlatformPermissionsChange";
 
-            /// <summary>Mensaje PlataformaPlanesListar.</summary>
-            public const string PlataformaPlanesListar = "EndpointOperations.PlataformaPlanesListar";
+            /// <summary>Mensaje PlatformPlansList.</summary>
+            public const string PlatformPlansList = "EndpointOperations.PlatformPlansList";
 
-            /// <summary>Mensaje PlataformaPlanesActualizar.</summary>
-            public const string PlataformaPlanesActualizar = "EndpointOperations.PlataformaPlanesActualizar";
+            /// <summary>Mensaje PlatformPlansUpdate.</summary>
+            public const string PlatformPlansUpdate = "EndpointOperations.PlatformPlansUpdate";
 
-            /// <summary>Mensaje PlataformaPlanesActualizarBeneficios.</summary>
-            public const string PlataformaPlanesActualizarBeneficios = "EndpointOperations.PlataformaPlanesActualizarBeneficios";
+            /// <summary>Mensaje PlatformPlansUpdateBenefits.</summary>
+            public const string PlatformPlansUpdateBenefits = "EndpointOperations.PlatformPlansUpdateBenefits";
 
-            /// <summary>Mensaje PlataformaSolicitudesPlanPersonalizadoCerrar.</summary>
-            public const string PlataformaSolicitudesPlanPersonalizadoCerrar = "EndpointOperations.PlataformaSolicitudesPlanPersonalizadoCerrar";
+            /// <summary>Mensaje PlatformPlansUpdateTranslation.</summary>
+            public const string PlatformPlansUpdateTranslation = "EndpointOperations.PlatformPlansUpdateTranslation";
 
-            /// <summary>Mensaje PlataformaSolicitudesPlanPersonalizadoProponer.</summary>
-            public const string PlataformaSolicitudesPlanPersonalizadoProponer = "EndpointOperations.PlataformaSolicitudesPlanPersonalizadoProponer";
+            /// <summary>Mensaje PlatformRequestsCustomPlanClose.</summary>
+            public const string PlatformRequestsCustomPlanClose = "EndpointOperations.PlatformRequestsCustomPlanClose";
 
-            /// <summary>Mensaje PlataformaSolicitudesPlanPersonalizadoListar.</summary>
-            public const string PlataformaSolicitudesPlanPersonalizadoListar = "EndpointOperations.PlataformaSolicitudesPlanPersonalizadoListar";
+            /// <summary>Mensaje PlatformRequestsCustomPlanPropose.</summary>
+            public const string PlatformRequestsCustomPlanPropose = "EndpointOperations.PlatformRequestsCustomPlanPropose";
 
-            /// <summary>Mensaje PlataformaVouchersListar.</summary>
-            public const string PlataformaVouchersListar = "EndpointOperations.PlataformaVouchersListar";
+            /// <summary>Mensaje PlatformRequestsCustomPlanList.</summary>
+            public const string PlatformRequestsCustomPlanList = "EndpointOperations.PlatformRequestsCustomPlanList";
 
-            /// <summary>Mensaje PlataformaVouchersListarResueltos.</summary>
-            public const string PlataformaVouchersListarResueltos = "EndpointOperations.PlataformaVouchersListarResueltos";
+            /// <summary>Mensaje PlatformVouchersList.</summary>
+            public const string PlatformVouchersList = "EndpointOperations.PlatformVouchersList";
 
-            /// <summary>Mensaje PlataformaVouchersResolver.</summary>
-            public const string PlataformaVouchersResolver = "EndpointOperations.PlataformaVouchersResolver";
+            /// <summary>Mensaje PlatformVouchersListResolved.</summary>
+            public const string PlatformVouchersListResolved = "EndpointOperations.PlatformVouchersListResolved";
 
-            /// <summary>Mensaje RenovacionAutorizacionCondiciones.</summary>
-            public const string RenovacionAutorizacionCondiciones = "EndpointOperations.RenovacionAutorizacionCondiciones";
+            /// <summary>Mensaje PlatformVouchersResolve.</summary>
+            public const string PlatformVouchersResolve = "EndpointOperations.PlatformVouchersResolve";
 
-            /// <summary>Mensaje RenovacionAutorizacionProyectar.</summary>
-            public const string RenovacionAutorizacionProyectar = "EndpointOperations.RenovacionAutorizacionProyectar";
+            /// <summary>Mensaje RenewalAuthorizationTerms.</summary>
+            public const string RenewalAuthorizationTerms = "EndpointOperations.RenewalAuthorizationTerms";
 
-            /// <summary>Mensaje RenovacionAutorizacionObtener.</summary>
-            public const string RenovacionAutorizacionObtener = "EndpointOperations.RenovacionAutorizacionObtener";
+            /// <summary>Mensaje RenewalAuthorizationProject.</summary>
+            public const string RenewalAuthorizationProject = "EndpointOperations.RenewalAuthorizationProject";
 
-            /// <summary>Mensaje RenovacionAutorizacionAutorizar.</summary>
-            public const string RenovacionAutorizacionAutorizar = "EndpointOperations.RenovacionAutorizacionAutorizar";
+            /// <summary>Mensaje RenewalAuthorizationGet.</summary>
+            public const string RenewalAuthorizationGet = "EndpointOperations.RenewalAuthorizationGet";
 
-            /// <summary>Mensaje RenovacionAutorizacionRevocar.</summary>
-            public const string RenovacionAutorizacionRevocar = "EndpointOperations.RenovacionAutorizacionRevocar";
+            /// <summary>Mensaje RenewalAuthorizationAuthorize.</summary>
+            public const string RenewalAuthorizationAuthorize = "EndpointOperations.RenewalAuthorizationAuthorize";
 
-            /// <summary>Código de PlataformaPermisosBuscar.</summary>
-            public const string PlataformaPermisosBuscar = "EndpointOperations.PlataformaPermisosBuscar";
+            /// <summary>Mensaje RenewalAuthorizationRevoke.</summary>
+            public const string RenewalAuthorizationRevoke = "EndpointOperations.RenewalAuthorizationRevoke";
 
-            /// <summary>Código de PlataformaPermisosListarAsignados.</summary>
-            public const string PlataformaPermisosListarAsignados = "EndpointOperations.PlataformaPermisosListarAsignados";
+            /// <summary>Código de PlatformPermissionsSearch.</summary>
+            public const string PlatformPermissionsSearch = "EndpointOperations.PlatformPermissionsSearch";
 
-            /// <summary>Código de PlataformaPanelRehabilitarPeriodos.</summary>
-            public const string PlataformaPanelRehabilitarPeriodos = "EndpointOperations.PlataformaPanelRehabilitarPeriodos";
+            /// <summary>Código de PlatformPermissionsListAssigned.</summary>
+            public const string PlatformPermissionsListAssigned = "EndpointOperations.PlatformPermissionsListAssigned";
 
-            /// <summary>Código de PlataformaPanelTendencias.</summary>
-            public const string PlataformaPanelTendencias = "EndpointOperations.PlataformaPanelTendencias";
+            /// <summary>Código de PlatformPanelReinstatePeriods.</summary>
+            public const string PlatformPanelReinstatePeriods = "EndpointOperations.PlatformPanelReinstatePeriods";
+
+            /// <summary>Código de PlatformPanelTrends.</summary>
+            public const string PlatformPanelTrends = "EndpointOperations.PlatformPanelTrends";
         }
     }
 }

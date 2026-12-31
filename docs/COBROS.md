@@ -11,29 +11,80 @@ pasarelas están apagadas por configuración hasta validarlas con el proveedor.
   operador.
 - Todo intento de cobro se reserva antes de llamar al proveedor (bloqueo por cuenta). Un resultado desconocido nunca
   se reenvía: se concilia con la referencia del proveedor o se cierra por procedimiento administrativo.
-- Órdenes idempotentes (`claveIdempotencia`); el importe que vio el titular viaja en la orden y se revalida (precio,
+- Órdenes idempotentes (`idempotencyKey`); el importe que vio el titular viaja en la orden y se revalida (precio,
   plan, cupón, titular) bajo el bloqueo antes de cobrar.
 - Devolución total, disputa o reversión bloquean el período afectado (y los que dependan de su crédito) para revisión;
-  no se levanta solo. Un operador con `plataforma.pagos.resolver` y reautenticación lo levanta con
-  `POST /api/plataforma/panel/cuentas/{cuentaId}/rehabilitar` (motivo obligatorio, auditado), solo cuando todas las
+  no se levanta solo. Un operador con `platform.payments.resolve` y reautenticación lo levanta con
+  `POST /api/platform/panel/accounts/{accountId}/reinstate` (motivo obligatorio, auditado), solo cuando todas las
   incidencias de la cuenta ya se revisaron; se rehabilitan los períodos que aún no terminan.
 - Renovación manual: la orden de cambio "al finalizar" con el mismo plan es la renovación (el nuevo período empieza
   cuando termina el actual). El Worker avisa por correo a los propietarios 7, 3 y 1 día antes y el mismo día
-  (`alerta.renovacion-Nd` en la auditoría, una vez por día), salvo que ya exista un período siguiente; el panel y la
+  (`alert.renewal-Nd` en la auditoría, una vez por día), salvo que ya exista un período siguiente; el panel y la
   pantalla del plan muestran el mismo aviso. No cobra ni renueva nada por sí solo.
 - Reservas de cupón: el Worker libera cada hora las reservas vencidas hace más de una hora cuya orden no tiene
-  intentos de pago abiertos ni vouchers pendientes o aprobados (`suscripcion.cupon.liberar-vencida`), para devolver el
+  intentos de pago abiertos ni vouchers pendientes o aprobados (`subscription.coupon.release-expired`), para devolver el
   cupo del cupón.
 
 ## Configuración (todo apagado por defecto)
 
 | Sección | Qué controla |
 |---|---|
-| `Pagos:Transferencia:Habilitado`, `MaxBytesVoucher`, `MaxBytesSolicitudVoucher` | Recepción de constancias (PNG/JPEG, análisis ClamAV) |
-| `Pagos:Culqi:Habilitado`, `HabilitarCargosPrueba`, `Autenticacion3DS` | Checkout y cargos de prueba; 3DS solo con contrato confirmado |
-| `Pagos:Izipay:Habilitado`, `NotificacionesHabilitadas` | Sesión del formulario e IPN firmada |
-| `Pagos:Conciliacion:HorasGraciaCierre` | 0 = cierre administrativo de intentos deshabilitado |
-| `TarjetasPago` (versión y URL de condiciones) | Sin ambos, no se registran tarjetas ni se aceptan renovaciones |
+| `Payments:Transfer:Enabled`, `MaxBytesVoucher`, `MaxVoucherRequestBytes`, `FileScan` | Recepción de constancias (PNG/JPEG, análisis ClamAV) |
+| `Payments:Culqi:Enabled`, `EnableTestCharges`, `EnableTestCards`, `EnableTestRecurringCharges` | Checkout, cargos, tarjetas y cargos recurrentes de prueba |
+| `Payments:Culqi:ThreeDsAuthentication` | Continuación 3DS; solo con el contrato confirmado por Culqi |
+| `Payments:Culqi:Notifications` | Recepción de eventos de Culqi con autenticación básica |
+| `Payments:Izipay:Enabled`, `EnabledNotifications` | Sesión del formulario e IPN firmada |
+| `Payments:Reconciliation:ClosingGraceHours` | 0 = cierre administrativo de intentos deshabilitado |
+| `Payments:Cards` (versión, texto y URL de las condiciones de tarjeta y de renovación) | Sin ellos no se registran tarjetas ni se aceptan renovaciones |
+| `Payments:AutomaticRenewal` | Renovación automática con tarjeta guardada (apagada por defecto) |
+
+## Probar Culqi e Izipay en sandbox
+
+Solo con las cuentas y credenciales de **pruebas** de cada proveedor y sus **tarjetas de prueba** (aprobada, rechazada,
+con 3DS…), que publican Culqi e Izipay en su documentación. En sandbox no se mueve dinero real, así que no hace falta
+devolver nada; la devolución (extorno) se implementará cuando se defina su política.
+
+**1. Credenciales en user-secrets** (nunca en `appsettings.json`, en el chat ni en el repositorio). Se configuran una vez
+y sirven para la API y el Worker:
+
+```bash
+# Culqi (panel de integración, modo pruebas: claves que empiezan con pk_test_ y sk_test_)
+dotnet user-secrets set "Payments:Culqi:PublicKey" "<clave pública de pruebas>" --project InvoiceSystemPE.WebAPI
+dotnet user-secrets set "Payments:Culqi:PrivateKey" "<clave privada de pruebas>" --project InvoiceSystemPE.WebAPI
+dotnet user-secrets set "Payments:Culqi:Notifications:User" "<usuario que configures en el webhook de Culqi>" --project InvoiceSystemPE.WebAPI
+dotnet user-secrets set "Payments:Culqi:Notifications:Password" "<contraseña que configures en el webhook de Culqi>" --project InvoiceSystemPE.WebAPI
+
+# Izipay (back office de pruebas)
+dotnet user-secrets set "Payments:Izipay:MerchantCode" "<código de comercio de pruebas>" --project InvoiceSystemPE.WebAPI
+dotnet user-secrets set "Payments:Izipay:ApiKey" "<clave API de pruebas>" --project InvoiceSystemPE.WebAPI
+dotnet user-secrets set "Payments:Izipay:HashKey" "<clave hash de pruebas>" --project InvoiceSystemPE.WebAPI
+dotnet user-secrets set "Payments:Izipay:RsaPublicKey" "<clave pública RSA del formulario>" --project InvoiceSystemPE.WebAPI
+```
+
+**2. Encender solo lo que se va a probar**, también en user-secrets (`true`): `Payments:Culqi:Enabled`,
+`Payments:Culqi:EnableTestCharges`, `Payments:Culqi:EnableTestCards`, `Payments:Culqi:Notifications:Enabled`,
+`Payments:Izipay:Enabled` y `Payments:Izipay:EnabledNotifications`. La URL de Culqi ya viene en `appsettings.json`
+(`Payments:Culqi:UrlBase`); la de Izipay se configura con `Payments:Izipay:SessionUrl` (operación de token del ambiente
+de pruebas, según el manual de Izipay).
+
+**3. Túnel para las notificaciones.** Culqi e Izipay envían sus avisos a una URL pública HTTPS; en local se usa un
+túnel hacia la API:
+
+```bash
+cloudflared tunnel --url https://localhost:7176      # o: ngrok http https://localhost:7176
+```
+
+Con la URL que muestra el túnel (`https://<algo>.trycloudflare.com`):
+- en el panel de Culqi (pruebas), webhook: `https://<túnel>/api/notifications/culqi`, con el usuario y la contraseña
+  del paso 1;
+- en Izipay: `dotnet user-secrets set "Payments:Izipay:NotificationUrl" "https://<túnel>/api/notifications/izipay"`
+  (y la misma URL en el back office si el contrato lo pide).
+
+La URL del túnel cambia cada vez que se abre; actualizarla en ambos lados. No dejar el túnel abierto sin uso.
+
+**4. Recorrido sugerido:** orden de un plan → checkout (`POST /api/settings/plan/orders/{id}/checkout`) → pago con
+tarjeta de prueba aprobada → aviso del proveedor por el túnel → `verify-payment` → período aplicado. Repetir con una
+tarjeta rechazada (no se aplica nada) y con una tarjeta guardada (`/api/settings/plan/cards`).
 
 ## Reglas de seguridad
 
@@ -48,29 +99,58 @@ pasarelas están apagadas por configuración hasta validarlas con el proveedor.
 
 ## Contratos del titular
 
-- Plan y consumo: GET /api/configuracion/plan y GET /api/configuracion/plan/catalogo. Los campos LimitePruebaComprobantes y ComprobantesPruebaUsados abarcan todo el período de prueba.
-- Cotizaciones: POST /api/configuracion/plan/cotizacion, cotizacion-cupon y cotizacion-cambio. Presentar ciclo, precio, descuento, crédito, costo e inicio propuesto según lo que devuelva el backend; una cotización no cobra ni activa.
-- Órdenes: GET y POST /api/configuracion/plan/ordenes; POST ordenes/cupon, ordenes/cambio y rutas de aceptación, liberación o aplicación sin cobro que figuran en SuscripcionController. Conservar la clave de idempotencia durante reintentos del mismo contenido.
-- El listado de órdenes incluye estado del intento, pago verificado, período aplicado, cupón, voucher opcional e incidenciaPago opcional. PagoVerificado es confirmación histórica de pasarela y no significa ausencia de disputa, reversión o devolución posterior. Una transferencia se presenta mediante voucher.
-- Voucher: POST y GET /api/configuracion/plan/ordenes/{id}/voucher. La carga requiere aceptar condiciones y está sujeta a tamaño y análisis. Mostrar pendiente, aprobado o rechazado y su motivo. Para otra evidencia tras rechazo, solicitar una nueva orden; no reemplazar silenciosamente el archivo.
-- API keys: GET/POST /api/configuracion/api-keys y POST /api/configuracion/api-keys/{id}/revocar. Respetar plan, permisos, ambiente, reautenticación y la entrega única del secreto.
-- Plan personalizado: /api/configuracion/plan/personalizado y sus rutas para solicitudes, propuestas, aceptación, cotización y órdenes. Aceptar una propuesta no equivale a pagar ni activar el plan. Con un plan pagado vigente, la propuesta aceptada se aplica al terminar el período (`propuestas/{id}/ordenes`) o de inmediato (`{solicitudId}/cotizacion-inmediata` y `propuestas/ordenes-inmediatas`, que cobran la diferencia); una orden de importe cero desde el acceso inicial se aplica con `ordenes/{id}/aplicar-gratis`. Las órdenes indican `dePropuesta`.
-- Tarjetas: /api/configuracion/plan/tarjetas, condiciones, aceptación y retiro; renovación: /api/configuracion/plan/renovacion, condiciones, proyección, autorización y revocación. La autorización es opcional. Al revocarla, informar si el servidor devuelve cargoPendiente: un cargo ya iniciado puede requerir conciliación.
+- Plan y consumo: `GET /api/settings/plan` y `GET /api/settings/plan/catalog` (textos en el idioma de la solicitud).
+  `documentTestLimit` y `usedTestDocuments` abarcan todo el período de prueba.
+- Cotizaciones: `POST /api/settings/plan/quote`, `coupon-quote` y `change-quote`. Presentar ciclo, precio, descuento,
+  crédito, costo e inicio propuesto según lo que devuelva el backend; una cotización no cobra ni activa.
+- Órdenes: `GET` y `POST /api/settings/plan/orders`; `POST orders/coupon`, `orders/change` y sus rutas `accept`,
+  `release` y `apply-without-charge`. Conservar la clave de idempotencia durante reintentos del mismo contenido.
+- El listado de órdenes incluye estado del intento, pago verificado, período aplicado, cupón, voucher opcional e
+  incidencia de pago opcional. Un pago verificado es una confirmación histórica de la pasarela y no significa ausencia
+  de disputa, reversión o devolución posterior. Una transferencia se presenta mediante voucher.
+- Medios de pago disponibles: `GET /api/settings/plan/payment-methods`; datos para transferir: `GET .../transfer`.
+- Voucher: `POST` y `GET /api/settings/plan/orders/{id}/voucher`. La carga requiere aceptar condiciones y está sujeta a
+  tamaño y análisis. Para otra evidencia tras un rechazo, se pide una orden nueva; no se reemplaza el archivo.
+- API keys: `GET`/`POST /api/settings/api-keys` y `POST /api/settings/api-keys/{id}/revoke`. Respetar plan, permisos,
+  ambiente, reautenticación y la entrega única del secreto.
+- Plan a medida: `/api/settings/plan/custom` y sus rutas `{requestId}/proposal(s)`, `{requestId}/withdraw`,
+  `proposals/{proposalId}/accept`, `proposals/{proposalId}/orders`, `{requestId}/immediate-quote`,
+  `proposals/immediate-orders` y `orders/{orderId}/apply-free`. Aceptar una propuesta no equivale a pagar ni activar.
+- Tarjetas: `/api/settings/plan/cards` (`GET` lista, `POST` registra), `terms`, `{cardId}/acceptance`,
+  `{cardId}/disable` y `{cardId}/delete-provider`.
+- Renovación automática: `/api/settings/plan/renewal` (`GET` estado, `POST` autoriza), `terms`, `projection` y
+  `revoke`. La autorización es opcional; al revocarla, informar si el servidor devuelve un cargo pendiente.
 
 ## Checkout y seguimiento del titular
 
-- Para una orden, `POST /api/configuracion/plan/ordenes/{id}/checkout` prepara el intento y `GET` de la misma ruta recupera su estado. `POST .../{id}/verificar-pago` consulta al proveedor; el navegador no confirma el pago.
-- `POST` y `GET .../{id}/cargo-tokenizado` inician y consultan un cargo de prueba con token temporal del proveedor. La creación exige reautenticación. No reenviar un cargo con resultado desconocido. `POST .../{id}/conciliar-pago` también exige reautenticación y consulta la referencia antes de aplicar.
-- La API puede devolver pago verificado pendiente de aplicación o incidencias posteriores. Mostrar ambos estados y no sustituirlos por un mensaje de plan activado. Si la pasarela está deshabilitada, informar su indisponibilidad y mantener la opción de transferencia solo cuando el servidor la admita.
+- `POST /api/settings/plan/orders/{id}/checkout` prepara el intento y `GET` de la misma ruta recupera su estado.
+  `POST .../{id}/verify-payment` consulta al proveedor; el navegador no confirma el pago.
+- Izipay: `POST .../{id}/izipay/session` prepara el formulario y `GET .../{id}/izipay` consulta su estado.
+- `POST` y `GET .../{id}/tokenized-charge` inician y consultan un cargo con token temporal; `.../tokenized-charge/authentication`
+  continúa una vez un cargo que pidió 3DS. La creación exige reautenticación. No reenviar un cargo con resultado
+  desconocido; `POST .../{id}/reconcile-payment` (con reautenticación) consulta la referencia antes de aplicar.
+- La API puede devolver pago verificado pendiente de aplicación o incidencias posteriores: mostrar ambos estados. Si la
+  pasarela está deshabilitada, informarlo y mantener la transferencia solo cuando el servidor la admita.
 
 ## Panel de plataforma
 
-- Es independiente de los roles de empresa. Antes de mostrar o ejecutar operaciones, respetar permisos de plataforma, MFA y reautenticación requeridos por cada controlador; ocultar una acción en UI no reemplaza la autorización del servidor.
-- GET /api/plataforma/panel/tendencias?meses=12 (3 a 24): por mes de Perú, cuentas nuevas, primeras contrataciones, vencidas sin renovar, períodos aplicados con su importe y lo cobrado por pasarela menos devoluciones (auditado).
-- GET /api/plataforma/panel y /cuentas; por cuenta, /cuentas/{cuentaId}/periodos y /pagos. Los importes de períodos aplicados no equivalen a ingresos conciliados; el historial de pagos omite referencias de proveedor y muestra devoluciones e incidencias.
-- Seguimiento: `GET /api/plataforma/panel/intentos-pendientes`, `tarjetas-pendientes` e `incidencias-pago`. Las acciones de conciliación y revisión exigen permisos de resolución y reautenticación; verificar las firmas en `PlataformaPanelController` y no reenviar cobros automáticamente.
-- /api/plataforma/vouchers lista pendientes; /resueltos admite cuentaId y aprobado; /{id}/archivo descarga evidencia y /{id}/resolver requiere decisión, motivo y datos bancarios verificados cuando se aprueba. La revisión debe ser de otro operador distinto de quien envió el voucher.
-- /api/plataforma/planes y /api/plataforma/cupones administran el catálogo y promociones; /api/plataforma/planes-personalizados/solicitudes gestiona propuestas y cierres. Permisos de plataforma: `GET /api/plataforma/permisos/asignaciones`, `POST /usuarios/buscar` (correo en el cuerpo, auditado) y `POST /usuarios/{id}` para asignar o retirar con motivo; nadie cambia sus propios permisos y solo reciben permisos personas con MFA.
+- Es independiente de los roles de empresa. Respetar permisos de plataforma, MFA y reautenticación de cada controlador;
+  ocultar una acción en la interfaz no reemplaza la autorización del servidor.
+- `GET /api/platform/panel/trends?months=12` (3 a 24): por mes de Perú, cuentas nuevas, primeras contrataciones,
+  vencidas sin renovar, períodos aplicados con su importe y lo cobrado por pasarela menos devoluciones (auditado).
+- `GET /api/platform/panel` y `/accounts`; por cuenta, `/accounts/{accountId}/periods` y `/payments`. Los importes de
+  períodos aplicados no equivalen a ingresos conciliados.
+- Seguimiento: `GET /api/platform/panel/pending-attempts`, `pending-cards` y `payment-incidents`; acciones
+  `orders/{orderId}/reconcile`, `orders/{orderId}/close-attempt`, `cards/{cardId}/query-deletion`,
+  `cards/{cardId}/reconcile-record`, `payment-incidents/{paymentId}/review` y `accounts/{accountId}/reinstate`. Exigen
+  permisos de resolución y reautenticación; nunca reenvían cobros automáticamente.
+- `/api/platform/vouchers` lista pendientes; `/resolved`, `/{id}/file` y `/{id}/resolve` (decisión, motivo y datos
+  bancarios verificados al aprobar). Revisa un operador distinto de quien envió el voucher.
+- `/api/platform/plans` (con `{code}`, `{code}/benefits` y `{code}/translations/{language}`), `/api/platform/coupons`,
+  `/api/platform/custom-plans/requests`, `/api/platform/financial-institutions` y
+  `/api/platform/transfer-destinations` administran catálogo, promociones y cuentas de destino. Permisos de plataforma:
+  `GET /api/platform/permissions/assignments`, `POST users/search` (correo en el cuerpo, auditado) y
+  `POST users/{id}` para asignar o retirar con motivo; nadie cambia sus propios permisos.
 
 ## Integración en el frontend
 

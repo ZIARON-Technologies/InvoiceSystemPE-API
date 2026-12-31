@@ -17,10 +17,106 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .UseCollation("Latin1_General_100_CI_AS_SC_UTF8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Account", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ContactEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(254)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Account_PublicId");
+
+                    b.ToTable("Account", "Platform");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.AccountUser", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsOwner")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AccountId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AccountUser_AccountId_UserId");
+
+                    b.ToTable("AccountUser", "Platform");
+                });
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ApiKey", b =>
                 {
@@ -30,297 +126,84 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<byte>("Ambiente")
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("AllowsIssuance")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("AllowsQuery")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Environment")
                         .HasColumnType("tinyint");
 
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<DateTime?>("Expires")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("Expira")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("HashClave")
+                    b.Property<string>("KeyHash")
                         .IsRequired()
                         .HasMaxLength(100)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime?>("LastUsedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<string>("Nombre")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(80)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(80)");
+                        .HasColumnType("varchar(80)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<bool>("PermiteConsulta")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("PermiteEmision")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Prefijo")
+                    b.Property<string>("Prefix")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<bool>("Revocada")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("UltimoUso")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CuentaId");
-
-                    b.HasIndex("EmpresaId");
-
-                    b.HasIndex("HashClave")
-                        .IsUnique();
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.ToTable("ApiKey", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Auditoria", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<string>("Accion")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(80)");
-
-                    b.Property<int?>("ApiKeyId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Correlacion")
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
-
-                    b.Property<int?>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Detalle")
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(max)");
-
-                    b.Property<int?>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Entidad")
-                        .HasMaxLength(80)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(80)");
-
-                    b.Property<string>("EntidadId")
-                        .HasMaxLength(50)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(50)");
-
-                    b.Property<DateTime>("Fecha")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Ip")
-                        .HasMaxLength(45)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(45)");
-
-                    b.Property<string>("Resultado")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)")
-                        .HasDefaultValue("exito");
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<int?>("UsuarioId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CuentaId", "Fecha");
-
-                    b.HasIndex("EmpresaId", "Fecha");
-
-                    b.HasIndex("EmpresaId", "Accion", "Fecha");
-
-                    b.HasIndex("UsuarioId", "Fecha", "Id");
-
-                    b.ToTable("Auditoria", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.AutorizacionRenovacion", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<DateTime>("AceptadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("AceptadoPor")
+                    b.Property<Guid>("PublicId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("Ciclo")
-                        .HasColumnType("int");
-
-                    b.Property<string>("CodigoPlan")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(30)");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("HuellaCondiciones")
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal>("ImporteMaximo")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Moneda")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(3)");
-
-                    b.Property<long>("PeriodoContratadoId")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime?>("RevocadaEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("RevocadaPor")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<long>("TarjetaPagoId")
-                        .HasColumnType("bigint");
-
-                    b.Property<byte[]>("TextoCondicionesUtf8")
-                        .HasColumnType("varbinary(max)");
-
-                    b.Property<string>("UrlCondiciones")
-                        .HasMaxLength(2048)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(2048)");
-
-                    b.Property<string>("VersionCondiciones")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(40)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CuentaId")
-                        .IsUnique()
-                        .HasFilter("[RevocadaEl] IS NULL");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("PeriodoContratadoId");
-
-                    b.HasIndex("TarjetaPagoId");
-
-                    b.ToTable("AutorizacionRenovacion", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_AutorizacionRenovacion_Importe", "[ImporteMaximo] > 0");
-                        });
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Catalogo", b =>
-                {
-                    b.Property<short>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("smallint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
-
-                    b.Property<bool>("Activo")
+                    b.Property<bool>("Revoked")
                         .HasColumnType("bit");
 
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(150)");
-
-                    b.Property<string>("Numero")
-                        .IsRequired()
-                        .HasMaxLength(5)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(5)");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("Numero")
-                        .IsUnique();
+                    b.HasIndex("AccountId");
 
-                    b.ToTable("Catalogo", (string)null);
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ApiKey_KeyHash");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ApiKey_PublicId");
+
+                    b.ToTable("ApiKey", "Security");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoItem", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.AppUser", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -328,229 +211,170 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("Activo")
+                    b.Property<bool>("Active")
                         .HasColumnType("bit");
 
-                    b.Property<short>("CatalogoId")
-                        .HasColumnType("smallint");
+                    b.Property<DateTime?>("BlockedUntil")
+                        .HasColumnType("datetime2");
 
-                    b.Property<string>("Codigo")
+                    b.Property<int>("ConsecutiveLocks")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Email")
                         .IsRequired()
+                        .HasMaxLength(254)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(254)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("EmailConfirmationTokenExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EmailConfirmationTokenHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("EmailSubmissions")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EmailSubmissionsSince")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(10)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(10)");
+                        .HasColumnType("varchar(10)")
+                        .HasDefaultValue("es-PE")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Descripcion")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<string>("Extras")
-                        .HasMaxLength(1000)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(1000)");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Orden")
-                        .HasColumnType("int");
-
-                    b.Property<DateOnly?>("VigenteDesde")
-                        .HasColumnType("date");
-
-                    b.Property<DateOnly?>("VigenteHasta")
-                        .HasColumnType("date");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CatalogoId", "Codigo")
-                        .IsUnique();
-
-                    b.ToTable("CatalogoItem", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ClaveAnterior", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<long?>("LastAcceptedTotpInterval")
                         .HasColumnType("bigint");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    b.Property<DateTime?>("LastAccess")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastFailedAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MaternalSurname")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<bool>("MfaEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Names")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("PasswordChangedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(200)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<DateTime>("ReemplazadaEl")
+                    b.Property<DateTime?>("PasswordRecoveryTokenExpiresAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("UsuarioId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UsuarioId", "ReemplazadaEl");
-
-                    b.ToTable("ClaveAnterior", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Cliente", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Correo")
-                        .HasMaxLength(254)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(254)");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Direccion")
-                        .HasMaxLength(250)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(250)");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
-
-                    b.Property<string>("NumeroDocumento")
-                        .IsRequired()
-                        .HasMaxLength(15)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(15)");
-
-                    b.Property<string>("Telefono")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("TipoDocumentoIdentidad")
-                        .IsRequired()
-                        .HasMaxLength(1)
-                        .IsUnicode(false)
-                        .HasColumnType("char(1)")
-                        .IsFixedLength();
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("EmpresaId", "TipoDocumentoIdentidad", "NumeroDocumento")
-                        .IsUnique();
-
-                    b.ToTable("Cliente", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CodigoRecuperacionMfa", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("HashCodigo")
-                        .IsRequired()
+                    b.Property<string>("PasswordRecoveryTokenHash")
                         .HasMaxLength(64)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<DateTime?>("UsadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("UsuarioId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("HashCodigo")
-                        .IsUnique();
-
-                    b.HasIndex("UsuarioId");
-
-                    b.ToTable("CodigoRecuperacionMfa", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CodigoVerificacion", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime?>("ConsumidoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("Expira")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("HashCodigo")
+                    b.Property<string>("PaternalSurname")
                         .IsRequired()
-                        .HasMaxLength(200)
+                        .HasMaxLength(80)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("varchar(80)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<int>("Intentos")
-                        .HasColumnType("int");
+                    b.Property<DateTime?>("PendingTotpExpiresAt")
+                        .HasColumnType("datetime2");
 
-                    b.Property<byte>("Proposito")
-                        .HasColumnType("tinyint");
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<int>("UsuarioId")
-                        .HasColumnType("int");
+                    b.Property<bool>("PhoneVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ProtectedPendingTotpSecret")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("ProtectedTotpSecret")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UsuarioId", "Proposito", "Expira");
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AppUser_Email");
 
-                    b.ToTable("CodigoVerificacion", (string)null);
+                    b.HasIndex("EmailConfirmationTokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AppUser_EmailConfirmationTokenHash")
+                        .HasFilter("[EmailConfirmationTokenHash] IS NOT NULL");
+
+                    b.HasIndex("PasswordRecoveryTokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AppUser_PasswordRecoveryTokenHash")
+                        .HasFilter("[PasswordRecoveryTokenHash] IS NOT NULL");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AppUser_PublicId");
+
+                    b.ToTable("AppUser", "Security");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Comprobante", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.AuditLog", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -558,232 +382,1074 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<decimal>("AnticiposExonerado")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int?>("AccountId")
+                        .HasColumnType("int");
 
-                    b.Property<decimal>("AnticiposGravado")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("AnticiposInafecto")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
                     b.Property<int?>("ApiKeyId")
                         .HasColumnType("int");
 
-                    b.Property<string>("ClaveIdempotencia")
-                        .HasMaxLength(80)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(80)");
-
-                    b.Property<string>("ClienteCorreo")
-                        .HasMaxLength(254)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(254)");
-
-                    b.Property<string>("ClienteDireccion")
-                        .HasMaxLength(250)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(250)");
-
-                    b.Property<int?>("ClienteId")
+                    b.Property<int?>("CompanyId")
                         .HasColumnType("int");
 
-                    b.Property<string>("ClienteNombre")
+                    b.Property<string>("Correlation")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Detail")
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(max)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Entity")
+                        .HasMaxLength(80)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("EntityId")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(45)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(45)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("success")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId", "Date");
+
+                    b.HasIndex("CompanyId", "Date");
+
+                    b.HasIndex("CompanyId", "Action", "Date");
+
+                    b.HasIndex("UserId", "Date", "Id");
+
+                    b.ToTable("AuditLog", "Audit");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Company", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(250)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<bool>("CompleteSettings")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("DetractionAccount")
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("District")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(254)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<byte>("Environment")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("EstablishmentCode")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("char(4)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("LegalName")
                         .IsRequired()
                         .HasMaxLength(200)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("ClienteNumeroDocumento")
+                    b.Property<string>("LogoPath")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Neighborhood")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<byte>("PrintFormat")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Province")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Ruc")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("char(11)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<byte>("SubmissionMode")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("TradeName")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Ubigeo")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("char(6)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("WebSite")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Company_PublicId");
+
+                    b.HasIndex("AccountId", "Ruc")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Company_AccountId_Ruc");
+
+                    b.ToTable("Company", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CompanyCredential", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CertificateExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CertificateSecret")
+                        .HasMaxLength(150)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("HolderCertificate")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OseUrl")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("SolPasswordSecret")
+                        .HasMaxLength(150)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("SolUser")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CompanyCredential_CompanyId");
+
+                    b.ToTable("CompanyCredential", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CompanyUser", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CompanyId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CompanyUser_CompanyId_UserId");
+
+                    b.ToTable("CompanyUser", "Security");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CouponRedemption", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("CouponId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Discount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<long>("OrderId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Percentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTime?>("ReservationExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CouponRedemption_OrderId");
+
+                    b.HasIndex("CouponId", "Status", "ReservationExpiresAt");
+
+                    b.ToTable("CouponRedemption", "Platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_CouponRedemption_Rules", "[Status] IN (1,2,3) AND [Percentage] > 0 AND [Percentage] <= 100 AND [Discount] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CustomPlanProposal", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AcceptedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AllowsApi")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("BasePlanCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<short>("BasePlanId")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("BasePlanName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(3)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("Cycle")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("MaxCompanies")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxDocuments")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxUsers")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("RenewalPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ReplacedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("RequestId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Terms")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BasePlanId");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomPlanProposal_PublicId");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomPlanProposal_RequestId")
+                        .HasFilter("[ReplacedAt] IS NULL");
+
+                    b.HasIndex("RequestId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomPlanProposal_RequestId_Version");
+
+                    b.ToTable("CustomPlanProposal", "Platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_CustomPlanProposal_Limits", "[Price] >= 0 AND ([RenewalPrice] IS NULL OR [RenewalPrice] > 0) AND ([MaxCompanies] IS NULL OR [MaxCompanies] > 0) AND ([MaxUsers] IS NULL OR [MaxUsers] > 0) AND ([MaxDocuments] IS NULL OR [MaxDocuments] > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CustomPlanRequest", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ClosedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClosingReason")
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("Companies")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("MonthlyDocuments")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("RequiresApi")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Users")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("WithdrawnAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("WithdrawnBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomPlanRequest_PublicId");
+
+                    b.HasIndex("AccountId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomPlanRequest_AccountId_IdempotencyKey");
+
+                    b.ToTable("CustomPlanRequest", "Platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_CustomPlanRequest_Quantities", "[Companies] > 0 AND [Users] > 0 AND [MonthlyDocuments] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Customer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(250)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(250)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DocumentNumber")
                         .IsRequired()
                         .HasMaxLength(15)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(15)");
+                        .HasColumnType("varchar(15)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("ClienteTipoDocumento")
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(254)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("IdentityDocumentType")
                         .IsRequired()
                         .HasMaxLength(1)
                         .IsUnicode(false)
                         .HasColumnType("char(1)")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("CodigoHash")
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("DescuentoGlobal")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("DetraccionCodigo")
-                        .HasMaxLength(3)
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
                         .IsUnicode(false)
-                        .HasColumnType("char(3)")
-                        .IsFixedLength();
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("DetraccionCuenta")
-                        .HasMaxLength(30)
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(30)");
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("DetraccionMedioPago")
-                        .HasMaxLength(3)
-                        .IsUnicode(false)
-                        .HasColumnType("char(3)")
-                        .IsFixedLength();
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<decimal?>("DetraccionMonto")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                    b.HasKey("Id");
 
-                    b.Property<decimal?>("DetraccionPorcentaje")
-                        .HasPrecision(6, 3)
-                        .HasColumnType("decimal(6,3)");
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Customer_PublicId");
 
-                    b.Property<int?>("DocModificadoNumero")
+                    b.HasIndex("CompanyId", "IdentityDocumentType", "DocumentNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Customer_CompanyId_IdentityDocumentType_DocumentNumber");
+
+                    b.ToTable("Customer", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DailySummary", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AttemptQuery")
                         .HasColumnType("int");
 
-                    b.Property<string>("DocModificadoSerie")
+                    b.Property<string>("CdrPath")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("GenerationDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Identifier")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("ReferenceDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("ResponseDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SequenceNumber")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("SubmissionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SunatCode")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("SunatMessage")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Ticket")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("XmlPath")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Identifier")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DailySummary_CompanyId_Identifier");
+
+                    b.HasIndex("Status", "NextAttemptAt");
+
+                    b.ToTable("DailySummary", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DailySummaryLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Condition")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long>("DailySummaryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("DocumentId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("DailySummaryId", "DocumentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DailySummaryLine_DailySummaryId_DocumentId");
+
+                    b.ToTable("DailySummaryLine", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DespatchAdvice", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ArrivalAddress")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("ArrivalEstablishmentCode")
                         .HasMaxLength(4)
                         .IsUnicode(false)
                         .HasColumnType("char(4)")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("DocModificadoTipo")
-                        .HasMaxLength(2)
+                    b.Property<string>("ArrivalUbigeo")
+                        .IsRequired()
+                        .HasMaxLength(6)
                         .IsUnicode(false)
-                        .HasColumnType("char(2)")
-                        .IsFixedLength();
+                        .HasColumnType("char(6)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<long?>("DocumentoModificadoId")
-                        .HasColumnType("bigint");
+                    b.Property<string>("BuyerDocumentNumber")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<int>("EmpresaId")
+                    b.Property<string>("BuyerDocumentType")
+                        .HasMaxLength(1)
+                        .IsUnicode(false)
+                        .HasColumnType("char(1)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("BuyerName")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("CarrierLegalName")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("CarrierMtcRecord")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("CarrierRuc")
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(11)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("CdrPath")
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
-                    b.Property<bool>("EsAnticipo")
-                        .HasColumnType("bit");
-
-                    b.Property<byte>("Estado")
-                        .HasColumnType("tinyint");
-
-                    b.Property<DateTime>("FechaEmision")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime?>("FechaEnvio")
-                        .HasColumnType("datetime2");
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
 
-                    b.Property<DateTime?>("FechaRespuesta")
-                        .HasColumnType("datetime2");
+                    b.Property<string>("DepartureAddress")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<DateOnly?>("FechaVencimiento")
-                        .HasColumnType("date");
+                    b.Property<string>("DepartureEstablishmentCode")
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("char(4)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<byte>("FormaPago")
-                        .HasColumnType("tinyint");
+                    b.Property<string>("DepartureUbigeo")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("char(6)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("HuellaIdempotencia")
+                    b.Property<string>("DriverDocumentNumber")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("DriverDocumentType")
+                        .HasMaxLength(1)
+                        .IsUnicode(false)
+                        .HasColumnType("char(1)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("DriverLicense")
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("DriverNames")
+                        .HasMaxLength(250)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(250)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("DriverSurnames")
+                        .HasMaxLength(250)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(250)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("FreightPayer")
+                        .HasMaxLength(15)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(15)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal>("GrossWeight")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("HashCode")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("IdempotencyFingerprint")
                         .HasMaxLength(64)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(80)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<int>("IntentosEnvio")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime>("IssueDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
+                    b.Property<bool>("LM1Vehicle")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<string>("Moneda")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .IsUnicode(false)
-                        .HasColumnType("char(3)")
-                        .IsFixedLength();
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("datetime2");
 
-                    b.Property<string>("MontoEnLetras")
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Observations")
+                        .HasMaxLength(250)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(250)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("PayerDocumentNumber")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("PayerDocumentType")
+                        .HasMaxLength(1)
+                        .IsUnicode(false)
+                        .HasColumnType("char(1)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("PayerName")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("PdfPath")
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("ProviderDocumentNumber")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("ProviderDocumentType")
+                        .HasMaxLength(1)
+                        .IsUnicode(false)
+                        .HasColumnType("char(1)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("ProviderName")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("QrLink")
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("ReasonDescription")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("RecipientDocumentNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("RecipientDocumentType")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .IsUnicode(false)
+                        .HasColumnType("char(1)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("RecipientName")
                         .IsRequired()
                         .HasMaxLength(300)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("MotivoCodigo")
-                        .HasMaxLength(2)
-                        .IsUnicode(false)
-                        .HasColumnType("char(2)")
-                        .IsFixedLength();
-
-                    b.Property<string>("MotivoDescripcion")
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<int>("Numero")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Observaciones")
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<byte>("Origen")
-                        .HasColumnType("tinyint");
-
-                    b.Property<decimal?>("PercepcionBase")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("PercepcionCodigo")
-                        .HasMaxLength(2)
-                        .IsUnicode(false)
-                        .HasColumnType("char(2)")
-                        .IsFixedLength();
-
-                    b.Property<decimal?>("PercepcionMonto")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal?>("PercepcionPorcentaje")
-                        .HasPrecision(6, 3)
-                        .HasColumnType("decimal(6,3)");
-
-                    b.Property<decimal?>("PercepcionTotal")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("PorcentajeIgv")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<DateTime?>("ProximoIntento")
+                    b.Property<DateTime?>("ResponseDate")
                         .HasColumnType("datetime2");
-
-                    b.Property<decimal?>("RetencionBase")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal?>("RetencionMonto")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal?>("RetencionPorcentaje")
-                        .HasPrecision(6, 3)
-                        .HasColumnType("decimal(6,3)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -791,85 +1457,585 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<string>("RutaCdr")
+                    b.Property<string>("SenderDocumentNumber")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("SenderDocumentType")
+                        .HasMaxLength(1)
+                        .IsUnicode(false)
+                        .HasColumnType("char(1)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("SenderName")
                         .HasMaxLength(300)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("RutaPdf")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("RutaXml")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("Serie")
+                    b.Property<string>("Series")
                         .IsRequired()
                         .HasMaxLength(4)
                         .IsUnicode(false)
                         .HasColumnType("char(4)")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("SunatCodigo")
-                        .HasMaxLength(10)
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("SubmissionAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("SubmissionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SunatCode")
+                        .HasMaxLength(20)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(10)");
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("SunatMensaje")
+                    b.Property<string>("SunatMessage")
                         .HasMaxLength(1000)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(1000)");
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("SunatObservaciones")
+                    b.Property<string>("SunatTicket")
+                        .HasMaxLength(50)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(max)");
+                        .HasColumnType("varchar(50)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<decimal?>("TipoCambio")
-                        .HasPrecision(9, 3)
-                        .HasColumnType("decimal(9,3)");
-
-                    b.Property<string>("TipoDocumento")
+                    b.Property<string>("TransferReason")
                         .IsRequired()
                         .HasMaxLength(2)
                         .IsUnicode(false)
                         .HasColumnType("char(2)")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("TipoOperacion")
+                    b.Property<DateTime>("TransferStartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TransportMode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<byte>("Type")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("VehiclePlate")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("WeightUnit")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("XmlPath")
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DespatchAdvice_PublicId");
+
+                    b.HasIndex("CompanyId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DespatchAdvice_CompanyId_IdempotencyKey")
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
+
+                    b.HasIndex("CompanyId", "Type", "Series", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DespatchAdvice_CompanyId_Type_Series_Number");
+
+                    b.ToTable("DespatchAdvice", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DespatchAdviceLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<long>("DespatchAdviceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<short>("Order")
+                        .HasColumnType("smallint");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 10)
+                        .HasColumnType("decimal(18,10)");
+
+                    b.Property<string>("UnitOfMeasure")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DespatchAdviceId");
+
+                    b.HasIndex("CompanyId", "DespatchAdviceId", "Order")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DespatchAdviceLine_CompanyId_DespatchAdviceId_Order");
+
+                    b.ToTable("DespatchAdviceLine", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DespatchAdviceRelatedDocument", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<long>("DespatchAdviceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("IssuerRuc")
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("char(11)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<short>("Order")
+                        .HasColumnType("smallint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DespatchAdviceId");
+
+                    b.HasIndex("CompanyId", "DespatchAdviceId", "Order")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DespatchAdviceRelatedDocument_CompanyId_DespatchAdviceId_Order");
+
+                    b.ToTable("DespatchAdviceRelatedDocument", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Document", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AccountDetraction")
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("AmountInWords")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int?>("ApiKeyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CdrPath")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("CustomerAddress")
+                        .HasMaxLength(250)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(250)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("CustomerDocumentNumber")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(15)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("CustomerDocumentType")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .IsUnicode(false)
+                        .HasColumnType("char(1)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("CustomerEmail")
+                        .HasMaxLength(254)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(254)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("DescriptionReason")
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal?>("DetractionAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DetractionCode")
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("DetractionPaymentMethod")
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal?>("DetractionPercentage")
+                        .HasPrecision(6, 3)
+                        .HasColumnType("decimal(6,3)");
+
+                    b.Property<decimal>("DiscountsTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("ExchangeRate")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal>("ExemptPrepayments")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ExemptTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ExportTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("FreeTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("GlobalDiscount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("HashCode")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("IdempotencyFingerprint")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(80)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal>("IgvPercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("IsPrepayment")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("IssueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ModifiedDocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("ModifiedDocumentNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedDocumentSeries")
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("char(4)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("ModifiedDocumentType")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("NontaxablePrepayments")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("NontaxableTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Observations")
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("OperationType")
                         .IsRequired()
                         .HasMaxLength(4)
                         .IsUnicode(false)
                         .HasColumnType("char(4)")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<byte>("PaymentTerms")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("PdfPath")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal?>("PerceptionAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("PerceptionBase")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PerceptionCode")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal?>("PerceptionPercentage")
+                        .HasPrecision(6, 3)
+                        .HasColumnType("decimal(6,3)");
+
+                    b.Property<decimal>("PrepaymentsTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReasonCode")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ResponseDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<decimal>("SalePriceTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Series")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("char(4)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<byte>("Source")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("SubmissionAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("SubmissionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SunatCode")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("SunatMessage")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("SunatObservations")
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(max)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal>("TaxablePrepayments")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxableTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxesTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("Total")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("TotalAnticipos")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("TotalDescuentos")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("TotalExonerado")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("TotalExportacion")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("TotalGratuito")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("TotalGravado")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -881,46 +2047,59 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal>("TotalImpuestos")
+                    b.Property<decimal?>("TotalPerception")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal>("TotalInafecto")
+                    b.Property<decimal?>("WithholdingAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal>("TotalPrecioVenta")
+                    b.Property<decimal?>("WithholdingBase")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("WithholdingPercentage")
+                        .HasPrecision(6, 3)
+                        .HasColumnType("decimal(6,3)");
+
+                    b.Property<string>("XmlPath")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ApiKeyId");
 
-                    b.HasIndex("ClienteId");
+                    b.HasIndex("CustomerId");
 
-                    b.HasIndex("DocumentoModificadoId");
+                    b.HasIndex("ModifiedDocumentId");
 
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("EmpresaId", "ClaveIdempotencia")
+                    b.HasIndex("PublicId")
                         .IsUnique()
-                        .HasFilter("[ClaveIdempotencia] IS NOT NULL");
+                        .HasDatabaseName("UX_Document_PublicId");
 
-                    b.HasIndex("EmpresaId", "Estado");
+                    b.HasIndex("CompanyId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Document_CompanyId_IdempotencyKey")
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
 
-                    b.HasIndex("EmpresaId", "FechaEmision");
+                    b.HasIndex("CompanyId", "IssueDate");
 
-                    b.HasIndex("Estado", "ProximoIntento");
+                    b.HasIndex("CompanyId", "Status");
 
-                    b.HasIndex("EmpresaId", "TipoDocumento", "Serie", "Numero")
-                        .IsUnique();
+                    b.HasIndex("Status", "NextAttemptAt");
 
-                    b.ToTable("Comprobante", (string)null);
+                    b.HasIndex("CompanyId", "DocumentType", "Series", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Document_CompanyId_DocumentType_Series_Number");
+
+                    b.ToTable("Document", "Billing");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteAnticipo", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DocumentInstallment", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -928,105 +2107,32 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<long>("AnticipoId")
-                        .HasColumnType("bigint");
-
-                    b.Property<long>("ComprobanteId")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("Exonerado")
+                    b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<DateOnly>("FechaPago")
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("DocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly>("DueDate")
                         .HasColumnType("date");
 
-                    b.Property<decimal>("Gravado")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("Inafecto")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Orden")
-                        .HasColumnType("int");
-
-                    b.Property<string>("SerieNumero")
-                        .IsRequired()
-                        .HasMaxLength(13)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(13)");
-
-                    b.Property<string>("TipoDocumento")
-                        .IsRequired()
-                        .HasMaxLength(2)
-                        .IsUnicode(false)
-                        .HasColumnType("char(2)")
-                        .IsFixedLength();
-
-                    b.Property<decimal>("Total")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AnticipoId");
-
-                    b.HasIndex("ComprobanteId", "Orden")
-                        .IsUnique();
-
-                    b.ToTable("ComprobanteAnticipo", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteCuota", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("ComprobanteId")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<DateOnly>("FechaVencimiento")
-                        .HasColumnType("date");
-
-                    b.Property<decimal>("Monto")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("Numero")
+                    b.Property<int>("Number")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ComprobanteId", "Numero")
-                        .IsUnique();
+                    b.HasIndex("DocumentId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DocumentInstallment_DocumentId_Number");
 
-                    b.ToTable("ComprobanteCuota", (string)null);
+                    b.ToTable("DocumentInstallment", "Billing");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteItem", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DocumentLine", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -1034,35 +2140,28 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<decimal>("Cantidad")
-                        .HasPrecision(18, 10)
-                        .HasColumnType("decimal(18,10)");
-
-                    b.Property<string>("Codigo")
+                    b.Property<string>("Code")
                         .HasMaxLength(30)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(30)");
+                        .HasColumnType("varchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("CodigoProductoSunat")
-                        .HasMaxLength(8)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(8)");
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
 
-                    b.Property<long>("ComprobanteId")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("Descripcion")
+                    b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<decimal>("Descuento")
+                    b.Property<decimal>("Discount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
+                    b.Property<long>("DocumentId")
+                        .HasColumnType("bigint");
 
                     b.Property<decimal>("Icbper")
                         .HasPrecision(18, 2)
@@ -1072,177 +2171,146 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("Orden")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("PorcentajeIgv")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<decimal>("PrecioUnitario")
-                        .HasPrecision(18, 10)
-                        .HasColumnType("decimal(18,10)");
-
-                    b.Property<int?>("ProductoId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("TipoAfectacionIgv")
+                    b.Property<string>("IgvAffectationType")
                         .IsRequired()
                         .HasMaxLength(2)
                         .IsUnicode(false)
                         .HasColumnType("char(2)")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal>("IgvPercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 10)
+                        .HasColumnType("decimal(18,10)");
+
+                    b.Property<decimal>("SaleValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("SunatProductCode")
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
                     b.Property<decimal>("Total")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<string>("UnidadMedida")
+                    b.Property<string>("UnitOfMeasure")
                         .IsRequired()
                         .HasMaxLength(3)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(3)");
+                        .HasColumnType("varchar(3)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<decimal>("ValorUnitario")
+                    b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 10)
                         .HasColumnType("decimal(18,10)");
 
-                    b.Property<decimal>("ValorVenta")
+                    b.Property<decimal>("UnitValue")
+                        .HasPrecision(18, 10)
+                        .HasColumnType("decimal(18,10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("DocumentId", "Order")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DocumentLine_DocumentId_Order");
+
+                    b.ToTable("DocumentLine", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DocumentPrepayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<long>("DocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal>("Exempt")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Nontaxable")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("PaymentDate")
+                        .HasColumnType("date");
+
+                    b.Property<long>("PrepaymentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SeriesNumber")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(13)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal>("Taxable")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Total")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductoId");
+                    b.HasIndex("PrepaymentId");
 
-                    b.HasIndex("ComprobanteId", "Orden")
-                        .IsUnique();
+                    b.HasIndex("DocumentId", "Order")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DocumentPrepayment_DocumentId_Order");
 
-                    b.ToTable("ComprobanteItem", (string)null);
+                    b.ToTable("DocumentPrepayment", "Billing");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBaja", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<int>("Correlativo")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<byte>("Estado")
-                        .HasColumnType("tinyint");
-
-                    b.Property<DateTime?>("FechaEnvio")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateOnly>("FechaGeneracion")
-                        .HasColumnType("date");
-
-                    b.Property<DateOnly>("FechaReferencia")
-                        .HasColumnType("date");
-
-                    b.Property<DateTime?>("FechaRespuesta")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Identificador")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<int>("IntentosConsulta")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ProximoIntento")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("RutaCdr")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("RutaXml")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("SunatCodigo")
-                        .HasMaxLength(10)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(10)");
-
-                    b.Property<string>("SunatMensaje")
-                        .HasMaxLength(1000)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(1000)");
-
-                    b.Property<string>("Ticket")
-                        .HasMaxLength(50)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(50)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EmpresaId", "Identificador")
-                        .IsUnique();
-
-                    b.HasIndex("Estado", "ProximoIntento");
-
-                    b.ToTable("ComunicacionBaja", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBajaDetalle", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("ComprobanteId")
-                        .HasColumnType("bigint");
-
-                    b.Property<long>("ComunicacionBajaId")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Motivo")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ComprobanteId");
-
-                    b.HasIndex("ComunicacionBajaId", "ComprobanteId")
-                        .IsUnique();
-
-                    b.ToTable("ComunicacionBajaDetalle", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Cuenta", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DocumentSeries", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1250,516 +2318,59 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("Activo")
+                    b.Property<bool>("Active")
                         .HasColumnType("bit");
 
-                    b.Property<string>("CorreoContacto")
-                        .IsRequired()
-                        .HasMaxLength(254)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(254)");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(150)");
-
-                    b.Property<string>("Telefono")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.ToTable("Cuenta", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CuentaUsuario", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("EsPropietario")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("UsuarioId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UsuarioId");
-
-                    b.HasIndex("CuentaId", "UsuarioId")
-                        .IsUnique();
-
-                    b.ToTable("CuentaUsuario", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CuponPromocional", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(40)");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("DuracionDias")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("DuracionMeses")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int?>("MaxUsos")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<short?>("PlanId")
-                        .HasColumnType("smallint");
-
-                    b.Property<decimal>("Porcentaje")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<DateTime>("VigenteDesde")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("VigenteHasta")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Codigo")
-                        .IsUnique();
-
-                    b.HasIndex("CuentaId");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("PlanId");
-
-                    b.ToTable("CuponPromocional", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_CuponPromocional_Reglas", "[Porcentaje] > 0 AND [Porcentaje] <= 100 AND ([VigenteHasta] IS NULL OR [VigenteHasta] > [VigenteDesde]) AND ([DuracionDias] IS NULL OR [DuracionDias] > 0) AND ([DuracionMeses] IS NULL OR [DuracionMeses] > 0) AND ([DuracionDias] IS NULL OR [DuracionMeses] IS NULL) AND ([MaxUsos] IS NULL OR [MaxUsos] > 0)");
-                        });
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DesafioMfa", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("CodigoTelefonoEnviado")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("ConsumidoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("Expira")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Intentos")
-                        .HasColumnType("int");
-
-                    b.Property<int>("UsuarioId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("UsuarioId", "Expira");
-
-                    b.ToTable("DesafioMfa", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DestinoTransferencia", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Activo")
-                        .IsConcurrencyToken()
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Cci")
-                        .HasMaxLength(34)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(34)");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Entidad")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(150)");
-
-                    b.Property<int>("EntidadFinancieraId")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Moneda")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(3)");
-
-                    b.Property<string>("NumeroCuenta")
-                        .IsRequired()
-                        .HasMaxLength(34)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(34)");
-
-                    b.Property<string>("Titular")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EntidadFinancieraId");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.ToTable("DestinoTransferencia", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Empresa", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<byte>("Ambiente")
-                        .HasColumnType("tinyint");
-
-                    b.Property<string>("CodigoEstablecimiento")
+                    b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(4)
                         .IsUnicode(false)
                         .HasColumnType("char(4)")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<bool>("ConfiguracionCompleta")
-                        .HasColumnType("bit");
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
 
-                    b.Property<string>("Correo")
-                        .HasMaxLength(254)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(254)");
-
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int?>("CreatedBy")
                         .HasColumnType("int");
 
-                    b.Property<string>("CuentaDetracciones")
-                        .HasMaxLength(30)
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(2)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(30)");
+                        .HasColumnType("char(2)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<int>("CuentaId")
+                    b.Property<int>("LastNumber")
                         .HasColumnType("int");
 
-                    b.Property<string>("Departamento")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(50)");
-
-                    b.Property<string>("Direccion")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(250)");
-
-                    b.Property<string>("Distrito")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(50)");
-
-                    b.Property<byte>("FormatoImpresion")
-                        .HasColumnType("tinyint");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("LogoRuta")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<byte>("ModoEnvio")
-                        .HasColumnType("tinyint");
-
-                    b.Property<string>("NombreComercial")
-                        .HasMaxLength(200)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
-
-                    b.Property<string>("Provincia")
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(50)");
-
-                    b.Property<string>("RazonSocial")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
-
-                    b.Property<string>("Ruc")
-                        .IsRequired()
-                        .HasMaxLength(11)
-                        .IsUnicode(false)
-                        .HasColumnType("char(11)")
-                        .IsFixedLength();
-
-                    b.Property<string>("SitioWeb")
-                        .HasMaxLength(200)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
-
-                    b.Property<string>("Telefono")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("Ubigeo")
-                        .IsRequired()
-                        .HasMaxLength(6)
-                        .IsUnicode(false)
-                        .HasColumnType("char(6)")
-                        .IsFixedLength();
-
-                    b.Property<string>("Urbanizacion")
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
+                    b.HasIndex("CompanyId", "DocumentType", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DocumentSeries_CompanyId_DocumentType_Code");
 
-                    b.HasIndex("CuentaId", "Ruc")
-                        .IsUnique();
-
-                    b.ToTable("Empresa", (string)null);
+                    b.ToTable("DocumentSeries", "Billing");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaCredencial", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("CertificadoTitular")
-                        .HasMaxLength(200)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
-
-                    b.Property<DateTime?>("CertificadoVence")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("OseUrl")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("SecretoCertificado")
-                        .HasMaxLength(150)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(150)");
-
-                    b.Property<string>("SecretoClaveSol")
-                        .HasMaxLength(150)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(150)");
-
-                    b.Property<string>("UsuarioSol")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EmpresaId")
-                        .IsUnique();
-
-                    b.ToTable("EmpresaCredencial", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaUsuario", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("BajaEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PerfilId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("UltimoUso")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("UsuarioId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PerfilId");
-
-                    b.HasIndex("UsuarioId");
-
-                    b.HasIndex("EmpresaId", "UsuarioId")
-                        .IsUnique();
-
-                    b.ToTable("EmpresaUsuario", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EnlaceCompartirComprobante", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DocumentShareLink", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -1767,58 +2378,60 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<int>("Accesos")
+                    b.Property<int>("Accesses")
                         .HasColumnType("int");
 
-                    b.Property<long>("ComprobanteId")
-                        .HasColumnType("bigint");
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
 
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int?>("CreatedBy")
                         .HasColumnType("int");
 
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
+                    b.Property<long>("DocumentId")
+                        .HasColumnType("bigint");
 
-                    b.Property<DateTime>("ExpiraEl")
+                    b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("HashToken")
                         .IsRequired()
                         .HasMaxLength(64)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime?>("LastAccessAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("RevocadoEl")
+                    b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("RevocadoPor")
+                    b.Property<int?>("RevokedBy")
                         .HasColumnType("int");
-
-                    b.Property<DateTime?>("UltimoAccesoEl")
-                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ComprobanteId");
+                    b.HasIndex("DocumentId");
 
                     b.HasIndex("HashToken")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("UX_DocumentShareLink_HashToken");
 
-                    b.HasIndex("EmpresaId", "ComprobanteId", "ExpiraEl");
+                    b.HasIndex("CompanyId", "DocumentId", "ExpiresAt");
 
-                    b.ToTable("EnlaceCompartirComprobante", (string)null);
+                    b.ToTable("DocumentShareLink", "Integration");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EntidadFinanciera", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.FinancialInstitution", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1826,701 +2439,332 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("Activa")
+                    b.Property<bool>("Active")
                         .HasColumnType("bit");
 
-                    b.Property<string>("Codigo")
+                    b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(50)");
+                        .HasColumnType("varchar(50)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int?>("CreatedBy")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<string>("Nombre")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(150)");
+                        .HasColumnType("varchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.HasKey("Id");
-
-                    b.HasIndex("Codigo")
-                        .IsUnique();
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("Nombre")
-                        .IsUnique();
-
-                    b.ToTable("EntidadFinanciera", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EnvioSunat", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<string>("Codigo")
-                        .HasMaxLength(10)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(10)");
-
-                    b.Property<long?>("ComprobanteId")
-                        .HasColumnType("bigint");
-
-                    b.Property<long?>("ComunicacionBajaId")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("DuracionMs")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("Exitoso")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime>("Fecha")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Mensaje")
-                        .HasMaxLength(1000)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(1000)");
-
-                    b.Property<byte>("Operacion")
-                        .HasColumnType("tinyint");
-
-                    b.Property<long?>("ResumenDiarioId")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ComprobanteId");
-
-                    b.HasIndex("ComunicacionBajaId");
-
-                    b.HasIndex("ResumenDiarioId");
-
-                    b.HasIndex("EmpresaId", "Fecha");
-
-                    b.ToTable("EnvioSunat", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EventoTecnico", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<int?>("Codigo")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Correlacion")
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
-
-                    b.Property<string>("Detalle")
-                        .HasMaxLength(4000)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(4000)");
-
-                    b.Property<int?>("DuracionMs")
-                        .HasColumnType("int");
-
-                    b.Property<Guid?>("EmpresaIdPublico")
+                    b.Property<Guid>("PublicId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("Fecha")
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinancialInstitution_Code");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinancialInstitution_Name");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinancialInstitution_PublicId");
+
+                    b.ToTable("FinancialInstitution", "Platform");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.IzipaySession", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("Mensaje")
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
 
-                    b.Property<string>("Metodo")
-                        .HasMaxLength(10)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(10)");
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
 
-                    b.Property<string>("Origen")
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OrderNumber")
                         .IsRequired()
-                        .HasMaxLength(20)
+                        .HasMaxLength(15)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
+                        .HasColumnType("varchar(15)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("Ruta")
-                        .HasMaxLength(200)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
+                    b.Property<long>("PaymentAttemptId")
+                        .HasColumnType("bigint");
 
-                    b.Property<string>("Tipo")
+                    b.Property<string>("Transaction")
                         .IsRequired()
                         .HasMaxLength(40)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(40)");
-
-                    b.Property<Guid?>("UsuarioIdPublico")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("varchar(40)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Tipo", "Id");
+                    b.HasIndex("OrderNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_IzipaySession_OrderNumber");
 
-                    b.ToTable("EventoTecnico", (string)null);
+                    b.HasIndex("PaymentAttemptId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_IzipaySession_PaymentAttemptId");
+
+                    b.HasIndex("Transaction")
+                        .IsUnique()
+                        .HasDatabaseName("UX_IzipaySession_Transaction");
+
+                    b.ToTable("IzipaySession", "Platform");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.GuiaRemision", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Language", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<short>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
+                        .HasColumnType("smallint");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
 
-                    b.Property<string>("ClaveIdempotencia")
-                        .HasMaxLength(80)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(80)");
-
-                    b.Property<string>("CodigoEstablecimientoLlegada")
-                        .HasMaxLength(4)
-                        .IsUnicode(false)
-                        .HasColumnType("char(4)")
-                        .IsFixedLength();
-
-                    b.Property<string>("CodigoEstablecimientoPartida")
-                        .HasMaxLength(4)
-                        .IsUnicode(false)
-                        .HasColumnType("char(4)")
-                        .IsFixedLength();
-
-                    b.Property<string>("CodigoHash")
-                        .HasMaxLength(200)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
-
-                    b.Property<string>("CompradorNombre")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("CompradorNumeroDocumento")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("CompradorTipoDocumento")
-                        .HasMaxLength(1)
-                        .IsUnicode(false)
-                        .HasColumnType("char(1)")
-                        .IsFixedLength();
-
-                    b.Property<string>("ConductorApellidos")
-                        .HasMaxLength(250)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(250)");
-
-                    b.Property<string>("ConductorLicencia")
-                        .HasMaxLength(30)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(30)");
-
-                    b.Property<string>("ConductorNombres")
-                        .HasMaxLength(250)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(250)");
-
-                    b.Property<string>("ConductorNumeroDocumento")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("ConductorTipoDocumento")
-                        .HasMaxLength(1)
-                        .IsUnicode(false)
-                        .HasColumnType("char(1)")
-                        .IsFixedLength();
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("DescripcionMotivo")
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<string>("DestinatarioNombre")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("DestinatarioNumeroDocumento")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("DestinatarioTipoDocumento")
-                        .IsRequired()
-                        .HasMaxLength(1)
-                        .IsUnicode(false)
-                        .HasColumnType("char(1)")
-                        .IsFixedLength();
-
-                    b.Property<string>("DireccionLlegada")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<string>("DireccionPartida")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("EnlaceQr")
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<byte>("Estado")
-                        .HasColumnType("tinyint");
-
-                    b.Property<DateTime>("FechaEmision")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("FechaEnvio")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("FechaInicioTraslado")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("FechaRespuesta")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("HuellaIdempotencia")
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("IntentosEnvio")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ModalidadTransporte")
-                        .IsRequired()
-                        .HasMaxLength(2)
-                        .IsUnicode(false)
-                        .HasColumnType("char(2)")
-                        .IsFixedLength();
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("MotivoTraslado")
-                        .IsRequired()
-                        .HasMaxLength(2)
-                        .IsUnicode(false)
-                        .HasColumnType("char(2)")
-                        .IsFixedLength();
-
-                    b.Property<int>("Numero")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Observaciones")
-                        .HasMaxLength(250)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(250)");
-
-                    b.Property<string>("PagadorFlete")
-                        .HasMaxLength(15)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(15)");
-
-                    b.Property<string>("PagadorNombre")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("PagadorNumeroDocumento")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("PagadorTipoDocumento")
-                        .HasMaxLength(1)
-                        .IsUnicode(false)
-                        .HasColumnType("char(1)")
-                        .IsFixedLength();
-
-                    b.Property<decimal>("PesoBruto")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
-                    b.Property<string>("ProveedorNombre")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("ProveedorNumeroDocumento")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("ProveedorTipoDocumento")
-                        .HasMaxLength(1)
-                        .IsUnicode(false)
-                        .HasColumnType("char(1)")
-                        .IsFixedLength();
-
-                    b.Property<DateTime?>("ProximoIntento")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("RemitenteNombre")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("RemitenteNumeroDocumento")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("RemitenteTipoDocumento")
-                        .HasMaxLength(1)
-                        .IsUnicode(false)
-                        .HasColumnType("char(1)")
-                        .IsFixedLength();
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<string>("RutaCdr")
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<string>("RutaPdf")
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<string>("RutaXml")
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<string>("Serie")
-                        .IsRequired()
-                        .HasMaxLength(4)
-                        .IsUnicode(false)
-                        .HasColumnType("char(4)")
-                        .IsFixedLength();
-
-                    b.Property<string>("SunatCodigo")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("SunatMensaje")
-                        .HasMaxLength(1000)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(1000)");
-
-                    b.Property<string>("TicketSunat")
-                        .HasMaxLength(50)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(50)");
-
-                    b.Property<byte>("Tipo")
-                        .HasColumnType("tinyint");
-
-                    b.Property<string>("TransportistaRazonSocial")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("TransportistaRegistroMtc")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("TransportistaRuc")
-                        .HasMaxLength(11)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(11)");
-
-                    b.Property<string>("UbigeoLlegada")
-                        .IsRequired()
-                        .HasMaxLength(6)
-                        .IsUnicode(false)
-                        .HasColumnType("char(6)")
-                        .IsFixedLength();
-
-                    b.Property<string>("UbigeoPartida")
-                        .IsRequired()
-                        .HasMaxLength(6)
-                        .IsUnicode(false)
-                        .HasColumnType("char(6)")
-                        .IsFixedLength();
-
-                    b.Property<string>("UnidadPeso")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .IsUnicode(false)
-                        .HasColumnType("char(3)")
-                        .IsFixedLength();
-
-                    b.Property<bool>("VehiculoM1L")
+                    b.Property<bool>("Active")
                         .HasColumnType("bit");
 
-                    b.Property<string>("VehiculoPlaca")
+                    b.Property<string>("Code")
+                        .IsRequired()
                         .HasMaxLength(10)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(10)");
+                        .HasColumnType("varchar(10)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("EmpresaId", "ClaveIdempotencia")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasFilter("[ClaveIdempotencia] IS NOT NULL");
+                        .HasDatabaseName("UX_Language_Code");
 
-                    b.HasIndex("EmpresaId", "Tipo", "Serie", "Numero")
-                        .IsUnique();
-
-                    b.ToTable("GuiaRemision", (string)null);
+                    b.ToTable("Language", "Localization");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.GuiaRemisionDocumento", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.MfaChallenge", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
+                        .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ConsumedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<long>("GuiaRemisionId")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime>("Expires")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Numero")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<short>("Orden")
-                        .HasColumnType("smallint");
-
-                    b.Property<string>("RucEmisor")
-                        .HasMaxLength(11)
-                        .IsUnicode(false)
-                        .HasColumnType("char(11)")
-                        .IsFixedLength();
-
-                    b.Property<string>("TipoDocumento")
-                        .IsRequired()
-                        .HasMaxLength(2)
-                        .IsUnicode(false)
-                        .HasColumnType("char(2)")
-                        .IsFixedLength();
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GuiaRemisionId");
-
-                    b.HasIndex("EmpresaId", "GuiaRemisionId", "Orden")
-                        .IsUnique();
-
-                    b.ToTable("GuiaRemisionDocumento", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.GuiaRemisionItem", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<decimal>("Cantidad")
-                        .HasPrecision(18, 10)
-                        .HasColumnType("decimal(18,10)");
-
-                    b.Property<string>("Codigo")
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Descripcion")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<long>("GuiaRemisionId")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<short>("Orden")
-                        .HasColumnType("smallint");
-
-                    b.Property<string>("UnidadMedida")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .IsUnicode(false)
-                        .HasColumnType("char(3)")
-                        .IsFixedLength();
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GuiaRemisionId");
-
-                    b.HasIndex("EmpresaId", "GuiaRemisionId", "Orden")
-                        .IsUnique();
-
-                    b.ToTable("GuiaRemisionItem", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.IntentoPago", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<DateTime?>("AceptadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("AceptadoPor")
+                    b.Property<Guid>("PublicId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
+                    b.Property<bool>("SentPhoneCode")
+                        .HasColumnType("bit");
 
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int>("UserId")
                         .HasColumnType("int");
 
-                    b.Property<byte>("Estado")
-                        .HasColumnType("tinyint");
+                    b.HasKey("Id");
 
-                    b.Property<DateTime>("ExpiraEl")
-                        .HasColumnType("datetime2");
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MfaChallenge_PublicId");
 
-                    b.Property<string>("HuellaAutenticacion")
+                    b.HasIndex("UserId", "Expires");
+
+                    b.ToTable("MfaChallenge", "Security");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.MfaRecoveryCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
                         .HasMaxLength(64)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<Guid>("IdPublico")
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MfaRecoveryCode_CodeHash");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("MfaRecoveryCode", "Security");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PasswordHistory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("ReplacedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "ReplacedAt");
+
+                    b.ToTable("PasswordHistory", "Security");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PaymentAttempt", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AcceptedBy")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<byte>("Medio")
+                    b.Property<string>("AuthenticationFingerprint")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte>("Method")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("tinyint")
                         .HasDefaultValue((byte)1);
 
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<long>("OrdenContratacionId")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("ReferenciaProveedor")
+                    b.Property<string>("ProviderReference")
                         .HasMaxLength(100)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long>("SubscriptionOrderId")
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("OrdenContratacionId")
-                        .IsUnique();
-
-                    b.HasIndex("ReferenciaProveedor")
+                    b.HasIndex("ProviderReference")
                         .IsUnique()
-                        .HasFilter("[ReferenciaProveedor] IS NOT NULL");
+                        .HasDatabaseName("UX_PaymentAttempt_ProviderReference")
+                        .HasFilter("[ProviderReference] IS NOT NULL");
 
-                    b.ToTable("IntentoPago", (string)null);
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentAttempt_PublicId");
+
+                    b.HasIndex("SubscriptionOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentAttempt_SubscriptionOrderId");
+
+                    b.ToTable("PaymentAttempt", "Platform");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.OrdenContratacion", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PaymentCard", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -2528,432 +2772,171 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<DateTime?>("CambioAceptadoEl")
+                    b.Property<DateTime>("AcceptedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid?>("CambioAceptadoPor")
+                    b.Property<Guid>("AcceptedBy")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<bool?>("CambioAlFinalizar")
-                        .HasColumnType("bit");
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
 
-                    b.Property<string>("Ciclo")
-                        .IsRequired()
-                        .HasMaxLength(20)
+                    b.Property<string>("Brand")
+                        .HasMaxLength(40)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
+                        .HasColumnType("varchar(40)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<Guid>("ClaveIdempotencia")
+                    b.Property<string>("ConditionFingerprint")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ConfirmedDeletionAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("IdempotencyKey")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("CodigoPlan")
-                        .IsRequired()
-                        .HasMaxLength(30)
+                    b.Property<string>("LastFour")
+                        .HasMaxLength(4)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(30)");
+                        .HasColumnType("varchar(4)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<decimal?>("CostoPropuesto")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime?>("CotizacionVenceEl")
+                    b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<decimal?>("CreditoPropuesto")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<string>("ProtectedCard")
+                        .HasMaxLength(1024)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1024)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
+                    b.Property<string>("ProtectedCustomer")
+                        .HasMaxLength(1024)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1024)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<decimal?>("DescuentoPromocional")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime?>("FinPropuesto")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("IdPublico")
+                    b.Property<Guid>("PublicId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<decimal>("Importe")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime?>("InicioPropuesto")
+                    b.Property<DateTime?>("RequestedDeletionAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("MaxComprobantesMes")
-                        .HasColumnType("int");
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
 
-                    b.Property<int?>("MaxEmpresas")
-                        .HasColumnType("int");
+                    b.Property<byte[]>("TermsTextUtf8")
+                        .HasColumnType("varbinary(max)");
 
-                    b.Property<int?>("MaxUsuarios")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("NombrePlan")
-                        .IsRequired()
-                        .HasMaxLength(100)
+                    b.Property<string>("TermsUrl")
+                        .HasMaxLength(2048)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("varchar(2048)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<long?>("PeriodoOrigenId")
-                        .HasColumnType("bigint");
+                    b.Property<string>("TermsVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<bool>("PermiteApi")
-                        .HasColumnType("bit");
+                    b.Property<DateTime?>("WithdrawnAt")
+                        .HasColumnType("datetime2");
 
-                    b.Property<short>("PlanId")
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentCard_PublicId");
+
+                    b.HasIndex("AccountId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentCard_AccountId_IdempotencyKey");
+
+                    b.HasIndex("AccountId", "Status");
+
+                    b.ToTable("PaymentCard", "Platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentCard_Active", "[Status] <> 2 OR ([ProtectedCustomer] IS NOT NULL AND [ProtectedCard] IS NOT NULL AND [Brand] IS NOT NULL AND [LastFour] IS NOT NULL AND LEN([LastFour]) = 4 AND [LastFour] NOT LIKE '%[^0-9]%')");
+
+                            t.HasCheckConstraint("CK_PaymentCard_Status", "[Status] IN (1, 2, 3, 4)");
+                        });
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Permission", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("smallint");
 
-                    b.Property<decimal?>("PrecioPeriodoPropuesto")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
 
-                    b.Property<long?>("PropuestaPersonalizadaId")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("PlanId");
-
-                    b.HasIndex("PropuestaPersonalizadaId");
-
-                    b.HasIndex("CuentaId", "ClaveIdempotencia")
-                        .IsUnique();
-
-                    b.ToTable("OrdenContratacion", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PagoVerificado", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("CentimosDevueltos")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("DisputaDetectada")
-                        .HasColumnType("bit");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal>("Importe")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<long>("IntentoPagoId")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Moneda")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(3)");
-
-                    b.Property<string>("ReferenciaProveedor")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<bool>("ReversionDetectada")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("RevisionRequerida")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime>("VerificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("IntentoPagoId")
-                        .IsUnique();
-
-                    b.HasIndex("ReferenciaProveedor")
-                        .IsUnique();
-
-                    b.ToTable("PagoVerificado", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Perfil", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Descripcion")
-                        .HasMaxLength(200)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
-
-                    b.Property<bool>("EsAdministrador")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("EsPredefinido")
-                        .HasColumnType("bit");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(60)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("CuentaId", "Nombre")
-                        .IsUnique();
-
-                    b.ToTable("Perfil", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PerfilPermiso", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("PerfilId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Permiso")
+                    b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(50)");
+                        .HasColumnType("varchar(50)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<short>("PermissionGroupId")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PerfilId", "Permiso")
-                        .IsUnique();
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Permission_Code");
 
-                    b.ToTable("PerfilPermiso", (string)null);
+                    b.HasIndex("PermissionGroupId");
+
+                    b.ToTable("Permission", "Security");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PeriodoContratado", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PermissionGroup", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<short>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
+                        .HasColumnType("smallint");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
 
-                    b.Property<bool>("BloqueadoPorPago")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("Ciclo")
-                        .HasColumnType("int");
-
-                    b.Property<string>("CodigoPlan")
+                    b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(30)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(30)");
+                        .HasColumnType("varchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("Fin")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("Importe")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("Inicio")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("MaxComprobantesMes")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("MaxEmpresas")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("MaxUsuarios")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Moneda")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(3)");
-
-                    b.Property<string>("NombrePlan")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<long?>("OrdenCambioSinCobroId")
-                        .HasColumnType("bigint");
-
-                    b.Property<long?>("PagoVerificadoId")
-                        .HasColumnType("bigint");
-
-                    b.Property<bool>("PermiteApi")
-                        .HasColumnType("bit");
-
-                    b.Property<decimal?>("PrecioReferenciaCiclo")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<long?>("PropuestaPersonalizadaId")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("SuscripcionId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal?>("ValorParaCredito")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<long?>("VoucherTransferenciaId")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("OrdenCambioSinCobroId")
-                        .IsUnique()
-                        .HasFilter("[OrdenCambioSinCobroId] IS NOT NULL");
-
-                    b.HasIndex("PagoVerificadoId")
-                        .IsUnique()
-                        .HasFilter("[PagoVerificadoId] IS NOT NULL");
-
-                    b.HasIndex("PropuestaPersonalizadaId");
-
-                    b.HasIndex("SuscripcionId")
-                        .IsUnique();
-
-                    b.HasIndex("VoucherTransferenciaId")
-                        .IsUnique()
-                        .HasFilter("[VoucherTransferenciaId] IS NOT NULL");
-
-                    b.HasIndex("CuentaId", "Inicio");
-
-                    b.ToTable("PeriodoContratado", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_PeriodoContratado_Origen", "([PagoVerificadoId] IS NOT NULL AND [VoucherTransferenciaId] IS NULL AND [OrdenCambioSinCobroId] IS NULL) OR ([PagoVerificadoId] IS NULL AND [VoucherTransferenciaId] IS NOT NULL AND [OrdenCambioSinCobroId] IS NULL) OR ([PagoVerificadoId] IS NULL AND [VoucherTransferenciaId] IS NULL AND [OrdenCambioSinCobroId] IS NOT NULL AND [Importe] = 0)");
-                        });
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PermisoPlataformaUsuario", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ExpiraEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("UsuarioId")
+                    b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UsuarioId", "Codigo")
-                        .IsUnique();
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PermissionGroup_Code");
 
-                    b.ToTable("PermisoPlataformaUsuario", (string)null);
+                    b.ToTable("PermissionGroup", "Security");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Plan", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanBenefit", b =>
                 {
                     b.Property<short>("Id")
                         .ValueGeneratedOnAdd()
@@ -2961,257 +2944,27 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
 
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Descripcion")
-                        .IsRequired()
-                        .HasMaxLength(180)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(180)");
-
-                    b.Property<int?>("MaxComprobantesMes")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("MaxEmpresas")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("MaxUsuarios")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(60)");
-
-                    b.Property<short>("Orden")
-                        .HasColumnType("smallint");
-
-                    b.Property<bool>("PermiteApi")
-                        .HasColumnType("bit");
-
-                    b.Property<decimal>("PrecioAnual")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("PrecioMensual")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<bool>("Recomendado")
-                        .HasColumnType("bit");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Codigo")
-                        .IsUnique();
-
-                    b.ToTable("Plan", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = (short)1,
-                            Activo = true,
-                            Codigo = "PRUEBA",
-                            CreadoEl = new DateTime(2026, 11, 16, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Descripcion = "Conoce el panel con hasta tres empresas antes de elegir un plan.",
-                            MaxComprobantesMes = 100,
-                            MaxEmpresas = 3,
-                            MaxUsuarios = 2,
-                            Nombre = "Período de prueba",
-                            Orden = (short)1,
-                            PermiteApi = false,
-                            PrecioAnual = 0m,
-                            PrecioMensual = 0m,
-                            Recomendado = false
-                        },
-                        new
-                        {
-                            Id = (short)2,
-                            Activo = true,
-                            Codigo = "BASICO",
-                            CreadoEl = new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Descripcion = "Para un negocio que emite desde el panel.",
-                            MaxComprobantesMes = 1000,
-                            MaxEmpresas = 1,
-                            MaxUsuarios = 2,
-                            Nombre = "Básico",
-                            Orden = (short)2,
-                            PermiteApi = false,
-                            PrecioAnual = 390m,
-                            PrecioMensual = 39m,
-                            Recomendado = false
-                        },
-                        new
-                        {
-                            Id = (short)3,
-                            Activo = true,
-                            Codigo = "PRO",
-                            CreadoEl = new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Descripcion = "Para integrar la facturación a tu propio sistema.",
-                            MaxComprobantesMes = 1500,
-                            MaxEmpresas = 1,
-                            MaxUsuarios = 5,
-                            Nombre = "Pro API",
-                            Orden = (short)3,
-                            PermiteApi = true,
-                            PrecioAnual = 590m,
-                            PrecioMensual = 59m,
-                            Recomendado = true
-                        },
-                        new
-                        {
-                            Id = (short)4,
-                            Activo = true,
-                            Codigo = "MULTI",
-                            CreadoEl = new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Descripcion = "Para estudios contables y equipos con varias empresas.",
-                            MaxComprobantesMes = 5000,
-                            MaxEmpresas = 5,
-                            MaxUsuarios = 15,
-                            Nombre = "Multiempresa",
-                            Orden = (short)4,
-                            PermiteApi = true,
-                            PrecioAnual = 1490m,
-                            PrecioMensual = 149m,
-                            Recomendado = false
-                        });
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanBeneficio", b =>
-                {
-                    b.Property<short>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("smallint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
-
-                    b.Property<short>("Orden")
+                    b.Property<short>("Order")
                         .HasColumnType("smallint");
 
                     b.Property<short>("PlanId")
                         .HasColumnType("smallint");
 
-                    b.Property<string>("Texto")
+                    b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(160)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(160)");
+                        .HasColumnType("varchar(160)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
                     b.HasKey("Id");
 
                     b.HasIndex("PlanId");
 
-                    b.ToTable("PlanBeneficio", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = (short)1,
-                            Orden = (short)1,
-                            PlanId = (short)1,
-                            Texto = "30 días para conocer el sistema"
-                        },
-                        new
-                        {
-                            Id = (short)2,
-                            Orden = (short)2,
-                            PlanId = (short)1,
-                            Texto = "Hasta 3 empresas, 2 usuarios y 100 comprobantes"
-                        },
-                        new
-                        {
-                            Id = (short)3,
-                            Orden = (short)3,
-                            PlanId = (short)1,
-                            Texto = "Todas las pantallas del panel"
-                        },
-                        new
-                        {
-                            Id = (short)4,
-                            Orden = (short)1,
-                            PlanId = (short)2,
-                            Texto = "1 empresa y 1,000 comprobantes por mes"
-                        },
-                        new
-                        {
-                            Id = (short)5,
-                            Orden = (short)2,
-                            PlanId = (short)2,
-                            Texto = "Facturas, boletas y notas electrónicas"
-                        },
-                        new
-                        {
-                            Id = (short)6,
-                            Orden = (short)3,
-                            PlanId = (short)2,
-                            Texto = "PDF, XML, CDR, clientes y reportes"
-                        },
-                        new
-                        {
-                            Id = (short)7,
-                            Orden = (short)1,
-                            PlanId = (short)3,
-                            Texto = "1 empresa y 1,500 comprobantes por mes"
-                        },
-                        new
-                        {
-                            Id = (short)8,
-                            Orden = (short)2,
-                            PlanId = (short)3,
-                            Texto = "API pública para integrar tu sistema"
-                        },
-                        new
-                        {
-                            Id = (short)9,
-                            Orden = (short)3,
-                            PlanId = (short)3,
-                            Texto = "Hasta 5 usuarios"
-                        },
-                        new
-                        {
-                            Id = (short)10,
-                            Orden = (short)1,
-                            PlanId = (short)4,
-                            Texto = "Hasta 5 empresas y 5,000 comprobantes"
-                        },
-                        new
-                        {
-                            Id = (short)11,
-                            Orden = (short)2,
-                            PlanId = (short)4,
-                            Texto = "Panel central para estudios contables"
-                        },
-                        new
-                        {
-                            Id = (short)12,
-                            Orden = (short)3,
-                            PlanId = (short)4,
-                            Texto = "API pública y hasta 15 usuarios"
-                        });
+                    b.ToTable("PlanBenefit", "Platform");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Producto", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanTranslation", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3219,232 +2972,217 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("Activo")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(180)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<short>("LanguageId")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<short>("PlanId")
+                        .HasColumnType("smallint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LanguageId");
+
+                    b.HasIndex("PlanId", "LanguageId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PlanTranslation_PlanId_LanguageId");
+
+                    b.ToTable("PlanTranslation", "Platform");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanTranslationBenefit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<short>("Order")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(160)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("TranslationId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TranslationId", "Order")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PlanTranslationBenefit_TranslationId_Order");
+
+                    b.ToTable("PlanTranslationBenefit", "Platform");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlatformUserPermission", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Active")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("AfectoIcbper")
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PlatformUserPermission_UserId_Code");
+
+                    b.ToTable("PlatformUserPermission", "Security");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Product", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
                         .HasColumnType("bit");
 
-                    b.Property<string>("Codigo")
+                    b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(30)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(30)");
+                        .HasColumnType("varchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("CodigoProductoSunat")
-                        .HasMaxLength(8)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(8)");
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
 
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int?>("CreatedBy")
                         .HasColumnType("int");
 
-                    b.Property<string>("Descripcion")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Moneda")
+                    b.Property<string>("Currency")
                         .IsRequired()
                         .HasMaxLength(3)
                         .IsUnicode(false)
                         .HasColumnType("char(3)")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<decimal>("PrecioUnitario")
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<bool>("IcbperTaxable")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IgvAffectationType")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SunatProductCode")
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("UnitOfMeasure")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(3)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 10)
                         .HasColumnType("decimal(18,10)");
 
-                    b.Property<string>("TipoAfectacionIgv")
-                        .IsRequired()
-                        .HasMaxLength(2)
-                        .IsUnicode(false)
-                        .HasColumnType("char(2)")
-                        .IsFixedLength();
-
-                    b.Property<string>("UnidadMedida")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(3)");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("EmpresaId", "Codigo")
-                        .IsUnique();
-
-                    b.ToTable("Producto", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ProductoSunat", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .IsUnicode(false)
-                        .HasColumnType("char(8)")
-                        .IsFixedLength();
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Descripcion")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Codigo")
-                        .IsUnique();
-
-                    b.ToTable("ProductoSunat", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PropuestaPlanPersonalizado", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<DateTime?>("AceptadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("AceptadoPor")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Ciclo")
-                        .HasColumnType("int");
-
-                    b.Property<string>("CodigoPlanBase")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("Condiciones")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(2000)");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("CreadoPor")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int?>("MaxComprobantes")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("MaxEmpresas")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("MaxUsuarios")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Moneda")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(3)");
-
-                    b.Property<string>("NombrePlanBase")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(60)");
-
-                    b.Property<bool>("PermiteApi")
-                        .HasColumnType("bit");
-
-                    b.Property<short>("PlanBaseId")
-                        .HasColumnType("smallint");
-
-                    b.Property<decimal>("Precio")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal?>("PrecioRenovacion")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime?>("ReemplazadaEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<long>("SolicitudId")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime>("VenceEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("Version")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("PlanBaseId");
-
-                    b.HasIndex("SolicitudId")
+                    b.HasIndex("PublicId")
                         .IsUnique()
-                        .HasFilter("[ReemplazadaEl] IS NULL");
+                        .HasDatabaseName("UX_Product_PublicId");
 
-                    b.HasIndex("SolicitudId", "Version")
-                        .IsUnique();
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Product_CompanyId_Code");
 
-                    b.ToTable("PropuestaPlanPersonalizado", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_PropuestaPlanPersonalizado_Limites", "[Precio] >= 0 AND ([PrecioRenovacion] IS NULL OR [PrecioRenovacion] > 0) AND ([MaxEmpresas] IS NULL OR [MaxEmpresas] > 0) AND ([MaxUsuarios] IS NULL OR [MaxUsuarios] > 0) AND ([MaxComprobantes] IS NULL OR [MaxComprobantes] > 0)");
-                        });
+                    b.ToTable("Product", "Billing");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RedencionCupon", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PromoCoupon", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -3452,625 +3190,77 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<int?>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int?>("CreatedBy")
                         .HasColumnType("int");
 
-                    b.Property<int>("CuentaId")
+                    b.Property<int?>("DurationDays")
                         .HasColumnType("int");
 
-                    b.Property<long>("CuponId")
-                        .HasColumnType("bigint");
+                    b.Property<int?>("DurationMonths")
+                        .HasColumnType("int");
 
-                    b.Property<decimal>("Descuento")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int?>("MaxUses")
+                        .HasColumnType("int");
 
-                    b.Property<byte>("Estado")
-                        .HasColumnType("tinyint");
-
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<long>("OrdenId")
-                        .HasColumnType("bigint");
-
-                    b.Property<decimal>("Porcentaje")
+                    b.Property<decimal>("Percentage")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
-                    b.Property<DateTime?>("ReservaVenceEl")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CuentaId");
-
-                    b.HasIndex("OrdenId")
-                        .IsUnique();
-
-                    b.HasIndex("CuponId", "Estado", "ReservaVenceEl");
-
-                    b.ToTable("RedencionCupon", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_RedencionCupon_Reglas", "[Estado] IN (1,2,3) AND [Porcentaje] > 0 AND [Porcentaje] <= 100 AND [Descuento] >= 0");
-                        });
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ReservaRenovacion", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("AutorizacionRenovacionId")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("Descuento")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("FinPropuesto")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal>("Importe")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("InicioPropuesto")
-                        .HasColumnType("datetime2");
-
-                    b.Property<long?>("IntentoPagoId")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<long>("PeriodoOrigenId")
-                        .HasColumnType("bigint");
-
-                    b.Property<decimal>("PrecioPeriodo")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("ReservadaEl")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AutorizacionRenovacionId");
-
-                    b.HasIndex("CuentaId");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("IntentoPagoId")
-                        .IsUnique()
-                        .HasFilter("[IntentoPagoId] IS NOT NULL");
-
-                    b.HasIndex("PeriodoOrigenId")
-                        .IsUnique();
-
-                    b.ToTable("ReservaRenovacion", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_ReservaRenovacion_Importes", "[PrecioPeriodo] > 0 AND [Descuento] >= 0 AND [Importe] >= 0 AND [Importe] = [PrecioPeriodo] - [Descuento] AND [FinPropuesto] > [InicioPropuesto]");
-                        });
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiario", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<int>("Correlativo")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<byte>("Estado")
-                        .HasColumnType("tinyint");
-
-                    b.Property<DateTime?>("FechaEnvio")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateOnly>("FechaGeneracion")
-                        .HasColumnType("date");
-
-                    b.Property<DateOnly>("FechaReferencia")
-                        .HasColumnType("date");
-
-                    b.Property<DateTime?>("FechaRespuesta")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Identificador")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<int>("IntentosConsulta")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ProximoIntento")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("RutaCdr")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("RutaXml")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<string>("SunatCodigo")
-                        .HasMaxLength(10)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(10)");
-
-                    b.Property<string>("SunatMensaje")
-                        .HasMaxLength(1000)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(1000)");
-
-                    b.Property<string>("Ticket")
-                        .HasMaxLength(50)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(50)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EmpresaId", "Identificador")
-                        .IsUnique();
-
-                    b.HasIndex("Estado", "ProximoIntento");
-
-                    b.ToTable("ResumenDiario", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiarioDetalle", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("ComprobanteId")
-                        .HasColumnType("bigint");
-
-                    b.Property<byte>("Condicion")
-                        .HasColumnType("tinyint");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<long>("ResumenDiarioId")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ComprobanteId");
-
-                    b.HasIndex("ResumenDiarioId", "ComprobanteId")
-                        .IsUnique();
-
-                    b.ToTable("ResumenDiarioDetalle", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Secreto", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(150)");
-
-                    b.Property<byte[]>("ValorCifrado")
-                        .IsRequired()
-                        .HasColumnType("varbinary(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Nombre")
-                        .IsUnique();
-
-                    b.ToTable("Secreto", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Serie", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(4)
-                        .IsUnicode(false)
-                        .HasColumnType("char(4)")
-                        .IsFixedLength();
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<string>("TipoDocumento")
-                        .IsRequired()
-                        .HasMaxLength(2)
-                        .IsUnicode(false)
-                        .HasColumnType("char(2)")
-                        .IsFixedLength();
-
-                    b.Property<int>("UltimoNumero")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EmpresaId", "TipoDocumento", "Codigo")
-                        .IsUnique();
-
-                    b.ToTable("Serie", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SesionIzipay", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("ExpiraEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<long>("IntentoPagoId")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("NumeroOrden")
-                        .IsRequired()
-                        .HasMaxLength(15)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(15)");
-
-                    b.Property<string>("Transaccion")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(40)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IntentoPagoId")
-                        .IsUnique();
-
-                    b.HasIndex("NumeroOrden")
-                        .IsUnique();
-
-                    b.HasIndex("Transaccion")
-                        .IsUnique();
-
-                    b.ToTable("SesionIzipay", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SolicitudPlanPersonalizado", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<DateTime?>("CerradaEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("CerradaPor")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ClaveIdempotencia")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("ComprobantesMensuales")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Detalle")
-                        .HasMaxLength(1000)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(1000)");
-
-                    b.Property<int>("Empresas")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("MotivoCierre")
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<bool>("RequiereApi")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("RetiradaEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("RetiradaPor")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("SolicitadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("SolicitadoPor")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Usuarios")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("CuentaId", "ClaveIdempotencia")
-                        .IsUnique();
-
-                    b.ToTable("SolicitudPlanPersonalizado", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_SolicitudPlanPersonalizado_Cantidades", "[Empresas] > 0 AND [Usuarios] > 0 AND [ComprobantesMensuales] > 0");
-                        });
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Suscripcion", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<byte>("Estado")
-                        .HasColumnType("tinyint");
-
-                    b.Property<DateTime?>("FechaFin")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("FechaInicio")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("FinPrueba")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("LimitePruebaComprobantes")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<short>("PlanId")
+                    b.Property<short?>("PlanId")
                         .HasColumnType("smallint");
 
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ValidUntil")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PromoCoupon_Code");
 
                     b.HasIndex("PlanId");
 
-                    b.HasIndex("CuentaId", "Estado");
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PromoCoupon_PublicId");
 
-                    b.ToTable("Suscripcion", (string)null);
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TarjetaPago", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<DateTime>("AceptadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("AceptadoPor")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ClaveIdempotencia")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ClienteProtegido")
-                        .HasMaxLength(1024)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(1024)");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("EliminacionConfirmadaEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("EliminacionSolicitadaEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<byte>("Estado")
-                        .HasColumnType("tinyint");
-
-                    b.Property<string>("HuellaCondiciones")
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Marca")
-                        .HasMaxLength(40)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(40)");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("RetiradaEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TarjetaProtegida")
-                        .HasMaxLength(1024)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(1024)");
-
-                    b.Property<byte[]>("TextoCondicionesUtf8")
-                        .HasColumnType("varbinary(max)");
-
-                    b.Property<string>("UltimosCuatro")
-                        .HasMaxLength(4)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(4)");
-
-                    b.Property<string>("UrlCondiciones")
-                        .HasMaxLength(2048)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(2048)");
-
-                    b.Property<string>("VersionCondiciones")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(40)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.HasIndex("CuentaId", "ClaveIdempotencia")
-                        .IsUnique();
-
-                    b.HasIndex("CuentaId", "Estado");
-
-                    b.ToTable("TarjetaPago", null, t =>
+                    b.ToTable("PromoCoupon", "Platform", t =>
                         {
-                            t.HasCheckConstraint("CK_TarjetaPago_Activa", "[Estado] <> 2 OR ([ClienteProtegido] IS NOT NULL AND [TarjetaProtegida] IS NOT NULL AND [Marca] IS NOT NULL AND [UltimosCuatro] IS NOT NULL AND LEN([UltimosCuatro]) = 4 AND [UltimosCuatro] NOT LIKE '%[^0-9]%')");
-
-                            t.HasCheckConstraint("CK_TarjetaPago_Estado", "[Estado] IN (1, 2, 3, 4)");
+                            t.HasCheckConstraint("CK_PromoCoupon_Rules", "[Percentage] > 0 AND [Percentage] <= 100 AND ([ValidUntil] IS NULL OR [ValidUntil] > [ValidFrom]) AND ([DurationDays] IS NULL OR [DurationDays] > 0) AND ([DurationMonths] IS NULL OR [DurationMonths] > 0) AND ([DurationDays] IS NULL OR [DurationMonths] IS NULL) AND ([MaxUses] IS NULL OR [MaxUses] > 0)");
                         });
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TokenRefresco", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -4078,16 +3268,22 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<string>("Browser")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int?>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int?>("CreatedBy")
                         .HasColumnType("int");
 
-                    b.Property<int?>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("Expira")
+                    b.Property<DateTime>("Expires")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("HashToken")
@@ -4095,82 +3291,238 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
                     b.Property<string>("Ip")
                         .HasMaxLength(45)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(45)");
+                        .HasColumnType("varchar(45)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<byte?>("MotivoRevocacion")
+                    b.Property<byte?>("RevocationReason")
                         .HasColumnType("tinyint");
 
-                    b.Property<string>("Navegador")
-                        .HasMaxLength(300)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<DateTime?>("RevocadoEl")
+                    b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("Sesion")
+                    b.Property<Guid>("Session")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("UsuarioId")
+                    b.Property<int>("UserId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EmpresaId");
+                    b.HasIndex("CompanyId");
 
                     b.HasIndex("HashToken")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("UX_RefreshToken_HashToken");
 
-                    b.HasIndex("Sesion", "RevocadoEl");
+                    b.HasIndex("Session", "RevokedAt");
 
-                    b.HasIndex("UsuarioId", "RevocadoEl");
+                    b.HasIndex("UserId", "RevokedAt");
 
-                    b.ToTable("TokenRefresco", (string)null);
+                    b.ToTable("RefreshToken", "Security");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Ubigeo", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RenewalAuthorization", b =>
                 {
-                    b.Property<string>("Codigo")
-                        .HasMaxLength(6)
-                        .IsUnicode(false)
-                        .HasColumnType("char(6)")
-                        .IsFixedLength();
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
 
-                    b.Property<string>("Departamento")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("AcceptedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ConditionFingerprint")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Currency")
                         .IsRequired()
-                        .HasMaxLength(60)
+                        .HasMaxLength(3)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(60)");
+                        .HasColumnType("varchar(3)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("Distrito")
+                    b.Property<int>("Cycle")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<long>("PaymentCardId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PlanCode")
                         .IsRequired()
-                        .HasMaxLength(60)
+                        .HasMaxLength(30)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(60)");
+                        .HasColumnType("varchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("Provincia")
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("RevokedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("SubscriptionPeriodId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("TermsTextUtf8")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("TermsUrl")
+                        .HasMaxLength(2048)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2048)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("TermsVersion")
                         .IsRequired()
-                        .HasMaxLength(60)
+                        .HasMaxLength(40)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(60)");
+                        .HasColumnType("varchar(40)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.HasKey("Codigo");
+                    b.HasKey("Id");
 
-                    b.ToTable("Ubigeo", (string)null);
+                    b.HasIndex("AccountId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RenewalAuthorization_AccountId")
+                        .HasFilter("[RevokedAt] IS NULL");
+
+                    b.HasIndex("PaymentCardId");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RenewalAuthorization_PublicId");
+
+                    b.HasIndex("SubscriptionPeriodId");
+
+                    b.ToTable("RenewalAuthorization", "Platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_RenewalAuthorization_Amount", "[MaxAmount] > 0");
+                        });
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Usuario", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RenewalReservation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Discount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("PaymentAttemptId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("PeriodPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("ProposedEnd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ProposedStart")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("RenewalAuthorizationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("ReservedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("SourcePeriodId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("PaymentAttemptId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RenewalReservation_PaymentAttemptId")
+                        .HasFilter("[PaymentAttemptId] IS NOT NULL");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RenewalReservation_PublicId");
+
+                    b.HasIndex("RenewalAuthorizationId");
+
+                    b.HasIndex("SourcePeriodId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RenewalReservation_SourcePeriodId");
+
+                    b.ToTable("RenewalReservation", "Platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_RenewalReservation_Amounts", "[PeriodPrice] > 0 AND [Discount] >= 0 AND [Amount] >= 0 AND [Amount] = [PeriodPrice] - [Discount] AND [ProposedEnd] > [ProposedStart]");
+                        });
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Role", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4178,147 +3530,229 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("ApellidoMaterno")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(80)");
-
-                    b.Property<string>("ApellidoPaterno")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(80)");
-
-                    b.Property<DateTime?>("BloqueadoHasta")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("BloqueosConsecutivos")
+                    b.Property<int>("AccountId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("ClaveCambiadaEl")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("Correo")
-                        .IsRequired()
-                        .HasMaxLength(254)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(254)");
-
-                    b.Property<bool>("CorreoConfirmado")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime>("CreadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int?>("CreatedBy")
                         .HasColumnType("int");
 
-                    b.Property<bool>("DebeCambiarClave")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("EnviosCorreo")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("EnviosCorreoDesde")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("HashTokenConfirmacionCorreo")
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
-
-                    b.Property<string>("HashTokenRecuperacionClave")
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
-
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("IntentosFallidos")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("MfaHabilitado")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("ModificadoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ModificadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Nombres")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(80)");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
+                    b.Property<string>("Description")
                         .HasMaxLength(200)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<string>("SecretoTotpPendienteProtegido")
-                        .HasMaxLength(1000)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(1000)");
-
-                    b.Property<string>("SecretoTotpProtegido")
-                        .HasMaxLength(1000)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(1000)");
-
-                    b.Property<string>("Telefono")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<bool>("TelefonoVerificado")
+                    b.Property<bool>("IsAdmin")
                         .HasColumnType("bit");
 
-                    b.Property<DateTime?>("TokenConfirmacionCorreoExpira")
+                    b.Property<bool>("IsPredefined")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime?>("TokenRecuperacionClaveExpira")
-                        .HasColumnType("datetime2");
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
 
-                    b.Property<DateTime?>("TotpPendienteExpira")
-                        .HasColumnType("datetime2");
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<DateTime?>("UltimoAcceso")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("UltimoIntentoFallido")
-                        .HasColumnType("datetime2");
-
-                    b.Property<long?>("UltimoIntervaloTotpAceptado")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Correo")
-                        .IsUnique();
-
-                    b.HasIndex("HashTokenConfirmacionCorreo")
+                    b.HasIndex("PublicId")
                         .IsUnique()
-                        .HasFilter("[HashTokenConfirmacionCorreo] IS NOT NULL");
+                        .HasDatabaseName("UX_Role_PublicId");
 
-                    b.HasIndex("HashTokenRecuperacionClave")
+                    b.HasIndex("AccountId", "Name")
                         .IsUnique()
-                        .HasFilter("[HashTokenRecuperacionClave] IS NOT NULL");
+                        .HasDatabaseName("UX_Role_AccountId_Name");
 
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
-
-                    b.ToTable("Usuario", (string)null);
+                    b.ToTable("Role", "Security");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VoucherTransferencia", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RolePermission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Permission")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId", "Permission")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RolePermission_RoleId_Permission");
+
+                    b.ToTable("RolePermission", "Security");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RoleTemplate", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RoleTemplate_Code");
+
+                    b.ToTable("RoleTemplate", "Security");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RoleTemplatePermission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<short>("PermissionId")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("RoleTemplateId")
+                        .HasColumnType("smallint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PermissionId");
+
+                    b.HasIndex("RoleTemplateId", "PermissionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RoleTemplatePermission_RoleTemplateId_PermissionId");
+
+                    b.ToTable("RoleTemplatePermission", "Security");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Secret", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("EncryptedValue")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Secret_Name");
+
+                    b.ToTable("Secret", "Security");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Subscription", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DocumentTestLimit")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<short>("PlanId")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("TestEnd")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId");
+
+                    b.HasIndex("AccountId", "Status");
+
+                    b.ToTable("Subscription", "Platform");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SubscriptionOrder", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -4326,98 +3760,1217 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<bool?>("Aprobado")
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("AllowsApi")
                         .HasColumnType("bit");
 
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ChangeAcceptedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuentaId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("DestinoTransferenciaId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("EntidadFinancieraId")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("EnviadoPor")
+                    b.Property<Guid?>("ChangeAcceptedBy")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("HashReferenciaBancaria")
+                    b.Property<bool?>("ChangeOnFinish")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("CustomProposalId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Cycle")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("MaxCompanies")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxMonthlyDocuments")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxUsers")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PlanCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<short>("PlanId")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<decimal?>("PromoDiscount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ProposedCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ProposedCredit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ProposedEnd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ProposedPeriodPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ProposedStart")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("QuoteExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("SourcePeriodId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomProposalId");
+
+                    b.HasIndex("PlanId");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SubscriptionOrder_PublicId");
+
+                    b.HasIndex("AccountId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SubscriptionOrder_AccountId_IdempotencyKey");
+
+                    b.ToTable("SubscriptionOrder", "Platform");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SubscriptionPeriod", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("AllowsApi")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("BlockedByPayment")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("ChangeOrderWithoutChargeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(3)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<long?>("CustomProposalId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Cycle")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("CycleReferencePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("End")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("MaxCompanies")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxMonthlyDocuments")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxUsers")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PlanCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("Start")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SubscriptionId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("TransferVoucherId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("ValueForCredit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long?>("VerifiedPaymentId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangeOrderWithoutChargeId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SubscriptionPeriod_ChangeOrderWithoutChargeId")
+                        .HasFilter("[ChangeOrderWithoutChargeId] IS NOT NULL");
+
+                    b.HasIndex("CustomProposalId");
+
+                    b.HasIndex("SubscriptionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SubscriptionPeriod_SubscriptionId");
+
+                    b.HasIndex("TransferVoucherId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SubscriptionPeriod_TransferVoucherId")
+                        .HasFilter("[TransferVoucherId] IS NOT NULL");
+
+                    b.HasIndex("VerifiedPaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SubscriptionPeriod_VerifiedPaymentId")
+                        .HasFilter("[VerifiedPaymentId] IS NOT NULL");
+
+                    b.HasIndex("AccountId", "Start");
+
+                    b.ToTable("SubscriptionPeriod", "Platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_SubscriptionPeriod_Source", "([VerifiedPaymentId] IS NOT NULL AND [TransferVoucherId] IS NULL AND [ChangeOrderWithoutChargeId] IS NULL) OR ([VerifiedPaymentId] IS NULL AND [TransferVoucherId] IS NOT NULL AND [ChangeOrderWithoutChargeId] IS NULL) OR ([VerifiedPaymentId] IS NULL AND [TransferVoucherId] IS NULL AND [ChangeOrderWithoutChargeId] IS NOT NULL AND [Amount] = 0)");
+                        });
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SubscriptionPlan", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("AllowsApi")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("AnnualPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(180)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int?>("MaxCompanies")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxMonthlyDocuments")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxUsers")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MonthlyPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<short>("Order")
+                        .HasColumnType("smallint");
+
+                    b.Property<bool>("Recommended")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SubscriptionPlan_Code");
+
+                    b.ToTable("SubscriptionPlan", "Platform");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SunatCatalog", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(5)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SunatCatalog_Number");
+
+                    b.ToTable("SunatCatalog", "Catalog");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SunatCatalogItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<short>("CatalogId")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Extras")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("ValidFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ValidUntil")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CatalogId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SunatCatalogItem_CatalogId_Code");
+
+                    b.ToTable("SunatCatalogItem", "Catalog");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SunatProduct", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("char(8)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SunatProduct_Code");
+
+                    b.ToTable("SunatProduct", "Catalog");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SunatResponseCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("char(4)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SunatResponseCode_Code");
+
+                    b.ToTable("SunatResponseCode", "Catalog");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SunatSubmission", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("DailySummaryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("DocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<byte>("Operation")
+                        .HasColumnType("tinyint");
+
+                    b.Property<bool>("Successful")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("VoidingCommunicationId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DailySummaryId");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("VoidingCommunicationId");
+
+                    b.HasIndex("CompanyId", "Date");
+
+                    b.ToTable("SunatSubmission", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TechnicalEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("Code")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("CompanyPublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Correlation")
                         .HasMaxLength(64)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(4000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(4000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int?>("DurationMs")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Method")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Path")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<Guid?>("UserPublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Type", "Id");
+
+                    b.ToTable("TechnicalEvent", "Audit");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TextEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Area");
+
+                    b.HasIndex("Key")
+                        .IsUnique()
+                        .HasDatabaseName("UX_TextEntry_Key");
+
+                    b.ToTable("TextEntry", "Localization");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TextTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<short>("LanguageId")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TextEntryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(4000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LanguageId");
+
+                    b.HasIndex("TextEntryId", "LanguageId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_TextTranslation_TextEntryId_LanguageId");
+
+                    b.ToTable("TextTranslation", "Localization");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TransferDestination", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasMaxLength(34)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(34)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<bool>("Active")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Cci")
+                        .HasMaxLength(34)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(34)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(3)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Entity")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("FinancialInstitutionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Holder")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FinancialInstitutionId");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_TransferDestination_PublicId");
+
+                    b.ToTable("TransferDestination", "Platform");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TransferVoucher", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("Approved")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("BankReferenceHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FinancialInstitutionId")
+                        .HasColumnType("int");
 
                     b.Property<string>("HashSha256")
                         .IsRequired()
                         .HasMaxLength(64)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(64)");
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<string>("MotivoResolucion")
-                        .HasMaxLength(500)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<long>("OrdenContratacionId")
-                        .HasColumnType("bigint");
-
-                    b.Property<bool>("PendienteRevision")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("ResueltoEl")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("ResueltoPor")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Ruta")
+                    b.Property<string>("Path")
                         .IsRequired()
                         .HasMaxLength(200)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<long>("Tamano")
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ResolutionReason")
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ResolvedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ReviewPending")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("SentBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Size")
                         .HasColumnType("bigint");
 
-                    b.Property<string>("TipoContenido")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(40)");
+                    b.Property<long>("SubscriptionOrderId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TransferDestinationId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DestinoTransferenciaId");
-
-                    b.HasIndex("EntidadFinancieraId");
-
-                    b.HasIndex("HashReferenciaBancaria")
+                    b.HasIndex("BankReferenceHash")
                         .IsUnique()
-                        .HasFilter("[HashReferenciaBancaria] IS NOT NULL");
+                        .HasDatabaseName("UX_TransferVoucher_BankReferenceHash")
+                        .HasFilter("[BankReferenceHash] IS NOT NULL");
 
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
+                    b.HasIndex("FinancialInstitutionId");
 
-                    b.HasIndex("OrdenContratacionId")
-                        .IsUnique();
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_TransferVoucher_PublicId");
 
-                    b.HasIndex("CuentaId", "PendienteRevision");
+                    b.HasIndex("SubscriptionOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_TransferVoucher_SubscriptionOrderId");
 
-                    b.ToTable("VoucherTransferencia", (string)null);
+                    b.HasIndex("TransferDestinationId");
+
+                    b.HasIndex("AccountId", "ReviewPending");
+
+                    b.ToTable("TransferVoucher", "Platform");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Ubigeo", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("char(6)")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("District")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Province")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("Ubigeo", "Catalog");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VerificationCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Expires")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte>("Purpose")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Purpose", "Expires");
+
+                    b.ToTable("VerificationCode", "Security");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VerifiedPayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(3)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<bool>("DisputeDetected")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<long>("PaymentAttemptId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ProviderReference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("RequiredReview")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("ReturnedCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("ReversalDetected")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("VerifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentAttemptId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VerifiedPayment_PaymentAttemptId");
+
+                    b.HasIndex("ProviderReference")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VerifiedPayment_ProviderReference");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VerifiedPayment_PublicId");
+
+                    b.ToTable("VerifiedPayment", "Platform");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VoidingCommunication", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AttemptQuery")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CdrPath")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("GenerationDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Identifier")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("ReferenceDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("ResponseDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SequenceNumber")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("SubmissionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SunatCode")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("SunatMessage")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Ticket")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("XmlPath")
+                        .HasMaxLength(300)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Identifier")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VoidingCommunication_CompanyId_Identifier");
+
+                    b.HasIndex("Status", "NextAttemptAt");
+
+                    b.ToTable("VoidingCommunication", "Billing");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VoidingCommunicationLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("DocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<long>("VoidingCommunicationId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("VoidingCommunicationId", "DocumentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VoidingCommunicationLine_VoidingCommunicationId_DocumentId");
+
+                    b.ToTable("VoidingCommunicationLine", "Billing");
                 });
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Webhook", b =>
@@ -4428,59 +4981,63 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<bool>("Activo")
+                    b.Property<bool>("Active")
                         .HasColumnType("bit");
 
-                    b.Property<DateTime>("CreadoEl")
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CreadoPor")
+                    b.Property<int?>("CreatedBy")
                         .HasColumnType("int");
 
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Eventos")
+                    b.Property<string>("Events")
                         .IsRequired()
                         .HasMaxLength(1000)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(1000)");
+                        .HasColumnType("varchar(1000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<Guid>("IdPublico")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModificadoEl")
+                    b.Property<DateTime?>("LastDeliveryAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ModificadoPor")
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedBy")
                         .HasColumnType("int");
 
-                    b.Property<string>("SecretoProtegido")
+                    b.Property<string>("ProtectedSecret")
                         .IsRequired()
                         .HasMaxLength(2000)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(2000)");
+                        .HasColumnType("varchar(2000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<DateTime?>("UltimaEntregaEl")
-                        .HasColumnType("datetime2");
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Url")
                         .IsRequired()
                         .HasMaxLength(2048)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(2048)");
+                        .HasColumnType("varchar(2048)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Webhook_PublicId");
 
-                    b.HasIndex("EmpresaId", "Activo");
+                    b.HasIndex("CompanyId", "Active");
 
-                    b.ToTable("Webhook", (string)null);
+                    b.ToTable("Webhook", "Integration");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.WebhookEntrega", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.WebhookDelivery", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -4488,831 +5045,916 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<string>("Carga")
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Event")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("EventId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<string>("Load")
                         .IsRequired()
                         .HasMaxLength(16000)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(max)");
+                        .HasColumnType("varchar(max)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
 
-                    b.Property<int?>("CodigoRespuesta")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EmpresaId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("EntregadaEl")
+                    b.Property<DateTime?>("NextAttemptAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<byte>("Estado")
-                        .HasColumnType("tinyint");
-
-                    b.Property<string>("Evento")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<string>("IdEvento")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<Guid>("IdPublico")
+                    b.Property<Guid>("PublicId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("Intentos")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ProximoIntento")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Respuesta")
+                    b.Property<string>("Response")
                         .HasMaxLength(2000)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(2000)");
+                        .HasColumnType("varchar(2000)")
+                        .UseCollation("Latin1_General_100_CI_AS_SC_UTF8");
+
+                    b.Property<int?>("ResponseCode")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
 
                     b.Property<long>("WebhookId")
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("IdPublico")
-                        .IsUnique();
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WebhookDelivery_PublicId");
 
-                    b.HasIndex("Estado", "ProximoIntento");
+                    b.HasIndex("Status", "NextAttemptAt");
 
-                    b.HasIndex("WebhookId", "IdEvento")
-                        .IsUnique();
+                    b.HasIndex("WebhookId", "EventId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WebhookDelivery_WebhookId_EventId");
 
-                    b.ToTable("WebhookEntrega", (string)null);
+                    b.ToTable("WebhookDelivery", "Integration");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.AccountUser", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany("Users")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.AppUser", "User")
+                        .WithMany("Accounts")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ApiKey", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
                         .WithMany("ApiKeys")
-                        .HasForeignKey("CuentaId")
+                        .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
                         .WithMany()
-                        .HasForeignKey("EmpresaId");
+                        .HasForeignKey("CompanyId");
 
-                    b.Navigation("Cuenta");
+                    b.Navigation("Account");
 
-                    b.Navigation("Empresa");
+                    b.Navigation("Company");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.AutorizacionRenovacion", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Company", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany()
-                        .HasForeignKey("CuentaId")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany("Companies")
+                        .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.PeriodoContratado", "PeriodoContratado")
-                        .WithMany()
-                        .HasForeignKey("PeriodoContratadoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.TarjetaPago", "TarjetaPago")
-                        .WithMany()
-                        .HasForeignKey("TarjetaPagoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Cuenta");
-
-                    b.Navigation("PeriodoContratado");
-
-                    b.Navigation("TarjetaPago");
+                    b.Navigation("Account");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CatalogoItem", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CompanyCredential", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Catalogo", "Catalogo")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
+                        .WithOne("Credential")
+                        .HasForeignKey("InvoiceSystemPE.Domain.Entities.CompanyCredential", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CompanyUser", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
+                        .WithMany("Users")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.AppUser", "User")
+                        .WithMany("Companies")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Role");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CouponRedemption", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.PromoCoupon", "Coupon")
+                        .WithMany()
+                        .HasForeignKey("CouponId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionOrder", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Coupon");
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CustomPlanProposal", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionPlan", "BasePlan")
+                        .WithMany()
+                        .HasForeignKey("BasePlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.CustomPlanRequest", "Request")
+                        .WithMany("Proposals")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BasePlan");
+
+                    b.Navigation("Request");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CustomPlanRequest", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Customer", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DailySummary", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DailySummaryLine", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.DailySummary", "DailySummary")
+                        .WithMany("Details")
+                        .HasForeignKey("DailySummaryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Document", "Document")
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DailySummary");
+
+                    b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DespatchAdvice", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DespatchAdviceLine", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.DespatchAdvice", "DespatchAdvice")
                         .WithMany("Items")
-                        .HasForeignKey("CatalogoId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasForeignKey("DespatchAdviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Catalogo");
+                    b.Navigation("DespatchAdvice");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ClaveAnterior", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DespatchAdviceRelatedDocument", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
-                        .WithMany("ClavesAnteriores")
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.DespatchAdvice", "DespatchAdvice")
+                        .WithMany("Documents")
+                        .HasForeignKey("DespatchAdviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Usuario");
+                    b.Navigation("DespatchAdvice");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Cliente", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
-                        .WithMany()
-                        .HasForeignKey("EmpresaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Empresa");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CodigoRecuperacionMfa", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
-                        .WithMany("CodigosRecuperacionMfa")
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CodigoVerificacion", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
-                        .WithMany("CodigosVerificacion")
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Comprobante", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Document", b =>
                 {
                     b.HasOne("InvoiceSystemPE.Domain.Entities.ApiKey", "ApiKey")
                         .WithMany()
                         .HasForeignKey("ApiKeyId");
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cliente", "Cliente")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
                         .WithMany()
-                        .HasForeignKey("ClienteId");
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "DocumentoModificado")
-                        .WithMany()
-                        .HasForeignKey("DocumentoModificadoId");
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
-                        .WithMany()
-                        .HasForeignKey("EmpresaId")
+                        .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId");
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Document", "ModifiedDocument")
+                        .WithMany()
+                        .HasForeignKey("ModifiedDocumentId");
 
                     b.Navigation("ApiKey");
 
-                    b.Navigation("Cliente");
+                    b.Navigation("Company");
 
-                    b.Navigation("DocumentoModificado");
+                    b.Navigation("Customer");
 
-                    b.Navigation("Empresa");
+                    b.Navigation("ModifiedDocument");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteAnticipo", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DocumentInstallment", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Anticipo")
-                        .WithMany()
-                        .HasForeignKey("AnticipoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
-                        .WithMany("Anticipos")
-                        .HasForeignKey("ComprobanteId")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Document", "Document")
+                        .WithMany("Installments")
+                        .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Anticipo");
-
-                    b.Navigation("Comprobante");
+                    b.Navigation("Document");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteCuota", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DocumentLine", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
-                        .WithMany("Cuotas")
-                        .HasForeignKey("ComprobanteId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Comprobante");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComprobanteItem", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Document", "Document")
                         .WithMany("Items")
-                        .HasForeignKey("ComprobanteId")
+                        .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Producto", "Producto")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Product", "Product")
                         .WithMany()
-                        .HasForeignKey("ProductoId");
+                        .HasForeignKey("ProductId");
 
-                    b.Navigation("Comprobante");
+                    b.Navigation("Document");
 
-                    b.Navigation("Producto");
+                    b.Navigation("Product");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBaja", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DocumentPrepayment", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
-                        .WithMany()
-                        .HasForeignKey("EmpresaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Empresa");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBajaDetalle", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
-                        .WithMany()
-                        .HasForeignKey("ComprobanteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComunicacionBaja", "ComunicacionBaja")
-                        .WithMany("Detalles")
-                        .HasForeignKey("ComunicacionBajaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Comprobante");
-
-                    b.Navigation("ComunicacionBaja");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CuentaUsuario", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany("Usuarios")
-                        .HasForeignKey("CuentaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
-                        .WithMany("Cuentas")
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Cuenta");
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CuponPromocional", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany()
-                        .HasForeignKey("CuentaId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Plan", "Plan")
-                        .WithMany()
-                        .HasForeignKey("PlanId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Cuenta");
-
-                    b.Navigation("Plan");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DesafioMfa", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
-                        .WithMany("DesafiosMfa")
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DestinoTransferencia", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EntidadFinanciera", "EntidadFinanciera")
-                        .WithMany()
-                        .HasForeignKey("EntidadFinancieraId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("EntidadFinanciera");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Empresa", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany("Empresas")
-                        .HasForeignKey("CuentaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Cuenta");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaCredencial", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
-                        .WithOne("Credencial")
-                        .HasForeignKey("InvoiceSystemPE.Domain.Entities.EmpresaCredencial", "EmpresaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Empresa");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EmpresaUsuario", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
-                        .WithMany("Usuarios")
-                        .HasForeignKey("EmpresaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Perfil", "Perfil")
-                        .WithMany()
-                        .HasForeignKey("PerfilId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
-                        .WithMany("Empresas")
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Empresa");
-
-                    b.Navigation("Perfil");
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EnlaceCompartirComprobante", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
-                        .WithMany()
-                        .HasForeignKey("ComprobanteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Comprobante");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.EnvioSunat", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
-                        .WithMany()
-                        .HasForeignKey("ComprobanteId");
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ComunicacionBaja", "ComunicacionBaja")
-                        .WithMany()
-                        .HasForeignKey("ComunicacionBajaId");
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ResumenDiario", "ResumenDiario")
-                        .WithMany()
-                        .HasForeignKey("ResumenDiarioId");
-
-                    b.Navigation("Comprobante");
-
-                    b.Navigation("ComunicacionBaja");
-
-                    b.Navigation("ResumenDiario");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.GuiaRemision", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
-                        .WithMany()
-                        .HasForeignKey("EmpresaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Empresa");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.GuiaRemisionDocumento", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.GuiaRemision", "GuiaRemision")
-                        .WithMany("Documentos")
-                        .HasForeignKey("GuiaRemisionId")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Document", "Document")
+                        .WithMany("Prepayments")
+                        .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("GuiaRemision");
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Document", "Prepayment")
+                        .WithMany()
+                        .HasForeignKey("PrepaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+
+                    b.Navigation("Prepayment");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.GuiaRemisionItem", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DocumentSeries", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.GuiaRemision", "GuiaRemision")
-                        .WithMany("Items")
-                        .HasForeignKey("GuiaRemisionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("GuiaRemision");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.IntentoPago", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.OrdenContratacion", "Orden")
-                        .WithMany()
-                        .HasForeignKey("OrdenContratacionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Orden");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.OrdenContratacion", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany()
-                        .HasForeignKey("CuentaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Plan", "Plan")
-                        .WithMany()
-                        .HasForeignKey("PlanId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.PropuestaPlanPersonalizado", "PropuestaPersonalizada")
-                        .WithMany()
-                        .HasForeignKey("PropuestaPersonalizadaId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Cuenta");
-
-                    b.Navigation("Plan");
-
-                    b.Navigation("PropuestaPersonalizada");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PagoVerificado", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.IntentoPago", "IntentoPago")
-                        .WithMany()
-                        .HasForeignKey("IntentoPagoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("IntentoPago");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Perfil", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany("Perfiles")
-                        .HasForeignKey("CuentaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Cuenta");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PerfilPermiso", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Perfil", "Perfil")
-                        .WithMany("Permisos")
-                        .HasForeignKey("PerfilId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Perfil");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PeriodoContratado", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany()
-                        .HasForeignKey("CuentaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.OrdenContratacion", "OrdenCambioSinCobro")
-                        .WithMany()
-                        .HasForeignKey("OrdenCambioSinCobroId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.PagoVerificado", "PagoVerificado")
-                        .WithMany()
-                        .HasForeignKey("PagoVerificadoId");
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.PropuestaPlanPersonalizado", "PropuestaPersonalizada")
-                        .WithMany()
-                        .HasForeignKey("PropuestaPersonalizadaId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Suscripcion", "Suscripcion")
-                        .WithOne("PeriodoContratado")
-                        .HasForeignKey("InvoiceSystemPE.Domain.Entities.PeriodoContratado", "SuscripcionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.VoucherTransferencia", "VoucherTransferencia")
-                        .WithMany()
-                        .HasForeignKey("VoucherTransferenciaId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Cuenta");
-
-                    b.Navigation("OrdenCambioSinCobro");
-
-                    b.Navigation("PagoVerificado");
-
-                    b.Navigation("PropuestaPersonalizada");
-
-                    b.Navigation("Suscripcion");
-
-                    b.Navigation("VoucherTransferencia");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PermisoPlataformaUsuario", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
-                        .WithMany()
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanBeneficio", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Plan", "Plan")
-                        .WithMany("Beneficios")
-                        .HasForeignKey("PlanId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Plan");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Producto", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
-                        .WithMany()
-                        .HasForeignKey("EmpresaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Empresa");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PropuestaPlanPersonalizado", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Plan", "PlanBase")
-                        .WithMany()
-                        .HasForeignKey("PlanBaseId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.SolicitudPlanPersonalizado", "Solicitud")
-                        .WithMany("Propuestas")
-                        .HasForeignKey("SolicitudId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("PlanBase");
-
-                    b.Navigation("Solicitud");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RedencionCupon", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany()
-                        .HasForeignKey("CuentaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.CuponPromocional", "Cupon")
-                        .WithMany()
-                        .HasForeignKey("CuponId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.OrdenContratacion", "Orden")
-                        .WithMany()
-                        .HasForeignKey("OrdenId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Cuenta");
-
-                    b.Navigation("Cupon");
-
-                    b.Navigation("Orden");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ReservaRenovacion", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.AutorizacionRenovacion", "AutorizacionRenovacion")
-                        .WithMany()
-                        .HasForeignKey("AutorizacionRenovacionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany()
-                        .HasForeignKey("CuentaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.IntentoPago", "IntentoPago")
-                        .WithMany()
-                        .HasForeignKey("IntentoPagoId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.PeriodoContratado", "PeriodoOrigen")
-                        .WithMany()
-                        .HasForeignKey("PeriodoOrigenId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("AutorizacionRenovacion");
-
-                    b.Navigation("Cuenta");
-
-                    b.Navigation("IntentoPago");
-
-                    b.Navigation("PeriodoOrigen");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiario", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
-                        .WithMany()
-                        .HasForeignKey("EmpresaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Empresa");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiarioDetalle", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Comprobante", "Comprobante")
-                        .WithMany()
-                        .HasForeignKey("ComprobanteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.ResumenDiario", "ResumenDiario")
-                        .WithMany("Detalles")
-                        .HasForeignKey("ResumenDiarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Comprobante");
-
-                    b.Navigation("ResumenDiario");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Serie", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
                         .WithMany("Series")
-                        .HasForeignKey("EmpresaId")
+                        .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Empresa");
+                    b.Navigation("Company");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SesionIzipay", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DocumentShareLink", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.IntentoPago", "IntentoPago")
-                        .WithOne("SesionIzipay")
-                        .HasForeignKey("InvoiceSystemPE.Domain.Entities.SesionIzipay", "IntentoPagoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("IntentoPago");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SolicitudPlanPersonalizado", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Document", "Document")
                         .WithMany()
-                        .HasForeignKey("CuentaId")
+                        .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Cuenta");
+                    b.Navigation("Document");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Suscripcion", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.IzipaySession", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany("Suscripciones")
-                        .HasForeignKey("CuentaId")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.PaymentAttempt", "PaymentAttempt")
+                        .WithOne("IzipaySession")
+                        .HasForeignKey("InvoiceSystemPE.Domain.Entities.IzipaySession", "PaymentAttemptId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Plan", "Plan")
+                    b.Navigation("PaymentAttempt");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.MfaChallenge", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.AppUser", "User")
+                        .WithMany("MfaChallenges")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.MfaRecoveryCode", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.AppUser", "User")
+                        .WithMany("MfaRecoveryCodes")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PasswordHistory", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.AppUser", "User")
+                        .WithMany("PreviousPasswords")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PaymentAttempt", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionOrder", "Order")
+                        .WithMany()
+                        .HasForeignKey("SubscriptionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PaymentCard", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Permission", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.PermissionGroup", "PermissionGroup")
+                        .WithMany("Permissions")
+                        .HasForeignKey("PermissionGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PermissionGroup");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanBenefit", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionPlan", "Plan")
+                        .WithMany("Benefits")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanTranslation", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Language", "Language")
+                        .WithMany()
+                        .HasForeignKey("LanguageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionPlan", "Plan")
+                        .WithMany("Translations")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Language");
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanTranslationBenefit", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.PlanTranslation", "Translation")
+                        .WithMany("Benefits")
+                        .HasForeignKey("TranslationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Translation");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlatformUserPermission", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Product", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PromoCoupon", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionPlan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RefreshToken", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId");
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RenewalAuthorization", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.PaymentCard", "PaymentCard")
+                        .WithMany()
+                        .HasForeignKey("PaymentCardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionPeriod", "SubscriptionPeriod")
+                        .WithMany()
+                        .HasForeignKey("SubscriptionPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("PaymentCard");
+
+                    b.Navigation("SubscriptionPeriod");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RenewalReservation", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.PaymentAttempt", "PaymentAttempt")
+                        .WithMany()
+                        .HasForeignKey("PaymentAttemptId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.RenewalAuthorization", "RenewalAuthorization")
+                        .WithMany()
+                        .HasForeignKey("RenewalAuthorizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionPeriod", "SourcePeriod")
+                        .WithMany()
+                        .HasForeignKey("SourcePeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("PaymentAttempt");
+
+                    b.Navigation("RenewalAuthorization");
+
+                    b.Navigation("SourcePeriod");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Role", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany("Roles")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RolePermission", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Role", "Role")
+                        .WithMany("Permissions")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RoleTemplatePermission", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Permission", "Permission")
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.RoleTemplate", "RoleTemplate")
+                        .WithMany("Permissions")
+                        .HasForeignKey("RoleTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("RoleTemplate");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Subscription", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany("Subscriptions")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionPlan", "Plan")
                         .WithMany()
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Cuenta");
+                    b.Navigation("Account");
 
                     b.Navigation("Plan");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TarjetaPago", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SubscriptionOrder", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
                         .WithMany()
-                        .HasForeignKey("CuentaId")
+                        .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Cuenta");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TokenRefresco", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.CustomPlanProposal", "CustomProposal")
                         .WithMany()
-                        .HasForeignKey("EmpresaId");
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Usuario", "Usuario")
-                        .WithMany()
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Empresa");
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VoucherTransferencia", b =>
-                {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Cuenta", "Cuenta")
-                        .WithMany()
-                        .HasForeignKey("CuentaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.DestinoTransferencia", "DestinoTransferencia")
-                        .WithMany()
-                        .HasForeignKey("DestinoTransferenciaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.EntidadFinanciera", "EntidadFinanciera")
-                        .WithMany()
-                        .HasForeignKey("EntidadFinancieraId")
+                        .HasForeignKey("CustomProposalId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.OrdenContratacion", "Orden")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionPlan", "Plan")
                         .WithMany()
-                        .HasForeignKey("OrdenContratacionId")
+                        .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Cuenta");
+                    b.Navigation("Account");
 
-                    b.Navigation("DestinoTransferencia");
+                    b.Navigation("CustomProposal");
 
-                    b.Navigation("EntidadFinanciera");
+                    b.Navigation("Plan");
+                });
 
-                    b.Navigation("Orden");
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SubscriptionPeriod", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionOrder", "ChangeOrderWithoutCharge")
+                        .WithMany()
+                        .HasForeignKey("ChangeOrderWithoutChargeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.CustomPlanProposal", "CustomProposal")
+                        .WithMany()
+                        .HasForeignKey("CustomProposalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Subscription", "Subscription")
+                        .WithOne("SubscriptionPeriod")
+                        .HasForeignKey("InvoiceSystemPE.Domain.Entities.SubscriptionPeriod", "SubscriptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.TransferVoucher", "TransferVoucher")
+                        .WithMany()
+                        .HasForeignKey("TransferVoucherId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.VerifiedPayment", "VerifiedPayment")
+                        .WithMany()
+                        .HasForeignKey("VerifiedPaymentId");
+
+                    b.Navigation("Account");
+
+                    b.Navigation("ChangeOrderWithoutCharge");
+
+                    b.Navigation("CustomProposal");
+
+                    b.Navigation("Subscription");
+
+                    b.Navigation("TransferVoucher");
+
+                    b.Navigation("VerifiedPayment");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SunatCatalogItem", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SunatCatalog", "Catalog")
+                        .WithMany("Items")
+                        .HasForeignKey("CatalogId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Catalog");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SunatSubmission", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.DailySummary", "DailySummary")
+                        .WithMany()
+                        .HasForeignKey("DailySummaryId");
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Document", "Document")
+                        .WithMany()
+                        .HasForeignKey("DocumentId");
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.VoidingCommunication", "VoidingCommunication")
+                        .WithMany()
+                        .HasForeignKey("VoidingCommunicationId");
+
+                    b.Navigation("DailySummary");
+
+                    b.Navigation("Document");
+
+                    b.Navigation("VoidingCommunication");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TextTranslation", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Language", "Language")
+                        .WithMany("Translations")
+                        .HasForeignKey("LanguageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.TextEntry", "TextEntry")
+                        .WithMany("Translations")
+                        .HasForeignKey("TextEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Language");
+
+                    b.Navigation("TextEntry");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TransferDestination", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.FinancialInstitution", "FinancialInstitution")
+                        .WithMany()
+                        .HasForeignKey("FinancialInstitutionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FinancialInstitution");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TransferVoucher", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.FinancialInstitution", "FinancialInstitution")
+                        .WithMany()
+                        .HasForeignKey("FinancialInstitutionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.SubscriptionOrder", "Order")
+                        .WithMany()
+                        .HasForeignKey("SubscriptionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.TransferDestination", "TransferDestination")
+                        .WithMany()
+                        .HasForeignKey("TransferDestinationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("FinancialInstitution");
+
+                    b.Navigation("Order");
+
+                    b.Navigation("TransferDestination");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VerificationCode", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.AppUser", "User")
+                        .WithMany("VerificationCodes")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VerifiedPayment", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.PaymentAttempt", "PaymentAttempt")
+                        .WithMany()
+                        .HasForeignKey("PaymentAttemptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PaymentAttempt");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VoidingCommunication", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VoidingCommunicationLine", b =>
+                {
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Document", "Document")
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.VoidingCommunication", "VoidingCommunication")
+                        .WithMany("Details")
+                        .HasForeignKey("VoidingCommunicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+
+                    b.Navigation("VoidingCommunication");
                 });
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Webhook", b =>
                 {
-                    b.HasOne("InvoiceSystemPE.Domain.Entities.Empresa", "Empresa")
+                    b.HasOne("InvoiceSystemPE.Domain.Entities.Company", "Company")
                         .WithMany()
-                        .HasForeignKey("EmpresaId")
+                        .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Empresa");
+                    b.Navigation("Company");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.WebhookEntrega", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.WebhookDelivery", b =>
                 {
                     b.HasOne("InvoiceSystemPE.Domain.Entities.Webhook", "Webhook")
-                        .WithMany("Entregas")
+                        .WithMany("Deliveries")
                         .HasForeignKey("WebhookId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -5320,102 +5962,129 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Migrations
                     b.Navigation("Webhook");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Catalogo", b =>
-                {
-                    b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Comprobante", b =>
-                {
-                    b.Navigation("Anticipos");
-
-                    b.Navigation("Cuotas");
-
-                    b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ComunicacionBaja", b =>
-                {
-                    b.Navigation("Detalles");
-                });
-
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Cuenta", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Account", b =>
                 {
                     b.Navigation("ApiKeys");
 
-                    b.Navigation("Empresas");
+                    b.Navigation("Companies");
 
-                    b.Navigation("Perfiles");
+                    b.Navigation("Roles");
 
-                    b.Navigation("Suscripciones");
+                    b.Navigation("Subscriptions");
 
-                    b.Navigation("Usuarios");
+                    b.Navigation("Users");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Empresa", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.AppUser", b =>
                 {
-                    b.Navigation("Credencial");
+                    b.Navigation("Accounts");
+
+                    b.Navigation("Companies");
+
+                    b.Navigation("MfaChallenges");
+
+                    b.Navigation("MfaRecoveryCodes");
+
+                    b.Navigation("PreviousPasswords");
+
+                    b.Navigation("VerificationCodes");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Company", b =>
+                {
+                    b.Navigation("Credential");
 
                     b.Navigation("Series");
 
-                    b.Navigation("Usuarios");
+                    b.Navigation("Users");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.GuiaRemision", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.CustomPlanRequest", b =>
                 {
-                    b.Navigation("Documentos");
+                    b.Navigation("Proposals");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DailySummary", b =>
+                {
+                    b.Navigation("Details");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.DespatchAdvice", b =>
+                {
+                    b.Navigation("Documents");
 
                     b.Navigation("Items");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.IntentoPago", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Document", b =>
                 {
-                    b.Navigation("SesionIzipay");
+                    b.Navigation("Installments");
+
+                    b.Navigation("Items");
+
+                    b.Navigation("Prepayments");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Perfil", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Language", b =>
                 {
-                    b.Navigation("Permisos");
+                    b.Navigation("Translations");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Plan", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PaymentAttempt", b =>
                 {
-                    b.Navigation("Beneficios");
+                    b.Navigation("IzipaySession");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.ResumenDiario", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PermissionGroup", b =>
                 {
-                    b.Navigation("Detalles");
+                    b.Navigation("Permissions");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SolicitudPlanPersonalizado", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.PlanTranslation", b =>
                 {
-                    b.Navigation("Propuestas");
+                    b.Navigation("Benefits");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Suscripcion", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Role", b =>
                 {
-                    b.Navigation("PeriodoContratado");
+                    b.Navigation("Permissions");
                 });
 
-            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Usuario", b =>
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.RoleTemplate", b =>
                 {
-                    b.Navigation("ClavesAnteriores");
+                    b.Navigation("Permissions");
+                });
 
-                    b.Navigation("CodigosRecuperacionMfa");
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Subscription", b =>
+                {
+                    b.Navigation("SubscriptionPeriod");
+                });
 
-                    b.Navigation("CodigosVerificacion");
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SubscriptionPlan", b =>
+                {
+                    b.Navigation("Benefits");
 
-                    b.Navigation("Cuentas");
+                    b.Navigation("Translations");
+                });
 
-                    b.Navigation("DesafiosMfa");
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.SunatCatalog", b =>
+                {
+                    b.Navigation("Items");
+                });
 
-                    b.Navigation("Empresas");
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.TextEntry", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.VoidingCommunication", b =>
+                {
+                    b.Navigation("Details");
                 });
 
             modelBuilder.Entity("InvoiceSystemPE.Domain.Entities.Webhook", b =>
                 {
-                    b.Navigation("Entregas");
+                    b.Navigation("Deliveries");
                 });
 #pragma warning restore 612, 618
         }

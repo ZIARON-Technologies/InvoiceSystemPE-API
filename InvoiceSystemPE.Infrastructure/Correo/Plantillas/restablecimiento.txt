@@ -1,8 +1,0 @@
-{{msgRecoveryTitle}}
-
-{{msgRecoveryIntroText}}
-
-{{msgRecoveryLinkText}}
-{{enlace}}
-
-{{msgRecoverySafety}}

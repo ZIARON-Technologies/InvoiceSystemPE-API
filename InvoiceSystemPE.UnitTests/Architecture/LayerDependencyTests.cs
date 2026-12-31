@@ -11,9 +11,9 @@ public class LayerDependencyTests
 {
 
     /// <summary>
-    /// Almacena el estado asociado a SoloCommon.
+    /// Almacena el estado asociado a CommonOnly.
     /// </summary>
-    private static readonly string[] SoloCommon = ["InvoiceSystemPE.Common"];
+    private static readonly string[] CommonOnly = ["InvoiceSystemPE.Common"];
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -31,19 +31,19 @@ public class LayerDependencyTests
     /// Ejecuta la operación correspondiente.
     /// </summary>
     [Test]
-    public void Domain_solo_depende_de_Common()
+    public void Domain_only_depends_of_common()
     {
-        var refs = ReferencedProjects(typeof(Domain.Entities.Comprobante).Assembly);
-        Assert.That(refs, Is.SubsetOf(SoloCommon));
+        var refs = ReferencedProjects(typeof(Domain.Entities.Document).Assembly);
+        Assert.That(refs, Is.SubsetOf(CommonOnly));
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
     [Test]
-    public void Common_no_depende_de_ningun_otro_proyecto()
+    public void Common_not_depends_of_no_other_project()
     {
-        var refs = ReferencedProjects(typeof(Common.Catalogs.TipoDocumento).Assembly);
+        var refs = ReferencedProjects(typeof(Common.Catalogs.DocumentType).Assembly);
         Assert.That(refs, Is.Empty);
     }
 
@@ -56,7 +56,7 @@ public class LayerDependencyTests
     [TestCase("InvoiceSystemPE.Documents")]
     [TestCase("InvoiceSystemPE.WebAPI")]
     [TestCase("InvoiceSystemPE.Worker")]
-    public void Application_no_depende_de_capas_externas(string forbidden)
+    public void Application_not_depends_of_layers_external(string forbidden)
     {
         var refs = ReferencedProjects(typeof(Application.Panel.PanelService).Assembly);
         Assert.That(refs, Does.Not.Contain(forbidden));
@@ -69,9 +69,9 @@ public class LayerDependencyTests
     [TestCase("InvoiceSystemPE.Infrastructure")]
     [TestCase("InvoiceSystemPE.Documents")]
     [TestCase("InvoiceSystemPE.Application")]
-    public void Sunat_no_depende_de_otras_capas_externas(string forbidden)
+    public void Sunat_not_depends_of_other_layers_external(string forbidden)
     {
-        var refs = ReferencedProjects(typeof(Sunat.Errores.CodigosRetornoSunat).Assembly);
+        var refs = ReferencedProjects(typeof(Sunat.Errors.SunatResponseCodes).Assembly);
         Assert.That(refs, Does.Not.Contain(forbidden));
     }
 }

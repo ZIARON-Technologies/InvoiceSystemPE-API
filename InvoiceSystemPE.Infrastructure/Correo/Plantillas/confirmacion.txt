@@ -1,8 +1,0 @@
-{{msgConfirmationTitle}}
-
-{{msgConfirmationIntro}}
-
-{{msgConfirmationLinkText}}
-{{enlace}}
-
-{{msgConfirmationSafety}}

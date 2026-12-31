@@ -1,7 +1,7 @@
-using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Application.Integraciones;
-using InvoiceSystemPE.Common.Seguridad;
-using InvoiceSystemPE.WebAPI.Seguridad;
+using InvoiceSystemPE.Application.Shared;
+using InvoiceSystemPE.Application.Integrations;
+using InvoiceSystemPE.Common.Security;
+using InvoiceSystemPE.WebAPI.Security;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,8 +12,8 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 /// API keys de integración de la empresa activa. La clave completa solo se entrega al crearla.
 /// </summary>
 [Authorize]
-[Route("api/configuracion/api-keys")]
-public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
+[Route("api/settings/api-keys")]
+public sealed class ApiKeysController(IApiKeyService apiKeys) : ApiController
 {
     /// <summary>
     /// Lista las API keys sin exponer sus secretos.
@@ -21,11 +21,11 @@ public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
-    [RequierePermiso(Permisos.IntegracionesAdministrar)]
-    [ProducesResponseType<ApiResponse<IReadOnlyList<ApiKeyDetalle>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Listar(CancellationToken cancellationToken)
+    [RequiresPermission(Permissions.IntegrationsManage)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<ApiKeyDetail>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> List(CancellationToken cancellationToken)
     {
-        var response = await apiKeys.ListarAsync(EmpresaActual, cancellationToken);
+        var response = await apiKeys.ListAsync(CurrentCompany, cancellationToken);
 
         if (response.Status)
         {
@@ -40,16 +40,16 @@ public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
     /// <summary>
     /// Crea una API key para esta empresa; guarda el secreto porque no podrá volver a consultarse.
     /// </summary>
-    /// <param name="solicitud">Datos solicitados para la operación.</param>
+    /// <param name="request">Datos solicitados para la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpPost]
-    [RequiereReautenticacion]
-    [RequierePermiso(Permisos.IntegracionesAdministrar)]
-    [ProducesResponseType<ApiResponse<ApiKeyCreada>>(StatusCodes.Status201Created)]
-    public async Task<IActionResult> Crear(SolicitudApiKey solicitud, CancellationToken cancellationToken)
+    [RequiresReauthentication]
+    [RequiresPermission(Permissions.IntegrationsManage)]
+    [ProducesResponseType<ApiResponse<CreatedApiKey>>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(ApiKeyRequest request, CancellationToken cancellationToken)
     {
-        var response = await apiKeys.CrearAsync(EmpresaActual, UsuarioActual, solicitud, cancellationToken);
+        var response = await apiKeys.CreateAsync(CurrentCompany, CurrentUser, request, cancellationToken);
 
         if (response.Status)
         {
@@ -64,16 +64,16 @@ public sealed class ApiKeysController(IApiKeysService apiKeys) : ApiController
     /// <summary>
     /// Revoca una API key de forma irreversible.
     /// </summary>
-    /// <param name="idPublico">Identificador público del recurso.</param>
+    /// <param name="publicId">Identificador público del recurso.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    [HttpPost("{idPublico:guid}/revocar")]
-    [RequiereReautenticacion]
-    [RequierePermiso(Permisos.IntegracionesAdministrar)]
-    [ProducesResponseType<ApiResponse<ApiKeyDetalle>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Revocar(Guid idPublico, CancellationToken cancellationToken)
+    [HttpPost("{publicId:guid}/revoke")]
+    [RequiresReauthentication]
+    [RequiresPermission(Permissions.IntegrationsManage)]
+    [ProducesResponseType<ApiResponse<ApiKeyDetail>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Revoke(Guid publicId, CancellationToken cancellationToken)
     {
-        var response = await apiKeys.RevocarAsync(EmpresaActual, UsuarioActual, idPublico, cancellationToken);
+        var response = await apiKeys.RevokeAsync(CurrentCompany, CurrentUser, publicId, cancellationToken);
 
         if (response.Status)
         {

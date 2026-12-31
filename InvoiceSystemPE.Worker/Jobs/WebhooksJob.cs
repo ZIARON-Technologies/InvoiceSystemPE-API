@@ -6,28 +6,33 @@ using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 namespace InvoiceSystemPE.Worker.Jobs;
 
 /// <summary>Entrega y reintenta los webhooks pendientes de todas las empresas.</summary>
-public sealed class WebhooksJob(IServiceScopeFactory scopes, IRegistroEventosTecnicos eventos, ILogger<WebhooksJob> logger) : BackgroundService
+public sealed class WebhooksJob(IServiceScopeFactory scopes, ITechnicalEventLog events, ILogger<WebhooksJob> logger) : BackgroundService
 {
-    private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// Ciclo del proceso en segundo plano: procesa lo pendiente cada cierto intervalo hasta que se detiene el Worker.
+    /// </summary>
+    /// <param name="stoppingToken">Se activa cuando el Worker se detiene.</param>
+    /// <returns>Una tarea que termina al detenerse.</returns>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var temporizador = new PeriodicTimer(Intervalo);
+        using var timer = new PeriodicTimer(Interval);
         do
         {
-            using var ciclo = CicloTrabajo.Iniciar("webhooks");
+            using var cycle = WorkCycle.Start("webhooks");
             try
             {
-                using var alcance = scopes.CreateScope();
-                alcance.ServiceProvider.GetRequiredService<IControlEmpresaActual>().QuitarFiltro();
-                await alcance.ServiceProvider.GetRequiredService<IProcesadorWebhooks>().ProcesarPendientesAsync(stoppingToken);
+                using var scope = scopes.CreateScope();
+                scope.ServiceProvider.GetRequiredService<ICurrentCompanyControl>().RemoveFilter();
+                await scope.ServiceProvider.GetRequiredService<IWebhookProcessor>().ProcessPendingAsync(stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                ciclo.Fallo(eventos, ex);
+                cycle.Failure(events, ex);
                 logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message050);
             }
         }
-        while (await temporizador.WaitForNextTickAsync(stoppingToken));
+        while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 }

@@ -1278,6 +1278,18 @@ public static partial class AppResponseCodes
 
             /// <summary>Código de Conflict183.</summary>
             public const string Conflict183 = "BusinessErrors.Conflict183";
+
+            /// <summary>Código de NotFound042.</summary>
+            public const string NotFound042 = "BusinessErrors.NotFound042";
+
+            /// <summary>Código de Validation142.</summary>
+            public const string Validation142 = "BusinessErrors.Validation142";
+
+            /// <summary>Código de Validation143.</summary>
+            public const string Validation143 = "BusinessErrors.Validation143";
+
+            /// <summary>Código del mensaje Validation144.</summary>
+            public const string Validation144 = "BusinessErrors.Validation144";
         }
     }
 }

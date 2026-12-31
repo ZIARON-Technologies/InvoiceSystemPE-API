@@ -5,7 +5,7 @@
 
 ARG DOTNET_VERSION=11.0
 
-FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION} AS compilacion
+FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION} AS build
 ARG VERSION=0.0.0-local
 # MSBuild toma las variables de entorno como propiedades: MinVer usa esta versión en vez de leer Git.
 ENV MinVerVersionOverride=${VERSION}
@@ -26,7 +26,7 @@ RUN dotnet publish InvoiceSystemPE.WebAPI/InvoiceSystemPE.WebAPI.csproj -c Relea
 
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION} AS final
 WORKDIR /app
-COPY --from=compilacion /app .
+COPY --from=build /app .
 # Kestrel escucha en http 8080; el HTTPS lo pone el ingreso de Container Apps.
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080

@@ -45,7 +45,7 @@ public static partial class AppResponseMessages
         public const string Message013 = "No se pudo leer el certificado de '{0}': revisa que sea un .pfx en Base64 y su contraseña.";
 
         /// <summary>Plantilla técnica Message014.</summary>
-        public const string Message014 = "La clave Jwt:Clave debe tener al menos {0} caracteres.";
+        public const string Message014 = "La clave Jwt:SigningKey debe tener al menos {0} caracteres.";
 
         /// <summary>Plantilla técnica Message015.</summary>
         public const string Message015 = "Ruta de archivo no permitida: '{0}'.";

@@ -1,0 +1,8 @@
+{{msgInvitationTitle}}
+
+{{msgInvitationIntro}}
+
+{{msgInvitationLinkText}}
+{{link}}
+
+{{msgInvitationSafety}}

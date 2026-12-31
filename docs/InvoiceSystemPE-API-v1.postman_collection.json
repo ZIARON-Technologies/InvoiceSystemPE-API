@@ -13,11 +13,11 @@
       "value": "PEGA_TU_API_KEY"
     },
     {
-      "key": "comprobanteId",
+      "key": "documentId",
       "value": ""
     },
     {
-      "key": "claveIdempotencia",
+      "key": "idempotencyKey",
       "value": ""
     }
   ],
@@ -36,10 +36,10 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/api/v1/comprobantes",
+        "url": "{{baseUrl}}/api/v1/documents",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tipoDocumento\": \"03\",\n  \"serie\": \"B001\",\n  \"moneda\": \"PEN\",\n  \"cliente\": null,\n  \"items\": [{ \"codigo\": \"SERV-001\", \"descripcion\": \"Servicio de prueba\", \"unidadMedida\": \"NIU\", \"cantidad\": 1, \"precioUnitario\": 10, \"tipoAfectacionIgv\": \"10\", \"descuentoPorcentaje\": 0, \"afectoIcbper\": false }],\n  \"claveIdempotencia\": \"{{claveIdempotencia}}\"\n}"
+          "raw": "{\n  \"documentType\": \"03\",\n  \"series\": \"B001\",\n  \"currency\": \"PEN\",\n  \"customer\": null,\n  \"items\": [{ \"code\": \"SERV-001\", \"description\": \"Servicio de prueba\", \"unitOfMeasure\": \"NIU\", \"quantity\": 1, \"unitPrice\": 10, \"igvAffectationType\": \"10\", \"percentageDiscount\": 0, \"icbperTaxable\": false }],\n  \"idempotencyKey\": \"{{idempotencyKey}}\"\n}"
         }
       },
       "event": [
@@ -80,7 +80,7 @@
             "value": "{{apiKey}}"
           }
         ],
-        "url": "{{baseUrl}}/api/v1/comprobantes/{{comprobanteId}}"
+        "url": "{{baseUrl}}/api/v1/documents/{{documentId}}"
       }
     }
   ]

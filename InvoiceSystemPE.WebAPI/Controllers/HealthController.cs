@@ -1,5 +1,5 @@
-using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Application.Monitoreo;
+using InvoiceSystemPE.Application.Shared;
+using InvoiceSystemPE.Application.Monitoring;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,17 +12,17 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/[controller]")]
-public class HealthController(IEstadoServicioService servicio) : ControllerBase
+public class HealthController(IHealthService service) : ControllerBase
 {
     /// <summary>
     /// Indica si la API está disponible y devuelve su versión y la hora UTC del servidor.
     /// </summary>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
-    [ProducesResponseType<ApiResponse<EstadoServicio>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<HealthStatus>>(StatusCodes.Status200OK)]
     public IActionResult Get()
     {
-        var response = servicio.Obtener();
+        var response = service.Get();
 
         if (response.Status)
         {
@@ -41,11 +41,11 @@ public class HealthController(IEstadoServicioService servicio) : ControllerBase
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet("ready")]
-    [ProducesResponseType<ApiResponse<EstadoPreparacion>>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ApiResponse<EstadoPreparacion>>(StatusCodes.Status503ServiceUnavailable)]
+    [ProducesResponseType<ApiResponse<ReadinessStatus>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<ReadinessStatus>>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> GetReady(CancellationToken cancellationToken)
     {
-        var response = await servicio.ObtenerPreparacionAsync(cancellationToken);
+        var response = await service.GetPreparationAsync(cancellationToken);
 
         if (response.Status)
         {

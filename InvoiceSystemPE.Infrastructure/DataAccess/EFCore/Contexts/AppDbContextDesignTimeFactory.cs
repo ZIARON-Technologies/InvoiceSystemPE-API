@@ -14,30 +14,30 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 public sealed class AppDbContextDesignTimeFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
     /// <summary>Identificador de los user-secrets de la API (los mismos que usa el Worker); no es un secreto.</summary>
-    private const string IdConfiguracionLocalApi = "6210f47e-50ca-49ab-98dd-7632316aedaf";
+    private const string IdApiLocalSettings = "6210f47e-50ca-49ab-98dd-7632316aedaf";
 
     /// <summary>Nombre de la cadena de conexión.</summary>
-    private const string NombreCadena = "Default";
+    private const string StringName = "Default";
 
     /// <summary>
     /// Cadena para cuando no hay ninguna configurada: basta para crear migraciones, que no se conectan a la base.
     /// </summary>
-    private const string CadenaSinBase = "Server=localhost;Database=InvoiceSystemPE;Integrated Security=True;TrustServerCertificate=True";
+    private const string StringWithoutBase = "Server=localhost;Database=InvoiceSystemPE;Integrated Security=True;TrustServerCertificate=True";
 
     /// <summary>Crea el contexto con la cadena de conexión configurada.</summary>
     /// <param name="args">Argumentos de la herramienta (no se usan).</param>
     /// <returns>El contexto de la base.</returns>
     public AppDbContext CreateDbContext(string[] args)
     {
-        var configuracion = new ConfigurationBuilder()
-            .AddUserSecrets(IdConfiguracionLocalApi)
+        var settings = new ConfigurationBuilder()
+            .AddUserSecrets(IdApiLocalSettings)
             .AddEnvironmentVariables()
             .Build();
-        var cadena = configuracion.GetConnectionString(NombreCadena);
-        var opciones = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlServer(string.IsNullOrWhiteSpace(cadena) ? CadenaSinBase : cadena)
+        var text = settings.GetConnectionString(StringName);
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(string.IsNullOrWhiteSpace(text) ? StringWithoutBase : text)
             .Options;
 
-        return new AppDbContext(opciones, new EmpresaActual());
+        return new AppDbContext(options, new CurrentCompany());
     }
 }

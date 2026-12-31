@@ -5,6 +5,8 @@
   </ItemGroup>
 
   <PropertyGroup>
+    <!-- Cada tipo y miembro público lleva su /// <summary>; si falta, el compilador avisa (CS1591). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

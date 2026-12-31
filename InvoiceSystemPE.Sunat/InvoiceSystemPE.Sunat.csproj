@@ -6,6 +6,8 @@
   </ItemGroup>
 
   <PropertyGroup>
+    <!-- Cada tipo y miembro público lleva su /// <summary>; si falta, el compilador avisa (CS1591). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -23,11 +25,6 @@
     <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
     <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.1" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Códigos de retorno de SUNAT (tools/sunat/generar_codigos_retorno.py) -->
-    <EmbeddedResource Include="Errores\Data\codigos-retorno.tsv" LogicalName="InvoiceSystemPE.Sunat.Errores.Data.codigos-retorno.tsv" />
   </ItemGroup>
 
   <ItemGroup>

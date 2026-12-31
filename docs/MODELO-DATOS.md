@@ -1,8 +1,9 @@
 # Modelo de datos (Etapa 0)
 
 > **Estado: APROBADO (11 nov 2026) e implementado.** Entidades en `Domain/Entities`, configuración de
-> EF Core en `Infrastructure/DataAccess/EFCore` y una sola migración `ModeloInicial`. La base
-> de datos se crea desde cero con esa migración (**39 tablas** al cierre de la Etapa 8); no existe ninguna base previa.
+> EF Core en `Infrastructure/DataAccess/EFCore` y una sola migración `InitialModel`. La base `InvoiceSystemPE`
+> se crea desde cero con esa migración (**68 tablas**, nombres en inglés por esquema e intercalación
+> `Latin1_General_100_CI_AS_SC_UTF8`); no existe ninguna base previa.
 > Ejecutadas y verificadas en SQL Server local el 11 nov 2026.
 > Contexto del producto: `ziaron-foundation/03-products/invoice-system/PLAN-FACTURACION.md` (secciones 4 y 6).
 
@@ -10,394 +11,394 @@
 
 ```mermaid
 erDiagram
-    PLAN ||--o{ SUSCRIPCION : define
-    CUENTA ||--o{ SUSCRIPCION : tiene
-    CUENTA ||--o{ EMPRESA : agrupa
-    CUENTA ||--o{ CUENTA_USUARIO : "la administran"
-    CUENTA ||--o{ API_KEY : emite
-    USUARIO ||--o{ CUENTA_USUARIO : ""
-    USUARIO ||--o{ EMPRESA_USUARIO : "rol por empresa"
-    USUARIO ||--o{ TOKEN_REFRESCO : "sesiones abiertas"
-    USUARIO ||--o{ CODIGO_RECUPERACION_MFA : "recupera MFA"
-    USUARIO ||--o{ DESAFIO_MFA : "valida segundo factor"
-    CUENTA ||--o{ PERFIL : define
-    PERFIL ||--o{ PERFIL_PERMISO : incluye
-    PERFIL ||--o{ EMPRESA_USUARIO : "asignado en"
-    EMPRESA ||--o{ EMPRESA_USUARIO : ""
-    EMPRESA ||--|| EMPRESA_CREDENCIAL : "nombres de secretos cifrados"
-    EMPRESA ||--o{ SERIE : numera
-    EMPRESA ||--o{ CLIENTE : registra
-    EMPRESA ||--o{ PRODUCTO : vende
-    EMPRESA ||--o{ COMPROBANTE : emite
-    COMPROBANTE ||--|{ COMPROBANTE_ITEM : contiene
-    COMPROBANTE ||--o{ COMPROBANTE_CUOTA : "pago a crédito"
-    COMPROBANTE ||--o{ COMPROBANTE : "nota que modifica a"
-    COMPROBANTE ||--o{ ENVIO_SUNAT : "intentos de envío"
-    EMPRESA ||--o{ RESUMEN_DIARIO : envía
-    RESUMEN_DIARIO ||--|{ RESUMEN_DIARIO_DETALLE : incluye
-    EMPRESA ||--o{ COMUNICACION_BAJA : envía
-    COMUNICACION_BAJA ||--|{ COMUNICACION_BAJA_DETALLE : incluye
+    SUBSCRIPTION_PLAN ||--o{ SUBSCRIPTION : define
+    ACCOUNT ||--o{ SUBSCRIPTION : tiene
+    ACCOUNT ||--o{ COMPANY : agrupa
+    ACCOUNT ||--o{ ACCOUNT_USER : "la administran"
+    ACCOUNT ||--o{ API_KEY : emite
+    APP_USER ||--o{ ACCOUNT_USER : ""
+    APP_USER ||--o{ COMPANY_USER : "rol por empresa"
+    APP_USER ||--o{ REFRESH_TOKEN : "sesiones abiertas"
+    APP_USER ||--o{ MFA_RECOVERY_CODE : "recupera MFA"
+    APP_USER ||--o{ MFA_CHALLENGE : "valida segundo factor"
+    ACCOUNT ||--o{ ROLE : define
+    ROLE ||--o{ ROLE_PERMISSION : incluye
+    ROLE ||--o{ COMPANY_USER : "asignado en"
+    COMPANY ||--o{ COMPANY_USER : ""
+    COMPANY ||--|| COMPANY_CREDENTIAL : "nombres de secretos cifrados"
+    COMPANY ||--o{ DOCUMENT_SERIES : numera
+    COMPANY ||--o{ CUSTOMER : registra
+    COMPANY ||--o{ PRODUCT : vende
+    COMPANY ||--o{ DOCUMENT : emite
+    DOCUMENT ||--|{ DOCUMENT_LINE : contiene
+    DOCUMENT ||--o{ DOCUMENT_INSTALLMENT : "pago a crédito"
+    DOCUMENT ||--o{ DOCUMENT : "nota que modifica a"
+    DOCUMENT ||--o{ SUNAT_SUBMISSION : "intentos de envío"
+    COMPANY ||--o{ DAILY_SUMMARY : envía
+    DAILY_SUMMARY ||--|{ DAILY_SUMMARY_LINE : incluye
+    COMPANY ||--o{ VOIDING_COMMUNICATION : envía
+    VOIDING_COMMUNICATION ||--|{ VOIDING_COMMUNICATION_LINE : incluye
 ```
 
 Tres grupos de tablas:
 
 | Grupo | Tablas | A quién pertenecen |
 |---|---|---|
-| **Plataforma** | Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, TokenRefresco, Perfil, PerfilPermiso, ApiKey, Auditoria, CodigoRecuperacionMfa, DesafioMfa, CodigoVerificacion | A ZIARON / a la cuenta |
-| **Catálogos SUNAT** | Catalogo, CatalogoItem, ProductoSunat, Ubigeo | Globales (sección 10) |
-| **Empresa** | Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto | A cada empresa (RUC emisor) |
-| **Emisión** | Comprobante, ComprobanteItem, ComprobanteCuota, ResumenDiario (+Detalle), ComunicacionBaja (+Detalle), EnvioSunat | A cada empresa |
+| **Plataforma** | SubscriptionPlan, Account, Subscription, AppUser, AccountUser, RefreshToken, Role, RolePermission, ApiKey, AuditLog, MfaRecoveryCode, MfaChallenge, VerificationCode | A ZIARON / a la cuenta |
+| **Catálogos SUNAT** | SunatCatalog, SunatCatalogItem, SunatProduct, Ubigeo | Globales (sección 10) |
+| **Empresa** | Company, CompanyCredential, CompanyUser, DocumentSeries, Customer, Product | A cada empresa (RUC emisor) |
+| **Emisión** | Document, DocumentLine, DocumentInstallment, DailySummary (+Detalle), VoidingCommunication (+Detalle), SunatSubmission | A cada empresa |
 
 ## 2. Decisiones de diseño (aprobadas)
 
 | # | Decisión | Propuesta | Por qué |
 |---|---|---|---|
-| D1 | Nombres | Entidades en **español** y **sin sufijo** (`Empresa`, `Comprobante`; la base común es `EntidadAuditable`). Tablas en singular, PascalCase y sin prefijos. | Son términos de SUNAT; traducirlos ("Voucher", "Receipt") confunde. El sufijo `Entity` y el prefijo `TB_` son convenciones antiguas que no aportan información. |
-| D2 | Claves primarias | **Identity**: `smallint` en configuración (Plan), `int` en maestras (Cuenta, Empresa, Usuario, Serie, Cliente, Producto…) y `bigint` en las de mucho movimiento (Comprobante, ítems, envíos, auditoría). Además, columna **`IdPublico`** (Guid, única) en Cuenta, Usuario, Empresa, Cliente, Producto y Comprobante. | Identity es lo más simple y rápido en SQL Server. La API pública solo muestra `IdPublico`, así nadie deduce cuántos comprobantes hay ni prueba con el ID siguiente. |
-| D3 | Notas de crédito y débito | En la **misma tabla** `Comprobante` (tipos 07 y 08), con los campos del documento que modifican. | Tienen la misma estructura (cliente, ítems, totales, envío, CDR). Una sola tabla simplifica listados, reportes y el envío. |
-| D4 | Datos del cliente en el comprobante | Se **copian** al comprobante (tipo y número de documento, nombre, dirección) además de guardar `ClienteId`. | El comprobante es un documento legal: no puede cambiar si luego editan al cliente. Lo mismo con los ítems y el producto. |
-| D5 | Catálogos SUNAT | **En tablas maestras** globales (`Catalogo`, `CatalogoItem`, `ProductoSunat`), leídas a través de `ICatalogosSunat` e `IProductosSunat`. Ver sección 10. | Si SUNAT agrega o cambia un código, se actualiza la tabla sin modificar ni desplegar el código. |
-| D6 | Secretos | `EmpresaCredencial` guarda **solo el nombre de cada secreto**; el certificado, su contraseña y la clave SOL van en la tabla `Secreto` **cifrados con Data Protection** (o en Key Vault con `Secretos:Almacen = KeyVault`). | Regla de seguridad del proyecto. Key Vault cobra por operación; con muchas empresas, la tabla cifrada es más barata y las llaves siguen fuera de la base. |
-| D7 | Aislamiento entre empresas | Toda tabla de los grupos Empresa y Emisión lleva `EmpresaId` y un **filtro global** de EF Core. | Un error de programación no puede mostrar datos de otra empresa. |
-| D8 | Usuario ↔ cuenta | `CuentaUsuario` indica quién **administra la cuenta** (plan, empresas, API keys). El acceso a cada empresa va aparte en `EmpresaUsuario` con su rol. | Un contador puede ser invitado a empresas de **otras cuentas** sin administrar esas cuentas. |
+| D1 | Nombres | **Actualizada (decisiones 28 y 30 de ziaron-foundation):** entidades, tablas y columnas en **inglés**, sin sufijo (`Company`, `Document`; la base común es `AuditableEntity`). Tablas en singular y PascalCase dentro de un esquema por área (`Billing`, `Catalog`, `Security`, `Platform`, `Integration`, `Audit`; nunca `dbo`). Las restricciones e índices llevan su prefijo (`PK_`, `FK_`, `IX_`, `UX_`, `CK_`). | Un solo idioma en todo el código y la base. Los términos de SUNAT quedan en el glosario de foundation, así no se pierde su equivalencia. |
+| D2 | Claves primarias | **Identity**: `smallint` en configuración (Plan), `int` en maestras (Cuenta, Empresa, Usuario, Serie, Cliente, Producto…) y `bigint` en las de mucho movimiento (Comprobante, ítems, envíos, auditoría). Además, columna **`PublicId`** (Guid, única) en Cuenta, Usuario, Empresa, Cliente, Producto y Comprobante. | Identity es lo más simple y rápido en SQL Server. La API pública solo muestra `PublicId`, así nadie deduce cuántos comprobantes hay ni prueba con el ID siguiente. |
+| D3 | Notas de crédito y débito | En la **misma tabla** `Document` (tipos 07 y 08), con los campos del documento que modifican. | Tienen la misma estructura (cliente, ítems, totales, envío, CDR). Una sola tabla simplifica listados, reportes y el envío. |
+| D4 | Datos del cliente en el comprobante | Se **copian** al comprobante (tipo y número de documento, nombre, dirección) además de guardar `CustomerId`. | El comprobante es un documento legal: no puede cambiar si luego editan al cliente. Lo mismo con los ítems y el producto. |
+| D5 | Catálogos SUNAT | **En tablas maestras** globales (`Catalog`, `SunatCatalogItem`, `SunatProduct`), leídas a través de `ISunatCatalogRepository` e `ISunatProductRepository`. Ver sección 10. | Si SUNAT agrega o cambia un código, se actualiza la tabla sin modificar ni desplegar el código. |
+| D6 | Secretos | `CompanyCredential` guarda **solo el nombre de cada secreto**; el certificado, su contraseña y la clave SOL van en la tabla `Secret` **cifrados con Data Protection** (o en Key Vault con `Secrets:Store = KeyVault`). | Regla de seguridad del proyecto. Key Vault cobra por operación; con muchas empresas, la tabla cifrada es más barata y las llaves siguen fuera de la base. |
+| D7 | Aislamiento entre empresas | Toda tabla de los grupos Empresa y Emisión lleva `CompanyId` y un **filtro global** de EF Core. | Un error de programación no puede mostrar datos de otra empresa. |
+| D8 | Usuario ↔ cuenta | `AccountUser` indica quién **administra la cuenta** (plan, empresas, API keys). El acceso a cada empresa va aparte en `CompanyUser` con su rol. | Un contador puede ser invitado a empresas de **otras cuentas** sin administrar esas cuentas. |
 | D9 | Envío de boletas | El modelo soporta las dos vías: **envío individual** y **resumen diario**. Cuál se usa se decide en la Etapa 2 con la documentación vigente. | Evita rehacer el modelo. |
-| D10 | Borrado | **Nunca** se borran comprobantes. Cliente y Producto se desactivan (`Activo = false`). | Obligación de conservar lo emitido. |
+| D10 | Borrado | **Nunca** se borran comprobantes. Cliente y Producto se desactivan (`Active = false`). | Obligación de conservar lo emitido. |
 | D11 | Tipos de datos | Texto **siempre `varchar`/`char`** (convención `AreUnicode(false)` en `AppDbContext`; nunca `nvarchar`), fechas `datetime2`/`date`, importes `decimal(18,2)`, concurrencia `rowversion`. Nunca `text`, `ntext`, `image`, `datetime`, `smalldatetime` ni `money`. | Pedido del usuario. `text`, `ntext` e `image` están obsoletos en SQL Server; `datetime2` es más preciso que `datetime`; `money` redondea mal en cálculos. |
 
 ## 3. Convenciones para todas las tablas
 
-- `Id` identity (`smallint`, `int` o `bigint` según la tabla, ver D2). Las relaciones usan siempre el `Id` interno; `IdPublico` es solo para la API.
-- Auditoría básica: `CreadoEl`, `CreadoPor`, `ModificadoEl`, `ModificadoPor` (fechas en **UTC**; las completa `AppDbContext` al guardar).
+- `Id` identity (`smallint`, `int` o `bigint` según la tabla, ver D2). Las relaciones usan siempre el `Id` interno; `PublicId` es solo para la API.
+- Auditoría básica: `CreatedAt`, `CreatedBy`, `ModifiedAt`, `ModifiedBy` (fechas en **UTC**; las completa `AppDbContext` al guardar).
 - La **fecha de emisión** del comprobante se guarda como fecha y hora **de Perú** (es la que va en el XML).
 - Importes totales: `decimal(18,2)`. Cantidades y valores unitarios: `decimal(18,10)` (SUNAT admite hasta 10 decimales; se confirma con la guía del XML).
-- `RowVersion` en `Serie` y `Comprobante` para evitar que dos procesos modifiquen lo mismo a la vez.
+- `RowVersion` en `Series` y `Document` para evitar que dos procesos modifiquen lo mismo a la vez.
 - Los códigos de catálogo se guardan con el **código SUNAT** tal cual (`"01"`, `"PEN"`, `"10"`).
 
 ## 4. Grupo Plataforma
 
-### Plan
+### Platform.SubscriptionPlan
 | Campo | Tipo | Nota |
 |---|---|---|
-| Codigo | varchar(20), único | `PRUEBA`, `BASICO`, `PRO`, `MULTI` |
-| Nombre | varchar(60) | |
-| MaxEmpresas, MaxUsuarios, MaxComprobantesMes | int, null = sin límite | Lo que cambia entre planes |
-| PermiteApi | bit | |
-| Activo | bit | |
+| Code | varchar(20), único | `TRIAL`, `BASIC`, `PRO`, `MULTI` |
+| Name | varchar(60) | |
+| MaxCompanies, MaxUsers, MaxMonthlyDocuments | int, null = sin límite | Lo que cambia entre planes |
+| AllowsApi | bit | |
+| Active | bit | |
 
 Los precios no van aquí todavía (se definen después; el cobro automático es de 2027).
 
-### Cuenta
+### Platform.Account
 | Campo | Tipo | Nota |
 |---|---|---|
-| Nombre | varchar(150) | "Estudio Contable Pérez" |
-| CorreoContacto | varchar(254) | |
-| Telefono | varchar(20), null | |
-| Activo | bit | |
+| Name | varchar(150) | "Estudio Contable Pérez" |
+| ContactEmail | varchar(254) | |
+| Phone | varchar(20), null | |
+| Active | bit | |
 
-### Suscripcion
+### Platform.Subscription
 | Campo | Tipo | Nota |
 |---|---|---|
-| CuentaId, PlanId | FK | |
-| Estado | tinyint | `Prueba`, `Activa`, `Vencida` (solo lectura), `Cancelada` |
-| FechaInicio, FechaFin | datetime2 | |
-| FinPrueba | datetime2, null | |
-| LimitePruebaComprobantes | int, null | |
+| AccountId, PlanId | FK | |
+| Status | tinyint | `Test`, `Active`, `Expired` (solo lectura), `Canceled` |
+| StartDate, EndDate | datetime2 | |
+| TestEnd | datetime2, null | |
+| DocumentTestLimit | int, null | |
 
 Una cuenta tiene **una suscripción vigente**; las anteriores quedan como historial.
 
-### Usuario
+### Security.AppUser
 | Campo | Tipo | Nota |
 |---|---|---|
-| Correo | varchar(254), único | Es el inicio de sesión |
-| Nombres, ApellidoPaterno, ApellidoMaterno | varchar(80) | Los tres obligatorios. `NombreCompleto` se arma en código (no es columna) |
+| Email | varchar(254), único | Es el inicio de sesión |
+| Names, PaternalSurname, MaternalSurname | varchar(80) | Los tres obligatorios. `FullName` se arma en código (no es columna) |
 | PasswordHash | varchar(200) | Hash con sal (nunca la contraseña) |
-| CorreoConfirmado | bit | |
-| IntentosFallidos, BloqueadoHasta | int, datetime2 null | Protección contra fuerza bruta |
-| UltimoAcceso | datetime2, null | |
-| Activo | bit | |
-| TelefonoVerificado | bit | El celular se verificó con un código: sirve de respaldo del segundo paso. Se pierde al cambiar el celular |
-| EnviosCorreo, EnviosCorreoDesde | int, datetime2 null | Límite de correos por cuenta y hora (`Correo:EnviosPorHora`): enlaces y códigos enviados en la ventana actual |
-| MfaHabilitado | bit | Verificación en dos pasos (TOTP) activa |
-| SecretoTotpProtegido, SecretoTotpPendienteProtegido | varchar(1000), null | Semilla TOTP cifrada con Data Protection (nunca en claro); la pendiente vale hasta `TotpPendienteExpira` |
-| TotpPendienteExpira | datetime2, null | Vencimiento del QR aún no confirmado |
-| UltimoIntervaloTotpAceptado | bigint, null | Impide reutilizar el mismo código de 30 s |
+| EmailConfirmed | bit | |
+| FailedAttempts, BlockedUntil | int, datetime2 null | Protección contra fuerza bruta |
+| LastAccess | datetime2, null | |
+| Active | bit | |
+| PhoneVerified | bit | El celular se verificó con un código: sirve de respaldo del segundo paso. Se pierde al cambiar el celular |
+| EmailSubmissions, EmailSubmissionsSince | int, datetime2 null | Límite de correos por cuenta y hora (`Email:SubmissionsPerHour`): enlaces y códigos enviados en la ventana actual |
+| MfaEnabled | bit | Verificación en dos pasos (TOTP) activa |
+| ProtectedTotpSecret, ProtectedPendingTotpSecret | varchar(1000), null | Semilla TOTP cifrada con Data Protection (nunca en claro); la pendiente vale hasta `PendingTotpExpiresAt` |
+| PendingTotpExpiresAt | datetime2, null | Vencimiento del QR aún no confirmado |
+| LastAcceptedTotpInterval | bigint, null | Impide reutilizar el mismo código de 30 s |
 
-Al registrarse, cada usuario recibe su propia `Cuenta` (de la que queda como propietario en `CuentaUsuario`).
+Al registrarse, cada usuario recibe su propia `Account` (de la que queda como propietario en `AccountUser`).
 La contraseña se guarda con el hash de ASP.NET Core Identity (PBKDF2). Tras 5 intentos fallidos seguidos, el
-acceso se bloquea 15 minutos (y luego más, de forma progresiva). `CorreoConfirmado` pasa a verdadero con el enlace o
+acceso se bloquea 15 minutos (y luego más, de forma progresiva). `EmailConfirmed` pasa a verdadero con el enlace o
 el código de confirmación.
 
-### CuentaUsuario
-`CuentaId`, `UsuarioId` (únicos juntos), `EsPropietario` (bit). Quién puede administrar la cuenta.
+### Platform.AccountUser
+`AccountId`, `UserId` (únicos juntos), `IsOwner` (bit). Quién puede administrar la cuenta.
 
-Modelo base `ModeloInicial`: `Telefono` (varchar(20), null) y `DebeCambiarClave` (bit: entró con una
+Modelo base `InitialModel`: `Phone` (varchar(20), null) y `MustChangePassword` (bit: entró con una
 contraseña temporal que puso un administrador; hasta cambiarla, el token solo sirve para eso).
 
-### Perfil y PerfilPermiso
+### Security.Role y Security.RolePermission
 Perfiles de acceso **de cada cuenta**: definen lo que puede hacer un usuario en una empresa de esa cuenta.
 
 | Campo | Tipo | Nota |
 |---|---|---|
-| CuentaId | FK | |
-| Nombre | varchar(60), único por cuenta | |
-| Descripcion | varchar(200), null | |
-| EsAdministrador | bit | Tiene todos los permisos (también los futuros); no se edita ni se elimina |
-| EsPredefinido | bit | Creado con la cuenta: Administrador, Vendedor, Supervisor, Contador, Solo lectura |
+| AccountId | FK | |
+| Name | varchar(60), único por cuenta | |
+| Description | varchar(200), null | |
+| IsAdmin | bit | Tiene todos los permisos (también los futuros); no se edita ni se elimina |
+| IsPredefined | bit | Creado con la cuenta: Administrador, Vendedor, Supervisor, Contador, Solo lectura |
 
-`PerfilPermiso`: `PerfilId` (se borra con el perfil) y `Permiso` (varchar(50), código de
-`Common/Seguridad/Permisos.cs`: `clientes.ver`, `comprobantes.emitir`…). Único (`PerfilId`, `Permiso`).
+`RolePermission`: `RoleId` (se borra con el perfil) y `Permission` (varchar(50), código de
+`Common/Security/Permissions.cs`: `customers.ver`, `documents.emitir`…). Único (`RoleId`, `Permission`).
 Un perfil con usuarios no se puede eliminar.
 
-### TokenRefresco
+### Security.RefreshToken
 Una fila por sesión abierta en un navegador. El token viaja en una cookie HttpOnly; aquí solo queda su hash.
 
 | Campo | Tipo | Nota |
 |---|---|---|
 | Id | bigint identity | |
-| UsuarioId | FK | |
+| UserId | FK | |
 | HashToken | char(64), único | SHA-256 en hexadecimal (nunca el token) |
-| Expira | datetime2 | 7 días; cada renovación crea una fila nueva y revoca la anterior |
-| RevocadoEl | datetime2, null | Al renovar, cerrar sesión o detectar el reuso de un token ya renovado (se revocan todas) |
-| Sesion | uniqueidentifier | Migración `SesionUnica`. Identifica la sesión: se conserva al renovar y al cambiar de empresa. Va en el token de acceso (claim `sid`) |
-| MotivoRevocacion | tinyint, null | Migración `SesionUnica`. `MotivoRevocacion`: 1 renovación, 2 cierre de sesión, 3 otra sesión (sesión única), 4 cambio de contraseña, 5 seguridad (reuso de un token renovado) |
-| EmpresaId | FK, null | Empresa con la que se trabajaba en la sesión |
-| Ip, Navegador | varchar(45), varchar(300), null | Para revisar sesiones abiertas |
+| Expires | datetime2 | 7 días; cada renovación crea una fila nueva y revoca la anterior |
+| RevokedAt | datetime2, null | Al renovar, cerrar sesión o detectar el reuso de un token ya renovado (se revocan todas) |
+| Session | uniqueidentifier | Migración `UniqueSession`. Identifica la sesión: se conserva al renovar y al cambiar de empresa. Va en el token de acceso (claim `sid`) |
+| RevocationReason | tinyint, null | Migración `UniqueSession`. `RevocationReason`: 1 renovación, 2 cierre de sesión, 3 otra sesión (sesión única), 4 cambio de contraseña, 5 seguridad (reuso de un token renovado) |
+| CompanyId | FK, null | Empresa con la que se trabajaba en la sesión |
+| Ip, Browser | varchar(45), varchar(300), null | Para revisar sesiones abiertas |
 
-### ApiKey
+### Security.ApiKey
 | Campo | Tipo | Nota |
 |---|---|---|
-| CuentaId | FK | |
-| EmpresaId | FK, null | null = sirve para todas las empresas de la cuenta |
-| Nombre | varchar(80) | "Sistema de ventas tienda 1" |
-| Prefijo | varchar(12) | Parte visible para identificarla (`isk_live_ab12`) |
-| HashClave | varchar(100), único | Solo el hash; la clave completa se muestra una única vez |
-| Ambiente | tinyint | `Prueba` (sandbox) o `Produccion` |
-| Expira, UltimoUso | datetime2, null | |
-| Revocada | bit | |
+| AccountId | FK | |
+| CompanyId | FK, null | null = sirve para todas las empresas de la cuenta |
+| Name | varchar(80) | "Sistema de ventas tienda 1" |
+| Prefix | varchar(12) | Parte visible para identificarla (`isk_live_ab12`) |
+| KeyHash | varchar(100), único | Solo el hash; la clave completa se muestra una única vez |
+| Environment | tinyint | `Test` (sandbox) o `Production` |
+| Expires, LastUsedAt | datetime2, null | |
+| Revoked | bit | |
 
-### Auditoria
-`CuentaId`, `EmpresaId` (null), `UsuarioId` (null), `ApiKeyId` (null), `Accion`, `Entidad`, `EntidadId`,
-`Detalle` (JSON), `Ip`, `Fecha`. Solo se inserta; no se edita ni se borra.
+### Audit.AuditLog
+`AccountId`, `CompanyId` (null), `UserId` (null), `ApiKeyId` (null), `Action`, `Entity`, `EntityId`,
+`Detail` (JSON), `Ip`, `Date`. Solo se inserta; no se edita ni se borra.
 
-### Seguridad de cuenta: DesafioMfa, CodigoRecuperacionMfa y CodigoVerificacion
-- **DesafioMfa:** segundo paso del inicio de sesión. `IdPublico` (lo recibe el navegador), `UsuarioId`, `Expira`
-  (`Mfa:MinutosDesafio`), `Intentos` (máximo `Mfa:IntentosDesafio`), `ConsumidoEl` y `CodigoTelefonoEnviado` (ya se
+### Seguridad de cuenta: Security.MfaChallenge, Security.MfaRecoveryCode y Security.VerificationCode
+- **DesafioMfa:** segundo paso del inicio de sesión. `PublicId` (lo recibe el navegador), `UserId`, `Expires`
+  (`Mfa:ChallengeMinutes`), `Attempts` (máximo `Mfa:ChallengeAttempts`), `ConsumedAt` y `SentPhoneCode` (ya se
   pidió el código de respaldo al celular: uno por desafío). No da acceso a nada por sí solo; al crear uno nuevo se
   borran los vencidos o usados del usuario.
-- **CodigoRecuperacionMfa:** `UsuarioId`, `HashCodigo` (SHA-256 hex del código normalizado, varchar(64) único) y
-  `UsadoEl`. Los códigos (10 caracteres, ~50 bits) se muestran una sola vez; regenerarlos reemplaza todos.
+- **CodigoRecuperacionMfa:** `UserId`, `CodeHash` (SHA-256 hex del código normalizado, varchar(64) único) y
+  `UsedAt`. Los códigos (10 caracteres, ~50 bits) se muestran una sola vez; regenerarlos reemplaza todos.
 - **CodigoVerificacion:** códigos cortos enviados por correo (recuperar la contraseña y confirmar el correo; el del
-  celular lo genera y comprueba el proveedor de verificación). `Proposito` (tinyint), `HashCodigo` (PBKDF2, varchar(200): son 6 dígitos y se
-  protegen con un hash lento), `CreadoEl`, `Expira` (`Correo:MinutosVigenciaCodigo`), `Intentos` (máximo
-  `Correo:IntentosCodigo`) y `ConsumidoEl`. Pedir uno nuevo anula los anteriores. Índice (UsuarioId, Proposito,
+  celular lo genera y comprueba el proveedor de verificación). `Purpose` (tinyint), `CodeHash` (PBKDF2, varchar(200): son 6 dígitos y se
+  protegen con un hash lento), `CreatedAt`, `Expires` (`Email:CodeValidityMinutes`), `Attempts` (máximo
+  `Email:CodeAttempts`) y `ConsumedAt`. Pedir uno nuevo anula los anteriores. Índice (UsuarioId, Proposito,
   Expira).
 
 ## 5. Grupo Empresa
 
-### Empresa
+### Billing.Company
 | Campo | Tipo | Nota |
 |---|---|---|
-| CuentaId | FK | |
+| AccountId | FK | |
 | Ruc | char(11) | Único por cuenta |
-| RazonSocial | varchar(200) | |
-| NombreComercial | varchar(200), null | |
-| Direccion, Urbanizacion, Departamento, Provincia, Distrito | varchar(250), varchar(100), varchar(60) | Domicilio fiscal |
+| LegalName | varchar(200) | |
+| TradeName | varchar(200), null | |
+| Address, Neighborhood, Department, Province, District | varchar(250), varchar(100), varchar(60) | Domicilio fiscal |
 | Ubigeo | char(6) | |
-| CodigoEstablecimiento | char(4) | `0000` = domicilio fiscal |
-| Correo, Telefono, SitioWeb | null | Salen en el PDF |
-| LogoRuta | varchar(300), null | Ruta en el almacenamiento |
-| Ambiente | tinyint | `Beta` o `Produccion` |
-| ModoEnvio | tinyint | `Sunat` u `Ose` |
-| FormatoImpresion | tinyint | `A4` o `Ticket80` (predeterminado) |
-| ConfiguracionCompleta | bit | Para la configuración guiada |
-| CuentaDetracciones | varchar(30), null | Cuenta del Banco de la Nación; se propone en las facturas con detracción (Etapa 8) |
-| Activo | bit | |
+| EstablishmentCode | char(4) | `0000` = domicilio fiscal |
+| Email, Phone, WebSite | null | Salen en el PDF |
+| LogoPath | varchar(300), null | Ruta en el almacenamiento |
+| Environment | tinyint | `Beta` o `Production` |
+| SubmissionMode | tinyint | `Sunat` u `Ose` |
+| PrintFormat | tinyint | `A4` o `Ticket80` (predeterminado) |
+| CompleteSettings | bit | Para la configuración guiada |
+| DetractionAccount | varchar(30), null | Cuenta del Banco de la Nación; se propone en las facturas con detracción (Etapa 8) |
+| Active | bit | |
 
-### EmpresaCredencial (1 a 1 con Empresa)
+### Billing.CompanyCredential (1 a 1 con Billing.Company)
 | Campo | Tipo | Nota |
 |---|---|---|
-| UsuarioSol | varchar(20), null | Solo el nombre de usuario (no es secreto por sí solo) |
-| SecretoClaveSol | varchar(150), null | **Nombre** del secreto (tabla `Secreto`) |
-| SecretoCertificado | varchar(150), null | **Nombre** del secreto con el .pfx; su contraseña, el mismo nombre con `-clave` |
-| CertificadoVence | datetime2, null | Para la alerta "certificado por vencer" |
-| CertificadoTitular | varchar(200), null | |
+| SolUser | varchar(20), null | Solo el nombre de usuario (no es secreto por sí solo) |
+| SolPasswordSecret | varchar(150), null | **Nombre** del secreto (tabla `Secret`) |
+| CertificateSecret | varchar(150), null | **Nombre** del secreto con el .pfx; su contraseña, el mismo nombre con `-password` |
+| CertificateExpiresAt | datetime2, null | Para la alerta "certificado por vencer" |
+| HolderCertificate | varchar(200), null | |
 | OseUrl | varchar(300), null | Si usa OSE |
 
-### Secreto
+### Security.Secret
 Valores secretos de las empresas (clave SOL, .pfx en Base64 y su contraseña), **cifrados con Data Protection**; la
 base nunca tiene el valor legible y sin las llaves (fuera de la base) un respaldo robado no sirve.
 
 | Campo | Tipo | Nota |
 |---|---|---|
 | Id | int identity | |
-| Nombre | varchar(150), único | El nombre que guarda `EmpresaCredencial` |
-| ValorCifrado | varbinary(max) | Cifrado con el propósito `InvoiceSystemPE.Secretos.v1` + el nombre |
+| Name | varchar(150), único | El nombre que guarda `CompanyCredential` |
+| EncryptedValue | varbinary(max) | Cifrado con el propósito `InvoiceSystemPE.Secrets.v1` + el nombre |
 
-### EmpresaUsuario
-`EmpresaId`, `UsuarioId` (únicos juntos), `PerfilId` (perfil de la cuenta dueña de la empresa; reemplazó a la
-columna `Rol`, que pasó cada rol al perfil del mismo nombre), `Activo`,
-`UltimoUso` (datetime2, null): el selector de empresa del panel muestra primero
-las usadas más recientemente y al iniciar sesión se entra con la última. `BajaEl` (datetime2, null): **baja
+### Security.CompanyUser
+`CompanyId`, `UserId` (únicos juntos), `RoleId` (perfil de la cuenta dueña de la empresa; reemplazó a la
+columna `Rol`, que pasó cada rol al perfil del mismo nombre), `Active`,
+`LastUsedAt` (datetime2, null): el selector de empresa del panel muestra primero
+las usadas más recientemente y al iniciar sesión se entra con la última. `VoidedAt` (datetime2, null): **baja
 lógica** al quitar el acceso; la fila se conserva (historial y auditoría) pero no aparece en el selector, el panel
 ni los reportes. Volver a dar el acceso la reactiva.
 
-### Serie
+### Billing.DocumentSeries
 | Campo | Tipo | Nota |
 |---|---|---|
-| EmpresaId | FK | |
-| TipoDocumento | char(2) | `01` factura, `03` boleta, `07` nota de crédito, `08` nota de débito |
-| Codigo | char(4) | `F001`, `B001`, `FC01`, `BC01`… |
-| UltimoNumero | int | El siguiente comprobante usa `UltimoNumero + 1` |
-| Activo | bit | |
+| CompanyId | FK | |
+| DocumentType | char(2) | `01` factura, `03` boleta, `07` nota de crédito, `08` nota de débito |
+| Code | char(4) | `F001`, `B001`, `FC01`, `BC01`… |
+| LastNumber | int | El siguiente comprobante usa `LastNumber + 1` |
+| Active | bit | |
 
-Único: (`EmpresaId`, `TipoDocumento`, `Codigo`). El número se asigna dentro de una transacción con
+Único: (`CompanyId`, `DocumentType`, `Code`). El número se asigna dentro de una transacción con
 bloqueo, para que **nunca se repita ni se salte** un correlativo.
 
-### Cliente
-`EmpresaId`, `TipoDocumentoIdentidad` (catálogo 06: `1` DNI, `6` RUC, `0` sin documento…),
-`NumeroDocumento`, `Nombre` (razón social o nombres), `Direccion`, `Correo`, `Telefono`, `Activo`.
-Único: (`EmpresaId`, `TipoDocumentoIdentidad`, `NumeroDocumento`).
+### Billing.Customer
+`CompanyId`, `IdentityDocumentType` (catálogo 06: `1` DNI, `6` RUC, `0` sin documento…),
+`DocumentNumber`, `Name` (razón social o nombres), `Address`, `Email`, `Phone`, `Active`.
+Único: (`CompanyId`, `IdentityDocumentType`, `DocumentNumber`).
 
-### Producto
+### Billing.Product
 | Campo | Tipo | Nota |
 |---|---|---|
-| EmpresaId | FK | |
-| Codigo | varchar(30) | Código interno; único por empresa |
-| Descripcion | varchar(500) | |
-| UnidadMedida | varchar(3) | Catálogo 03 (`NIU` unidad, `ZZ` servicio) |
-| PrecioUnitario | decimal(18,10) | **Con IGV** (como lo piensa el usuario) |
-| Moneda | char(3) | `PEN` / `USD` |
-| TipoAfectacionIgv | char(2) | Catálogo 07 (`10` gravado, `20` exonerado, `30` inafecto…) |
-| AfectoIcbper | bit | Impuesto a las bolsas plásticas |
-| CodigoProductoSunat | varchar(8), null | Catálogo 25 (opcional) |
-| Activo | bit | |
+| CompanyId | FK | |
+| Code | varchar(30) | Código interno; único por empresa |
+| Description | varchar(500) | |
+| UnitOfMeasure | varchar(3) | Catálogo 03 (`NIU` unidad, `ZZ` servicio) |
+| UnitPrice | decimal(18,10) | **Con IGV** (como lo piensa el usuario) |
+| Currency | char(3) | `PEN` / `USD` |
+| IgvAffectationType | char(2) | Catálogo 07 (`10` gravado, `20` exonerado, `30` inafecto…) |
+| IcbperTaxable | bit | Impuesto a las bolsas plásticas |
+| SunatProductCode | varchar(8), null | Catálogo 25 (opcional) |
+| Active | bit | |
 
 ## 6. Grupo Emisión
 
-### Comprobante
+### Billing.Document
 | Campo | Tipo | Nota |
 |---|---|---|
-| EmpresaId | FK | |
-| TipoDocumento | char(2) | `01`, `03`, `07`, `08` |
-| Serie | char(4) | |
-| Numero | int | Único: (`EmpresaId`, `TipoDocumento`, `Serie`, `Numero`) |
-| FechaEmision | datetime2 | Fecha y hora de Perú |
-| FechaVencimiento | date, null | |
-| Moneda | char(3) | |
-| TipoCambio | decimal(9,3), null | Si es USD |
-| TipoOperacion | char(4) | Catálogo 51 (`0101` venta interna) |
-| ClienteId | FK, null | |
-| ClienteTipoDocumento, ClienteNumeroDocumento, ClienteNombre, ClienteDireccion, ClienteCorreo | | Copia del cliente (D4) |
-| TotalGravado, TotalExonerado, TotalInafecto, TotalGratuito, TotalExportacion | decimal(18,2) | |
-| TotalDescuentos, DescuentoGlobal | decimal(18,2) | |
-| TotalIgv, TotalIcbper, TotalImpuestos | decimal(18,2) | |
-| PorcentajeIgv | decimal(5,2) | El vigente al emitir (18.00) |
+| CompanyId | FK | |
+| DocumentType | char(2) | `01`, `03`, `07`, `08` |
+| Series | char(4) | |
+| Number | int | Único: (`CompanyId`, `DocumentType`, `Series`, `Number`) |
+| IssueDate | datetime2 | Fecha y hora de Perú |
+| DueDate | date, null | |
+| Currency | char(3) | |
+| ExchangeRate | decimal(9,3), null | Si es USD |
+| OperationType | char(4) | Catálogo 51 (`0101` venta interna) |
+| CustomerId | FK, null | |
+| CustomerDocumentType, CustomerDocumentNumber, CustomerName, CustomerAddress, CustomerEmail | | Copia del cliente (D4) |
+| TaxableTotal, ExemptTotal, NontaxableTotal, FreeTotal, ExportTotal | decimal(18,2) | |
+| DiscountsTotal, GlobalDiscount | decimal(18,2) | |
+| TotalIgv, TotalIcbper, TaxesTotal | decimal(18,2) | |
+| IgvPercentage | decimal(5,2) | El vigente al emitir (18.00) |
 | Total | decimal(18,2) | Importe total |
-| MontoEnLetras | varchar(300) | |
-| FormaPago | tinyint | `Contado` / `Credito` |
-| Observaciones | varchar(500), null | |
-| DocumentoModificadoId | FK a Comprobante, null | Solo notas |
-| DocModificadoTipo, DocModificadoSerie, DocModificadoNumero | null | Copia, por si el original no está en el sistema |
-| MotivoCodigo, MotivoDescripcion | char(2), varchar(250), null | Catálogo 09 (crédito) / 10 (débito) |
-| Estado | tinyint | Ver abajo |
-| CodigoHash | varchar(100), null | Resumen de la firma (`ds:DigestValue` en Base64; va en el PDF y el QR) |
-| RutaXml, RutaCdr, RutaPdf | varchar(300), null | Archivos en el almacenamiento, no en la base de datos |
-| SunatCodigo, SunatMensaje | varchar(10), varchar(1000), null | Respuesta de SUNAT |
-| SunatObservaciones | varchar(max), null | JSON |
-| FechaEnvio, FechaRespuesta | datetime2, null | En UTC |
-| IntentosEnvio, ProximoIntento | int, datetime2 null | Reintentos automáticos (`ProximoIntento` en UTC; null = no se reintenta solo) |
-| Origen | tinyint | `Panel` / `Api` |
+| AmountInWords | varchar(300) | |
+| PaymentTerms | tinyint | `Contado` / `Credito` |
+| Observations | varchar(500), null | |
+| ModifiedDocumentId | FK a Comprobante, null | Solo notas |
+| ModifiedDocumentType, ModifiedDocumentSeries, ModifiedDocumentNumber | null | Copia, por si el original no está en el sistema |
+| ReasonCode, DescriptionReason | char(2), varchar(250), null | Catálogo 09 (crédito) / 10 (débito) |
+| Status | tinyint | Ver abajo |
+| HashCode | varchar(100), null | Resumen de la firma (`ds:DigestValue` en Base64; va en el PDF y el QR) |
+| XmlPath, CdrPath, PdfPath | varchar(300), null | Archivos en el almacenamiento, no en la base de datos |
+| SunatCode, SunatMessage | varchar(10), varchar(1000), null | Respuesta de SUNAT |
+| SunatObservations | varchar(max), null | JSON |
+| SubmissionDate, ResponseDate | datetime2, null | En UTC |
+| SubmissionAttempts, NextAttemptAt | int, datetime2 null | Reintentos automáticos (`NextAttemptAt` en UTC; null = no se reintenta solo) |
+| Source | tinyint | `Panel` / `Api` |
 | ApiKeyId | FK, null | |
-| ClaveIdempotencia | varchar(80), null | Único por empresa: si la API recibe dos veces el mismo pedido, no duplica |
-| TotalPrecioVenta | decimal(18,2) | Valor de venta + impuestos, antes de descontar anticipos (Etapa 8) |
-| EsAnticipo | bit | La factura documenta un anticipo recibido |
-| TotalAnticipos, AnticiposGravado, AnticiposExonerado, AnticiposInafecto | decimal(18,2) | Anticipos descontados (con IGV y por afectación) |
-| DetraccionCodigo, DetraccionPorcentaje, DetraccionMonto, DetraccionCuenta, DetraccionMedioPago | char(3), decimal(6,3), decimal(18,2), varchar(30), char(3), null | Operación 1001: catálogos 54 y 59; monto en soles sin decimales |
-| PercepcionCodigo, PercepcionPorcentaje, PercepcionBase, PercepcionMonto, PercepcionTotal | char(2), decimal(6,3), decimal(18,2) ×3, null | Operación 2001: régimen 51/52/53, importes en soles |
-| RetencionPorcentaje, RetencionBase, RetencionMonto | decimal(6,3), decimal(18,2) ×2, null | Retención del IGV (3 %) en la moneda de la factura |
+| IdempotencyKey | varchar(80), null | Único por empresa: si la API recibe dos veces el mismo pedido, no duplica |
+| SalePriceTotal | decimal(18,2) | Valor de venta + impuestos, antes de descontar anticipos (Etapa 8) |
+| IsPrepayment | bit | La factura documenta un anticipo recibido |
+| PrepaymentsTotal, TaxablePrepayments, ExemptPrepayments, NontaxablePrepayments | decimal(18,2) | Anticipos descontados (con IGV y por afectación) |
+| DetractionCode, DetractionPercentage, DetractionAmount, AccountDetraction, DetractionPaymentMethod | char(3), decimal(6,3), decimal(18,2), varchar(30), char(3), null | Operación 1001: catálogos 54 y 59; monto en soles sin decimales |
+| PerceptionCode, PerceptionPercentage, PerceptionBase, PerceptionAmount, TotalPerception | char(2), decimal(6,3), decimal(18,2) ×3, null | Operación 2001: régimen 51/52/53, importes en soles |
+| WithholdingPercentage, WithholdingBase, WithholdingAmount | decimal(6,3), decimal(18,2) ×2, null | Retención del IGV (3 %) en la moneda de la factura |
 
 **Estados del comprobante**
 
 ```
-Borrador → Generado → PendienteEnvio → Enviado → Aceptado
-                                              ├→ AceptadoConObservaciones
+Borrador → Generado → SubmissionPending → Enviado → Aceptado
+                                              ├→ AcceptedWithObservations
                                               ├→ Rechazado
-                                              └→ ErrorEnvio (se reintenta)
+                                              └→ SubmissionError (se reintenta)
 Aceptado → Anulado (comunicación de baja o resumen aceptado)
 ```
 
 En el panel se muestran como semáforo: verde (aceptado), ámbar (pendiente / con observaciones), rojo (rechazado).
 
-Desde la Etapa 2 la emisión guarda el comprobante ya firmado directamente en `PendienteEnvio` (no pasa por
-`Borrador` ni `Generado`). `ErrorEnvio` con `ProximoIntento` lo reintenta el Worker; sin `ProximoIntento` espera a
+Desde la Etapa 2 la emisión guarda el comprobante ya firmado directamente en `SubmissionPending` (no pasa por
+`Draft` ni `Generated`). `SubmissionError` con `NextAttemptAt` lo reintenta el Worker; sin `NextAttemptAt` espera a
 que se corrija algo y se use "Reenviar". Detalle en `docs/EMISION-SUNAT.md`, sección 2.1.
 
-### EnlaceCompartirComprobante
+### Integration.DocumentShareLink
 
-Acceso público temporal a la representación impresa de un comprobante aceptado. `EmpresaId` mantiene el aislamiento;
-`ComprobanteId` identifica el documento. Nunca se guarda el token recibido por WhatsApp: solo `HashToken`
-(SHA-256 hexadecimal, `varchar(64)`, único). `ExpiraEl`, `RevocadoEl`, `RevocadoPor`, `UltimoAccesoEl` y `Accesos`
+Acceso público temporal a la representación impresa de un comprobante aceptado. `CompanyId` mantiene el aislamiento;
+`DocumentId` identifica el documento. Nunca se guarda el token recibido por WhatsApp: solo `HashToken`
+(SHA-256 hexadecimal, `varchar(64)`, único). `ExpiresAt`, `RevokedAt`, `RevokedBy`, `LastAccessAt` y `Accesses`
 permiten vencimiento, revocación y trazabilidad. La pantalla pública solo recibe datos mínimos y el PDF; no XML, CDR,
 cliente ni credenciales.
 
-### ComprobanteItem
+### Billing.DocumentLine
 | Campo | Tipo | Nota |
 |---|---|---|
-| ComprobanteId | FK | |
-| Orden | int | |
-| ProductoId | FK, null | |
-| Codigo, Descripcion, UnidadMedida, CodigoProductoSunat | | Copia del producto |
-| Cantidad | decimal(18,10) | |
-| ValorUnitario | decimal(18,10) | Sin IGV |
-| PrecioUnitario | decimal(18,10) | Con IGV |
-| TipoAfectacionIgv | char(2) | |
-| PorcentajeIgv | decimal(5,2) | |
-| Descuento | decimal(18,2) | |
-| ValorVenta | decimal(18,2) | Base del ítem |
+| DocumentId | FK | |
+| Order | int | |
+| ProductId | FK, null | |
+| Code, Description, UnitOfMeasure, SunatProductCode | | Copia del producto |
+| Quantity | decimal(18,10) | |
+| UnitValue | decimal(18,10) | Sin IGV |
+| UnitPrice | decimal(18,10) | Con IGV |
+| IgvAffectationType | char(2) | |
+| IgvPercentage | decimal(5,2) | |
+| Discount | decimal(18,2) | |
+| SaleValue | decimal(18,2) | Base del ítem |
 | Igv, Icbper | decimal(18,2) | |
 | Total | decimal(18,2) | |
 
-### ComprobanteCuota
-`ComprobanteId`, `Numero`, `Monto`, `FechaVencimiento`. Solo cuando la forma de pago es crédito. Las cuotas suman a lo
+### Billing.DocumentInstallment
+`DocumentId`, `Number`, `Amount`, `DueDate`. Solo cuando la forma de pago es crédito. Las cuotas suman a lo
 más el **monto neto pendiente** (total menos detracción y retención).
 
-### ComprobanteAnticipo (Etapa 8)
-`ComprobanteId` (borrado en cascada), `EmpresaId`, `AnticipoId` (FK a la factura de anticipo, `Restrict`), `Orden`,
-`TipoDocumento`, `SerieNumero`, `FechaPago` (date), `Total`, `Gravado`, `Exonerado`, `Inafecto`. Copia de cada anticipo
+### Billing.DocumentPrepayment (Etapa 8)
+`DocumentId` (borrado en cascada), `CompanyId`, `PrepaymentId` (FK a la factura de anticipo, `Restrict`), `Order`,
+`DocumentType`, `SeriesNumber`, `PaymentDate` (date), `Total`, `Taxable`, `Exempt`, `Nontaxable`. Copia de cada anticipo
 descontado en una factura; un anticipo se descuenta una sola vez.
 
-### GuiaRemision y GuiaRemisionDocumento (Etapa 8)
-- **GuiaRemision:** tipo (`09` remitente o `31` transportista), serie y número, `FechaEmision`, `FechaInicioTraslado`,
-  motivo (catálogo 20) y `DescripcionMotivo`, modalidad (catálogo 18), `VehiculoM1L`, `Observaciones`; partes
+### Billing.DespatchAdvice y Billing.DespatchAdviceRelatedDocument (Etapa 8)
+- **GuiaRemision:** tipo (`09` remitente o `31` transportista), serie y número, `IssueDate`, `TransferStartDate`,
+  motivo (catálogo 20) y `ReasonDescription`, modalidad (catálogo 18), `LM1Vehicle`, `Observations`; partes
   copiadas como texto (destinatario, proveedor, comprador, remitente y quien paga el flete: tipo y número de
-  documento y nombre; `PagadorFlete`); partida y llegada (dirección, ubigeo y código de establecimiento);
+  documento y nombre; `FreightPayer`); partida y llegada (dirección, ubigeo y código de establecimiento);
   transportista (RUC, razón social, registro MTC) o vehículo (placa) y conductor (tipo y número de documento,
   nombres, apellidos y licencia); peso bruto y unidad; estado, hash, rutas de XML/CDR/PDF, ticket y respuesta de
-  SUNAT, `EnlaceQr`, `ClaveIdempotencia` y `RowVersion`. Todos los textos en `varchar`/`char`.
-- **GuiaRemisionDocumento:** `GuiaRemisionId` (cascada), `EmpresaId`, `Orden`, `TipoDocumento` (catálogo 61),
-  `Numero`, `RucEmisor`. Hasta 10 documentos relacionados por guía.
+  SUNAT, `QrLink`, `IdempotencyKey` y `RowVersion`. Todos los textos en `varchar`/`char`.
+- **GuiaRemisionDocumento:** `DespatchAdviceId` (cascada), `CompanyId`, `Order`, `DocumentType` (catálogo 61),
+  `Number`, `IssuerRuc`. Hasta 10 documentos relacionados por guía.
 
-### ResumenDiario y ResumenDiarioDetalle
-- **ResumenDiario:** `EmpresaId`, `Identificador` (`RC-AAAAMMDD-n`), `FechaReferencia` (día de las boletas),
-  `FechaGeneracion`, `Ticket`, `Estado`, `SunatCodigo`, `SunatMensaje`, `RutaXml`, `RutaCdr`, `IntentosConsulta`.
-- **ResumenDiarioDetalle:** `ResumenDiarioId`, `ComprobanteId`, `Condicion` (`1` adicionar, `2` modificar, `3` anular).
+### Billing.DailySummary y Billing.DailySummaryLine
+- **ResumenDiario:** `CompanyId`, `Identifier` (`RC-AAAAMMDD-n`), `ReferenceDate` (día de las boletas),
+  `GenerationDate`, `Ticket`, `Status`, `SunatCode`, `SunatMessage`, `XmlPath`, `CdrPath`, `AttemptQuery`.
+- **ResumenDiarioDetalle:** `DailySummaryId`, `DocumentId`, `Condition` (`1` adicionar, `2` modificar, `3` anular).
 
-### ComunicacionBaja y ComunicacionBajaDetalle
+### Billing.VoidingCommunication y Billing.VoidingCommunicationLine
 - **ComunicacionBaja:** igual que el resumen, con identificador `RA-AAAAMMDD-n`.
-- **ComunicacionBajaDetalle:** `ComunicacionBajaId`, `ComprobanteId`, `Motivo` (varchar(100)).
+- **ComunicacionBajaDetalle:** `VoidingCommunicationId`, `DocumentId`, `Reason` (varchar(100)).
 
-### EnvioSunat (bitácora de intentos)
-`EmpresaId`, `ComprobanteId` / `ResumenDiarioId` / `ComunicacionBajaId` (uno de los tres), `Operacion`
-(`sendBill`, `sendSummary`, `getStatus`), `Fecha`, `Exitoso`, `Codigo`, `Mensaje`, `DuracionMs`.
+### Billing.SunatSubmission (bitácora de intentos)
+`CompanyId`, `DocumentId` / `DailySummaryId` / `VoidingCommunicationId` (uno de los tres), `Operation`
+(`sendBill`, `sendSummary`, `getStatus`), `Date`, `Successful`, `Code`, `Message`, `DurationMs`.
 Sirve para diagnosticar y para explicar al cliente qué pasó.
 
 ## 7. Índices principales
 
-- `Comprobante`: único (`EmpresaId`, `TipoDocumento`, `Serie`, `Numero`); (`EmpresaId`, `FechaEmision`);
-  (`EmpresaId`, `Estado`); (`Estado`, `ProximoIntento`) para el Worker; único filtrado (`EmpresaId`, `ClaveIdempotencia`).
-- `Cliente`: (`EmpresaId`, `NumeroDocumento`). `Producto`: (`EmpresaId`, `Codigo`).
-- `Empresa`: único (`CuentaId`, `Ruc`). `Usuario`: único (`Correo`). `ApiKey`: único (`HashClave`).
-- `TokenRefresco`: único (`HashToken`); (`UsuarioId`, `RevocadoEl`); (`Sesion`, `RevocadoEl`) para la sesión única.
+- `Document`: único (`CompanyId`, `DocumentType`, `Series`, `Number`); (`CompanyId`, `IssueDate`);
+  (`CompanyId`, `Status`); (`Status`, `NextAttemptAt`) para el Worker; único filtrado (`CompanyId`, `IdempotencyKey`).
+- `Customer`: (`CompanyId`, `DocumentNumber`). `Product`: (`CompanyId`, `Code`).
+- `Company`: único (`AccountId`, `Ruc`). `User`: único (`Email`). `ApiKey`: único (`KeyHash`).
+- `RefreshToken`: único (`HashToken`); (`UserId`, `RevokedAt`); (`Session`, `RevokedAt`) para la sesión única.
 
 ## 8. Fuera del MVP (no se modela todavía)
 
@@ -416,22 +417,21 @@ dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=I
 # 2. Crear las tablas (aplica todas las migraciones)
 dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
 
-# 3. Cargar los catálogos: arrancar la API una vez en Development
-dotnet run --project InvoiceSystemPE.WebAPI
+# (database update también carga los datos iniciales con la migración ReferenceData)
 ```
 
-Al arrancar, la API carga los catálogos en sus tablas si `Database:CargarCatalogosAlIniciar` es `true`
-(lo es en Development). En el log debe aparecer: *"Catálogos SUNAT: se agregaron 35 catálogos, 683
-códigos y 52840 códigos de producto"*. La segunda vez dirá 0, 0 y 0: solo agrega lo que falta.
+La migración `ReferenceData` carga los datos iniciales con los scripts de `database/seed`, que solo agregan lo que
+falta (ver `database/README.md`).
 
 Comprobación en SQL Server:
 
 ```sql
-SELECT COUNT(*) FROM sys.tables WHERE name <> '__EFMigrationsHistory';  -- 28
-SELECT COUNT(*) FROM Catalogo;        -- 35
-SELECT COUNT(*) FROM CatalogoItem;    -- 683
-SELECT COUNT(*) FROM ProductoSunat;   -- 52840
-SELECT COUNT(*) FROM Ubigeo;          -- 1893
+SELECT COUNT(*) FROM sys.tables WHERE name <> '__EFMigrationsHistory';  -- 68
+SELECT COUNT(*) FROM [Catalog].[SunatCatalog];       -- 35
+SELECT COUNT(*) FROM [Catalog].[SunatCatalogItem];   -- 683
+SELECT COUNT(*) FROM [Catalog].[SunatProduct];       -- 52840
+SELECT COUNT(*) FROM [Catalog].[Ubigeo];             -- 1893
+SELECT COUNT(*) FROM [Catalog].[SunatResponseCode];  -- 2077
 ```
 
 Cuando cambie el modelo, nueva migración:
@@ -440,30 +440,30 @@ Cuando cambie el modelo, nueva migración:
 dotnet ef migrations add NombreDelCambio --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI --output-dir DataAccess/EFCore/Migrations
 ```
 
-La prueba `ModeloDatosTests.Las_migraciones_estan_al_dia_con_el_modelo` falla si se cambia una entidad
+La prueba `DataModelTests.The_migrations_are_to_day_with_the_model` falla si se cambia una entidad
 y no se crea la migración.
 
 ## 10. Catálogos SUNAT en tablas maestras
 
-**Ubigeo**: `Codigo` char(6) (clave), `Departamento`, `Provincia`, `Distrito`.
-Los 1 893 distritos del INEI (origen en `tools/ubigeo/README.md`); los carga `CatalogosInitializer` junto con
-los catálogos y se consultan con `IUbigeos` (en caché).
+**Ubigeo**: `Code` char(6) (clave), `Department`, `Province`, `District`.
+Los 1 893 distritos del INEI (origen de los datos en la cabecera de `database/seed/03-ubigeo.sql`); se consultan con
+`IUbigeoRepository` (en caché).
 
 Decisión del 11 nov 2026: los catálogos no quedan en el código ni en memoria como fuente principal.
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `Catalogo` | `smallint` | Número (`"01"`, `"07"`…) y nombre de cada catálogo del Anexo 8 |
-| `CatalogoItem` | `int` | Código, descripción, `Extras` (JSON con columnas adicionales), `VigenteDesde`, `VigenteHasta`, `Orden`, `Activo` |
-| `ProductoSunat` | `int` | Catálogo 25: código de 8 dígitos (único) y descripción, ~52 800 filas |
+| `Catalog` | `smallint` | Número (`"01"`, `"07"`…) y nombre de cada catálogo del Anexo 8 |
+| `SunatCatalogItem` | `int` | Código, descripción, `Extras` (JSON con columnas adicionales), `ValidFrom`, `ValidUntil`, `Order`, `Active` |
+| `SunatProduct` | `int` | Catálogo 25: código de 8 dígitos (único) y descripción, ~52 800 filas |
 
-- Son tablas **globales** (no llevan `EmpresaId`): las comparten todas las empresas.
-- **Carga inicial** con `CatalogosInitializer`, desde los datos oficiales incluidos en `Common`. Solo
-  agrega lo que falta: no pisa ni borra lo que se haya cambiado a mano en las tablas.
-- **Lectura:** `ICatalogosSunat` (con caché de 30 minutos y `Refrescar()`) e `IProductosSunat` (consulta
-  directa a la tabla). El resto del código nunca lee los datos incluidos en `Common`.
-- **Para cambiar un catálogo** basta con modificar la tabla: desactivar un código (`Activo = 0`), cambiar
+- Son tablas **globales** (no llevan `CompanyId`): las comparten todas las empresas.
+- **Carga inicial** con la migración `ReferenceData`, que ejecuta los scripts de `database/seed` (decisión 31). Solo agregan lo que falta: no pisan ni borran
+  lo que se haya cambiado a mano en las tablas.
+- **Lectura:** `ISunatCatalogRepository` (con caché de 30 minutos y `Refresh()`) e `ISunatProductRepository` (consulta
+  directa a la tabla). En el código no hay copias de estos datos.
+- **Para cambiar un catálogo** basta con modificar la tabla: desactivar un código (`Active = 0`), cambiar
   una descripción, agregar un código o poner una fecha de vigencia.
 - Lo que sí queda en código: las **constantes** de los códigos de los que depende la lógica
-  (`TipoDocumento.Factura = "01"`, `TipoAfectacionIgv.Gravado = "10"`…). El cálculo del IGV necesita
+  (`DocumentType.Invoice = "01"`, `IgvAffectationType.Taxable = "10"`…). El cálculo del IGV necesita
   saber qué significa cada código; eso no se resuelve con una tabla.

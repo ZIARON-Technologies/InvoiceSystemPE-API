@@ -16,13 +16,13 @@ public static partial class AppResponseMessages
         public const string Message002 = "El plan de prueba configurado debe estar activo, ser gratuito y tener un límite de comprobantes.";
 
         /// <summary>Mensaje técnico Message003.</summary>
-        public const string Message003 = "Correo:MinutosVigenciaToken debe estar entre 5 y 1440, y Correo:MinutosVigenciaRecuperacion entre 5 y 60.";
+        public const string Message003 = "Email:TokenValidityMinutes debe estar entre 5 y 1440, y Email:RecoveryValidityMinutes entre 5 y 60.";
 
         /// <summary>Mensaje técnico Message004.</summary>
-        public const string Message004 = "Correo:MinutosVigenciaCodigo debe estar entre 5 y 60 e IntentosCodigo entre 3 y 10.";
+        public const string Message004 = "Email:CodeValidityMinutes debe estar entre 5 y 60 e IntentosCodigo entre 3 y 10.";
 
         /// <summary>Mensaje técnico Message005.</summary>
-        public const string Message005 = "Correo:EnviosPorHora debe estar entre 2 y 20.";
+        public const string Message005 = "Email:SubmissionsPerHour debe estar entre 2 y 20.";
 
         /// <summary>Mensaje técnico Message006.</summary>
         public const string Message006 = "La sección Mfa contiene valores inválidos (Emisor sin ':', MinutosDesafio 1-15, IntentosDesafio 3-10, MinutosConfiguracion 5-60, CantidadCodigosRecuperacion 5-20).";
@@ -34,16 +34,16 @@ public static partial class AppResponseMessages
         public const string Message008 = "La semilla TOTP no es válida.";
 
         /// <summary>Mensaje técnico Message009.</summary>
-        public const string Message009 = "CompartirComprobantes:UrlAplicacion debe ser una URL absoluta sin barra final.";
+        public const string Message009 = "ShareDocuments:ApplicationUrl debe ser una URL absoluta sin barra final.";
 
         /// <summary>Mensaje técnico Message010.</summary>
-        public const string Message010 = "CompartirComprobantes:RutaComprobante debe empezar con / e incluir {token}.";
+        public const string Message010 = "ShareDocuments:DocumentPath debe empezar con / e incluir {token}.";
 
         /// <summary>Mensaje técnico Message011.</summary>
-        public const string Message011 = "CompartirComprobantes:UrlWhatsApp debe ser una URL HTTPS absoluta.";
+        public const string Message011 = "ShareDocuments:UrlWhatsApp debe ser una URL HTTPS absoluta.";
 
         /// <summary>Mensaje técnico Message012.</summary>
-        public const string Message012 = "CompartirComprobantes:MinutosVigencia debe estar entre 5 minutos y 30 días.";
+        public const string Message012 = "ShareDocuments:ValidityMinutes debe estar entre 5 minutos y 30 días.";
 
         /// <summary>Mensaje técnico Message013.</summary>
         public const string Message013 = "La reserva de tarjeta cambió durante el registro.";
@@ -61,13 +61,13 @@ public static partial class AppResponseMessages
         public const string Message017 = "La continuación 3DS no está disponible.";
 
         /// <summary>Mensaje técnico Message018.</summary>
-        public const string Message018 = "Correo:Transporte = CarpetaLocal solo se permite en Development.";
+        public const string Message018 = "Email:Transport = CarpetaLocal solo se permite en Development.";
 
         /// <summary>Mensaje técnico Message019.</summary>
-        public const string Message019 = "Configura Correo:Remitente y Correo:NombreRemitente para enviar correos.";
+        public const string Message019 = "Configura Email:Sender y Email:SenderName para enviar correos.";
 
         /// <summary>Mensaje técnico Message020.</summary>
-        public const string Message020 = "Correo:UrlAplicacion debe ser una dirección absoluta sin barra final (por ejemplo, la del frontend).";
+        public const string Message020 = "Email:ApplicationUrl debe ser una dirección absoluta sin barra final (por ejemplo, la del frontend).";
 
         /// <summary>Mensaje técnico Message021.</summary>
         public const string Message021 = "La aplicación de propuestas requiere SQL Server.";
@@ -322,13 +322,13 @@ public static partial class AppResponseMessages
         public const string Message104 = "Configura KeyVault:Uri para registrar credenciales de producción.";
 
         /// <summary>Mensaje técnico Message105.</summary>
-        public const string Message105 = "Falta la clave de firma de los tokens (Jwt:Clave). Configúrela en Key Vault o en variables de entorno.";
+        public const string Message105 = "Falta la clave de firma de los tokens (Jwt:SigningKey). Configúrela en Key Vault o en variables de entorno.";
 
         /// <summary>Mensaje técnico Message106.</summary>
-        public const string Message106 = "ProteccionDatos:UrlLlaveKeyVault es obligatoria cuando las llaves se guardan en un blob.";
+        public const string Message106 = "DataProtection:KeyVaultKeyUrl es obligatoria cuando las llaves se guardan en un blob.";
 
         /// <summary>Mensaje técnico Message107.</summary>
-        public const string Message107 = "Configura ProteccionDatos:UrlBlobLlaves y UrlLlaveKeyVault (Azure) o ProteccionDatos:CarpetaLlaves: sin un lugar persistente, las llaves se pierden al reiniciar.";
+        public const string Message107 = "Configura DataProtection:KeysBlobUrl y UrlLlaveKeyVault (Azure) o DataProtection:KeyFolder: sin un lugar persistente, las llaves se pierden al reiniciar.";
 
         /// <summary>Mensaje técnico Message108.</summary>
         public const string Message108 = "La cuenta y la tarjeta son obligatorias.";
@@ -373,7 +373,7 @@ public static partial class AppResponseMessages
         public const string Message121 = "La comunicación de baja no contiene comprobantes.";
 
         /// <summary>Mensaje técnico Message122.</summary>
-        public const string Message122 = "ProxyInverso:LimiteSaltos debe ser 1 o más.";
+        public const string Message122 = "ReverseProxy:ForwardLimit debe ser 1 o más.";
 
         /// <summary>Mensaje técnico Message123.</summary>
         public const string Message123 = "ProxyInverso está habilitado: indica sus Proxies o Redes confiables (o ConfiarEnCualquierOrigen si la API solo se alcanza a través del proxy).";
@@ -391,21 +391,24 @@ public static partial class AppResponseMessages
         public const string Message127 = "Falta la sección Mfa de configuración.";
 
         /// <summary>Mensaje técnico Message128.</summary>
-        public const string Message128 = "Correo:RequiereConfirmacion requiere configurar un proveedor de correo que entregue los enlaces.";
+        public const string Message128 = "Email:RequiresConfirmation requiere configurar un proveedor de correo que entregue los enlaces.";
 
         /// <summary>Mensaje técnico Message129.</summary>
-        public const string Message129 = "Correo:Transporte = Azure requiere Correo:Azure:Endpoint (https) o Correo:Azure:CadenaConexion (en User Secrets o Key Vault).";
+        public const string Message129 = "Email:Transport = Azure requiere Email:Azure:Endpoint (https) o Email:Azure:ConnectionString (en User Secrets o Key Vault).";
 
         /// <summary>Mensaje técnico Message130.</summary>
-        public const string Message130 = "Correo:UrlEmpresa debe ser una dirección https absoluta (por ejemplo, https://ziaron.com).";
+        public const string Message130 = "Email:CompanyUrl debe ser una dirección https absoluta (por ejemplo, https://ziaron.com).";
 
         /// <summary>Mensaje técnico Message131.</summary>
         public const string Message131 = "No se pudo descifrar un secreto guardado: faltan las llaves de Data Protection con que se cifró (ProteccionDatos). Vuelve a registrar las credenciales de la empresa.";
 
         /// <summary>Mensaje técnico Message132.</summary>
-        public const string Message132 = "Almacenamiento:Proveedor = Blob requiere Almacenamiento:UrlCuenta (https) y Almacenamiento:Contenedor.";
+        public const string Message132 = "Storage:Provider = Blob requiere Storage:AccountUrl (https) y Storage:Container.";
+
+        /// <summary>Script de semilla que no está embebido.</summary>
+        public const string Message134 = "Falta el script de semilla {0} en los recursos de InvoiceSystemPE.Infrastructure.";
 
         /// <summary>Mensaje técnico Message133.</summary>
-        public const string Message133 = "Configura Almacenamiento:Proveedor = Blob (Azure) o Almacenamiento:RutaLocal: fuera de Development, sin un lugar persistente, los archivos se pierden al reiniciar.";
+        public const string Message133 = "Configura Storage:Provider = Blob (Azure) o Storage:LocalPath: fuera de Development, sin un lugar persistente, los archivos se pierden al reiniciar.";
     }
 }

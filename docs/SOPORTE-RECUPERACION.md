@@ -39,7 +39,7 @@ Lo ejecuta solo el equipo de operaciones, en el servidor de la API (necesita su 
 conexión; no hay un endpoint público para esto):
 
 ```powershell
-dotnet run --project InvoiceSystemPE.WebAPI -- soporte restablecer-acceso --correo persona@empresa.pe --ticket T-123
+dotnet run --project InvoiceSystemPE.WebAPI -- support reset-access --email persona@empresa.pe --ticket T-123
 ```
 
 - Genera una **contraseña temporal** que se muestra una sola vez en la consola; al entrar, la persona debe crear una
@@ -47,7 +47,7 @@ dotnet run --project InvoiceSystemPE.WebAPI -- soporte restablecer-acceso --corr
 - **Desactiva** la verificación en dos pasos y borra sus códigos de recuperación.
 - **Cierra** todas sus sesiones.
 - **Avisa** por correo a la persona (si hay proveedor) y queda en la auditoría con la acción
-  `cuenta.acceso-restablecido`, el origen `soporte` y la referencia del ticket (máximo 40 caracteres, sin datos
+  `account.access-reset`, el origen `support` y la referencia del ticket (máximo 40 caracteres, sin datos
   personales).
 
 ## Entregar la contraseña temporal
@@ -66,7 +66,7 @@ dotnet run --project InvoiceSystemPE.WebAPI -- soporte restablecer-acceso --corr
 La inicialización del primer administrador es una operación de servidor, no un endpoint público. Solo funciona si nunca se registró el permiso de administración de plataforma y el usuario indicado está activo con MFA configurado. Registrar un ticket y ejecutar con una identidad de operaciones autorizada; no pasar contraseñas ni secretos por la consola:
 
 ```powershell
-dotnet run --project InvoiceSystemPE.WebAPI -- soporte inicializar-plataforma --usuario ID_PUBLICO_USUARIO --ticket TICKET_REFERENCIA --operador IDENTIFICADOR_OPERADOR
+dotnet run --project InvoiceSystemPE.WebAPI -- support initialize-platform --user ID_PUBLICO_USUARIO --ticket TICKET_REFERENCIA --operator IDENTIFICADOR_OPERADOR
 ```
 
 La acción queda auditada. El permiso inicial únicamente administra asignaciones; no puede asignarse permisos a sí mismo. Para separación de funciones, un segundo usuario activo con MFA debe recibir el permiso de administración y después otro administrador puede asignar las capacidades operativas necesarias. La revocación se consulta en base de datos en cada operación. No ejecutar este procedimiento sin verificar la identidad, el ticket y el acceso al servidor. La recuperación si todos los administradores pierden acceso requiere un procedimiento operativo separado, aún pendiente.

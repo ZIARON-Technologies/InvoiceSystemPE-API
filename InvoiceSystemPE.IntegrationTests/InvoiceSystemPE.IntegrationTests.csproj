@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- Cada tipo y miembro público lleva su /// <summary>; si falta, el compilador avisa (CS1591). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TargetFramework>net11.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <Nullable>disable</Nullable>
@@ -24,6 +26,14 @@
     </PackageReference>
     <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Scripts de semilla de la base (database/seed): las pruebas leen su contenido real. -->
+    <None Include="..\database\seed\*.sql" Link="Seed\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Lector de esos scripts, compartido con las pruebas unitarias. -->
+    <Compile Include="..\InvoiceSystemPE.UnitTests\Seed\SeedScripts.cs" Link="Seed\SeedScripts.cs" />
+    <Compile Include="..\InvoiceSystemPE.UnitTests\Seed\SeedData.cs" Link="Seed\SeedData.cs" />
   </ItemGroup>
 
   <ItemGroup>

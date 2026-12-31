@@ -1,9 +1,0 @@
-{{titulo}}
-
-{{msgSecurityGreeting}}
-
-{{msgDateLabel}}: {{fecha}} ({{msgPeruTime}})
-{{msgOriginLabel}}: {{origen}}
-
-{{msgSecurityAdviceText}}
-{{enlace}}

@@ -1,6 +1,6 @@
-using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Application.Shared;
 using InvoiceSystemPE.Common;
-using InvoiceSystemPE.WebAPI.Respuestas;
+using InvoiceSystemPE.WebAPI.Responses;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
@@ -19,134 +19,134 @@ public sealed class ApiResponseFilterTests
 
     /// <summary>Los modelos de catálogo conservan los nombres JSON anteriores.</summary>
     [Test]
-    public void Modelos_de_catalogo_conservan_su_forma_json()
+    public void Models_of_catalog_keep_its_form_json()
     {
-        var opcion = new InvoiceSystemPE.Application.Comun.OpcionCatalogo("01", "Factura");
-        var destino = new InvoiceSystemPE.Application.Comun.DestinoRespuesta("cliente@ejemplo.pe");
-        var producto = new InvoiceSystemPE.Application.Catalogos.ProductoCatalogo("123", "Producto");
-        var validacion = new InvoiceSystemPE.Application.Catalogos.ValidacionProducto("123", true, "Producto");
-        var ubigeo = new InvoiceSystemPE.Application.Catalogos.UbigeoCatalogo("150101", "Lima", "Lima", "Lima");
-        var catalogo = new InvoiceSystemPE.Application.Catalogos.CatalogoDetalle("01", "Tipos", [new("01", "Factura", null, null)]);
+        var option = new InvoiceSystemPE.Application.Shared.CatalogOption("01", "Factura");
+        var destination = new InvoiceSystemPE.Application.Shared.ResponseDestination("cliente@ejemplo.pe");
+        var product = new InvoiceSystemPE.Application.Catalogs.CatalogProduct("123", "Producto");
+        var validation = new InvoiceSystemPE.Application.Catalogs.ProductValidation("123", true, "Producto");
+        var ubigeo = new InvoiceSystemPE.Application.Catalogs.UbigeoCatalogEntry("150101", "Lima", "Lima", "Lima");
+        var catalog = new InvoiceSystemPE.Application.Catalogs.CatalogDetail("01", "Tipos", [new("01", "Factura", null, null)]);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(JsonSerializer.Serialize(opcion, JsonOptions), Is.EqualTo("{\"codigo\":\"01\",\"nombre\":\"Factura\"}"));
-            Assert.That(JsonSerializer.Serialize(destino, JsonOptions), Is.EqualTo("{\"destino\":\"cliente@ejemplo.pe\"}"));
-            Assert.That(JsonSerializer.Serialize(producto, JsonOptions), Is.EqualTo("{\"codigo\":\"123\",\"descripcion\":\"Producto\"}"));
-            Assert.That(JsonSerializer.Serialize(validacion, JsonOptions), Is.EqualTo("{\"codigo\":\"123\",\"esValido\":true,\"descripcion\":\"Producto\"}"));
-            Assert.That(JsonSerializer.Serialize(ubigeo, JsonOptions), Is.EqualTo("{\"codigo\":\"150101\",\"departamento\":\"Lima\",\"provincia\":\"Lima\",\"distrito\":\"Lima\"}"));
-            Assert.That(JsonSerializer.Serialize(catalogo, JsonOptions), Is.EqualTo("{\"numero\":\"01\",\"nombre\":\"Tipos\",\"items\":[{\"codigo\":\"01\",\"descripcion\":\"Factura\",\"vigenteDesde\":null,\"vigenteHasta\":null}]}"));
+            Assert.That(JsonSerializer.Serialize(option, JsonOptions), Is.EqualTo("{\"code\":\"01\",\"name\":\"Factura\"}"));
+            Assert.That(JsonSerializer.Serialize(destination, JsonOptions), Is.EqualTo("{\"destination\":\"cliente@ejemplo.pe\"}"));
+            Assert.That(JsonSerializer.Serialize(product, JsonOptions), Is.EqualTo("{\"code\":\"123\",\"description\":\"Producto\"}"));
+            Assert.That(JsonSerializer.Serialize(validation, JsonOptions), Is.EqualTo("{\"code\":\"123\",\"isValid\":true,\"description\":\"Producto\"}"));
+            Assert.That(JsonSerializer.Serialize(ubigeo, JsonOptions), Is.EqualTo("{\"code\":\"150101\",\"department\":\"Lima\",\"province\":\"Lima\",\"district\":\"Lima\"}"));
+            Assert.That(JsonSerializer.Serialize(catalog, JsonOptions), Is.EqualTo("{\"number\":\"01\",\"name\":\"Tipos\",\"items\":[{\"code\":\"01\",\"description\":\"Factura\",\"validFrom\":null,\"validUntil\":null}]}"));
         }
     }
     /// <summary>La reautenticación sin sesión devuelve un mensaje y código reconocibles.</summary>
     [Test]
-    public async Task Reautenticacion_sin_sesion_incluye_mensaje_y_codigo()
+    public async Task Reauthentication_without_session_includes_message_and_code()
     {
-        var controlador = new InvoiceSystemPE.WebAPI.Controllers.SeguridadCuentaController(null, null)
+        var controller = new InvoiceSystemPE.WebAPI.Controllers.AccountSecurityController(null, null)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
-        var resultado = await controlador.Reautenticar(null, CancellationToken.None);
-        var contexto = Contexto(resultado);
-        new ApiResponseFilter().OnResultExecuting(contexto);
-        var respuesta = (ApiResponse<InvoiceSystemPE.Application.Autenticacion.TokenReautenticado>)((ObjectResult)contexto.Result).Value;
+        var result = await controller.Reauthenticate(null, CancellationToken.None);
+        var context = Context(result);
+        new ApiResponseFilter().OnResultExecuting(context);
+        var response = (ApiResponse<InvoiceSystemPE.Application.Authentication.ReauthenticatedToken>)((ObjectResult)context.Result).Value;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(((ObjectResult)contexto.Result).StatusCode, Is.EqualTo(StatusCodes.Status401Unauthorized));
-            Assert.That(respuesta.Message, Is.EqualTo(AppResponseMessages.Authentication.SessionExpired));
-            Assert.That(respuesta.MessageCode, Is.EqualTo(AppResponseCodes.Messages.Authentication.SessionExpired));
+            Assert.That(((ObjectResult)context.Result).StatusCode, Is.EqualTo(StatusCodes.Status401Unauthorized));
+            Assert.That(response.Message, Is.EqualTo(AppResponseMessages.Authentication.SessionExpired));
+            Assert.That(response.MessageCode, Is.EqualTo(AppResponseCodes.Messages.Authentication.SessionExpired));
         }
     }
     /// <summary>Las descargas y las respuestas sin contenido no se envuelven.</summary>
     [Test]
-    public void Descarga_y_respuesta_sin_contenido_permanecen_intactas()
+    public void Download_and_response_without_content_remain_intact()
     {
-        IActionResult[] resultados = [new FileContentResult([1, 2, 3], "application/pdf"), new NoContentResult(), new StatusCodeResult(StatusCodes.Status205ResetContent)];
-        foreach (var resultado in resultados)
+        IActionResult[] results = [new FileContentResult([1, 2, 3], "application/pdf"), new NoContentResult(), new StatusCodeResult(StatusCodes.Status205ResetContent)];
+        foreach (var result in results)
         {
-            var contexto = Contexto(resultado);
-            new ApiResponseFilter().OnResultExecuting(contexto);
-            Assert.That(contexto.Result, Is.SameAs(resultado));
+            var context = Context(result);
+            new ApiResponseFilter().OnResultExecuting(context);
+            Assert.That(context.Result, Is.SameAs(result));
         }
     }
 
     /// <summary>Una respuesta creada sin cuerpo recibe el mensaje de la operación sin cambiar el estado.</summary>
     [Test]
-    public void Exito_sin_cuerpo_incluye_mensaje_y_mantiene_estado()
+    public void Success_without_body_includes_message_and_keeps_status()
     {
-        var contexto = Contexto(new StatusCodeResult(StatusCodes.Status201Created));
+        var context = Context(new StatusCodeResult(StatusCodes.Status201Created));
 
-        new ApiResponseFilter().OnResultExecuting(contexto);
-        var resultado = (ObjectResult)contexto.Result;
-        var respuesta = (ApiResponse<object>)resultado.Value;
+        new ApiResponseFilter().OnResultExecuting(context);
+        var result = (ObjectResult)context.Result;
+        var response = (ApiResponse<object>)result.Value;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.StatusCode, Is.EqualTo(StatusCodes.Status201Created));
-            Assert.That(respuesta.Message, Is.EqualTo(AppResponseMessages.Success.Operation));
-            Assert.That(respuesta.Value, Is.Null);
+            Assert.That(result.StatusCode, Is.EqualTo(StatusCodes.Status201Created));
+            Assert.That(response.Message, Is.EqualTo(AppResponseMessages.Success.Operation));
+            Assert.That(response.Value, Is.Null);
         }
     }
 
     /// <summary>Un desafío MFA mantiene el mensaje preparado por Application.</summary>
     [Test]
-    public void Inicio_con_desafio_usa_mensaje_de_verificacion()
+    public void Start_with_challenge_uses_message_of_verification()
     {
-        var respuesta = ApiResponse<object>.Ok(new { desafio = true }, AppResponseMessages.Authentication.SecondFactorRequired, AppResponseCodes.Messages.Authentication.SecondFactorRequired);
-        var resultado = new ObjectResult(respuesta) { StatusCode = StatusCodes.Status202Accepted };
-        var contexto = Contexto(resultado);
+        var response = ApiResponse<object>.Ok(new { challenge = true }, AppResponseMessages.Authentication.SecondFactorRequired, AppResponseCodes.Messages.Authentication.SecondFactorRequired);
+        var result = new ObjectResult(response) { StatusCode = StatusCodes.Status202Accepted };
+        var context = Context(result);
 
-        new ApiResponseFilter().OnResultExecuting(contexto);
+        new ApiResponseFilter().OnResultExecuting(context);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(contexto.Result, Is.SameAs(resultado));
-            Assert.That(respuesta.Message, Is.EqualTo(AppResponseMessages.Authentication.SecondFactorRequired));
-            Assert.That(respuesta.MessageCode, Is.EqualTo(AppResponseCodes.Messages.Authentication.SecondFactorRequired));
+            Assert.That(context.Result, Is.SameAs(result));
+            Assert.That(response.Message, Is.EqualTo(AppResponseMessages.Authentication.SecondFactorRequired));
+            Assert.That(response.MessageCode, Is.EqualTo(AppResponseCodes.Messages.Authentication.SecondFactorRequired));
         }
     }
 
     /// <summary>Una respuesta ya envuelta no se vuelve a envolver si el valor tiene otro tipo.</summary>
     [Test]
-    public void Respuesta_tipificada_no_se_envuelve_nuevamente()
+    public void Response_typed_not_wraps_again()
     {
-        var respuesta = new ApiResponse<string>(true, "dato", AppResponseMessages.Success.Query);
-        var resultado = new OkObjectResult(respuesta);
-        var contexto = Contexto(resultado);
+        var response = new ApiResponse<string>(true, "datum", AppResponseMessages.Success.Query);
+        var result = new OkObjectResult(response);
+        var context = Context(result);
 
-        new ApiResponseFilter().OnResultExecuting(contexto);
+        new ApiResponseFilter().OnResultExecuting(context);
 
-        Assert.That(contexto.Result, Is.SameAs(resultado));
+        Assert.That(context.Result, Is.SameAs(result));
     }
 
     /// <summary>El indicador de MFA sobrevive al envolver el rechazo de autorización.</summary>
     [Test]
-    public void Error_de_reautenticacion_conserva_el_indicador_mfa()
+    public void Error_of_reauthentication_keeps_the_indicator_mfa()
     {
-        var problema = new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = "Confirma tu identidad." };
-        problema.Extensions["codigo"] = "reautenticacion-requerida";
-        problema.Extensions["requiereCodigo"] = true;
-        var contexto = Contexto(new ObjectResult(problema) { StatusCode = StatusCodes.Status403Forbidden });
-        new ApiResponseFilter().OnResultExecuting(contexto);
-        var respuesta = (ApiResponse<object>)((ObjectResult)contexto.Result).Value;
-        var metadata = (Dictionary<string, object>)respuesta.Metadata;
+        var problem = new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = "Confirma tu identidad." };
+        problem.Extensions["code"] = "reauthentication-required";
+        problem.Extensions["requiresCode"] = true;
+        var context = Context(new ObjectResult(problem) { StatusCode = StatusCodes.Status403Forbidden });
+        new ApiResponseFilter().OnResultExecuting(context);
+        var response = (ApiResponse<object>)((ObjectResult)context.Result).Value;
+        var metadata = (Dictionary<string, object>)response.Metadata;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(respuesta.Status, Is.False);
-            Assert.That(respuesta.ErrorCode, Is.EqualTo("reautenticacion-requerida"));
-            Assert.That(metadata["requiereCodigo"], Is.True);
+            Assert.That(response.Status, Is.False);
+            Assert.That(response.ErrorCode, Is.EqualTo("reauthentication-required"));
+            Assert.That(metadata["requiresCode"], Is.True);
         }
     }
 
     /// <summary>El código trazable complementa al código de error sin modificarlo.</summary>
     [Test]
-    public void Respuesta_con_mensaje_catalogado_conserva_codigo_de_error_y_agrega_codigo_de_mensaje()
+    public void Response_with_message_cataloged_keeps_code_of_error_and_adds_code_of_message()
     {
-        var respuesta = new ApiResponse<object>(false, null, AppResponseMessages.Authentication.InvalidCredentials, "401");
-        var json = JsonSerializer.SerializeToElement(respuesta, JsonOptions);
+        var response = new ApiResponse<object>(false, null, AppResponseMessages.Authentication.InvalidCredentials, "401");
+        var json = JsonSerializer.SerializeToElement(response, JsonOptions);
 
         using (Assert.EnterMultipleScope())
         {
@@ -158,28 +158,28 @@ public sealed class ApiResponseFilterTests
 
     /// <summary>Las pasarelas conservan su respuesta vacía y omiten las páginas de estado.</summary>
     [Test]
-    public void Notificaciones_de_pasarela_conservan_su_respuesta()
+    public void Notifications_of_gateway_keep_its_response()
     {
-        var resultado = new OkResult();
-        var contexto = Contexto(resultado);
-        contexto.ActionDescriptor.EndpointMetadata = [new SkipStatusCodePagesAttribute()];
+        var result = new OkResult();
+        var context = Context(result);
+        context.ActionDescriptor.EndpointMetadata = [new SkipStatusCodePagesAttribute()];
 
-        new ApiResponseFilter().OnResultExecuting(contexto);
+        new ApiResponseFilter().OnResultExecuting(context);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(contexto.Result, Is.SameAs(resultado));
-            Assert.That(typeof(WebAPI.Controllers.NotificacionesCulqiController).GetCustomAttribute<SkipStatusCodePagesAttribute>(), Is.Not.Null);
-            Assert.That(typeof(WebAPI.Controllers.NotificacionesIzipayController).GetCustomAttribute<SkipStatusCodePagesAttribute>(), Is.Not.Null);
+            Assert.That(context.Result, Is.SameAs(result));
+            Assert.That(typeof(WebAPI.Controllers.CulqiNotificationController).GetCustomAttribute<SkipStatusCodePagesAttribute>(), Is.Not.Null);
+            Assert.That(typeof(WebAPI.Controllers.IzipayNotificationController).GetCustomAttribute<SkipStatusCodePagesAttribute>(), Is.Not.Null);
         }
     }
 
     /// <summary>Un texto externo desconocido no recibe un código inventado.</summary>
     [Test]
-    public void Respuesta_con_mensaje_externo_no_inventa_codigo_de_mensaje()
+    public void Response_with_message_external_not_invents_code_of_message()
     {
-        var respuesta = new ApiResponse<object>(false, null, "Mensaje externo no catalogado.", "502");
-        var json = JsonSerializer.SerializeToElement(respuesta, JsonOptions);
+        var response = new ApiResponse<object>(false, null, "Mensaje externo no catalogado.", "502");
+        var json = JsonSerializer.SerializeToElement(response, JsonOptions);
 
         using (Assert.EnterMultipleScope())
         {
@@ -189,200 +189,200 @@ public sealed class ApiResponseFilterTests
     }
     /// <summary>El filtro conserva el mensaje y código preparados por Application.</summary>
     [Test]
-    public void Respuesta_correcta_conserva_mensaje_de_application()
+    public void Response_correct_keeps_message_of_application()
     {
-        var respuesta = ApiResponse<string>.Ok("uno", AppResponseMessages.Operations.ProductsListed, AppResponseCodes.Messages.Operations.ProductsListed);
-        var resultado = new OkObjectResult(respuesta);
-        var contexto = Contexto(resultado);
+        var response = ApiResponse<string>.Ok("uno", AppResponseMessages.Operations.ProductsListed, AppResponseCodes.Messages.Operations.ProductsListed);
+        var result = new OkObjectResult(response);
+        var context = Context(result);
 
-        new ApiResponseFilter().OnResultExecuting(contexto);
+        new ApiResponseFilter().OnResultExecuting(context);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(contexto.Result, Is.SameAs(resultado));
-            Assert.That(respuesta.Message, Is.EqualTo(AppResponseMessages.Operations.ProductsListed));
-            Assert.That(respuesta.MessageCode, Is.EqualTo(AppResponseCodes.Messages.Operations.ProductsListed));
-            Assert.That(respuesta.ErrorCode, Is.Null);
+            Assert.That(context.Result, Is.SameAs(result));
+            Assert.That(response.Message, Is.EqualTo(AppResponseMessages.Operations.ProductsListed));
+            Assert.That(response.MessageCode, Is.EqualTo(AppResponseCodes.Messages.Operations.ProductsListed));
+            Assert.That(response.ErrorCode, Is.Null);
         }
     }
     /// <summary>Los controladores no vuelven a definir mensajes que pertenecen a Application.</summary>
     [Test]
-    public void Controladores_no_declaran_mensajes_de_operacion()
+    public void Controllers_not_declare_messages_of_operation()
     {
-        var acciones = typeof(WebAPI.Program).Assembly.GetTypes()
-            .Where(tipo => typeof(ControllerBase).IsAssignableFrom(tipo))
-            .SelectMany(tipo => tipo.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
-            .Where(metodo => metodo.GetCustomAttributes().Any(atributo => atributo.GetType().Name == "ApiResponseMessageAttribute"))
-            .Select(metodo => $"{metodo.DeclaringType?.Name}.{metodo.Name}")
+        var actions = typeof(WebAPI.Program).Assembly.GetTypes()
+            .Where(type => typeof(ControllerBase).IsAssignableFrom(type))
+            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
+            .Where(method => method.GetCustomAttributes().Any(attribute => attribute.GetType().Name == "ApiResponseMessageAttribute"))
+            .Select(method => $"{method.DeclaringType?.Name}.{method.Name}")
             .ToArray();
 
-        Assert.That(acciones, Is.Empty);
+        Assert.That(actions, Is.Empty);
     }
     /// <summary>Los endpoints JSON documentan ApiResponse; las descargas y respuestas vacías tienen contratos propios.</summary>
     [Test]
-    public void Endpoints_json_documentan_respuesta_o_mensaje()
+    public void Endpoints_json_document_response_or_message()
     {
-        var excepciones = new HashSet<string>(StringComparer.Ordinal)
+        var exceptions = new HashSet<string>(StringComparer.Ordinal)
         {
-            "AuthController.CerrarSesion",
-            "AuthController.CambiarClave",
-            "AuthController.RestablecerClaveConCodigo",
-            "AuthController.ConfirmarCorreoConCodigo",
-            "AuthController.ConfirmarCorreo",
-            "AuthController.RestablecerClave",
-            "ComprobantesCompartidosController.DescargarPdf",
-            "ComprobantesController.DescargarXml",
-            "ComprobantesController.DescargarCdr",
-            "ComprobantesController.GenerarPdf",
-            "ComprobantesController.RevocarEnlaceCompartido",
-            "ComprobantesController.DescargarMasivo",
-            "EmpresasController.Salir",
-            "EmpresasController.Desactivar",
-            "GuiasRemisionController.DescargarXml",
-            "GuiasRemisionController.DescargarCdr",
-            "GuiasRemisionController.GenerarPdf",
-            "NotificacionesCulqiController.Recibir",
-            "NotificacionesIzipayController.Recibir",
-            "PanelController.ExportarVentas",
-            "PanelController.ExportarSire",
-            "PlataformaVouchersController.Descargar",
-            "WebhooksController.Eliminar",
-            "ComprobantesPublicosV1Controller.DescargarXml",
-            "ComprobantesPublicosV1Controller.DescargarCdr",
-            "ComprobantesPublicosV1Controller.GenerarPdf",
-            "GuiasRemisionPublicasV1Controller.DescargarXml",
-            "GuiasRemisionPublicasV1Controller.DescargarCdr",
-            "GuiasRemisionPublicasV1Controller.GenerarPdf",
+            "AuthController.SignOut",
+            "AuthController.ChangePassword",
+            "AuthController.ResetPasswordWithCode",
+            "AuthController.ConfirmEmailWithCode",
+            "AuthController.ConfirmEmail",
+            "AuthController.ResetPassword",
+            "SharedDocumentsController.DownloadPdf",
+            "DocumentController.DownloadXml",
+            "DocumentController.DownloadCdr",
+            "DocumentController.GeneratePdf",
+            "DocumentController.RevokeSharedLink",
+            "DocumentController.DownloadBulk",
+            "CompanyController.Exit",
+            "CompanyController.Deactivate",
+            "DespatchAdvicesController.DownloadXml",
+            "DespatchAdvicesController.DownloadCdr",
+            "DespatchAdvicesController.GeneratePdf",
+            "CulqiNotificationController.Receive",
+            "IzipayNotificationController.Receive",
+            "PanelController.ExportSales",
+            "PanelController.ExportSire",
+            "PlatformVouchersController.Download",
+            "WebhooksController.Delete",
+            "PublicDocumentsV1Controller.DownloadXml",
+            "PublicDocumentsV1Controller.DownloadCdr",
+            "PublicDocumentsV1Controller.GeneratePdf",
+            "PublicDespatchAdvicesV1Controller.DownloadXml",
+            "PublicDespatchAdvicesV1Controller.DownloadCdr",
+            "PublicDespatchAdvicesV1Controller.GeneratePdf",
         };
-        var incompletos = typeof(WebAPI.Program).Assembly.GetTypes()
-            .Where(tipo => typeof(ControllerBase).IsAssignableFrom(tipo))
-            .SelectMany(tipo => tipo.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
-            .Where(metodo => metodo.GetCustomAttributes<Microsoft.AspNetCore.Mvc.Routing.HttpMethodAttribute>().Any() &&
-                !metodo.GetCustomAttributes<ProducesResponseTypeAttribute>().Any(respuesta =>
-                    respuesta.StatusCode is 204 or 205 ||
-                    respuesta.StatusCode is >= 200 and < 300 && respuesta.Type is { IsGenericType: true } tipo &&
-                    tipo.GetGenericTypeDefinition() == typeof(ApiResponse<>)))
-            .Select(metodo => $"{metodo.DeclaringType?.Name}.{metodo.Name}")
-            .Where(nombre => !excepciones.Contains(nombre))
+        var incomplete = typeof(WebAPI.Program).Assembly.GetTypes()
+            .Where(type => typeof(ControllerBase).IsAssignableFrom(type))
+            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
+            .Where(method => method.GetCustomAttributes<Microsoft.AspNetCore.Mvc.Routing.HttpMethodAttribute>().Any() &&
+                !method.GetCustomAttributes<ProducesResponseTypeAttribute>().Any(response =>
+                    response.StatusCode is 204 or 205 ||
+                    response.StatusCode is >= 200 and < 300 && response.Type is { IsGenericType: true } type &&
+                    type.GetGenericTypeDefinition() == typeof(ApiResponse<>)))
+            .Select(method => $"{method.DeclaringType?.Name}.{method.Name}")
+            .Where(name => !exceptions.Contains(name))
             .ToArray();
 
-        Assert.That(incompletos, Is.Empty);
+        Assert.That(incomplete, Is.Empty);
     }
 
     /// <summary>Al preparar un fallo de autenticación se conservan el estado y el código de error.</summary>
     [Test]
-    public void Error_de_autenticacion_conserva_estado_y_codigo()
+    public void Error_of_authentication_keeps_status_and_code()
     {
-        var origen = ApiResponse<InvoiceSystemPE.Application.Autenticacion.Sesion>.AuthenticationFailure(InvoiceSystemPE.Application.Autenticacion.ErrorAutenticacion.SesionReemplazada);
-        var resultado = origen.ConvertAuthenticationFailure<object>();
+        var source = ApiResponse<InvoiceSystemPE.Application.Authentication.Session>.AuthenticationFailure(InvoiceSystemPE.Application.Authentication.AuthenticationErrorKind.ReplacedSession);
+        var result = source.ConvertAuthenticationFailure<object>();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(resultado.Status, Is.False);
-            Assert.That(resultado.HttpStatusCode, Is.EqualTo(401));
-            Assert.That(resultado.ErrorCode, Is.EqualTo(AppResponseCodes.SessionReplacedError));
-            Assert.That(resultado.MessageCode, Is.EqualTo(AppResponseCodes.Messages.Authentication.SessionReplaced));
-            Assert.That(resultado.AuthenticationError, Is.EqualTo(origen.AuthenticationError));
+            Assert.That(result.Status, Is.False);
+            Assert.That(result.HttpStatusCode, Is.EqualTo(401));
+            Assert.That(result.ErrorCode, Is.EqualTo(AppResponseCodes.SessionReplacedError));
+            Assert.That(result.MessageCode, Is.EqualTo(AppResponseCodes.Messages.Authentication.SessionReplaced));
+            Assert.That(result.AuthenticationError, Is.EqualTo(source.AuthenticationError));
         }
     }
     /// <summary>El código explícito distingue mensajes iguales usados en contextos diferentes.</summary>
     [Test]
-    public void Exito_con_texto_ambiguo_conserva_codigo_explicito()
+    public void Success_with_text_ambiguous_keeps_code_explicit()
     {
-        var respuesta = ApiResponse<bool>.Ok(true, AppResponseMessages.SharedErrors.OperatorUnavailable, AppResponseCodes.Messages.SharedErrors.OperatorUnavailable);
-        var resultado = new OkObjectResult(respuesta);
-        var contexto = Contexto(resultado);
+        var response = ApiResponse<bool>.Ok(true, AppResponseMessages.SharedErrors.OperatorUnavailable, AppResponseCodes.Messages.SharedErrors.OperatorUnavailable);
+        var result = new OkObjectResult(response);
+        var context = Context(result);
 
-        new ApiResponseFilter().OnResultExecuting(contexto);
+        new ApiResponseFilter().OnResultExecuting(context);
 
-        Assert.That(respuesta.MessageCode, Is.EqualTo(AppResponseCodes.Messages.SharedErrors.OperatorUnavailable));
+        Assert.That(response.MessageCode, Is.EqualTo(AppResponseCodes.Messages.SharedErrors.OperatorUnavailable));
     }
     /// <summary>Los errores de campo conservan sus mensajes y exponen códigos trazables.</summary>
     [Test]
-    public void Respuesta_de_validacion_conserva_detalles_y_agrega_codigos_por_campo()
+    public void Response_of_validation_keeps_details_and_adds_codes_by_field()
     {
-        var problema = new ValidationProblemDetails(new Dictionary<string, string[]>
+        var problem = new ValidationProblemDetails(new Dictionary<string, string[]>
         {
-            ["codigo"] = [AppResponseMessages.Product.InvalidCode]
+            ["code"] = [AppResponseMessages.Product.InvalidCode]
         })
         { Status = StatusCodes.Status400BadRequest, Title = AppResponseMessages.Error.InvalidData };
-        var contexto = Contexto(new ObjectResult(problema) { StatusCode = StatusCodes.Status400BadRequest });
+        var context = Context(new ObjectResult(problem) { StatusCode = StatusCodes.Status400BadRequest });
 
-        new ApiResponseFilter().OnResultExecuting(contexto);
-        var respuesta = (ApiResponse<object>)((ObjectResult)contexto.Result).Value;
-        var errores = (IDictionary<string, string[]>)respuesta.Metadata;
+        new ApiResponseFilter().OnResultExecuting(context);
+        var response = (ApiResponse<object>)((ObjectResult)context.Result).Value;
+        var errors = (IDictionary<string, string[]>)response.Metadata;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(respuesta.ErrorCode, Is.EqualTo("400"));
-            Assert.That(errores["codigo"], Does.Contain(AppResponseMessages.Product.InvalidCode));
-            Assert.That(respuesta.MessageCodes["codigo"], Does.Contain("Product.InvalidCode"));
+            Assert.That(response.ErrorCode, Is.EqualTo("400"));
+            Assert.That(errors["code"], Does.Contain(AppResponseMessages.Product.InvalidCode));
+            Assert.That(response.MessageCodes["code"], Does.Contain("Product.InvalidCode"));
         }
     }
     /// <summary>Un texto compartido entre categorías no recibe un código arbitrario.</summary>
     [Test]
-    public void Mensaje_ambiguo_solo_usa_un_codigo_proporcionado_expresamente()
+    public void Message_ambiguous_only_uses_a_code_provided_expressly()
     {
-        var implicita = new ApiResponse<object>(false, null, AppResponseMessages.SharedErrors.OperatorUnavailable, "403");
-        var explicita = new ApiResponse<object>(false, null, AppResponseMessages.SharedErrors.OperatorUnavailable, "403", messageCode: AppResponseCodes.Messages.SharedErrors.OperatorUnavailable);
+        var implicitValue = new ApiResponse<object>(false, null, AppResponseMessages.SharedErrors.OperatorUnavailable, "403");
+        var explicitValue = new ApiResponse<object>(false, null, AppResponseMessages.SharedErrors.OperatorUnavailable, "403", messageCode: AppResponseCodes.Messages.SharedErrors.OperatorUnavailable);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(implicita.MessageCode, Is.Null);
-            Assert.That(explicita.MessageCode, Is.EqualTo("SharedErrors.OperatorUnavailable"));
+            Assert.That(implicitValue.MessageCode, Is.Null);
+            Assert.That(explicitValue.MessageCode, Is.EqualTo("SharedErrors.OperatorUnavailable"));
         }
     }
     /// <summary>Cada mensaje fijo tiene un código correspondiente en el catálogo.</summary>
     [Test]
-    public void Catalogo_de_codigos_cubre_todos_los_mensajes_fijos()
+    public void Catalog_of_codes_covers_all_the_messages_fixed()
     {
-        var faltantes = new List<string>();
-        foreach (var categoria in typeof(AppResponseMessages).GetNestedTypes(BindingFlags.Public))
+        var missing = new List<string>();
+        foreach (var category in typeof(AppResponseMessages).GetNestedTypes(BindingFlags.Public))
         {
-            var campos = categoria.GetFields(BindingFlags.Public | BindingFlags.Static)
-                .Where(campo => campo.IsLiteral && campo.FieldType == typeof(string));
-            var codigos = typeof(AppResponseCodes.Messages).GetNestedType(categoria.Name, BindingFlags.Public);
-            foreach (var campo in campos)
+            var fields = category.GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(field => field.IsLiteral && field.FieldType == typeof(string));
+            var codes = typeof(AppResponseCodes.Messages).GetNestedType(category.Name, BindingFlags.Public);
+            foreach (var field in fields)
             {
-                var codigo = codigos?.GetField(campo.Name, BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue();
-                if (!Equals(codigo, $"{categoria.Name}.{campo.Name}"))
+                var code = codes?.GetField(field.Name, BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue();
+                if (!Equals(code, $"{category.Name}.{field.Name}"))
                 {
-                    faltantes.Add($"{categoria.Name}.{campo.Name}");
+                    missing.Add($"{category.Name}.{field.Name}");
                 }
             }
         }
 
-        Assert.That(faltantes, Is.Empty, "Cada mensaje fijo debe tener un código estable.");
+        Assert.That(missing, Is.Empty, "Cada mensaje fijo debe tener un código estable.");
     }
     /// <summary>Los códigos explícitos de mensajes dinámicos llegan junto a los errores de campo.</summary>
     [Test]
-    public void Respuesta_de_validacion_conserva_codigos_explicitos_de_plantillas()
+    public void Response_of_validation_keeps_codes_explicit_of_templates()
     {
-        var problema = new ValidationProblemDetails(new Dictionary<string, string[]>
+        var problem = new ValidationProblemDetails(new Dictionary<string, string[]>
         {
-            ["serie"] = ["La serie indicada no es válida."]
+            ["series"] = ["La serie indicada no es válida."]
         })
         { Status = StatusCodes.Status400BadRequest, Title = AppResponseMessages.Error.InvalidData };
-        problema.Extensions["messageCodes"] = new Dictionary<string, string[]>
+        problem.Extensions["messageCodes"] = new Dictionary<string, string[]>
         {
-            ["serie"] = [AppResponseCodes.Messages.DomainTemplates.Message008]
+            ["series"] = [AppResponseCodes.Messages.DomainTemplates.Message008]
         };
-        var contexto = Contexto(new ObjectResult(problema) { StatusCode = StatusCodes.Status400BadRequest });
+        var context = Context(new ObjectResult(problem) { StatusCode = StatusCodes.Status400BadRequest });
 
-        new ApiResponseFilter().OnResultExecuting(contexto);
-        var respuesta = (ApiResponse<object>)((ObjectResult)contexto.Result).Value;
-        var errores = (IDictionary<string, string[]>)respuesta.Metadata;
+        new ApiResponseFilter().OnResultExecuting(context);
+        var response = (ApiResponse<object>)((ObjectResult)context.Result).Value;
+        var errors = (IDictionary<string, string[]>)response.Metadata;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(errores["serie"], Does.Contain("La serie indicada no es válida."));
-            Assert.That(respuesta.MessageCodes["serie"], Does.Contain(AppResponseCodes.Messages.DomainTemplates.Message008));
-            Assert.That(respuesta.ErrorCode, Is.EqualTo("400"));
+            Assert.That(errors["series"], Does.Contain("La serie indicada no es válida."));
+            Assert.That(response.MessageCodes["series"], Does.Contain(AppResponseCodes.Messages.DomainTemplates.Message008));
+            Assert.That(response.ErrorCode, Is.EqualTo("400"));
         }
     }
-    private static ResultExecutingContext Contexto(IActionResult resultado)
+    private static ResultExecutingContext Context(IActionResult result)
     {
-        var accion = new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor());
-        return new ResultExecutingContext(accion, [], resultado, new object());
+        var action = new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor());
+        return new ResultExecutingContext(action, [], result, new object());
     }
 }

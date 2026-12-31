@@ -1,5 +1,5 @@
 using InvoiceSystemPE.Domain.Interfaces;
-using InvoiceSystemPE.WebAPI.Seguridad;
+using InvoiceSystemPE.WebAPI.Security;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,24 +10,24 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 public abstract class ApiController : ControllerBase
 {
     /// <summary>
-    /// IdPublico del usuario de la sesión (los endpoints que lo usan exigen [Authorize]).
+    /// PublicId del usuario de la sesión (los endpoints que lo usan exigen [Authorize]).
     /// </summary>
-    protected Guid UsuarioActual
+    protected Guid CurrentUser
     {
         get
         {
-            return User.UsuarioIdPublico() ?? Guid.Empty;
+            return User.UserPublicId() ?? Guid.Empty;
         }
     }
 
     /// <summary>
-    /// Empresa activa de la sesión (los endpoints que la usan llevan [RequierePermiso]).
+    /// Empresa activa de la sesión (los endpoints que la usan llevan [RequiresPermission]).
     /// </summary>
-    protected int EmpresaActual
+    protected int CurrentCompany
     {
         get
         {
-            return HttpContext.RequestServices.GetRequiredService<IEmpresaActual>().EmpresaId ?? 0;
+            return HttpContext.RequestServices.GetRequiredService<ICurrentCompany>().CompanyId ?? 0;
         }
     }
 }

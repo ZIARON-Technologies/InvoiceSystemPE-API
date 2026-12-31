@@ -5,7 +5,7 @@ namespace InvoiceSystemPE.Domain.Entities;
 /// <summary>
 /// Clave de acceso a la API pública. Solo se guarda su hash.
 /// </summary>
-public class ApiKey : EntidadAuditable
+public class ApiKey : AuditableEntity
 {
 
     /// <summary>
@@ -16,66 +16,66 @@ public class ApiKey : EntidadAuditable
     /// <summary>
     /// Identificador seguro para la API; nunca se expone la clave interna.
     /// </summary>
-    public Guid IdPublico { get; set; } = Guid.NewGuid();
+    public Guid PublicId { get; set; } = Guid.NewGuid();
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public int CuentaId { get; set; }
+    public int AccountId { get; set; }
 
     /// <summary>
     /// Empresa autorizada. Las claves sin empresa se rechazan y no sirven para operar toda la cuenta.
     /// </summary>
-    public int? EmpresaId { get; set; }
+    public int? CompanyId { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Nombre { get; set; }
+    public string Name { get; set; }
 
     /// <summary>
     /// Parte visible que permite identificarla.
     /// </summary>
-    public string Prefijo { get; set; }
+    public string Prefix { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string HashClave { get; set; }
+    public string KeyHash { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public AmbienteApiKey Ambiente { get; set; } = AmbienteApiKey.Prueba;
+    public ApiKeyEnvironment Environment { get; set; } = ApiKeyEnvironment.Test;
 
     /// <summary>Permite consultar y descargar documentos de la empresa autorizada.</summary>
-    public bool PermiteConsulta { get; set; }
+    public bool AllowsQuery { get; set; }
 
     /// <summary>Permite emitir comprobantes y crear o enviar guías de la empresa autorizada.</summary>
-    public bool PermiteEmision { get; set; }
+    public bool AllowsIssuance { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DateTime? Expira { get; set; }
+    public DateTime? Expires { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public DateTime? UltimoUso { get; set; }
+    public DateTime? LastUsedAt { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public bool Revocada { get; set; }
+    public bool Revoked { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Cuenta Cuenta { get; set; }
+    public Account Account { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Empresa Empresa { get; set; }
+    public Company Company { get; set; }
 }

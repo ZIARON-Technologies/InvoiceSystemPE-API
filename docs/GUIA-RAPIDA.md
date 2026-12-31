@@ -26,5 +26,5 @@ cada empresa debe confirmar sus propios datos, certificado y credenciales antes 
 ## Integradores
 
 Si usas un POS o sistema propio, crea una API key desde la empresa y sigue
-`docs/publico/v1/API-PUBLICA-V1.md`. Usa una empresa de pruebas y una key de ambiente `test` antes de pasar a
+`docs/public/v1/API-PUBLICA-V1.md`. Usa una empresa de pruebas y una key de ambiente `test` antes de pasar a
 producción.

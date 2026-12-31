@@ -73,9 +73,6 @@ public static partial class AppResponseCodes
             /// <summary>Código del mensaje Message022.</summary>
             public const string Message022 = "TechnicalLogs.Message022";
 
-            /// <summary>Código del mensaje Message023.</summary>
-            public const string Message023 = "TechnicalLogs.Message023";
-
             /// <summary>Código del mensaje Message024.</summary>
             public const string Message024 = "TechnicalLogs.Message024";
 
@@ -111,9 +108,6 @@ public static partial class AppResponseCodes
 
             /// <summary>Código del mensaje Message035.</summary>
             public const string Message035 = "TechnicalLogs.Message035";
-
-            /// <summary>Código del mensaje Message036.</summary>
-            public const string Message036 = "TechnicalLogs.Message036";
 
             /// <summary>Código del mensaje Message037.</summary>
             public const string Message037 = "TechnicalLogs.Message037";
@@ -172,9 +166,6 @@ public static partial class AppResponseCodes
             /// <summary>Código de Message055.</summary>
             public const string Message055 = "TechnicalLogs.Message055";
 
-            /// <summary>Código de Message056.</summary>
-            public const string Message056 = "TechnicalLogs.Message056";
-
             /// <summary>Código de Message057.</summary>
             public const string Message057 = "TechnicalLogs.Message057";
 
@@ -186,6 +177,9 @@ public static partial class AppResponseCodes
 
             /// <summary>Código de Message060.</summary>
             public const string Message060 = "TechnicalLogs.Message060";
+
+            /// <summary>Código de Message062.</summary>
+            public const string Message062 = "TechnicalLogs.Message062";
         }
     }
 }

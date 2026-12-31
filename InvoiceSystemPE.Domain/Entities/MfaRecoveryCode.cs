@@ -1,0 +1,20 @@
+namespace InvoiceSystemPE.Domain.Entities;
+
+/// <summary>Código de recuperación de un solo uso para una cuenta con MFA.</summary>
+public class MfaRecoveryCode
+{
+    /// <summary>Identificador interno.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Usuario propietario del código.</summary>
+    public int UserId { get; set; }
+
+    /// <summary>Hash SHA-256 del código entregado una sola vez.</summary>
+    public string CodeHash { get; set; }
+
+    /// <summary>Fecha UTC en que el código fue usado; nula mientras siga disponible.</summary>
+    public DateTime? UsedAt { get; set; }
+
+    /// <summary>Usuario propietario.</summary>
+    public AppUser User { get; set; }
+}

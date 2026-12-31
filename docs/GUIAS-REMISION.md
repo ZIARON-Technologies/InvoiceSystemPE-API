@@ -21,7 +21,7 @@ Las URL se leen desde `Sunat:Gre` en `appsettings.json`; credenciales sensibles 
 
 ### Token OAuth
 
-`POST https://api-seguridad.sunat.gob.pe/v1/clientessol/{clientId}/oauth2/token/`
+`POST https://api-security.sunat.gob.pe/v1/clientessol/{clientId}/oauth2/token/`
 
 Body `application/x-www-form-urlencoded`:
 
@@ -33,7 +33,7 @@ Body `application/x-www-form-urlencoded`:
 
 ### Envío GRE
 
-`POST https://api-cpe.sunat.gob.pe/v1/contribuyente/gem/comprobantes/{ruc}-{tipo}-{serie}-{numero}`
+`POST https://api-cpe.sunat.gob.pe/v1/contribuyente/gem/documents/{ruc}-{type}-{series}-{number}`
 
 Cabecera: `Authorization: Bearer {token}`.
 
@@ -42,7 +42,7 @@ Body JSON:
 ```json
 {
   "archivo": {
-    "nomArchivo": "20123456789-09-T001-1.zip",
+    "fileNom": "20123456789-09-T001-1.zip",
     "arcGreZip": "ZIP_EN_BASE64",
     "hashZip": "SHA256_DEL_ZIP_EN_BASE64"
   }
@@ -53,7 +53,7 @@ La respuesta exitosa contiene `numTicket`. No se debe reenviar una GRE que ya te
 
 ### Consulta CDR
 
-`GET https://api-cpe.sunat.gob.pe/v1/contribuyente/gem/comprobantes/envios/{ticket}`
+`GET https://api-cpe.sunat.gob.pe/v1/contribuyente/gem/documents/submissions/{ticket}`
 
 Resultados relevantes:
 
@@ -67,28 +67,28 @@ El backend descomprime e interpreta el XML del CDR para diferenciar aceptada, ac
 
 Controlador interno protegido por sesión y permisos:
 
-- `POST /api/guias-remision`
-- `GET /api/guias-remision`
-- `GET /api/guias-remision/{id}`
-- `POST /api/guias-remision/{id}/enviar`
-- `GET /api/guias-remision/{id}/xml`
-- `GET /api/guias-remision/{id}/cdr`
-- `GET /api/guias-remision/{id}/pdf?formato=A4|Ticket`
+- `POST /api/despatch-advices`
+- `GET /api/despatch-advices`
+- `GET /api/despatch-advices/{id}`
+- `POST /api/despatch-advices/{id}/send`
+- `GET /api/despatch-advices/{id}/xml`
+- `GET /api/despatch-advices/{id}/cdr`
+- `GET /api/despatch-advices/{id}/pdf?format=A4|Ticket`
 
 API pública para integradores, mediante `X-Api-Key` y aislada a la empresa de la clave:
 
-- `POST /api/v1/guias-remision`
-- `GET /api/v1/guias-remision/{id}`
-- `POST /api/v1/guias-remision/{id}/enviar`
-- `GET /api/v1/guias-remision/{id}/xml`
-- `GET /api/v1/guias-remision/{id}/cdr`
-- `GET /api/v1/guias-remision/{id}/pdf?formato=A4|Ticket`
+- `POST /api/v1/despatch-advices`
+- `GET /api/v1/despatch-advices/{id}`
+- `POST /api/v1/despatch-advices/{id}/send`
+- `GET /api/v1/despatch-advices/{id}/xml`
+- `GET /api/v1/despatch-advices/{id}/cdr`
+- `GET /api/v1/despatch-advices/{id}/pdf?format=A4|Ticket`
 
-## Contrato de `DatosGuiaRemision` (GRE 2.0)
+## Contrato de `DespatchAdviceData` (GRE 2.0)
 
-Los grupos que no aplican van en `null`. Los errores de campo llegan con la ruta en camelCase: `destinatario.nombre`,
-`transportista.ruc`, `conductor.licencia`, `partida.codigoEstablecimiento`, `items[0].cantidad`,
-`documentos[1].numero`.
+Los grupos que no aplican van en `null`. Los errores de campo llegan con la ruta en camelCase: `recipient.name`,
+`transportista.ruc`, `driver.licencia`, `partida.codigoEstablecimiento`, `items[0].quantity`,
+`documents[1].number`.
 
 ```json
 {
@@ -100,30 +100,30 @@ Los grupos que no aplican van en `null`. Los errores de campo llegan con la ruta
   "modalidadTransporte": "01",       // catálogo 18; solo remitente
   "vehiculoM1L": false,              // auto o moto: sin vehículo, conductor ni transportista
   "observaciones": null,             // hasta 250
-  "destinatario": { "tipoDocumento": "6", "numeroDocumento": "20100070970", "nombre": "…" },
+  "destinatario": { "documentType": "6", "documentNumber": "20100070970", "nombre": "…" },
   "proveedor": null,                 // motivos 02 y 07
   "comprador": null,                 // motivo 03
   "remitente": null,                 // GRE transportista
-  "pagadorFlete": null,              // GRE transportista: "Remitente" | "Tercero"
+  "freightPayer": null,              // GRE transportista: "Remitente" | "Tercero"
   "pagador": null,                   // si paga un tercero
   "partida": { "ubigeo": "150101", "direccion": "…", "codigoEstablecimiento": null },
   "llegada": { "ubigeo": "070101", "direccion": "…", "codigoEstablecimiento": null },
-  "transportista": { "ruc": "…", "razonSocial": "…", "registroMtc": null },
-  "registroMtc": null,               // GRE transportista: MTC de la empresa
+  "transportista": { "ruc": "…", "legalName": "…", "mtcRecord": null },
+  "mtcRecord": null,               // GRE transportista: MTC de la empresa
   "vehiculoPlaca": "ABC123",
-  "conductor": { "tipoDocumento": "1", "numeroDocumento": "…", "nombres": "…", "apellidos": "…", "licencia": "Q12345678" },
-  "documentos": [ { "tipoDocumento": "01", "numero": "F001-123", "rucEmisor": "20…" } ],
+  "conductor": { "documentType": "1", "documentNumber": "…", "nombres": "…", "apellidos": "…", "licencia": "Q12345678" },
+  "documentos": [ { "documentType": "01", "numero": "F001-123", "rucEmisor": "20…" } ],
   "items": [ { "codigo": null, "descripcion": "…", "unidadMedida": "NIU", "cantidad": 10 } ],
   "pesoBruto": 250.5,
   "unidadPeso": "KGM",
-  "claveIdempotencia": "…"
+  "idempotencyKey": "…"
 }
 ```
 
 El peso no se infiere sumando cantidades: los ítems pueden estar en unidades distintas a kilogramos. Si llega una
 clave de idempotencia ya usada, la API devuelve la guía registrada con ella (no crea otra ni consume otro número).
 
-Reglas que valida la API (`ReglasGuiaRemision`; mismos mensajes en la UI):
+Reglas que valida la API (`DespatchAdviceRules`; mismos mensajes en la UI):
 
 | Caso | Exige |
 |---|---|
@@ -145,7 +145,7 @@ La GRE transportista no lleva motivo ni modalidad. Las series se crean en "Serie
 
 ## XML (GRE 2.0)
 
-`GuiaRemisionXmlBuilder` sigue el orden de `UBL-DespatchAdvice-2.1.xsd` y la hoja `ValidacionesGREv20261106`:
+`DespatchAdviceXmlBuilder` sigue el orden de `UBL-DespatchAdvice-2.1.xsd` y la hoja `ValidacionesGREv20261106`:
 `IssueDate`/`IssueTime`, `Note` (observaciones), `cac:Signature`, documentos relacionados
 (`AdditionalDocumentReference` con `schemeID` del emisor), `DespatchSupplierParty` (emisor), `DeliveryCustomerParty`
 (destinatario), `SellerSupplierParty` (proveedor), `BuyerCustomerParty` (comprador), `Shipment` con motivo
@@ -153,31 +153,31 @@ La GRE transportista no lleva motivo ni modalidad. Las series se crean en "Serie
 `ShipmentStage` (modalidad, `TransitPeriod`, `CarrierParty` con MTC, `DriverPerson` con `JobTitle` Principal y
 licencia), `Delivery` (llegada con ubigeo y establecimiento `AddressTypeCode`), `Despatch` (partida y, en la GRE 31,
 `DespatchParty` remitente), `TransportEquipment` (placa) y `DespatchLine` con unidad del catálogo. Las pruebas
-`GuiaRemisionXmlBuilderTests` validan cinco escenarios contra el XSD oficial. La constancia de SUNAT trae el enlace
-de consulta (`DocumentDescription`), que se guarda en `EnlaceQr` y va en el QR del PDF.
+`DespatchAdviceXmlBuilderTests` validan cinco escenarios contra el XSD oficial. La constancia de SUNAT trae el enlace
+de consulta (`DocumentDescription`), que se guarda en `QrLink` y va en el QR del PDF.
 
 ## Detalle que devuelve la API
 
-`GuiaRemisionDetalle` devuelve los mismos grupos que se enviaron, más `numero`, `fechaEmision`, `estado`,
-`sunatCodigo`, `sunatMensaje`, `fechaEnvio`, `tieneXml`, `tieneCdr` y `enlaceQr`.
+`DespatchAdviceDetail` devuelve los mismos grupos que se enviaron, más `number`, `issueDate`, `status`,
+`sunatCode`, `sunatMessage`, `submissionDate`, `hasXml`, `hasCdr` y `qrLink`.
 
 ## Interfaz web (InvoiceSystemPE-UI)
 
-- **Ventas → Guías de remisión → Emitir guía** (`/ventas/emitir-guia`, permiso `comprobantes.emitir`): elige
+- **Ventas → Guías de remisión → Emitir guía** (`/sales/issue-despatch-advice`, permiso `documents.emitir`): elige
   remitente o transportista, serie (con el siguiente número), fecha, motivo (sin los que exigen DAM) y modalidad
   (catálogos 20 y 18), vehículo M1/L, quién paga el flete y registro MTC (GRE 31). Muestra solo las partes que pide
   el motivo (destinatario, proveedor, comprador, remitente, pagador; se buscan por documento), partida (propone la
   dirección fiscal y el establecimiento 0000) y llegada con ubigeo y, en el motivo 04, el código de establecimiento;
   transportista o vehículo y conductor (nombres y apellidos por separado), documentos relacionados (catálogo 61),
-  bienes, peso y observaciones. Al confirmar hace `POST api/guias-remision` y en seguida `POST …/{id}/enviar`; si
+  bienes, peso y observaciones. Al confirmar hace `POST api/despatchAdvices-remision` y en seguida `POST …/{id}/enviar`; si
   el envío falla, la guía queda registrada y se envía después desde el detalle.
-- **Guías emitidas** (`/ventas/guias`, permiso `comprobantes.ver`): búsqueda, filtros por tipo, estado y fechas, y
+- **Guías emitidas** (`/sales/despatch-advices`, permiso `documents.ver`): búsqueda, filtros por tipo, estado y fechas, y
   detalle con todas las partes, recorrido, transporte, documentos relacionados, enviar o consultar a SUNAT, PDF A4 y
   ticket, XML y CDR.
 
 ## Archivos y representación impresa
 
-El backend conserva XML firmado y CDR en `IAlmacenamientoArchivos`. También genera PDF A4 o ticket de 80 mm con QR, hash, traslado, peso e ítems. La UI solo descarga o imprime el PDF; no construye documentos tributarios localmente.
+El backend conserva XML firmado y CDR en `IFileStorage`. También genera PDF A4 o ticket de 80 mm con QR, hash, traslado, peso e ítems. La UI solo descarga o imprime el PDF; no construye documentos tributarios localmente.
 
 ## Pendiente antes del envío real
 

@@ -1,0 +1,10 @@
+{{type}} {{seriesNumber}}
+
+{{msgVoucherIntro}}
+
+{{msgIssuerLabel}}: {{issuer}} (RUC {{ruc}})
+{{msgVoucherLabel}}: {{seriesNumber}}
+{{msgIssueDateLabel}}: {{date}}
+{{msgTotalLabel}}: {{total}}
+
+{{msgVoucherAdvice}}

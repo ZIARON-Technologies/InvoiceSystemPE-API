@@ -7,9 +7,8 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <!-- Comentarios /// de los datos de entrada y salida en Swagger (sin exigir comentario en todo: CS1591). -->
+    <!-- Comentarios /// de los datos de entrada y salida en Swagger; si falta uno, el compilador avisa (CS1591). -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 

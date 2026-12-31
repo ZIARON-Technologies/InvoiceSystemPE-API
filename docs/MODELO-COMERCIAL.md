@@ -43,7 +43,7 @@ No se agregan todavía tablas financieras incompletas ni una pantalla expuesta a
 reales, la migración debe incorporar estas responsabilidades separadas:
 
 ```text
-Plan ─┬─ PlanBeneficio
+Plan ─┬─ PlanBenefit
       └─ ComplementoPlan
 Cuenta ─ Suscripcion ─┬─ SuscripcionComplemento
                       ├─ DescuentoAplicado
@@ -77,9 +77,9 @@ descuento, excepción y reversión deben registrar operador interno, fecha, moti
 
 ## Seguridad y panel interno
 
-Los permisos `empresa.editar` o `seguridad.administrar` administran una **empresa del cliente**; no autorizan
+Los permisos `company.editar` o `security.administrar` administran una **empresa del cliente**; no autorizan
 planes globales, descuentos, cupones, cotizaciones ni catálogos SUNAT. Antes de crear el panel interno se debe
-modelar una identidad de operador de plataforma separada de `EmpresaUsuario`, con MFA, auditoría inmutable y
+modelar una identidad de operador de plataforma separada de `CompanyUser`, con MFA, auditoría inmutable y
 autorización por rol interno (soporte, comercial, finanzas y administrador de plataforma).
 
 Las operaciones sensibles deben exigir confirmación reforzada, registrar el antes/después y ser idempotentes.

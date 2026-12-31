@@ -27,7 +27,7 @@ public static partial class AppResponseMessages
         }
 
         /// <summary>Indica cuántos días restan de vigencia del certificado.</summary>
-        public static string CertificateExpires(int days)
+        public static string CertificateExpiresAt(int days)
         {
             return $"Tu certificado digital vence en {days} día(s). Renuévalo para no interrumpir la emisión.";
         }

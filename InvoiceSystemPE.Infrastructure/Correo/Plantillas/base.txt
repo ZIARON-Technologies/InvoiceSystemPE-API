@@ -1,7 +1,0 @@
-{{marca}} - {{msgBrandTagline}}
-
-{{contenido}}
-
---
-{{msgAutomatedNotice}}{{soporte}}
-{{msgProductNotice}}

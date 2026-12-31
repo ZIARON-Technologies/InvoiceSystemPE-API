@@ -1,16 +1,15 @@
 using InvoiceSystemPE.Domain.Interfaces;
-using InvoiceSystemPE.Infrastructure.ConsultaDocumentos;
-using InvoiceSystemPE.Infrastructure.Correo;
+using InvoiceSystemPE.Infrastructure.DocumentQuery;
+using InvoiceSystemPE.Infrastructure.Email;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
-using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Interceptors;
 using InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
-using InvoiceSystemPE.Infrastructure.Observabilidad;
-using InvoiceSystemPE.Infrastructure.Pagos;
+using InvoiceSystemPE.Infrastructure.Observability;
+using InvoiceSystemPE.Infrastructure.Payments;
 using InvoiceSystemPE.Infrastructure.Secrets;
-using InvoiceSystemPE.Infrastructure.Seguridad;
+using InvoiceSystemPE.Infrastructure.Security;
 using InvoiceSystemPE.Infrastructure.Storage;
-using InvoiceSystemPE.Infrastructure.Verificacion;
+using InvoiceSystemPE.Infrastructure.Verification;
 using InvoiceSystemPE.Infrastructure.Webhooks;
 
 using Microsoft.EntityFrameworkCore;
@@ -18,9 +17,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using InvoiceSystemPE.Domain.Models;
 
 namespace InvoiceSystemPE.Infrastructure.ServiceCollection;
 
+/// <summary>
+/// Registro de los servicios de la capa Infrastructure en el contenedor de dependencias.
+/// </summary>
 public static class DependencyInjection
 {
     /// <summary>
@@ -33,141 +36,142 @@ public static class DependencyInjection
     {
         // La cadena de conexión viene de user-secrets (local) o de Key Vault / variables de entorno (Azure).
         // Nunca va en appsettings.json si lleva contraseña.
-        var cadena = configuration.GetConnectionString("Default");
+        var text = configuration.GetConnectionString("Default");
 
         // Una sola instancia por petición: quien fija la empresa (IControlEmpresaActual) y quien la lee (IEmpresaActual).
-        services.AddScoped<EmpresaActual>();
-        services.AddScoped<IControlEmpresaActual>(sp => sp.GetRequiredService<EmpresaActual>());
-        services.AddScoped<IEmpresaActual>(sp => sp.GetRequiredService<EmpresaActual>());
+        services.AddScoped<CurrentCompany>();
+        services.AddScoped<ICurrentCompanyControl>(sp => sp.GetRequiredService<CurrentCompany>());
+        services.AddScoped<ICurrentCompany>(sp => sp.GetRequiredService<CurrentCompany>());
         // La auditoría nueva se completa con la IP y el seguimiento de la solicitud al guardarse (cualquier repositorio).
-        services.AddScoped<CompletarAuditoriaInterceptor>();
-        services.AddDbContext<AppDbContext>((sp, options) => options.UseSqlServer(cadena).AddInterceptors(sp.GetRequiredService<CompletarAuditoriaInterceptor>()));
+        services.AddScoped<CompleteAuditInterceptor>();
+        services.AddDbContext<AppDbContext>((sp, options) => options.UseSqlServer(text).AddInterceptors(sp.GetRequiredService<CompleteAuditInterceptor>()));
 
         // Catálogos SUNAT: tablas maestras (con caché) y su carga inicial.
         services.AddMemoryCache();
-        services.AddScoped<ICatalogosSunat, CatalogosSunatRepository>();
-        services.AddScoped<IProductosSunat, ProductosSunatRepository>();
-        services.AddScoped<ICatalogosInitializer, CatalogosInitializer>();
-        services.AddScoped<IPerfilesInitializer, PerfilesInitializer>();
+        services.AddScoped<ISunatCatalogRepository, SunatCatalogRepository>();
+        services.AddScoped<ISunatProductRepository, SunatProductRepository>();
 
         // Seguridad: usuarios, contraseñas y tokens de sesión.
         // La clave JWT se lee al primer uso: el Worker no la necesita y puede arrancar sin ella.
-        services.AddSingleton(sp => OpcionesJwt.Crear(configuration, sp.GetRequiredService<IHostEnvironment>().IsDevelopment()));
-        services.AddSingleton<IHasherClave, HasherClave>();
-        services.AddSingleton<IProtectorDatosSensibles, ProtectorDatosSensibles>();
-        services.AddSingleton<IProtectorReferenciasTarjeta, ProtectorReferenciasTarjeta>();
-        services.AddSingleton<IEmisorTokens, EmisorTokensJwt>();
-        services.AddScoped<IRepositorioUsuarios, UsuariosRepository>();
-        services.AddScoped<IRepositorioSeguridadCuenta, SeguridadCuentaRepository>();
-        services.AddScoped<IRegistroAuditoria, RegistroAuditoriaRepository>();
-        services.AddScoped<IVerificadorDependencias, VerificadorDependencias>();
-        services.AddScoped<IVerificadorServiciosExternos, VerificadorServiciosExternos>();
-        services.AddScoped<IRepositorioConsultaAuditoria, ConsultaAuditoriaRepository>();
+        services.AddSingleton(sp => JwtOptions.Create(configuration, sp.GetRequiredService<IHostEnvironment>().IsDevelopment()));
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<ISensitiveDataProtector, SensitiveDataProtector>();
+        services.AddSingleton<ICardReferenceProtector, CardReferenceProtector>();
+        services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAccountSecurityRepository, AccountSecurityRepository>();
+        services.AddScoped<IAuditLog, AuditLogRepository>();
+        services.AddScoped<IDependencyChecker, DependencyChecker>();
+        services.AddScoped<IExternalServiceChecker, ExternalServiceChecker>();
+        services.AddScoped<IAuditQueryRepository, AuditQueryRepository>();
         // Eventos técnicos (fallos, lentitud, errores del navegador): cola acotada y guardado en lotes en segundo plano.
-        var observabilidad = configuration.GetSection(OpcionesObservabilidad.Seccion).Get<OpcionesObservabilidad>() ?? new OpcionesObservabilidad();
-        observabilidad.Validar();
-        services.AddSingleton(observabilidad);
-        services.AddSingleton<ColaEventosTecnicos>();
-        services.AddSingleton<IRegistroEventosTecnicos>(sp => sp.GetRequiredService<ColaEventosTecnicos>());
-        services.AddSingleton<ILectorEventosTecnicos>(sp => sp.GetRequiredService<ColaEventosTecnicos>());
-        services.AddHostedService<GrabadorEventosTecnicos>();
+        var observability = configuration.GetSection(ObservabilityOptions.Section).Get<ObservabilityOptions>() ?? new ObservabilityOptions();
+        observability.Validate();
+        services.AddSingleton(observability);
+        services.AddSingleton<TechnicalEventQueue>();
+        services.AddSingleton<ITechnicalEventLog>(sp => sp.GetRequiredService<TechnicalEventQueue>());
+        services.AddSingleton<ITechnicalEventReader>(sp => sp.GetRequiredService<TechnicalEventQueue>());
+        services.AddHostedService<TechnicalEventRecorder>();
         // Fuera de una solicitud web (Worker, línea de comandos) no hay IP ni navegador; la WebAPI lo reemplaza.
-        services.TryAddScoped<IClienteActual, ClienteSinSolicitud>();
-        // Correo: plantillas por operación y medio de envío según Correo:Transporte (sin proveedor queda deshabilitado).
-        services.AddSingleton(sp => OpcionesEnvioCorreo.Crear(configuration, sp.GetRequiredService<IHostEnvironment>().IsDevelopment()));
-        services.AddSingleton<IPlantillasCorreo, PlantillasCorreo>();
-        services.AddSingleton<IEnvioCorreo>(sp => sp.GetRequiredService<OpcionesEnvioCorreo>().Transporte switch
+        services.TryAddScoped<ICurrentClient, CustomerWithoutRequest>();
+        // Correo: plantillas por operación y medio de envío según Email:Transport (sin proveedor queda deshabilitado).
+        services.AddSingleton(sp => EmailSubmissionOptions.Create(configuration, sp.GetRequiredService<IHostEnvironment>().IsDevelopment()));
+        services.AddSingleton<IEmailTemplateRenderer, EmailTemplateRenderer>();
+        services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<EmailSubmissionOptions>().Transport switch
         {
-            TransporteCorreo.CarpetaLocal => ActivatorUtilities.CreateInstance<EnvioCorreoCarpetaLocal>(sp),
-            TransporteCorreo.Azure => ActivatorUtilities.CreateInstance<EnvioCorreoAzure>(sp, EnvioCorreoAzure.CrearCliente(sp.GetRequiredService<OpcionesEnvioCorreo>().Azure)),
-            _ => ActivatorUtilities.CreateInstance<EnvioCorreoDeshabilitado>(sp)
+            EmailTransport.LocalFolder => ActivatorUtilities.CreateInstance<LocalFolderEmailSender>(sp),
+            EmailTransport.Azure => ActivatorUtilities.CreateInstance<AzureEmailSender>(sp, AzureEmailSender.CreateCustomer(sp.GetRequiredService<EmailSubmissionOptions>().Azure)),
+            _ => ActivatorUtilities.CreateInstance<DisabledEmailSender>(sp)
         });
-        services.AddSingleton<IServicioCorreo, ServicioCorreo>();
+        services.AddSingleton<IEmailService, EmailService>();
         // Verificación por teléfono (SMS, llamada, WhatsApp), solo como respaldo: sin proveedor queda deshabilitada.
-        services.AddSingleton<IServicioVerificacion, VerificacionDeshabilitada>();
-        services.AddScoped<IRepositorioEmpresas, EmpresasRepository>();
-        services.AddScoped<IRepositorioSeguridad, SeguridadRepository>();
-        services.AddScoped<IRepositorioClientes, ClientesRepository>();
-        services.AddScoped<IRepositorioProductos, ProductosRepository>();
-        services.AddScoped<IRepositorioApiKeys, ApiKeysRepository>();
-        services.AddScoped<IRepositorioOrdenesContratacion, OrdenesContratacionRepository>();
-        services.AddScoped<IRepositorioIntentosPago, IntentosPagoRepository>();
-        services.AddScoped<IRepositorioPagosVerificados, PagosVerificadosRepository>();
-        services.AddScoped<IRepositorioAplicacionPagos, AplicacionPagosRepository>();
-        services.AddScoped<IRepositorioPermisosPlataforma, PermisosPlataformaRepository>();
-        services.AddScoped<IRepositorioVouchersTransferencia, VouchersTransferenciaRepository>();
-        services.AddScoped<IRepositorioEntidadesFinancieras, EntidadesFinancierasRepository>();
-        services.AddScoped<IRepositorioPanelPlataforma, PanelPlataformaRepository>();
-        services.AddScoped<IRepositorioSuscripciones, SuscripcionesRepository>();
-        services.AddScoped<IRepositorioPlanesComerciales, PlanesComercialesRepository>();
-        services.AddScoped<IRepositorioSolicitudesPlanPersonalizado, SolicitudesPlanPersonalizadoRepository>();
-        services.AddScoped<IRepositorioCupones, CuponesRepository>();
-        services.AddScoped<IRepositorioTarjetasPago, TarjetasPagoRepository>();
-        services.AddScoped<IRepositorioAutorizacionesRenovacion, AutorizacionesRenovacionRepository>();
-        services.AddScoped<IRepositorioReservasRenovacion, ReservasRenovacionRepository>();
-        services.AddScoped<IRepositorioCredencialesEmpresa, CredencialesEmpresaRepository>();
-        services.AddScoped<IUbigeos, UbigeosRepository>();
+        services.AddSingleton<IVerificationService, DisabledVerification>();
+        services.AddScoped<ICompanyRepository, CompanyRepository>();
+        services.AddScoped<ISecurityRepository, SecurityRepository>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+        services.AddScoped<ISubscriptionOrderRepository, SubscriptionOrderRepository>();
+        services.AddScoped<IPaymentAttemptRepository, PaymentAttemptRepository>();
+        services.AddScoped<IVerifiedPaymentRepository, VerifiedPaymentRepository>();
+        services.AddScoped<IPaymentApplicationRepository, PaymentApplicationRepository>();
+        services.AddScoped<IPlatformPermissionRepository, PlatformPermissionRepository>();
+        services.AddScoped<ITransferVoucherRepository, TransferVoucherRepository>();
+        services.AddScoped<IFinancialInstitutionRepository, FinancialInstitutionRepository>();
+        services.AddScoped<IPlatformPanelRepository, PlatformPanelRepository>();
+        services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
+        services.AddScoped<ICommercialPlanRepository, CommercialPlanRepository>();
+        services.AddScoped<ICustomPlanRequestRepository, CustomPlanRequestRepository>();
+        services.AddScoped<ICouponRepository, CouponRepository>();
+        services.AddScoped<IPaymentCardRepository, PaymentCardRepository>();
+        services.AddScoped<IRenewalAuthorizationRepository, RenewalAuthorizationRepository>();
+        services.AddScoped<IRenewalReservationRepository, RenewalReservationRepository>();
+        services.AddScoped<ICompanyCredentialRepository, CompanyCredentialRepository>();
+        services.AddScoped<IUbigeoRepository, UbigeoRepository>();
+        services.AddScoped<ISunatResponseCodeRepository, SunatResponseCodeRepository>();
+        services.AddScoped<IPermissionCatalogRepository, PermissionCatalogRepository>();
+        services.AddScoped<ITextRepository, TextRepository>();
 
         // Emisión: series, comprobantes, archivos (XML y CDR) y credenciales SUNAT de cada empresa.
-        services.AddScoped<IRepositorioSeries, SeriesRepository>();
-        services.AddScoped<IRepositorioComprobantes, ComprobantesRepository>();
-        services.AddScoped<IRepositorioGuiasRemision, GuiasRemisionRepository>();
-        services.AddScoped<IRepositorioWebhooks, WebhooksRepository>();
-        services.AddScoped<IRepositorioEnlacesCompartirComprobantes, EnlacesCompartirComprobantesRepository>();
-        services.AddScoped<IRepositorioPanel, PanelRepository>();
-        services.AddScoped<IRepositorioAvisosRenovacion, AvisosRenovacionRepository>();
-        services.AddScoped<IRepositorioLotesSunat, LotesSunatRepository>();
-        services.Configure<OpcionesAlmacenamiento>(configuration.GetSection(OpcionesAlmacenamiento.Seccion));
-        services.AddSingleton(RegistroAlmacenamiento.Crear);
-        services.Configure<OpcionesAnalisisArchivos>(configuration.GetSection(OpcionesAnalisisArchivos.Seccion));
-        services.AddSingleton<IAnalizadorArchivos, AnalizadorClamAv>();
-        services.AddScoped<IRepositorioDestinosTransferencia, DestinosTransferenciaRepository>();
-        services.Configure<OpcionesCredencialesBeta>(configuration.GetSection(OpcionesCredencialesBeta.Seccion));
-        services.Configure<OpcionesKeyVault>(configuration.GetSection(OpcionesKeyVault.Seccion));
-        // Secretos de las empresas: cifrados en la base (por defecto) o en Key Vault (Secretos:Almacen = KeyVault).
-        if (string.Equals(configuration["Secretos:Almacen"], "KeyVault", StringComparison.OrdinalIgnoreCase))
+        services.AddScoped<IDocumentSeriesRepository, DocumentSeriesRepository>();
+        services.AddScoped<IDocumentRepository, DocumentRepository>();
+        services.AddScoped<IDespatchAdviceRepository, DespatchAdviceRepository>();
+        services.AddScoped<IWebhookRepository, WebhooksRepository>();
+        services.AddScoped<IDocumentShareLinkRepository, DocumentShareLinkRepository>();
+        services.AddScoped<IPanelRepository, PanelRepository>();
+        services.AddScoped<IRenewalNoticeRepository, RenewalNoticeRepository>();
+        services.AddScoped<ISunatBatchRepository, SunatBatchRepository>();
+        services.Configure<FileStorageOptions>(configuration.GetSection(FileStorageOptions.Section));
+        services.AddSingleton(StorageRegistration.Create);
+        services.Configure<FileScanOptions>(configuration.GetSection(FileScanOptions.Section));
+        services.AddSingleton<IFileScanner, ClamAvScanner>();
+        services.AddScoped<ITransferDestinationRepository, TransferDestinationRepository>();
+        services.Configure<BetaCredentialOptions>(configuration.GetSection(BetaCredentialOptions.Section));
+        services.Configure<KeyVaultOptions>(configuration.GetSection(KeyVaultOptions.Section));
+        // Secretos de las empresas: cifrados en la base (por defecto) o en Key Vault (Secrets:Store = KeyVault).
+        if (string.Equals(configuration["Secrets:Store"], "KeyVault", StringComparison.OrdinalIgnoreCase))
         {
-            services.AddSingleton<IAlmacenSecretos, AlmacenSecretosKeyVault>();
+            services.AddSingleton<ISecretStore, KeyVaultSecretStore>();
         }
         else
         {
-            services.AddScoped<IAlmacenSecretos, AlmacenSecretosBaseDatos>();
+            services.AddScoped<ISecretStore, DatabaseSecretStore>();
         }
-        services.AddScoped<ICredencialesSunat, CredencialesSunatProvider>();
+        services.AddScoped<ISunatCredentials, SunatCredentialProvider>();
 
         // Consulta de RUC y DNI (ayuda al escribir el cliente). Sin token configurado, no consulta nada.
-        services.Configure<OpcionesConsultaDocumentos>(configuration.GetSection(OpcionesConsultaDocumentos.Seccion));
+        services.Configure<DocumentQueryOptions>(configuration.GetSection(DocumentQueryOptions.Section));
         // Las rutas de consulta pueden contener documentos personales; no se registran las URL HTTP.
-        services.AddHttpClient<IConsultaDocumentos, ConsultaDocumentosDecolecta>(c => c.Timeout = Timeout.InfiniteTimeSpan).RemoveAllLoggers();
+        services.AddHttpClient<IDocumentQuery, DecolectaDocumentQuery>(c => c.Timeout = Timeout.InfiniteTimeSpan).RemoveAllLoggers();
         services.AddHttpClient();
         // Comprobación de servicios externos: sin redirecciones ni registros de cada petición (solo importa si responden).
-        services.AddHttpClient(VerificadorServiciosExternos.ClienteHttp, c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
+        services.AddHttpClient(ExternalServiceChecker.HttpCurrentClient, c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
 
         // Sesión Izipay sin redirecciones ni registros HTTP; todavía no está conectada al checkout.
-        services.Configure<OpcionesSesionIzipay>(configuration.GetSection(OpcionesSesionIzipay.Seccion));
-        services.AddHttpClient<ClienteSesionIzipay>(c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
-        services.AddTransient<IPasarelaSesionIzipay>(sp => sp.GetRequiredService<ClienteSesionIzipay>());
-        services.AddSingleton<IVerificadorNotificacionIzipay, VerificadorNotificacionIzipay>();
-        services.AddSingleton(configuration.GetSection(OpcionesCheckoutIzipay.Seccion).Get<OpcionesCheckoutIzipay>() ?? new OpcionesCheckoutIzipay());
-        services.AddSingleton(configuration.GetSection(OpcionesConciliacionPagos.Seccion).Get<OpcionesConciliacionPagos>() ?? new OpcionesConciliacionPagos());
+        services.Configure<IzipaySessionOptions>(configuration.GetSection(IzipaySessionOptions.Section));
+        services.AddHttpClient<IzipaySessionClient>(c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
+        services.AddTransient<IIzipaySessionGateway>(sp => sp.GetRequiredService<IzipaySessionClient>());
+        services.AddSingleton<IIzipayNotificationChecker, IzipayNotificationChecker>();
+        services.AddSingleton(configuration.GetSection(IzipayCheckoutOptions.Section).Get<IzipayCheckoutOptions>() ?? new IzipayCheckoutOptions());
+        services.AddSingleton(configuration.GetSection(PaymentReconciliationOptions.Section).Get<PaymentReconciliationOptions>() ?? new PaymentReconciliationOptions());
 
         // Los adaptadores de Culqi están limitados a pruebas y requieren habilitación explícita.
-        services.Configure<OpcionesCulqi>(configuration.GetSection(OpcionesCulqi.Seccion));
-        services.AddSingleton(configuration.GetSection(OpcionesCheckout.Seccion).Get<OpcionesCheckout>() ?? new OpcionesCheckout());
-        services.AddSingleton(configuration.GetSection(OpcionesTarjetasPago.Seccion).Get<OpcionesTarjetasPago>() ?? new OpcionesTarjetasPago());
-        services.AddSingleton(configuration.GetSection(OpcionesRenovacionAutomatica.Seccion).Get<OpcionesRenovacionAutomatica>() ?? new OpcionesRenovacionAutomatica());
-        services.AddSingleton(configuration.GetSection(OpcionesTransferencia.Seccion).Get<OpcionesTransferencia>() ?? new OpcionesTransferencia());
-        services.AddHttpClient<ClienteCulqi>(c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
-        services.AddTransient<IPasarelaOrdenes>(sp => sp.GetRequiredService<ClienteCulqi>());
-        services.AddTransient<IPasarelaEventos>(sp => sp.GetRequiredService<ClienteCulqi>());
-        services.AddTransient<IPasarelaCargos>(sp => sp.GetRequiredService<ClienteCulqi>());
-        services.AddTransient<IPasarelaCargosRecurrentes>(sp => sp.GetRequiredService<ClienteCulqi>());
-        services.AddHttpClient<ClienteTarjetasCulqi>(c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
-        services.AddTransient<IPasarelaTarjetas>(sp => sp.GetRequiredService<ClienteTarjetasCulqi>());
+        services.Configure<CulqiOptions>(configuration.GetSection(CulqiOptions.Section));
+        services.AddSingleton(configuration.GetSection(CheckoutOptions.Section).Get<CheckoutOptions>() ?? new CheckoutOptions());
+        services.AddSingleton(configuration.GetSection(PaymentCardOptions.Section).Get<PaymentCardOptions>() ?? new PaymentCardOptions());
+        services.AddSingleton(configuration.GetSection(AutomaticRenewalOptions.Section).Get<AutomaticRenewalOptions>() ?? new AutomaticRenewalOptions());
+        services.AddSingleton(configuration.GetSection(TransferOptions.Section).Get<TransferOptions>() ?? new TransferOptions());
+        services.AddHttpClient<CulqiClient>(c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
+        services.AddTransient<IOrderGateway>(sp => sp.GetRequiredService<CulqiClient>());
+        services.AddTransient<IEventGateway>(sp => sp.GetRequiredService<CulqiClient>());
+        services.AddTransient<IChargeGateway>(sp => sp.GetRequiredService<CulqiClient>());
+        services.AddTransient<IRecurringChargeGateway>(sp => sp.GetRequiredService<CulqiClient>());
+        services.AddHttpClient<CulqiCardClient>(c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
+        services.AddTransient<ICardGateway>(sp => sp.GetRequiredService<CulqiCardClient>());
 
         // Webhooks: solo direcciones públicas, sin redirecciones ni proxy (protección contra SSRF).
-        services.Configure<OpcionesWebhooks>(configuration.GetSection(OpcionesWebhooks.Seccion));
-        services.AddHttpClient<IEnvioWebhooks, EnvioWebhooks>(c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(EnvioWebhooks.CrearManejador).RemoveAllLoggers();
+        services.Configure<WebhookOptions>(configuration.GetSection(WebhookOptions.Section));
+        services.AddHttpClient<IWebhookSender, WebhookSender>(c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(WebhookSender.CreateHandler).RemoveAllLoggers();
 
         return services;
     }

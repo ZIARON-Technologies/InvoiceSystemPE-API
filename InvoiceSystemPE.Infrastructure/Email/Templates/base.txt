@@ -1,0 +1,7 @@
+{{brand}} - {{msgBrandTagline}}
+
+{{content}}
+
+--
+{{msgAutomatedNotice}}{{support}}
+{{msgProductNotice}}

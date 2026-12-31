@@ -20,10 +20,14 @@
 
   <ItemGroup>
     <!-- Plantillas de correo: un .html y un .txt por operación, dentro del diseño común base. -->
-    <EmbeddedResource Include="Correo\Plantillas\*" LogicalName="Plantillas.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Email\Templates\*" LogicalName="Templates.%(Filename)%(Extension)" />
+    <!-- Datos iniciales (database/seed): los ejecutan las migraciones ReferenceData y siguientes. -->
+    <EmbeddedResource Include="..\database\seed\*.sql" Link="DataAccess\EFCore\Seed\%(Filename)%(Extension)" LogicalName="Seed.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <PropertyGroup>
+    <!-- Cada tipo y miembro público lleva su /// <summary>; si falta, el compilador avisa (CS1591). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

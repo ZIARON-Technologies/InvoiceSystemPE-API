@@ -5,7 +5,7 @@
 
 ARG DOTNET_VERSION=11.0
 
-FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION} AS compilacion
+FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION} AS build
 ARG VERSION=0.0.0-local
 # MSBuild toma las variables de entorno como propiedades: MinVer usa esta versión en vez de leer Git.
 ENV MinVerVersionOverride=${VERSION}
@@ -26,7 +26,7 @@ RUN dotnet publish InvoiceSystemPE.Worker/InvoiceSystemPE.Worker.csproj -c Relea
 
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION} AS final
 WORKDIR /app
-COPY --from=compilacion /app .
+COPY --from=build /app .
 # Usuario sin privilegios que traen las imágenes de .NET.
 USER $APP_UID
 ENTRYPOINT ["dotnet", "InvoiceSystemPE.Worker.dll"]

@@ -10,9 +10,9 @@ solo agregar su adaptador y su configuración.
 
 ## 1. Decisiones requeridas (afectan dinero o cumplimiento)
 
-1. **Intentos inciertos o vencidos** (`Pagos:Conciliacion:HorasGraciaCierre`, hoy 0 = deshabilitado): mientras sea 0,
+1. **Intentos inciertos o vencidos** (`Payments:Conciliacion:ClosingGraceHours`, hoy 0 = deshabilitado): mientras sea 0,
    un intento con resultado desconocido bloquea nuevos pagos de la cuenta hasta conciliarlo. Definir el plazo (por
-   ejemplo 24 o 72 horas) y quién puede cerrar intentos (hoy `plataforma.pagos.resolver` con MFA).
+   ejemplo 24 o 72 horas) y quién puede cerrar intentos (hoy `platform.payments.resolve` con MFA).
 2. **Cobro tardío sobre un intento cerrado** (hoy queda en revisión sin activar nada): devolverlo siempre, aplicarlo
    manualmente o dejarlo como saldo a favor; quién lo ejecuta y cómo se registra.
 3. **Saldo a favor y crédito:** cómo se usa en la siguiente compra, si vence y si se muestra al titular. Hoy el crédito
@@ -44,16 +44,16 @@ solo agregar su adaptador y su configuración.
 | # | Duda | Dónde confirmar |
 |---|---|---|
 | B1 | Tasa del IGV de 10.5%: a qué emisores aplica, vigencia y cómo saber si la empresa está en el padrón | Ley vigente y página de SUNAT |
-| B2 | Monto vigente desde el que la boleta debe identificar al cliente (hoy S/ 700, `ReglasValidacion`) | Reglamento de Comprobantes de Pago |
-| B3 | ICBPER por bolsa para 2027 (hoy S/ 0.50, `Emision:IcbperPorBolsa`) | Ley 30884 y su reglamento |
+| B2 | Monto vigente desde el que la boleta debe identificar al cliente (hoy S/ 700, `ValidationRules`) | Reglamento de Comprobantes de Pago |
+| B3 | ICBPER por bolsa para 2027 (hoy S/ 0.50, `Issuance:IcbperPerBag`) | Ley 30884 y su reglamento |
 | B4 | Código de producto SUNAT desde el 01/01/2027: confirmar que sigue opcional | Comunicados de SUNAT, enero de 2027 |
 | B5 | Catálogo 01, código 25: ¿desde el 01/08/2026 o el 01/01/2027? (no afecta al MVP) | Siguiente versión del Excel de reglas |
-| B7 | Si beta acepta el certificado autofirmado (si no, configurar `Sunat:Beta:Certificado`) | Envío a beta |
+| B7 | Si beta acepta el certificado autofirmado (si no, configurar `Sunat:Beta:Certificate`) | Envío a beta |
 | B8 | Plazo de envío de la boleta (hoy 3 días, como factura) y de la comunicación de baja en 2027 | Parámetro 004 del Excel y norma |
 | B9 | Nueva versión de las reglas de validación antes de enero de 2027 (la nuestra es del 26.08.2026) | cpe.sunat.gob.pe, diciembre y enero |
 | B10 | `cbc:Percent` en ítems exonerados e inafectos: hoy `0.00` | Envío a beta |
 | B11 | Boleta sin cliente: tipo `0` y número `-` | Envío a beta |
-| F2 | Firma RSA-SHA1 y ZIP sin carpeta `dummy`; si beta rechaza, `Sunat:AlgoritmoFirma = SHA256` o agregar la carpeta | Envío a beta |
+| F2 | Firma RSA-SHA1 y ZIP sin carpeta `dummy`; si beta rechaza, `Sunat:SignatureAlgorithm = SHA256` o agregar la carpeta | Envío a beta |
 | F12 | Fecha anterior puede dejar un número mayor con fecha menor; revisar efecto en el resumen diario | Envío a beta |
 | G1 | Serie de las notas (`F001` o `FC01`) y si una nota de boleta puede ir por `sendBill` | Hojas de notas y beta |
 | G3 | Códigos de `getStatus` (98, 99, 0) en beta | Manual del programador y beta |
@@ -66,7 +66,7 @@ solo agregar su adaptador y su configuración.
 
 - **SUNAT beta** (en la PC de Wilmer; la nube no llega a SUNAT): primera factura, boleta, nota, baja y resumen
   aceptados (resuelve B7, B10, B11, F2, G1, G3). Procedimiento en `EMISION-SUNAT.md`, sección 2.5. Los XML RA y RC
-  ya se validan con el XSD de SUNAT en las pruebas (`LotesXmlBuilderTests`).
+  ya se validan con el XSD de SUNAT en las pruebas (`BatchXmlBuilderTests`).
 - **GRE:** no hay beta remota; validar el XML con SFS y credenciales reales antes del envío (`GUIAS-REMISION.md`).
   Detracciones, percepción, retención, anticipos y exportación también en beta/SFS.
 - **SQL Server:** numeración (F001-1, F001-2), concurrencia de cupos, pagos, vouchers y cupones. Las 29 pruebas
@@ -77,12 +77,12 @@ solo agregar su adaptador y su configuración.
     el contrato del desafío (código, propiedad y valor), reutilización y vigencia del token, idempotencia del segundo
     cargo y tarjetas de prueba con desafío. Riesgo residual: un cargo creado interpretado como desafío podría duplicar
     el cobro.
-  - Izipay sandbox: `ClaveHash` y `ClaveRsaPublica` (user-secrets), `urlIPN` y `dateTimeTransaction` en el formulario,
+  - Izipay sandbox: `HashKey` y `RsaPublicKey` (user-secrets), `urlIPN` y `dateTimeTransaction` en el formulario,
     respuesta esperada ante 200/400/503, reintentos de la IPN y si existe consulta independiente de la transacción.
   - Transferencias: ClamAV real (solo en red privada), procedimiento de verificación bancaria, limpieza de archivos
     huérfanos.
   - Condiciones de tarjetas y renovación publicadas (versión y URL), con historial inmutable del texto aceptado.
-- **Credenciales:** se guardan cifradas en la tabla `Secreto` (Data Protection); falta respaldar las llaves de Data
+- **Credenciales:** se guardan cifradas en la tabla `Secret` (Data Protection); falta respaldar las llaves de Data
   Protection en Azure (Blob + Key Vault) antes de producción, validar titular/RUC y cadena del certificado.
 - **MFA y celular:** Microsoft/Google Authenticator reales; proveedor de mensajes (Twilio Verify u otro).
 - **Consulta de RUC/DNI:** token de Decolecta en user-secrets y confirmar campos de la respuesta y límite gratuito.
@@ -94,13 +94,13 @@ solo agregar su adaptador y su configuración.
 ## 4. Infraestructura y despliegue (etapa final)
 
 - Proveedor de correo y dominio emisor (Azure Communication Services recomendado; SPF, DKIM, DMARC, `no-reply@…`).
-  `Correo:RequiereConfirmacion` ya está activo en Development (código en la carpeta local); en staging y producción se
+  `Email:RequiresConfirmation` ya está activo en Development (código en la carpeta local); en staging y producción se
   activa junto con el proveedor (la API no arranca con la opción activa y el correo deshabilitado).
 - Azure: presupuesto y alertas, staging y producción, App Service, Azure SQL, Blob (archivos en lugar de carpeta local),
   Key Vault, Application Insights y GitHub Actions.
 - Llaves de Data Protection compartidas entre API y Worker (Blob + Key Vault): sin ellas un reinicio invalida MFA y
   referencias de tarjetas.
-- `Jwt:Clave` en Key Vault; frontend y API en el mismo dominio (cookie de sesión).
+- `Jwt:Password` en Key Vault; frontend y API en el mismo dominio (cookie de sesión).
 - `ProxyInverso` con las IP reales; límite distribuido de peticiones si hay varias réplicas; tamaños del proxy para la
   carga de constancias.
 - Recolector de OpenTelemetry; instrumentar el frontend.
@@ -114,14 +114,14 @@ Funcional cerrado el 29/12/2026 (decisión de Wilmer): lo que sigue depende de s
 aparece algo nuevo se implementa entonces.
 
 - Idempotencia y concurrencia: emisión (facturas, boletas y notas) y guías con clave y huella; bajas y notas de crédito
-  simultáneas se serializan con el bloqueo de la cuenta. Falta correr en LocalDB `AnulacionConcurrenteSqlTests` y
+  simultáneas se serializan con el bloqueo de la cuenta. Falta correr en LocalDB `ConcurrentVoidingSqlTests` y
   confirmar la misma clave con contenido distinto en guías bajo concurrencia SQL.
 - Permisos de API key por operación (ver, emitir facturas y boletas, notas, anular y guías) en lugar de los dos
   interruptores actuales (consulta y emisión); requiere una migración. Postergado: hoy una key con emisión también
   puede emitir notas.
 - Panel de plataforma: conciliación contable (las tendencias mensuales ya están).
 - Portal de soporte o tickets (definir si es módulo interno).
-- Frontend pendiente: tarjetas guardadas, autorización de renovación (con el aviso `cargoPendiente` al revocar) y
+- Frontend pendiente: tarjetas guardadas, autorización de renovación (con el aviso `pendingCharge` al revocar) y
   tarjetas pendientes de conciliar en plataforma; esperan la validación en sandbox.
 - Pago con Izipay en el frontend (hecho en código, 05/12/2026): validar en sandbox los campos obligatorios del
   formulario (hoy `postalCode` va como "00000" y `dateTimeTransaction` en microsegundos), los dominios que necesita la
@@ -140,7 +140,7 @@ aparece algo nuevo se implementa entonces.
 | Forma de pago obligatoria en factura; no existe en boleta | Hojas Factura2_0 y Boleta2_0 |
 | Tolerancia de ± 1 en casi todas las validaciones de importes | Hoja Factura2_0 |
 | Factura de venta interna exige cliente con RUC | ERR-2800 |
-| Plazo de factura y nota de crédito: hasta el tercer día calendario siguiente (`Emision:DiasAtrasoMaximo` = 3) | R.S. 000003-2023/SUNAT |
+| Plazo de factura y nota de crédito: hasta el tercer día calendario siguiente (`Issuance:MaxDelayDays` = 3) | R.S. 000003-2023/SUNAT |
 | GRE sin beta remota: validar con SFS; series `TXXX` (remitente) y `VXXX` (transportista) | cpe.sunat.gob.pe/node/122 |
 | Boletas: se envían una por una con `sendBill` (B6) | Decisión de la etapa 2 |
 | QuestPDF Community: uso comercial con ingresos brutos menores a USD 1 000 000 | questpdf.com/license |

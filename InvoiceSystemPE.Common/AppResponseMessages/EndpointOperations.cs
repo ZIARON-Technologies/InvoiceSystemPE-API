@@ -8,44 +8,44 @@ public static partial class AppResponseMessages
         /// <summary>Reporte de telemetría recibido.</summary>
         public const string TelemetryReceived = "Reporte recibido correctamente.";
 
-        /// <summary>Mensaje PlataformaPanelConsultarEliminacionTarjeta.</summary>
-        public const string PlataformaPanelConsultarEliminacionTarjeta = "Consulta de eliminación de tarjeta procesada.";
+        /// <summary>Mensaje PlatformPanelQueryDeletionCard.</summary>
+        public const string PlatformPanelQueryDeletionCard = "Consulta de eliminación de tarjeta procesada.";
 
-        /// <summary>Mensaje PlataformaPanelConciliarTarjeta.</summary>
-        public const string PlataformaPanelConciliarTarjeta = "Conciliación de tarjeta procesada.";
+        /// <summary>Mensaje PlatformPanelReconcileCard.</summary>
+        public const string PlatformPanelReconcileCard = "Conciliación de tarjeta procesada.";
 
-        /// <summary>Mensaje PlataformaPanelListarTarjetasPendientes.</summary>
-        public const string PlataformaPanelListarTarjetasPendientes = "Tarjetas pendientes consultadas correctamente.";
+        /// <summary>Mensaje PlatformPanelListCardsPending.</summary>
+        public const string PlatformPanelListCardsPending = "Tarjetas pendientes consultadas correctamente.";
 
-        /// <summary>Mensaje PlataformaPanelConciliar.</summary>
-        public const string PlataformaPanelConciliar = "Conciliación administrativa procesada.";
+        /// <summary>Mensaje PlatformPanelReconcile.</summary>
+        public const string PlatformPanelReconcile = "Conciliación administrativa procesada.";
 
-        /// <summary>Mensaje PlataformaPanelCerrarIntento.</summary>
-        public const string PlataformaPanelCerrarIntento = "Cierre de intento procesado.";
+        /// <summary>Mensaje PlatformPanelCloseAttempt.</summary>
+        public const string PlatformPanelCloseAttempt = "Cierre de intento procesado.";
 
-        /// <summary>Mensaje PlataformaPanelListarIntentosPendientes.</summary>
-        public const string PlataformaPanelListarIntentosPendientes = "Intentos pendientes consultados correctamente.";
+        /// <summary>Mensaje PlatformPanelListAttemptsPending.</summary>
+        public const string PlatformPanelListAttemptsPending = "Intentos pendientes consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaPanelRevisarIncidencia.</summary>
-        public const string PlataformaPanelRevisarIncidencia = "Revisión de incidencia procesada.";
+        /// <summary>Mensaje PlatformPanelReviewIncident.</summary>
+        public const string PlatformPanelReviewIncident = "Revisión de incidencia procesada.";
 
-        /// <summary>Mensaje PlataformaPanelListarIncidencias.</summary>
-        public const string PlataformaPanelListarIncidencias = "Incidencias consultadas correctamente.";
+        /// <summary>Mensaje PlatformPanelListIncidents.</summary>
+        public const string PlatformPanelListIncidents = "Incidencias consultadas correctamente.";
 
-        /// <summary>Mensaje PlataformaPanelObtener.</summary>
-        public const string PlataformaPanelObtener = "Indicadores de plataforma consultados correctamente.";
+        /// <summary>Mensaje PlatformPanelGet.</summary>
+        public const string PlatformPanelGet = "Indicadores de plataforma consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaPanelListarPagosCuenta.</summary>
-        public const string PlataformaPanelListarPagosCuenta = "Pagos de la cuenta consultados correctamente.";
+        /// <summary>Mensaje PlatformPanelListPaymentsAccount.</summary>
+        public const string PlatformPanelListPaymentsAccount = "Pagos de la cuenta consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaPanelListarPeriodosCuenta.</summary>
-        public const string PlataformaPanelListarPeriodosCuenta = "Períodos de la cuenta consultados correctamente.";
+        /// <summary>Mensaje PlatformPanelListPeriodsAccount.</summary>
+        public const string PlatformPanelListPeriodsAccount = "Períodos de la cuenta consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaPanelListarCuentas.</summary>
-        public const string PlataformaPanelListarCuentas = "Cuentas consultadas correctamente.";
+        /// <summary>Mensaje PlatformPanelListAccounts.</summary>
+        public const string PlatformPanelListAccounts = "Cuentas consultadas correctamente.";
 
-        /// <summary>Mensaje ComprobantesCompartidosObtener.</summary>
-        public const string ComprobantesCompartidosObtener = "Comprobante compartido consultado correctamente.";
+        /// <summary>Mensaje DocumentsSharedGet.</summary>
+        public const string DocumentsSharedGet = "Comprobante compartido consultado correctamente.";
 
         /// <summary>Mensaje HealthGet.</summary>
         public const string HealthGet = "Estado del servicio consultado correctamente.";
@@ -57,335 +57,338 @@ public static partial class AppResponseMessages
         public const string HealthExternalGet = "Estado de los servicios externos consultado correctamente.";
 
 
-        /// <summary>Mensaje SeguridadListarPermisos.</summary>
-        public const string SeguridadListarPermisos = "Permisos consultados correctamente.";
+        /// <summary>Mensaje SecurityListPermissions.</summary>
+        public const string SecurityListPermissions = "Permisos consultados correctamente.";
 
-        /// <summary>Mensaje SeguridadListarPerfiles.</summary>
-        public const string SeguridadListarPerfiles = "Perfiles consultados correctamente.";
+        /// <summary>Mensaje SecurityListRoles.</summary>
+        public const string SecurityListRoles = "Perfiles consultados correctamente.";
 
-        /// <summary>Mensaje SeguridadCrearPerfil.</summary>
-        public const string SeguridadCrearPerfil = "Perfil registrado correctamente.";
+        /// <summary>Mensaje SecurityCreateRole.</summary>
+        public const string SecurityCreateRole = "Perfil registrado correctamente.";
 
-        /// <summary>Mensaje SeguridadActualizarPerfil.</summary>
-        public const string SeguridadActualizarPerfil = "Perfil actualizado correctamente.";
+        /// <summary>Mensaje SecurityUpdateRole.</summary>
+        public const string SecurityUpdateRole = "Perfil actualizado correctamente.";
 
-        /// <summary>Mensaje SeguridadEliminarPerfil.</summary>
-        public const string SeguridadEliminarPerfil = "Eliminación del perfil procesada.";
+        /// <summary>Mensaje SecurityDeleteRole.</summary>
+        public const string SecurityDeleteRole = "Eliminación del perfil procesada.";
 
-        /// <summary>Mensaje SeguridadListarUsuarios.</summary>
-        public const string SeguridadListarUsuarios = "Usuarios consultados correctamente.";
+        /// <summary>Mensaje SecurityListUsers.</summary>
+        public const string SecurityListUsers = "Usuarios consultados correctamente.";
 
-        /// <summary>Mensaje SeguridadAgregarUsuario.</summary>
-        public const string SeguridadAgregarUsuario = "Acceso del usuario procesado.";
+        /// <summary>Mensaje SecurityAddUser.</summary>
+        public const string SecurityAddUser = "Acceso del usuario procesado.";
 
-        /// <summary>Mensaje SeguridadActualizarAcceso.</summary>
-        public const string SeguridadActualizarAcceso = "Acceso del usuario actualizado correctamente.";
+        /// <summary>Mensaje SecurityUpdateAccess.</summary>
+        public const string SecurityUpdateAccess = "Acceso del usuario actualizado correctamente.";
 
-        /// <summary>Mensaje SeguridadQuitarAcceso.</summary>
-        public const string SeguridadQuitarAcceso = "Retiro de acceso del usuario procesado.";
+        /// <summary>Mensaje SecurityRemoveAccess.</summary>
+        public const string SecurityRemoveAccess = "Retiro de acceso del usuario procesado.";
 
-        /// <summary>Mensaje SeguridadRestablecerAcceso.</summary>
-        public const string SeguridadRestablecerAcceso = "Solicitud de restablecimiento de acceso procesada.";
+        /// <summary>Mensaje SecurityResetAccess.</summary>
+        public const string SecurityResetAccess = "Solicitud de restablecimiento de acceso procesada.";
 
-        /// <summary>Mensaje SeguridadCuentaEstado.</summary>
-        public const string SeguridadCuentaEstado = "Estado de seguridad consultado correctamente.";
+        /// <summary>Mensaje SecurityAccountStatus.</summary>
+        public const string SecurityAccountStatus = "Estado de seguridad consultado correctamente.";
 
-        /// <summary>Mensaje SeguridadCuentaIniciarMfa.</summary>
-        public const string SeguridadCuentaIniciarMfa = "Configuración de verificación en dos pasos iniciada.";
+        /// <summary>Mensaje SecurityAccountStartMfa.</summary>
+        public const string SecurityAccountStartMfa = "Configuración de verificación en dos pasos iniciada.";
 
-        /// <summary>Mensaje SeguridadCuentaConfirmarMfa.</summary>
-        public const string SeguridadCuentaConfirmarMfa = "Verificación en dos pasos activada correctamente.";
+        /// <summary>Mensaje SecurityAccountConfirmMfa.</summary>
+        public const string SecurityAccountConfirmMfa = "Verificación en dos pasos activada correctamente.";
 
-        /// <summary>Mensaje SeguridadCuentaRegenerarCodigos.</summary>
-        public const string SeguridadCuentaRegenerarCodigos = "Códigos de recuperación generados correctamente.";
+        /// <summary>Mensaje SecurityAccountRegenerateCodes.</summary>
+        public const string SecurityAccountRegenerateCodes = "Códigos de recuperación generados correctamente.";
 
-        /// <summary>Mensaje SeguridadCuentaDesactivarMfa.</summary>
-        public const string SeguridadCuentaDesactivarMfa = "Desactivación de verificación en dos pasos procesada.";
+        /// <summary>Mensaje SecurityAccountDeactivateMfa.</summary>
+        public const string SecurityAccountDeactivateMfa = "Desactivación de verificación en dos pasos procesada.";
 
-        /// <summary>Mensaje SeguridadCuentaEnviarCodigoTelefono.</summary>
-        public const string SeguridadCuentaEnviarCodigoTelefono = "Solicitud de código al teléfono procesada.";
+        /// <summary>Mensaje SecurityAccountSendCodePhone.</summary>
+        public const string SecurityAccountSendCodePhone = "Solicitud de código al teléfono procesada.";
 
-        /// <summary>Mensaje SeguridadCuentaVerificarTelefono.</summary>
-        public const string SeguridadCuentaVerificarTelefono = "Verificación del teléfono procesada.";
+        /// <summary>Mensaje SecurityAccountVerifyPhone.</summary>
+        public const string SecurityAccountVerifyPhone = "Verificación del teléfono procesada.";
 
-        /// <summary>Mensaje SeguridadCuentaActividad.</summary>
-        public const string SeguridadCuentaActividad = "Actividad de seguridad consultada correctamente.";
+        /// <summary>Mensaje SecurityAccountActivity.</summary>
+        public const string SecurityAccountActivity = "Actividad de seguridad consultada correctamente.";
 
-        /// <summary>Mensaje SeguridadCuentaReautenticar.</summary>
-        public const string SeguridadCuentaReautenticar = "Identidad verificada correctamente.";
+        /// <summary>Mensaje SecurityAccountReauthenticate.</summary>
+        public const string SecurityAccountReauthenticate = "Identidad verificada correctamente.";
 
-        /// <summary>Mensaje SolicitudesPlanPersonalizadoRegistrar.</summary>
-        public const string SolicitudesPlanPersonalizadoRegistrar = "Solicitud de plan personalizado registrada correctamente.";
+        /// <summary>Mensaje RequestsCustomPlanRegister.</summary>
+        public const string RequestsCustomPlanRegister = "Solicitud de plan personalizado registrada correctamente.";
 
-        /// <summary>Mensaje SolicitudesPlanPersonalizadoRetirar.</summary>
-        public const string SolicitudesPlanPersonalizadoRetirar = "Retiro de solicitud procesado.";
+        /// <summary>Mensaje RequestsCustomPlanWithdraw.</summary>
+        public const string RequestsCustomPlanWithdraw = "Retiro de solicitud procesado.";
 
-        /// <summary>Mensaje SolicitudesPlanPersonalizadoObtenerPropuesta.</summary>
-        public const string SolicitudesPlanPersonalizadoObtenerPropuesta = "Propuesta personalizada consultada correctamente.";
+        /// <summary>Mensaje RequestsCustomPlanGetProposal.</summary>
+        public const string RequestsCustomPlanGetProposal = "Propuesta personalizada consultada correctamente.";
 
-        /// <summary>Mensaje SolicitudesPlanPersonalizadoHistorial.</summary>
-        public const string SolicitudesPlanPersonalizadoHistorial = "Historial de propuestas consultado correctamente.";
+        /// <summary>Mensaje RequestsCustomPlanHistory.</summary>
+        public const string RequestsCustomPlanHistory = "Historial de propuestas consultado correctamente.";
 
-        /// <summary>Mensaje SolicitudesPlanPersonalizadoCotizarInmediata.</summary>
-        public const string SolicitudesPlanPersonalizadoCotizarInmediata = "Cotización personalizada consultada correctamente.";
+        /// <summary>Mensaje RequestsCustomPlanQuoteImmediate.</summary>
+        public const string RequestsCustomPlanQuoteImmediate = "Cotización personalizada consultada correctamente.";
 
-        /// <summary>Mensaje SolicitudesPlanPersonalizadoAceptar.</summary>
-        public const string SolicitudesPlanPersonalizadoAceptar = "Aceptación de propuesta procesada.";
+        /// <summary>Mensaje RequestsCustomPlanAccept.</summary>
+        public const string RequestsCustomPlanAccept = "Aceptación de propuesta procesada.";
 
-        /// <summary>Mensaje SolicitudesPlanPersonalizadoCrearOrden.</summary>
-        public const string SolicitudesPlanPersonalizadoCrearOrden = "Orden de propuesta creada correctamente.";
+        /// <summary>Mensaje RequestsCustomPlanCreateOrder.</summary>
+        public const string RequestsCustomPlanCreateOrder = "Orden de propuesta creada correctamente.";
 
-        /// <summary>Mensaje SolicitudesPlanPersonalizadoCrearOrdenInmediata.</summary>
-        public const string SolicitudesPlanPersonalizadoCrearOrdenInmediata = "Orden personalizada creada correctamente.";
+        /// <summary>Mensaje RequestsCustomPlanCreateOrderImmediate.</summary>
+        public const string RequestsCustomPlanCreateOrderImmediate = "Orden personalizada creada correctamente.";
 
-        /// <summary>Mensaje SolicitudesPlanPersonalizadoAplicarGratuita.</summary>
-        public const string SolicitudesPlanPersonalizadoAplicarGratuita = "Aplicación de propuesta procesada.";
+        /// <summary>Mensaje RequestsCustomPlanApplyFree.</summary>
+        public const string RequestsCustomPlanApplyFree = "Aplicación de propuesta procesada.";
 
-        /// <summary>Mensaje SolicitudesPlanPersonalizadoListar.</summary>
-        public const string SolicitudesPlanPersonalizadoListar = "Solicitudes de planes personalizados consultadas correctamente.";
+        /// <summary>Mensaje RequestsCustomPlanList.</summary>
+        public const string RequestsCustomPlanList = "Solicitudes de planes personalizados consultadas correctamente.";
 
-        /// <summary>Mensaje SuscripcionConsultarMediosPago.</summary>
-        public const string SuscripcionConsultarMediosPago = "Medios de pago consultados correctamente.";
+        /// <summary>Mensaje SubscriptionQueryMethodsPayment.</summary>
+        public const string SubscriptionQueryMethodsPayment = "Medios de pago consultados correctamente.";
 
-        /// <summary>Mensaje SuscripcionConsultarTransferencia.</summary>
-        public const string SuscripcionConsultarTransferencia = "Datos de transferencia consultados correctamente.";
+        /// <summary>Mensaje SubscriptionQueryTransfer.</summary>
+        public const string SubscriptionQueryTransfer = "Datos de transferencia consultados correctamente.";
 
-        /// <summary>Mensaje SuscripcionListarPlanes.</summary>
-        public const string SuscripcionListarPlanes = "Planes de suscripción consultados correctamente.";
+        /// <summary>Mensaje SubscriptionListPlans.</summary>
+        public const string SubscriptionListPlans = "Planes de suscripción consultados correctamente.";
 
-        /// <summary>Mensaje SuscripcionObtener.</summary>
-        public const string SuscripcionObtener = "Suscripción consultada correctamente.";
+        /// <summary>Mensaje SubscriptionGet.</summary>
+        public const string SubscriptionGet = "Suscripción consultada correctamente.";
 
-        /// <summary>Mensaje SuscripcionCotizar.</summary>
-        public const string SuscripcionCotizar = "Cotización consultada correctamente.";
+        /// <summary>Mensaje SubscriptionQuote.</summary>
+        public const string SubscriptionQuote = "Cotización consultada correctamente.";
 
-        /// <summary>Mensaje SuscripcionCotizarCupon.</summary>
-        public const string SuscripcionCotizarCupon = "Cotización del cupón consultada correctamente.";
+        /// <summary>Mensaje SubscriptionQuoteCoupon.</summary>
+        public const string SubscriptionQuoteCoupon = "Cotización del cupón consultada correctamente.";
 
-        /// <summary>Mensaje SuscripcionCotizarCambio.</summary>
-        public const string SuscripcionCotizarCambio = "Cotización del cambio de plan consultada correctamente.";
+        /// <summary>Mensaje SubscriptionQuoteChange.</summary>
+        public const string SubscriptionQuoteChange = "Cotización del cambio de plan consultada correctamente.";
 
-        /// <summary>Mensaje SuscripcionCrearOrden.</summary>
-        public const string SuscripcionCrearOrden = "Orden de contratación creada correctamente.";
+        /// <summary>Mensaje SubscriptionCreateOrder.</summary>
+        public const string SubscriptionCreateOrder = "Orden de contratación creada correctamente.";
 
-        /// <summary>Mensaje SuscripcionCrearOrdenConCupon.</summary>
-        public const string SuscripcionCrearOrdenConCupon = "Orden con cupón creada correctamente.";
+        /// <summary>Mensaje SubscriptionCreateOrderWithCoupon.</summary>
+        public const string SubscriptionCreateOrderWithCoupon = "Orden con cupón creada correctamente.";
 
-        /// <summary>Mensaje SuscripcionAplicarCuponSinCobro.</summary>
-        public const string SuscripcionAplicarCuponSinCobro = "Aplicación del cupón procesada.";
+        /// <summary>Mensaje SubscriptionApplyCouponWithoutCharge.</summary>
+        public const string SubscriptionApplyCouponWithoutCharge = "Aplicación del cupón procesada.";
 
-        /// <summary>Mensaje SuscripcionLiberarCupon.</summary>
-        public const string SuscripcionLiberarCupon = "Liberación del cupón procesada.";
+        /// <summary>Mensaje SubscriptionReleaseCoupon.</summary>
+        public const string SubscriptionReleaseCoupon = "Liberación del cupón procesada.";
 
-        /// <summary>Mensaje SuscripcionCrearOrdenCambio.</summary>
-        public const string SuscripcionCrearOrdenCambio = "Orden de cambio de plan creada correctamente.";
+        /// <summary>Mensaje SubscriptionCreateOrderChange.</summary>
+        public const string SubscriptionCreateOrderChange = "Orden de cambio de plan creada correctamente.";
 
-        /// <summary>Mensaje SuscripcionAceptarOrdenCambio.</summary>
-        public const string SuscripcionAceptarOrdenCambio = "Aceptación de orden procesada.";
+        /// <summary>Mensaje SubscriptionAcceptOrderChange.</summary>
+        public const string SubscriptionAcceptOrderChange = "Aceptación de orden procesada.";
 
-        /// <summary>Mensaje SuscripcionAplicarCambioSinCobro.</summary>
-        public const string SuscripcionAplicarCambioSinCobro = "Cambio de plan procesado.";
+        /// <summary>Mensaje SubscriptionApplyChangeWithoutCharge.</summary>
+        public const string SubscriptionApplyChangeWithoutCharge = "Cambio de plan procesado.";
 
-        /// <summary>Mensaje SuscripcionListarOrdenes.</summary>
-        public const string SuscripcionListarOrdenes = "Órdenes de contratación consultadas correctamente.";
+        /// <summary>Mensaje SubscriptionListOrders.</summary>
+        public const string SubscriptionListOrders = "Órdenes de contratación consultadas correctamente.";
 
-        /// <summary>Mensaje SuscripcionPrepararCheckout.</summary>
-        public const string SuscripcionPrepararCheckout = "Proceso de pago preparado correctamente.";
+        /// <summary>Mensaje SubscriptionPrepareCheckout.</summary>
+        public const string SubscriptionPrepareCheckout = "Proceso de pago preparado correctamente.";
 
-        /// <summary>Mensaje SuscripcionObtenerCheckout.</summary>
-        public const string SuscripcionObtenerCheckout = "Proceso de pago consultado correctamente.";
+        /// <summary>Mensaje SubscriptionGetCheckout.</summary>
+        public const string SubscriptionGetCheckout = "Proceso de pago consultado correctamente.";
 
-        /// <summary>Mensaje SuscripcionVerificarPago.</summary>
-        public const string SuscripcionVerificarPago = "Verificación de pago procesada.";
+        /// <summary>Mensaje SubscriptionVerifyPayment.</summary>
+        public const string SubscriptionVerifyPayment = "Verificación de pago procesada.";
 
-        /// <summary>Mensaje SuscripcionConciliarPago.</summary>
-        public const string SuscripcionConciliarPago = "Conciliación de pago procesada.";
+        /// <summary>Mensaje SubscriptionReconcilePayment.</summary>
+        public const string SubscriptionReconcilePayment = "Conciliación de pago procesada.";
 
-        /// <summary>Mensaje SuscripcionCrearCargo.</summary>
-        public const string SuscripcionCrearCargo = "Solicitud de cargo procesada.";
+        /// <summary>Mensaje SubscriptionCreateCharge.</summary>
+        public const string SubscriptionCreateCharge = "Solicitud de cargo procesada.";
 
-        /// <summary>Mensaje SuscripcionPrepararSesionIzipay.</summary>
-        public const string SuscripcionPrepararSesionIzipay = "Sesión de pago preparada correctamente.";
+        /// <summary>Mensaje SubscriptionPrepareSessionIzipay.</summary>
+        public const string SubscriptionPrepareSessionIzipay = "Sesión de pago preparada correctamente.";
 
-        /// <summary>Mensaje SuscripcionConsultarIzipay.</summary>
-        public const string SuscripcionConsultarIzipay = "Estado de la sesión de pago consultado correctamente.";
+        /// <summary>Mensaje SubscriptionQueryIzipay.</summary>
+        public const string SubscriptionQueryIzipay = "Estado de la sesión de pago consultado correctamente.";
 
-        /// <summary>Mensaje SuscripcionContinuarCargo.</summary>
-        public const string SuscripcionContinuarCargo = "Continuación del cargo procesada.";
+        /// <summary>Mensaje SubscriptionContinueCharge.</summary>
+        public const string SubscriptionContinueCharge = "Continuación del cargo procesada.";
 
-        /// <summary>Mensaje SuscripcionConsultarCargo.</summary>
-        public const string SuscripcionConsultarCargo = "Estado del cargo consultado correctamente.";
+        /// <summary>Mensaje SubscriptionQueryCharge.</summary>
+        public const string SubscriptionQueryCharge = "Estado del cargo consultado correctamente.";
 
-        /// <summary>Mensaje SuscripcionRegistrarVoucher.</summary>
-        public const string SuscripcionRegistrarVoucher = "Voucher de transferencia registrado correctamente.";
+        /// <summary>Mensaje SubscriptionRegisterVoucher.</summary>
+        public const string SubscriptionRegisterVoucher = "Voucher de transferencia registrado correctamente.";
 
-        /// <summary>Mensaje SuscripcionObtenerVoucher.</summary>
-        public const string SuscripcionObtenerVoucher = "Voucher de transferencia consultado correctamente.";
+        /// <summary>Mensaje SubscriptionGetVoucher.</summary>
+        public const string SubscriptionGetVoucher = "Voucher de transferencia consultado correctamente.";
 
-        /// <summary>Mensaje TarjetasPagoCondiciones.</summary>
-        public const string TarjetasPagoCondiciones = "Condiciones de tarjetas consultadas correctamente.";
+        /// <summary>Mensaje PaymentCardsTerms.</summary>
+        public const string PaymentCardsTerms = "Condiciones de tarjetas consultadas correctamente.";
 
-        /// <summary>Mensaje TarjetasPagoListar.</summary>
-        public const string TarjetasPagoListar = "Tarjetas de pago consultadas correctamente.";
+        /// <summary>Mensaje PaymentCardsList.</summary>
+        public const string PaymentCardsList = "Tarjetas de pago consultadas correctamente.";
 
-        /// <summary>Mensaje TarjetasPagoRegistrar.</summary>
-        public const string TarjetasPagoRegistrar = "Registro de tarjeta procesado.";
+        /// <summary>Mensaje PaymentCardsRegister.</summary>
+        public const string PaymentCardsRegister = "Registro de tarjeta procesado.";
 
-        /// <summary>Mensaje TarjetasPagoAceptacion.</summary>
-        public const string TarjetasPagoAceptacion = "Aceptación de condiciones consultada correctamente.";
+        /// <summary>Mensaje PaymentCardsAcceptance.</summary>
+        public const string PaymentCardsAcceptance = "Aceptación de condiciones consultada correctamente.";
 
-        /// <summary>Mensaje TarjetasPagoDeshabilitar.</summary>
-        public const string TarjetasPagoDeshabilitar = "Deshabilitación de tarjeta procesada.";
+        /// <summary>Mensaje PaymentCardsDisable.</summary>
+        public const string PaymentCardsDisable = "Deshabilitación de tarjeta procesada.";
 
-        /// <summary>Mensaje TarjetasPagoEliminarEnProveedor.</summary>
-        public const string TarjetasPagoEliminarEnProveedor = "Solicitud de eliminación de tarjeta procesada.";
+        /// <summary>Mensaje PaymentCardsDeleteEnProvider.</summary>
+        public const string PaymentCardsDeleteEnProvider = "Solicitud de eliminación de tarjeta procesada.";
 
 
-        /// <summary>Mensaje ApiKeysListar.</summary>
-        public const string ApiKeysListar = "Claves de API consultadas correctamente.";
+        /// <summary>Mensaje ApiKeysList.</summary>
+        public const string ApiKeysList = "Claves de API consultadas correctamente.";
 
-        /// <summary>Mensaje ApiKeysCrear.</summary>
-        public const string ApiKeysCrear = "Clave de API creada correctamente.";
+        /// <summary>Mensaje ApiKeysCreate.</summary>
+        public const string ApiKeysCreate = "Clave de API creada correctamente.";
 
-        /// <summary>Mensaje ApiKeysRevocar.</summary>
-        public const string ApiKeysRevocar = "Revocación de clave de API procesada.";
+        /// <summary>Mensaje ApiKeysRevoke.</summary>
+        public const string ApiKeysRevoke = "Revocación de clave de API procesada.";
 
-        /// <summary>Mensaje AuditoriaEmpresaListar.</summary>
-        public const string AuditoriaEmpresaListar = "Actividad de la empresa consultada correctamente.";
+        /// <summary>Mensaje AuditCompanyList.</summary>
+        public const string AuditCompanyList = "Actividad de la empresa consultada correctamente.";
 
-        /// <summary>Mensaje CatalogoProductosBuscarProductos.</summary>
-        public const string CatalogoProductosBuscarProductos = "Productos SUNAT consultados correctamente.";
+        /// <summary>Mensaje CatalogProductsSearchProducts.</summary>
+        public const string CatalogProductsSearchProducts = "Productos SUNAT consultados correctamente.";
 
-        /// <summary>Mensaje CatalogoProductosValidarProducto.</summary>
-        public const string CatalogoProductosValidarProducto = "Consulta del producto SUNAT completada.";
+        /// <summary>Mensaje CatalogProductsValidateProduct.</summary>
+        public const string CatalogProductsValidateProduct = "Consulta del producto SUNAT completada.";
 
-        /// <summary>Mensaje CatalogosObtener.</summary>
-        public const string CatalogosObtener = "Catálogo consultado correctamente.";
+        /// <summary>Mensaje CatalogsGet.</summary>
+        public const string CatalogsGet = "Catálogo consultado correctamente.";
 
-        /// <summary>Mensaje CatalogoUbigeosBuscarUbigeos.</summary>
-        public const string CatalogoUbigeosBuscarUbigeos = "Ubigeos consultados correctamente.";
+        /// <summary>Mensaje CatalogUbigeosSearchUbigeos.</summary>
+        public const string CatalogUbigeosSearchUbigeos = "Ubigeos consultados correctamente.";
 
-        /// <summary>Mensaje CredencialesEmpresaObtener.</summary>
-        public const string CredencialesEmpresaObtener = "Configuración de credenciales consultada correctamente.";
+        /// <summary>Mensaje CredentialsCompanyGet.</summary>
+        public const string CredentialsCompanyGet = "Configuración de credenciales consultada correctamente.";
 
-        /// <summary>Mensaje CredencialesEmpresaGuardar.</summary>
-        public const string CredencialesEmpresaGuardar = "Credenciales de la empresa actualizadas correctamente.";
+        /// <summary>Mensaje CredentialsCompanySave.</summary>
+        public const string CredentialsCompanySave = "Credenciales de la empresa actualizadas correctamente.";
 
-        /// <summary>Mensaje LotesListar.</summary>
-        public const string LotesListar = "Lotes consultados correctamente.";
+        /// <summary>Mensaje BatchesList.</summary>
+        public const string BatchesList = "Lotes consultados correctamente.";
 
-        /// <summary>Mensaje LotesObtener.</summary>
-        public const string LotesObtener = "Lote consultado correctamente.";
+        /// <summary>Mensaje BatchesGet.</summary>
+        public const string BatchesGet = "Lote consultado correctamente.";
 
-        /// <summary>Mensaje MiPerfilObtener.</summary>
-        public const string MiPerfilObtener = "Perfil consultado correctamente.";
+        /// <summary>Mensaje MyProfileGet.</summary>
+        public const string MyProfileGet = "Perfil consultado correctamente.";
 
-        /// <summary>Mensaje MiPerfilActualizar.</summary>
-        public const string MiPerfilActualizar = "Perfil actualizado correctamente.";
+        /// <summary>Mensaje MyProfileUpdate.</summary>
+        public const string MyProfileUpdate = "Perfil actualizado correctamente.";
 
-        /// <summary>Mensaje PanelObtenerEmpresa.</summary>
-        public const string PanelObtenerEmpresa = "Indicadores de la empresa consultados correctamente.";
+        /// <summary>Mensaje PanelGetCompany.</summary>
+        public const string PanelGetCompany = "Indicadores de la empresa consultados correctamente.";
 
-        /// <summary>Mensaje PanelObtenerMultiempresa.</summary>
-        public const string PanelObtenerMultiempresa = "Indicadores multiempresa consultados correctamente.";
+        /// <summary>Mensaje PanelGetMulticompany.</summary>
+        public const string PanelGetMulticompany = "Indicadores multiempresa consultados correctamente.";
 
-        /// <summary>Mensaje PanelObtenerVentas.</summary>
-        public const string PanelObtenerVentas = "Reporte de ventas consultado correctamente.";
+        /// <summary>Mensaje PanelGetSales.</summary>
+        public const string PanelGetSales = "Reporte de ventas consultado correctamente.";
 
-        /// <summary>Mensaje PlataformaAccesoListar.</summary>
-        public const string PlataformaAccesoListar = "Accesos de plataforma consultados correctamente.";
+        /// <summary>Mensaje PlatformAccessList.</summary>
+        public const string PlatformAccessList = "Accesos de plataforma consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaAuditoriaAuditoria.</summary>
-        public const string PlataformaAuditoriaAuditoria = "Auditoría de plataforma consultada correctamente.";
+        /// <summary>Mensaje PlatformAuditAudit.</summary>
+        public const string PlatformAuditAudit = "Auditoría de plataforma consultada correctamente.";
 
-        /// <summary>Mensaje PlataformaAuditoriaEventosTecnicos.</summary>
-        public const string PlataformaAuditoriaEventosTecnicos = "Eventos técnicos consultados correctamente.";
+        /// <summary>Mensaje PlatformAuditTechnicalEvents.</summary>
+        public const string PlatformAuditTechnicalEvents = "Eventos técnicos consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaCuponesListar.</summary>
-        public const string PlataformaCuponesListar = "Cupones consultados correctamente.";
+        /// <summary>Mensaje PlatformCouponsList.</summary>
+        public const string PlatformCouponsList = "Cupones consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaCuponesCrear.</summary>
-        public const string PlataformaCuponesCrear = "Cupón registrado correctamente.";
+        /// <summary>Mensaje PlatformCouponsCreate.</summary>
+        public const string PlatformCouponsCreate = "Cupón registrado correctamente.";
 
-        /// <summary>Mensaje PlataformaCuponesDesactivar.</summary>
-        public const string PlataformaCuponesDesactivar = "Desactivación del cupón procesada.";
+        /// <summary>Mensaje PlatformCouponsDeactivate.</summary>
+        public const string PlatformCouponsDeactivate = "Desactivación del cupón procesada.";
 
-        /// <summary>Mensaje PlataformaDestinosTransferenciaListar.</summary>
-        public const string PlataformaDestinosTransferenciaListar = "Destinos de transferencia consultados correctamente.";
+        /// <summary>Mensaje PlatformDestinationsTransferList.</summary>
+        public const string PlatformDestinationsTransferList = "Destinos de transferencia consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaDestinosTransferenciaCrear.</summary>
-        public const string PlataformaDestinosTransferenciaCrear = "Destino de transferencia registrado correctamente.";
+        /// <summary>Mensaje PlatformDestinationsTransferCreate.</summary>
+        public const string PlatformDestinationsTransferCreate = "Destino de transferencia registrado correctamente.";
 
-        /// <summary>Mensaje PlataformaDestinosTransferenciaDesactivar.</summary>
-        public const string PlataformaDestinosTransferenciaDesactivar = "Desactivación del destino de transferencia procesada.";
+        /// <summary>Mensaje PlatformDestinationsTransferDeactivate.</summary>
+        public const string PlatformDestinationsTransferDeactivate = "Desactivación del destino de transferencia procesada.";
 
-        /// <summary>Mensaje PlataformaEntidadesFinancierasListar.</summary>
-        public const string PlataformaEntidadesFinancierasListar = "Entidades financieras consultadas correctamente.";
+        /// <summary>Mensaje PlatformFinancialInstitutionsList.</summary>
+        public const string PlatformFinancialInstitutionsList = "Entidades financieras consultadas correctamente.";
 
-        /// <summary>Mensaje PlataformaEntidadesFinancierasCrear.</summary>
-        public const string PlataformaEntidadesFinancierasCrear = "Entidad financiera registrada correctamente.";
+        /// <summary>Mensaje PlatformFinancialInstitutionsCreate.</summary>
+        public const string PlatformFinancialInstitutionsCreate = "Entidad financiera registrada correctamente.";
 
-        /// <summary>Mensaje PlataformaEntidadesFinancierasActualizar.</summary>
-        public const string PlataformaEntidadesFinancierasActualizar = "Entidad financiera actualizada correctamente.";
+        /// <summary>Mensaje PlatformFinancialInstitutionsUpdate.</summary>
+        public const string PlatformFinancialInstitutionsUpdate = "Entidad financiera actualizada correctamente.";
 
-        /// <summary>Mensaje PlataformaPermisosListar.</summary>
-        public const string PlataformaPermisosListar = "Permisos de plataforma consultados correctamente.";
+        /// <summary>Mensaje PlatformPermissionsList.</summary>
+        public const string PlatformPermissionsList = "Permisos de plataforma consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaPermisosCambiar.</summary>
-        public const string PlataformaPermisosCambiar = "Permisos de plataforma actualizados correctamente.";
+        /// <summary>Mensaje PlatformPermissionsChange.</summary>
+        public const string PlatformPermissionsChange = "Permisos de plataforma actualizados correctamente.";
 
-        /// <summary>Mensaje PlataformaPlanesListar.</summary>
-        public const string PlataformaPlanesListar = "Planes comerciales consultados correctamente.";
+        /// <summary>Mensaje PlatformPlansList.</summary>
+        public const string PlatformPlansList = "Planes comerciales consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaPlanesActualizar.</summary>
-        public const string PlataformaPlanesActualizar = "Plan comercial actualizado correctamente.";
+        /// <summary>Mensaje PlatformPlansUpdate.</summary>
+        public const string PlatformPlansUpdate = "Plan comercial actualizado correctamente.";
 
-        /// <summary>Mensaje PlataformaPlanesActualizarBeneficios.</summary>
-        public const string PlataformaPlanesActualizarBeneficios = "Beneficios del plan actualizados correctamente.";
+        /// <summary>Mensaje PlatformPlansUpdateBenefits.</summary>
+        public const string PlatformPlansUpdateBenefits = "Beneficios del plan actualizados correctamente.";
 
-        /// <summary>Mensaje PlataformaSolicitudesPlanPersonalizadoCerrar.</summary>
-        public const string PlataformaSolicitudesPlanPersonalizadoCerrar = "Cierre de solicitud procesado.";
+        /// <summary>Mensaje PlatformPlansUpdateTranslation.</summary>
+        public const string PlatformPlansUpdateTranslation = "Traducción del plan actualizada correctamente.";
 
-        /// <summary>Mensaje PlataformaSolicitudesPlanPersonalizadoProponer.</summary>
-        public const string PlataformaSolicitudesPlanPersonalizadoProponer = "Propuesta personalizada registrada correctamente.";
+        /// <summary>Mensaje PlatformRequestsCustomPlanClose.</summary>
+        public const string PlatformRequestsCustomPlanClose = "Cierre de solicitud procesado.";
 
-        /// <summary>Mensaje PlataformaSolicitudesPlanPersonalizadoListar.</summary>
-        public const string PlataformaSolicitudesPlanPersonalizadoListar = "Solicitudes personalizadas consultadas correctamente.";
+        /// <summary>Mensaje PlatformRequestsCustomPlanPropose.</summary>
+        public const string PlatformRequestsCustomPlanPropose = "Propuesta personalizada registrada correctamente.";
 
-        /// <summary>Mensaje PlataformaVouchersListar.</summary>
-        public const string PlataformaVouchersListar = "Vouchers pendientes consultados correctamente.";
+        /// <summary>Mensaje PlatformRequestsCustomPlanList.</summary>
+        public const string PlatformRequestsCustomPlanList = "Solicitudes personalizadas consultadas correctamente.";
 
-        /// <summary>Mensaje PlataformaVouchersListarResueltos.</summary>
-        public const string PlataformaVouchersListarResueltos = "Vouchers resueltos consultados correctamente.";
+        /// <summary>Mensaje PlatformVouchersList.</summary>
+        public const string PlatformVouchersList = "Vouchers pendientes consultados correctamente.";
 
-        /// <summary>Mensaje PlataformaVouchersResolver.</summary>
-        public const string PlataformaVouchersResolver = "Revisión del voucher procesada.";
+        /// <summary>Mensaje PlatformVouchersListResolved.</summary>
+        public const string PlatformVouchersListResolved = "Vouchers resueltos consultados correctamente.";
 
-        /// <summary>Mensaje RenovacionAutorizacionCondiciones.</summary>
-        public const string RenovacionAutorizacionCondiciones = "Condiciones de renovación consultadas correctamente.";
+        /// <summary>Mensaje PlatformVouchersResolve.</summary>
+        public const string PlatformVouchersResolve = "Revisión del voucher procesada.";
 
-        /// <summary>Mensaje RenovacionAutorizacionProyectar.</summary>
-        public const string RenovacionAutorizacionProyectar = "Proyección de renovación consultada correctamente.";
+        /// <summary>Mensaje RenewalAuthorizationTerms.</summary>
+        public const string RenewalAuthorizationTerms = "Condiciones de renovación consultadas correctamente.";
 
-        /// <summary>Mensaje RenovacionAutorizacionObtener.</summary>
-        public const string RenovacionAutorizacionObtener = "Autorización de renovación consultada correctamente.";
+        /// <summary>Mensaje RenewalAuthorizationProject.</summary>
+        public const string RenewalAuthorizationProject = "Proyección de renovación consultada correctamente.";
 
-        /// <summary>Mensaje RenovacionAutorizacionAutorizar.</summary>
-        public const string RenovacionAutorizacionAutorizar = "Autorización de renovación procesada.";
+        /// <summary>Mensaje RenewalAuthorizationGet.</summary>
+        public const string RenewalAuthorizationGet = "Autorización de renovación consultada correctamente.";
 
-        /// <summary>Mensaje RenovacionAutorizacionRevocar.</summary>
-        public const string RenovacionAutorizacionRevocar = "Revocación de renovación procesada.";
+        /// <summary>Mensaje RenewalAuthorizationAuthorize.</summary>
+        public const string RenewalAuthorizationAuthorize = "Autorización de renovación procesada.";
 
-        /// <summary>Mensaje PlataformaPermisosBuscar.</summary>
-        public const string PlataformaPermisosBuscar = "Usuario encontrado.";
+        /// <summary>Mensaje RenewalAuthorizationRevoke.</summary>
+        public const string RenewalAuthorizationRevoke = "Revocación de renovación procesada.";
 
-        /// <summary>Mensaje PlataformaPermisosListarAsignados.</summary>
-        public const string PlataformaPermisosListarAsignados = "Asignaciones de plataforma consultadas correctamente.";
+        /// <summary>Mensaje PlatformPermissionsSearch.</summary>
+        public const string PlatformPermissionsSearch = "Usuario encontrado.";
 
-        /// <summary>Mensaje PlataformaPanelRehabilitarPeriodos.</summary>
-        public const string PlataformaPanelRehabilitarPeriodos = "Períodos rehabilitados correctamente.";
+        /// <summary>Mensaje PlatformPermissionsListAssigned.</summary>
+        public const string PlatformPermissionsListAssigned = "Asignaciones de plataforma consultadas correctamente.";
 
-        /// <summary>Mensaje PlataformaPanelTendencias.</summary>
-        public const string PlataformaPanelTendencias = "Tendencias de la plataforma consultadas correctamente.";
+        /// <summary>Mensaje PlatformPanelReinstatePeriods.</summary>
+        public const string PlatformPanelReinstatePeriods = "Períodos rehabilitados correctamente.";
+
+        /// <summary>Mensaje PlatformPanelTrends.</summary>
+        public const string PlatformPanelTrends = "Tendencias de la plataforma consultadas correctamente.";
     }
 }

@@ -603,7 +603,7 @@ public static partial class AppResponseMessages
         public const string Validation080 = "Indica el motivo y confirma que revisaste en el proveedor que no hubo cobro.";
 
         /// <summary>Mensaje Conflict076.</summary>
-        public const string Conflict076 = "El cierre de intentos está deshabilitado hasta definir el plazo de gracia (Pagos:Conciliacion:HorasGraciaCierre).";
+        public const string Conflict076 = "El cierre de intentos está deshabilitado hasta definir el plazo de gracia (Payments:Reconciliation:ClosingGraceHours).";
 
         /// <summary>Mensaje NotFound024.</summary>
         public const string NotFound024 = "No encontramos un intento de pago para la orden.";
@@ -1276,5 +1276,17 @@ public static partial class AppResponseMessages
 
         /// <summary>La nota de crédito no tiene saldo disponible en el comprobante que modifica.</summary>
         public const string Conflict183 = "Las notas de crédito de este comprobante ya suman su total: no queda saldo para otra.";
+
+        /// <summary>El idioma pedido no está disponible.</summary>
+        public const string NotFound042 = "Ese idioma no está disponible.";
+
+        /// <summary>El área de textos pedida no existe.</summary>
+        public const string Validation142 = "Elige un área de textos válida: api, email o ui.";
+
+        /// <summary>El idioma elegido para el perfil no está disponible.</summary>
+        public const string Validation143 = "Elige un idioma disponible.";
+
+        /// <summary>Traducción de plan incompleta o fuera de los límites.</summary>
+        public const string Validation144 = "Escribe el nombre (hasta 60 caracteres), la descripción (hasta 180) y un beneficio traducido (hasta 160) por cada beneficio del plan.";
     }
 }

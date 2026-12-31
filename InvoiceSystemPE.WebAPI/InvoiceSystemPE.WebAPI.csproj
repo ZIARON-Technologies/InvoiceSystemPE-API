@@ -2,9 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <!-- Comentarios /// de los controladores en Swagger (sin exigir comentario en todo: CS1591). -->
+    <!-- Comentarios /// de los controladores en Swagger; si falta uno, el compilador avisa (CS1591). -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <UserSecretsId>6210f47e-50ca-49ab-98dd-7632316aedaf</UserSecretsId>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

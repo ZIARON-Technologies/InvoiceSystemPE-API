@@ -1,20 +1,20 @@
-using InvoiceSystemPE.Application.Autenticacion;
-using InvoiceSystemPE.Application.Comprobantes;
-using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Application.Authentication;
+using InvoiceSystemPE.Application.Documents;
+using InvoiceSystemPE.Application.Shared;
 using InvoiceSystemPE.Application.ServiceCollection;
 using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Documents.ServiceCollection;
 using InvoiceSystemPE.Domain.Interfaces;
-using InvoiceSystemPE.Infrastructure.Observabilidad;
-using InvoiceSystemPE.Infrastructure.Seguridad;
+using InvoiceSystemPE.Infrastructure.Observability;
+using InvoiceSystemPE.Infrastructure.Security;
 using InvoiceSystemPE.Infrastructure.ServiceCollection;
 using InvoiceSystemPE.Sunat.ServiceCollection;
-using InvoiceSystemPE.WebAPI.Configuracion;
+using InvoiceSystemPE.WebAPI.Settings;
 using InvoiceSystemPE.WebAPI.Middleware;
-using InvoiceSystemPE.WebAPI.Publico.Seguridad;
-using InvoiceSystemPE.WebAPI.Respuestas;
-using InvoiceSystemPE.WebAPI.Seguridad;
-using InvoiceSystemPE.WebAPI.Soporte;
+using InvoiceSystemPE.WebAPI.Public.Security;
+using InvoiceSystemPE.WebAPI.Responses;
+using InvoiceSystemPE.WebAPI.Security;
+using InvoiceSystemPE.WebAPI.Support;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -23,9 +23,14 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using InvoiceSystemPE.WebAPI.Localization;
+using InvoiceSystemPE.Application.Localization;
 
 namespace InvoiceSystemPE.WebAPI;
 
+/// <summary>
+/// Punto de entrada de la API: configuración de servicios, seguridad y canal HTTP.
+/// </summary>
 public class Program
 {
     /// <summary>
@@ -36,17 +41,17 @@ public class Program
     /// <summary>
     /// Límite de peticiones para registro, inicio de sesión y recuperar contraseña (contra fuerza bruta).
     /// </summary>
-    public const string LimiteAutenticacion = "autenticacion";
+    public const string AuthenticationLimit = "authentication";
 
     /// <summary>
     /// Límite de operaciones que pueden iniciar o reenviar una emisión hacia SUNAT.
     /// </summary>
-    public const string LimiteEmision = "emision";
+    public const string IssuanceLimit = "issuance";
 
     /// <summary>
     /// Límite de reportes de errores del navegador (por IP), para que nadie llene la tabla de eventos técnicos.
     /// </summary>
-    public const string LimiteErroresCliente = "errores-cliente";
+    public const string CustomerErrorLimit = "client-errors";
 
     /// <summary>Evita instanciar el punto de entrada de la aplicación.</summary>
     protected Program()
@@ -63,8 +68,8 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
         // Sin "Server: Kestrel" en las respuestas (no revela la tecnología). Límites de tamaño en la sección Kestrel.
         builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
-        // Llaves de Data Protection persistentes y compartidas con el Worker (sección ProteccionDatos).
-        builder.Services.AddProteccionDatos(builder.Configuration, builder.Environment);
+        // Llaves de Data Protection persistentes y compartidas con el Worker (sección DataProtection).
+        builder.Services.AddDataProtectionKeys(builder.Configuration, builder.Environment);
         builder.Services.AddHsts(o =>
         {
             o.MaxAge = TimeSpan.FromDays(365);
@@ -72,17 +77,17 @@ public class Program
         });
 
         // Detrás de un proxy: IP real del cliente y esquema, solo desde proxies conocidos (sección ProxyInverso).
-        var proxyInverso = builder.Configuration.GetSection(OpcionesProxyInverso.Seccion).Get<OpcionesProxyInverso>() ?? new OpcionesProxyInverso();
-        if (proxyInverso.Habilitado)
+        var reverseProxy = builder.Configuration.GetSection(ReverseProxyOptions.Section).Get<ReverseProxyOptions>() ?? new ReverseProxyOptions();
+        if (reverseProxy.Enabled)
         {
-            builder.Services.Configure<ForwardedHeadersOptions>(proxyInverso.Aplicar);
+            builder.Services.Configure<ForwardedHeadersOptions>(reverseProxy.Apply);
         }
 
-        var limites = builder.Configuration.GetSection(OpcionesRateLimit.Seccion).Get<OpcionesRateLimit>()
+        var limits = builder.Configuration.GetSection(RateLimitOptions.Section).Get<RateLimitOptions>()
             ?? throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message125);
-        limites.Validar();
-        builder.Services.AddSingleton(limites);
-        builder.Services.AddSingleton<LimiteApiKey>();
+        limits.Validate();
+        builder.Services.AddSingleton(limits);
+        builder.Services.AddSingleton<ApiKeyLimit>();
 
         // ----------------------------
         // 🌍 CORS: orígenes permitidos desde configuración (Cors:AllowedOrigins), solo con los métodos y cabeceras
@@ -92,7 +97,7 @@ public class Program
         builder.Services.AddCors(o => o.AddPolicy(CorsPolicyName, policy =>
             policy.WithOrigins(allowedOrigins)
                 .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
-                .WithHeaders("Authorization", "Content-Type", "Accept", "X-Empresa")
+                .WithHeaders("Authorization", "Content-Type", "Accept", "Accept-Language", "X-Company")
                 .WithExposedHeaders("Content-Disposition")
                 .SetPreflightMaxAge(TimeSpan.FromMinutes(10))
                 .AllowCredentials()));
@@ -108,7 +113,7 @@ public class Program
 
         // Exportación OpenTelemetry (sección "OpenTelemetry", apagada por defecto). Sin cabeceras, consultas de URL ni
         // excepciones completas; la verificación de salud no genera trazas.
-        builder.Services.AddTelemetriaExportable(builder.Configuration, "InvoiceSystemPE.WebAPI",
+        builder.Services.ExportableTelemetryAdd(builder.Configuration, "InvoiceSystemPE.WebAPI",
             t => t.AddAspNetCoreInstrumentation(o =>
             {
                 o.RecordException = false;
@@ -118,52 +123,57 @@ public class Program
 
         // IP y navegador de cada solicitud, para la auditoría y los avisos de seguridad.
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddScoped<IClienteActual, ClienteHttp>();
+        builder.Services.AddScoped<IRequestLanguage, RequestLanguage>();
+        builder.Services.AddScoped<ICurrentClient, HttpCurrentClient>();
 
-        var opcionesCorreo = builder.Configuration.GetSection(OpcionesCorreo.Seccion).Get<OpcionesCorreo>() ?? new OpcionesCorreo();
-        opcionesCorreo.Validar();
-        builder.Services.AddSingleton(opcionesCorreo);
-        var seguridadCuenta = builder.Configuration.GetSection(OpcionesSeguridadCuenta.Seccion).Get<OpcionesSeguridadCuenta>()
+        var emailOptions = builder.Configuration.GetSection(EmailOptions.Section).Get<EmailOptions>() ?? new EmailOptions();
+        emailOptions.Validate();
+        builder.Services.AddSingleton(emailOptions);
+        var accountSecurity = builder.Configuration.GetSection(AccountSecurityOptions.Section).Get<AccountSecurityOptions>()
             ?? throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message126);
-        seguridadCuenta.Validar();
-        builder.Services.AddSingleton(seguridadCuenta);
-        var opcionesMfa = builder.Configuration.GetSection(OpcionesMfa.Seccion).Get<OpcionesMfa>()
+        accountSecurity.Validate();
+        builder.Services.AddSingleton(accountSecurity);
+        var mfaOptions = builder.Configuration.GetSection(MfaOptions.Section).Get<MfaOptions>()
             ?? throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message127);
-        opcionesMfa.Validar();
-        builder.Services.AddSingleton(opcionesMfa);
-        builder.Services.AddSingleton(builder.Configuration.GetSection("Sesion").Get<OpcionesSesion>() ?? new OpcionesSesion());
-        builder.Services.AddSingleton(builder.Configuration.GetSection("Prueba").Get<OpcionesPrueba>() ?? new OpcionesPrueba());
-        builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesEmision.Seccion).Get<OpcionesEmision>() ?? new OpcionesEmision());
-        builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesCompartirComprobantes.Seccion).Get<OpcionesCompartirComprobantes>() ?? new OpcionesCompartirComprobantes());
+        mfaOptions.Validate();
+        builder.Services.AddSingleton(mfaOptions);
+        builder.Services.AddSingleton(builder.Configuration.GetSection("Session").Get<UserSessionOptions>() ?? new UserSessionOptions());
+        builder.Services.AddSingleton(builder.Configuration.GetSection("Test").Get<TestOptions>() ?? new TestOptions());
+        builder.Services.AddSingleton(builder.Configuration.GetSection(IssuanceOptions.Section).Get<IssuanceOptions>() ?? new IssuanceOptions());
+        builder.Services.AddSingleton(builder.Configuration.GetSection(DocumentSharingOptions.Section).Get<DocumentSharingOptions>() ?? new DocumentSharingOptions());
 
         // Enumeraciones como texto en el JSON ("Administrador", no 1).
-        builder.Services.AddControllers(o => o.Filters.Add<ApiResponseFilter>())
+        builder.Services.AddControllers(o =>
+            {
+                o.Filters.Add<ApiResponseFilter>();
+                o.Filters.Add<LocalizedResponseFilter>();
+            })
             .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
             .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ModelValidationResponseFactory.Create);
 
         // ----------------------------
-        // 🔐 Autenticación: token de acceso JWT (Authorization: Bearer). La clave viene de OpcionesJwt.
+        // 🔐 Autenticación: token de acceso JWT (Authorization: Bearer). La clave viene de JwtOptions.
         // ----------------------------
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(o => o.MapInboundClaims = false)
-            .AddScheme<AuthenticationSchemeOptions, AutenticacionApiKeyHandler>(AutenticacionApiKeyHandler.Esquema, _ => { });
+            .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.Schema, _ => { });
         builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-            .Configure<OpcionesJwt>((o, jwt) => o.TokenValidationParameters = jwt.ParametrosValidacion());
+            .Configure<JwtOptions>((o, jwt) => o.TokenValidationParameters = jwt.ValidationParameters());
         // Cada endpoint exige un token válido salvo que se marque explícitamente con [AllowAnonymous].
         // Así un controlador nuevo no queda expuesto por olvidar [Authorize].
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build())
-            .AddPolicy(PermisosApiPublica.Consulta, p => p.AddAuthenticationSchemes(AutenticacionApiKeyHandler.Esquema).RequireAuthenticatedUser().RequireClaim(PermisosApiPublica.Claim, PermisosApiPublica.Consulta))
-            .AddPolicy(PermisosApiPublica.Emision, p => p.AddAuthenticationSchemes(AutenticacionApiKeyHandler.Esquema).RequireAuthenticatedUser().RequireClaim(PermisosApiPublica.Claim, PermisosApiPublica.Emision));
+            .AddPolicy(PublicApiPermissions.Query, p => p.AddAuthenticationSchemes(ApiKeyAuthenticationHandler.Schema).RequireAuthenticatedUser().RequireClaim(PublicApiPermissions.Claim, PublicApiPermissions.Query))
+            .AddPolicy(PublicApiPermissions.Issuance, p => p.AddAuthenticationSchemes(ApiKeyAuthenticationHandler.Schema).RequireAuthenticatedUser().RequireClaim(PublicApiPermissions.Claim, PublicApiPermissions.Issuance));
 
         // Límite global por usuario autenticado o IP; los flujos críticos agregan su propia cuota.
         builder.Services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => RateLimitPartition.GetFixedWindowLimiter(ConfiguracionLimites.IdentificadorCliente(context), _ => ConfiguracionLimites.CrearLimitador(limites.SolicitudesGeneralesPorVentana, limites.VentanaSegundos)));
-            o.AddPolicy(LimiteAutenticacion, context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip", _ => ConfiguracionLimites.CrearLimitador(limites.IntentosAutenticacionPorVentana, limites.VentanaSegundos)));
-            o.AddPolicy(LimiteEmision, context => RateLimitPartition.GetFixedWindowLimiter(ConfiguracionLimites.IdentificadorCliente(context), _ => ConfiguracionLimites.CrearLimitador(limites.OperacionesEmisionPorVentana, limites.VentanaSegundos)));
-            o.AddPolicy(LimiteErroresCliente, context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip", _ => ConfiguracionLimites.CrearLimitador(limites.ErroresClientePorVentana, limites.VentanaSegundos)));
+            o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => RateLimitPartition.GetFixedWindowLimiter(LimitSettings.CustomerIdentifier(context), _ => LimitSettings.CreateLimiter(limits.GeneralRequestsPerWindow, limits.WindowSeconds)));
+            o.AddPolicy(AuthenticationLimit, context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "no-ip", _ => LimitSettings.CreateLimiter(limits.AuthenticationAttemptsPerWindow, limits.WindowSeconds)));
+            o.AddPolicy(IssuanceLimit, context => RateLimitPartition.GetFixedWindowLimiter(LimitSettings.CustomerIdentifier(context), _ => LimitSettings.CreateLimiter(limits.IssuanceOperationsPerWindow, limits.WindowSeconds)));
+            o.AddPolicy(CustomerErrorLimit, context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "no-ip", _ => LimitSettings.CreateLimiter(limits.ClientErrorsPerWindow, limits.WindowSeconds)));
             o.OnRejected = async (context, cancellationToken) =>
             {
                 await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, AppResponseMessages.Error.TooManyAttempts, AppResponseCodes.TooManyRequests, messageCode: AppResponseCodes.Messages.Error.TooManyAttempts), cancellationToken);
@@ -182,16 +192,16 @@ public class Program
                 Version = "v1",
                 Description = AppResponseMessages.ApiDocumentation.InternalDescription
             });
-            c.SwaggerDoc("publico-v1", new OpenApiInfo
+            c.SwaggerDoc("public-v1", new OpenApiInfo
             {
                 Title = AppResponseMessages.ApiDocumentation.PublicTitle,
                 Version = "v1",
                 Description = AppResponseMessages.ApiDocumentation.PublicDescription
             });
             // La API interna conserva /api/... y la de integradores nace aislada bajo /api/v1/....
-            c.DocInclusionPredicate((documento, descripcion) => documento == "publico-v1"
-                ? descripcion.RelativePath?.StartsWith("api/v1/", StringComparison.OrdinalIgnoreCase) == true
-                : descripcion.RelativePath?.StartsWith("api/v1/", StringComparison.OrdinalIgnoreCase) != true);
+            c.DocInclusionPredicate((document, description) => document == "public-v1"
+                ? description.RelativePath?.StartsWith("api/v1/", StringComparison.OrdinalIgnoreCase) == true
+                : description.RelativePath?.StartsWith("api/v1/", StringComparison.OrdinalIgnoreCase) != true);
             // Descripciones de los comentarios /// (controladores y modelos de Application).
             foreach (var xml in Directory.GetFiles(AppContext.BaseDirectory, "InvoiceSystemPE.*.xml"))
             {
@@ -223,41 +233,39 @@ public class Program
         // ----------------------------
         var app = builder.Build();
 
-        if (ComandosSoporte.EsComando(args))
+        if (SupportCommands.IsCommand(args))
         {
             // Modo de soporte (línea de comandos): no levanta la API. Ver docs/SOPORTE-RECUPERACION.md.
-            Environment.ExitCode = await ComandosSoporte.EjecutarAsync(app, args);
+            Environment.ExitCode = await SupportCommands.RunAsync(app, args);
             return;
         }
 
-        var jwt = app.Services.GetRequiredService<OpcionesJwt>();   // Sin clave fuera de desarrollo, no arranca.
-        if (jwt.ClaveTemporal)
+        var jwt = app.Services.GetRequiredService<JwtOptions>();   // Sin clave fuera de desarrollo, no arranca.
+        if (jwt.TemporaryPassword)
         {
             app.Logger.LogWarning(AppResponseMessages.TechnicalLogs.Message039);
         }
 
-        if (opcionesCorreo.RequiereConfirmacion && !app.Services.GetRequiredService<IServicioCorreo>().Disponible)
+        if (emailOptions.RequiresConfirmation && !app.Services.GetRequiredService<IEmailService>().Available)
         {
             throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message128);
         }
 
-        await InicializacionBaseDatos.AvisarMigracionesPendientesAsync(app);
-        await InicializacionBaseDatos.CargarCatalogosAsync(app);
-        await InicializacionBaseDatos.ActualizarPerfilesAsync(app);
+        await DatabaseInitialization.NotifyPendingMigrationsAsync(app);
 
-        if (proxyInverso.Habilitado)
+        if (reverseProxy.Enabled)
         {
             app.UseForwardedHeaders();              // IP y esquema reales (antes de los límites y la auditoría)
         }
 
-        app.UseMiddleware<CabecerasSeguridadMiddleware>(); // Cabeceras de seguridad en toda respuesta (también Swagger)
+        app.UseMiddleware<SecurityHeaderMiddleware>(); // Cabeceras de seguridad en toda respuesta (también Swagger)
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
             app.UseSwaggerUI(c =>
             {
                 c.SwaggerEndpoint("/swagger/v1/swagger.json", AppResponseMessages.ApiDocumentation.InternalMenu);
-                c.SwaggerEndpoint("/swagger/publico-v1/swagger.json", AppResponseMessages.ApiDocumentation.PublicMenu);
+                c.SwaggerEndpoint("/swagger/public-v1/swagger.json", AppResponseMessages.ApiDocumentation.PublicMenu);
             });
         }
 
@@ -270,10 +278,10 @@ public class Program
         app.UseHttpsRedirection();                  // Forzar HTTPS
         app.UseRouting();                           // Enrutamiento
         app.UseCors(CorsPolicyName);                // CORS (antes de auth)
-        app.UseStatusCodePages(async estado =>
+        app.UseStatusCodePages(async status =>
         {
-            var respuesta = estado.HttpContext.Response;
-            var (mensaje, codigoMensaje) = respuesta.StatusCode switch
+            var response = status.HttpContext.Response;
+            var (message, messageCode) = response.StatusCode switch
             {
                 StatusCodes.Status401Unauthorized => (AppResponseMessages.PublicApi.AuthenticationRequired, AppResponseCodes.Messages.PublicApi.AuthenticationRequired),
                 StatusCodes.Status403Forbidden => (AppResponseMessages.PublicApi.PermissionDenied, AppResponseCodes.Messages.PublicApi.PermissionDenied),
@@ -281,16 +289,16 @@ public class Program
                 StatusCodes.Status405MethodNotAllowed => (AppResponseMessages.Error.MethodNotAllowed, AppResponseCodes.Messages.Error.MethodNotAllowed),
                 _ => (AppResponseMessages.Error.Operation, AppResponseCodes.Messages.Error.Operation)
             };
-            await respuesta.WriteAsJsonAsync(new ApiResponse<object>(false, null, mensaje, respuesta.StatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture), messageCode: codigoMensaje), estado.HttpContext.RequestAborted);
+            await response.WriteAsJsonAsync(new ApiResponse<object>(false, null, message, response.StatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture), messageCode: messageCode), status.HttpContext.RequestAborted);
         });
         app.UseAuthentication();                    // Lee el token de acceso
-        app.UseMiddleware<TrazabilidadSolicitudMiddleware>(); // Duración, solicitudes lentas y accesos denegados
+        app.UseMiddleware<RequestTraceabilityMiddleware>(); // Duración, solicitudes lentas y accesos denegados
         app.UseRateLimiter();                       // Cuotas globales y de operaciones sensibles
-        app.UseMiddleware<SesionActivaMiddleware>();  // Sesión única: el token deja de servir si se cerró su sesión
-        app.UseMiddleware<CambioClaveMiddleware>();   // Con contraseña temporal, solo puede cambiarla
-        app.UseMiddleware<EmpresaActualMiddleware>(); // Empresa activa según el token
+        app.UseMiddleware<ActiveSessionMiddleware>();  // Sesión única: el token deja de servir si se cerró su sesión
+        app.UseMiddleware<PasswordChangeMiddleware>();   // Con contraseña temporal, solo puede cambiarla
+        app.UseMiddleware<CurrentCompanyMiddleware>(); // Empresa activa según el token
         app.UseAuthorization();                     // [Authorize]
-        app.Use(async (context, siguiente) => await context.RequestServices.GetRequiredService<LimiteApiKey>().InvocarAsync(context, siguiente));
+        app.Use(async (context, next) => await context.RequestServices.GetRequiredService<ApiKeyLimit>().InvokeAsync(context, next));
         app.MapControllers();                       // Controladores
         await app.RunAsync();
     }

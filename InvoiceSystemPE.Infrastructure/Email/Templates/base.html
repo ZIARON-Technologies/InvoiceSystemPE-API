@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{subject}}</title>
+<style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .fondo { background:#0b0b0b !important; }
+  .cuerpo { background:#171717 !important; border-color:#2a2a2a !important; }
+  .texto { color:#ededed !important; }
+  .suave { color:#a3a3a3 !important; }
+  .caja { background:#0b0b0b !important; border-color:#2a2a2a !important; }
+  .codigo { color:#ffffff !important; }
+  .linea { border-color:#2a2a2a !important; }
+  .enlace { color:#5ad1e0 !important; }
+}
+[data-ogsc] .cuerpo { background:#171717 !important; }
+[data-ogsc] .texto { color:#ededed !important; }
+[data-ogsc] .suave { color:#a3a3a3 !important; }
+[data-ogsc] .codigo { color:#ffffff !important; }
+[data-ogsc] .enlace { color:#5ad1e0 !important; }
+</style>
+</head>
+<body class="fondo" style="margin:0;padding:0;background:#eef1f4;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111827;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;">{{summary}}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="fondo" style="background:#eef1f4;padding:24px 12px;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+<tr><td style="background:#0b1416;background-image:linear-gradient(120deg,#0b1416 0%,#0e3a40 100%);border-radius:14px 14px 0 0;padding:22px 24px;">
+<div style="font-size:18px;font-weight:700;letter-spacing:-0.01em;color:#ffffff;">{{brand}}</div>
+<div style="font-size:12px;color:#9fe3ec;margin-top:2px;">{{msgBrandTagline}}</div>
+</td></tr>
+<tr><td class="cuerpo texto" style="background:#ffffff;border:1px solid #e5e7eb;border-top:0;border-radius:0 0 14px 14px;padding:28px 24px;color:#111827;">
+{{content}}
+</td></tr>
+<tr><td class="suave" style="padding:16px 4px;font-size:12px;line-height:1.6;color:#6b7280;">
+{{msgAutomatedNotice}}{{support}}<br>
+{{msgProductNotice}}
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

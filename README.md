@@ -30,7 +30,7 @@ La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
 La documentación vigente, sus rutas y los antecedentes que deben conservarse se organizan en
 [`docs/README.md`](docs/README.md). La guía para integradores está en
-[`docs/publico/v1/API-PUBLICA-V1.md`](docs/publico/v1/API-PUBLICA-V1.md). Las protecciones de seguridad y su
+[`docs/public/v1/API-PUBLICA-V1.md`](docs/public/v1/API-PUBLICA-V1.md). Las protecciones de seguridad y su
 configuración por entorno, en [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md).
 
 ## Requisitos
@@ -63,6 +63,10 @@ dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-pro
 
 El primero debe decir que no hay cambios pendientes; si los hay, no aplicar y revisar el modelo.
 
+`database update` también carga los datos iniciales (catálogos SUNAT, ubigeo, códigos de retorno, idiomas y textos,
+permisos y perfiles predefinidos, planes): la migración `ReferenceData` ejecuta los scripts de `database/seed`. No hay
+que ejecutar nada aparte (detalle en `database/README.md`).
+
 **3. Compilar y probar**
 
 ```bash
@@ -81,7 +85,7 @@ dotnet run --project InvoiceSystemPE.WebAPI --launch-profile https
 dotnet run --project InvoiceSystemPE.Worker
 ```
 
-La primera vez que arranca, la API carga los catálogos SUNAT en sus tablas. Sin el Worker la API funciona, pero lo que
+Sin el Worker la API funciona, pero lo que
 queda pendiente (reintentos, tickets de resumen y baja, avisos) no avanza.
 
 En Visual Studio: clic derecho en la solución → *Configurar proyectos de inicio* → *Varios proyectos de inicio* →
@@ -89,21 +93,21 @@ En Visual Studio: clic derecho en la solución → *Configurar proyectos de inic
 
 **5. Frontend:** en `InvoiceSystemPE-UI`, `npm install` y `ng serve` (ver su README).
 
-La cadena de conexión queda en la máquina de cada desarrollador (user-secrets), nunca en el repo. La única migración `ModeloInicial` sirve para crear una base vacía; no conserva datos de una base anterior.
+La cadena de conexión queda en la máquina de cada desarrollador (user-secrets), nunca en el repo. La única migración `InitialModel` sirve para crear una base vacía; no conserva datos de una base anterior.
 
-El registro usa `Prueba:CodigoPlan` y `Prueba:DuracionDias` desde configuración. El plan debe existir, estar activo, ser gratuito y tener un límite de comprobantes; ese límite se copia a la suscripción de prueba.
+El registro usa `Test:PlanCode` y `Test:DurationDays` desde configuración. El plan debe existir, estar activo, ser gratuito y tener un límite de comprobantes; ese límite se copia a la suscripción de prueba.
 
 ### Inicio de sesión (JWT)
 
-Los tokens de acceso se firman con `Jwt:Clave`. En Development, si no está configurada, la API genera una
+Los tokens de acceso se firman con `Jwt:Password`. En Development, si no está configurada, la API genera una
 clave temporal al arrancar (las sesiones se cierran al reiniciarla). Para que duren entre reinicios, una
 clave propia de al menos 32 caracteres, solo en tu máquina:
 
 ```bash
-dotnet user-secrets set "Jwt:Clave" "<texto aleatorio de 64 caracteres>" --project InvoiceSystemPE.WebAPI
+dotnet user-secrets set "Jwt:Password" "<texto aleatorio de 64 caracteres>" --project InvoiceSystemPE.WebAPI
 ```
 
-Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en variables de entorno).
+Fuera de Development la API no arranca sin `Jwt:Password` (va en Key Vault o en variables de entorno).
 
 `Sunat:Beta` (user-secrets) es opcional: solo es un respaldo para empresas en beta sin credenciales registradas. Lo normal es registrar en
 "Certificado digital" el usuario `MODDATOS`, la clave `moddatos` y un certificado de prueba (.pfx), igual que hará
@@ -119,82 +123,82 @@ Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"
 
 | Endpoint | Qué hace |
 |---|---|
-| `POST /api/auth/registro` | Crea el usuario con su propia cuenta y período de prueba y envía un código de 6 dígitos para confirmar el correo; el inicio de sesión es una acción separada |
-| `POST /api/auth/iniciar-sesion` | Correo y contraseña. Bloqueo progresivo: 5 intentos fallidos bloquean 15 min, luego 1 h y hasta 24 h. Cierra la sesión que el usuario tenga en otro navegador (sesión única). Con varias empresas responde sin empresa (`totalEmpresas` > 1) para que el usuario elija. **Con verificación en dos pasos responde 202** (`requiereSegundoFactor`, `desafio`, `expiraEl`) sin cookie ni token |
-| `POST /api/auth/segundo-factor` | Segundo paso: desafío + código de 6 dígitos de la aplicación o un código de recuperación. Pocos intentos por desafío; los fallos suman al bloqueo progresivo. 401 `desafio-vencido` si venció |
-| `POST /api/auth/renovar` | Nueva sesión con la cookie `isp_sesion` (rotación del token de refresco) |
-| `POST /api/auth/cerrar-sesion` | Revoca la sesión de ese navegador y borra la cookie |
-| `POST /api/auth/empresa` | Cambia la empresa activa (requiere token) |
-| `POST /api/auth/recuperar-clave` | Responde 202 siempre; envía un enlace de un solo uso si hay proveedor de correo |
-| `POST /api/auth/recuperar-clave/codigo` | Alternativa al enlace: código de 6 dígitos por correo (solo hash, vence y con intentos limitados). Responde 202 siempre |
-| `POST /api/auth/restablecer-clave` · `/restablecer-clave/codigo` | Contraseña nueva con el token del enlace o con correo + código. Revoca todas las sesiones; no apaga la verificación en dos pasos |
-| `POST /api/auth/cambiar-clave` | Cambia la contraseña (también la temporal) y cierra las sesiones de otros navegadores |
-| `POST /api/auth/reenviar-confirmacion` · `/reenviar-confirmacion/codigo` | Otro enlace o un código de 6 dígitos para confirmar el correo. Responde 202 siempre |
-| `POST /api/auth/confirmar-correo` · `/confirmar-correo/codigo` | Confirma el correo con el token del enlace o con correo + código. Con `Correo:RequiereConfirmacion`, iniciar sesión sin confirmar responde 403 `correo-sin-confirmar` |
-| `POST /api/auth/segundo-factor/telefono` | Respaldo del segundo paso: un código al celular verificado (una vez por desafío; solo si hay proveedor) |
-| `GET /api/empresas?buscar=&top=&pagina=` | Empresas del usuario, por RUC o razón social, paginadas (requiere token) |
+| `POST /api/auth/sign-up` | Crea el usuario con su propia cuenta y período de prueba y envía un código de 6 dígitos para confirmar el correo; el inicio de sesión es una acción separada |
+| `POST /api/auth/sign-in` | Correo y contraseña. Bloqueo progresivo: 5 intentos fallidos bloquean 15 min, luego 1 h y hasta 24 h. Cierra la sesión que el usuario tenga en otro navegador (sesión única). Con varias empresas responde sin empresa (`companiesTotal` > 1) para que el usuario elija. **Con verificación en dos pasos responde 202** (`requiereSegundoFactor`, `desafio`, `expiresAt`) sin cookie ni token |
+| `POST /api/auth/second-factor` | Segundo paso: desafío + código de 6 dígitos de la aplicación o un código de recuperación. Pocos intentos por desafío; los fallos suman al bloqueo progresivo. 401 `expired-challenge` si venció |
+| `POST /api/auth/renew` | Nueva sesión con la cookie `isp_session` (rotación del token de refresco) |
+| `POST /api/auth/sign-out` | Revoca la sesión de ese navegador y borra la cookie |
+| `POST /api/auth/company` | Cambia la empresa activa (requiere token) |
+| `POST /api/auth/recover-password` | Responde 202 siempre; envía un enlace de un solo uso si hay proveedor de correo |
+| `POST /api/auth/recover-password/code` | Alternativa al enlace: código de 6 dígitos por correo (solo hash, vence y con intentos limitados). Responde 202 siempre |
+| `POST /api/auth/reset-password` · `/reset-password/code` | Contraseña nueva con el token del enlace o con correo + código. Revoca todas las sesiones; no apaga la verificación en dos pasos |
+| `POST /api/auth/change-password` | Cambia la contraseña (también la temporal) y cierra las sesiones de otros navegadores |
+| `POST /api/auth/resend-confirmation` · `/resend-confirmation/code` | Otro enlace o un código de 6 dígitos para confirmar el correo. Responde 202 siempre |
+| `POST /api/auth/confirm-email` · `/confirm-email/code` | Confirma el correo con el token del enlace o con correo + código. Con `Email:RequiresConfirmation`, iniciar sesión sin confirmar responde 403 `email-not-confirmed` |
+| `POST /api/auth/second-factor/phone` | Respaldo del segundo paso: un código al celular verificado (una vez por desafío; solo si hay proveedor) |
+| `GET /api/companies?search=&top=&page=` | Empresas del usuario, por RUC o razón social, paginadas (requiere token) |
 
-**Sesión única y varias pestañas.** El token de acceso lleva la sesión (claim `sid`); `SesionActivaMiddleware`
-responde 401 con `codigo = "sesion-reemplazada"` si esa sesión se cerró (por ejemplo, porque el usuario entró desde
-otro navegador). `Sesion:SesionUnica = false` permite varias sesiones, pero cada una sigue verificándose y puede revocarse. Además, el frontend manda en cada llamada la empresa
-que muestra la pantalla (`X-Empresa`); si no es la del token, `EmpresaActualMiddleware` responde 409 con
-`codigo = "empresa-cambiada"` y no ejecuta nada.
+**Sesión única y varias pestañas.** El token de acceso lleva la sesión (claim `sid`); `ActiveSessionMiddleware`
+responde 401 con `codigo = "session-replaced"` si esa sesión se cerró (por ejemplo, porque el usuario entró desde
+otro navegador). `Session:UniqueSession = false` permite varias sesiones, pero cada una sigue verificándose y puede revocarse. Además, el frontend manda en cada llamada la empresa
+que muestra la pantalla (`X-Company`); si no es la del token, `CurrentCompanyMiddleware` responde 409 con
+`codigo = "company-changed"` y no ejecuta nada.
 
 Con sesión (token), y el permiso indicado en la empresa activa:
 
 | Endpoint | Permiso | Qué hace |
 |---|---|---|
-| `GET` / `PUT /api/perfil` | — | Mi perfil: nombres, apellido paterno, apellido materno y teléfono |
-| `GET /api/perfil/seguridad` | — | Centro de seguridad: correo confirmado, verificación en dos pasos, códigos disponibles y teléfono (verificación por mensaje o llamada) |
-| `POST /api/perfil/seguridad/mfa/iniciar` · `/confirmar` | — | Activa la verificación en dos pasos (TOTP, Microsoft/Google Authenticator): QR generado en el servidor y primer código obligatorio; devuelve los códigos de recuperación una sola vez |
-| `POST /api/perfil/seguridad/mfa/codigos-recuperacion` · `/desactivar` | — | Nuevos códigos (con un código TOTP) y desactivar (contraseña + código) |
-| `POST /api/perfil/seguridad/telefono/codigo` · `/verificar` | — | Verifica el celular del perfil con un código (mensaje de texto, llamada o WhatsApp, según el proveedor) |
-| `GET /api/perfil/seguridad/actividad` | — | Actividad reciente: inicios de sesión, intentos fallidos, bloqueos y cambios de seguridad |
-| `POST /api/perfil/seguridad/reautenticar` | — | Confirma la identidad (contraseña + código si tiene dos pasos) y devuelve un token válido para acciones críticas por `SeguridadCuenta:MinutosReautenticacion` minutos |
-| `POST /api/empresas` | — | Registra una empresa en la cuenta del usuario, que queda como administrador |
-| `GET /api/empresas/actual` | — | Datos de la empresa activa |
-| `PUT /api/empresas/actual` | `empresa.editar` | Edita la empresa activa (el RUC no cambia) |
-| `GET /api/catalogos/ubigeos?buscar=` | — | Distritos por nombre o código (ubigeo INEI) |
-| `GET /api/clientes?buscar=&incluirInactivos=&pagina=&tamano=` | `clientes.ver` | Clientes de la empresa activa |
-| `POST` / `PUT /api/clientes`, `PUT /api/clientes/{id}/estado` | `clientes.editar` | Registrar, editar, activar o desactivar |
-| `/api/seguridad/permisos`, `/perfiles`, `/usuarios` | `seguridad.administrar` | Perfiles con sus permisos y usuarios con acceso a la empresa. Quitar un acceso es una baja lógica (se conserva el historial) |
-| `POST /api/seguridad/usuarios/{id}/restablecer-acceso` | `seguridad.administrar` | Contraseña temporal nueva para quien perdió su contraseña o su teléfono (solo cuentas que administra); desactiva su verificación en dos pasos y cierra sus sesiones |
-| `POST /api/comprobantes/{id}/enviar-correo` | `comprobantes.emitir` | Envía al cliente el comprobante aceptado, con PDF y XML |
-| `/api/guias-remision` (crear, listar, detalle, `enviar`, `xml`, `cdr`, `pdf`) | `comprobantes.emitir` / `comprobantes.ver` | Guías de remisión remitente y transportista. Contrato en `docs/GUIAS-REMISION.md` |
-| `GET /api/comprobantes/descargas-masivas` | `comprobantes.ver` | ZIP con XML, CDR y PDF de un período (hasta 12 meses) |
-| `GET /api/panel/ventas/exportar-sire` | `reportes.ver` | Archivo de reemplazo de la propuesta del RVIE (SIRE) del mes: TXT con el nombre y los 33 campos del Anexo 3 de la R.S. 112-2021/SUNAT |
+| `GET` / `PUT /api/my-profile` | — | Mi perfil: nombres, apellido paterno, apellido materno y teléfono |
+| `GET /api/my-profile/security` | — | Centro de seguridad: correo confirmado, verificación en dos pasos, códigos disponibles y teléfono (verificación por mensaje o llamada) |
+| `POST /api/my-profile/security/mfa/start` · `/confirm` | — | Activa la verificación en dos pasos (TOTP, Microsoft/Google Authenticator): QR generado en el servidor y primer código obligatorio; devuelve los códigos de recuperación una sola vez |
+| `POST /api/my-profile/security/mfa/recovery-codes` · `/deactivate` | — | Nuevos códigos (con un código TOTP) y desactivar (contraseña + código) |
+| `POST /api/my-profile/security/phone/code` · `/verify` | — | Verifica el celular del perfil con un código (mensaje de texto, llamada o WhatsApp, según el proveedor) |
+| `GET /api/my-profile/security/activity` | — | Actividad reciente: inicios de sesión, intentos fallidos, bloqueos y cambios de seguridad |
+| `POST /api/my-profile/security/reauthenticate` | — | Confirma la identidad (contraseña + código si tiene dos pasos) y devuelve un token válido para acciones críticas por `AccountSecurity:ReauthenticationMinutes` minutos |
+| `POST /api/companies` | — | Registra una empresa en la cuenta del usuario, que queda como administrador |
+| `GET /api/companies/current` | — | Datos de la empresa activa |
+| `PUT /api/companies/current` | `empresa.editar` | Edita la empresa activa (el RUC no cambia) |
+| `GET /api/catalogs/ubigeos?search=` | — | Distritos por nombre o código (ubigeo INEI) |
+| `GET /api/customers?search=&includeInactive=&page=&size=` | `clientes.ver` | Clientes de la empresa activa |
+| `POST` / `PUT /api/customers`, `PUT /api/customers/{id}/status` | `clientes.editar` | Registrar, editar, activar o desactivar |
+| `/api/security/permissions`, `/roles`, `/users` | `seguridad.administrar` | Perfiles con sus permisos y usuarios con acceso a la empresa. Quitar un acceso es una baja lógica (se conserva el historial) |
+| `POST /api/security/users/{id}/reset-access` | `seguridad.administrar` | Contraseña temporal nueva para quien perdió su contraseña o su teléfono (solo cuentas que administra); desactiva su verificación en dos pasos y cierra sus sesiones |
+| `POST /api/documents/{id}/send-email` | `comprobantes.emitir` | Envía al cliente el comprobante aceptado, con PDF y XML |
+| `/api/despatch-advices` (crear, listar, detalle, `enviar`, `xml`, `cdr`, `pdf`) | `comprobantes.emitir` / `comprobantes.ver` | Guías de remisión remitente y transportista. Contrato en `docs/GUIAS-REMISION.md` |
+| `GET /api/documents/bulk-downloads` | `comprobantes.ver` | ZIP con XML, CDR y PDF de un período (hasta 12 meses) |
+| `GET /api/panel/sales/export-sire` | `reportes.ver` | Archivo de reemplazo de la propuesta del RVIE (SIRE) del mes: TXT con el nombre y los 33 campos del Anexo 3 de la R.S. 112-2021/SUNAT |
 | `/api/webhooks` (listar, `eventos`, crear, editar, `{id}/entregas`, `regenerar-secreto`, eliminar) | `empresa.editar` | Avisos firmados (`X-InvoiceSystem-Signature`, HMAC-SHA256) cuando cambia el estado de un comprobante o una guía |
-| `POST /api/empresas/actual/salir` · `/desactivar` | — / `empresa.editar` | Salir de la empresa activa o desactivarla para todos, sin borrar historial (piden reautenticación) |
+| `POST /api/companies/current/exit` · `/deactivate` | — / `empresa.editar` | Salir de la empresa activa o desactivarla para todos, sin borrar historial (piden reautenticación) |
 
 **Acciones críticas** (perfiles, dar, cambiar, quitar o restablecer accesos, API keys y credenciales SUNAT) llevan
-`[RequiereReautenticacion]`: sin una confirmación reciente responden 403 `reautenticacion-requerida` (con
+`[RequiresReauthentication]`: sin una confirmación reciente responden 403 `reauthentication-required` (con
 `requiereCodigo`) y el frontend pide la contraseña y repite la acción.
 
 **Correos.** Cada operación tiene su plantilla (HTML y texto) en `Infrastructure/Correo/Plantillas`. Sección
-`Correo`: `Transporte` (`Deshabilitado` por defecto; en Development `CarpetaLocal`, que guarda cada correo como `.eml`
-en `%LOCALAPPDATA%/InvoiceSystemPE/correos` para revisarlo sin enviar nada), `Remitente`, `NombreRemitente`,
-`UrlAplicacion`, `CorreoSoporte` y `EnviosPorHora`. El proveedor real llega en la Etapa 7.
+`Correo`: `Transporte` (`Deshabilitado` por defecto; en Development `LocalFolder`, que guarda cada correo como `.eml`
+en `%LOCALAPPDATA%/InvoiceSystemPE/correos` para revisarlo sin enviar nada), `Remitente`, `SenderName`,
+`ApplicationUrl`, `SupportEmail` y `SubmissionsPerHour`. El proveedor real llega en la Etapa 7.
 
-**Confirmación del correo.** Al registrarse llega un código de 6 dígitos y, con `Correo:RequiereConfirmacion`, no se
-puede iniciar sesión hasta confirmarlo (403 `correo-sin-confirmar`). En Development está activo y el código se lee en el
+**Confirmación del correo.** Al registrarse llega un código de 6 dígitos y, con `Email:RequiresConfirmation`, no se
+puede iniciar sesión hasta confirmarlo (403 `email-not-confirmed`). En Development está activo y el código se lee en el
 `.eml` de la carpeta local; en los demás ambientes se activa cuando exista el proveedor de correo (la API no arranca con
 la opción activa y el correo deshabilitado).
 
-**Envío real con Azure Communication Services** (`Correo:Transporte = Azure`): `Correo:Remitente` debe ser una dirección
+**Envío real con Azure Communication Services** (`Email:Transport = Azure`): `Email:Sender` debe ser una dirección
 del dominio verificado en el recurso (por ejemplo `no-responder@notificaciones.ziaron.com`) y se configura una de dos:
 
-- `Correo:Azure:Endpoint` (no es secreto): entra con la identidad de Azure (identidad administrada en Azure; en local,
+- `Email:Azure:Endpoint` (no es secreto): entra con la identidad de Azure (identidad administrada en Azure; en local,
   tu sesión de `az login` o Visual Studio, con el rol *Communication and Email Service Owner* o equivalente).
-- `Correo:Azure:CadenaConexion` (SECRETA, solo User Secrets o Key Vault): `dotnet user-secrets set
-  "Correo:Azure:CadenaConexion" "<cadena>" --project InvoiceSystemPE.WebAPI` (y lo mismo en el Worker).
+- `Email:Azure:ConnectionString` (SECRETA, solo User Secrets o Key Vault): `dotnet user-secrets set
+  "Email:Azure:ConnectionString" "<cadena>" --project InvoiceSystemPE.WebAPI` (y lo mismo en el Worker).
 
 Si el envío falla al crear la cuenta, la cuenta se crea igual y el código se pide otra vez desde la pantalla de
 confirmación.
 
 Todo endpoint exige sesión salvo los marcados con `[AllowAnonymous]` (registro, inicio y cierre de sesión, renovar,
 recuperar contraseña y `/api/health` con `/ready` y `/external`): es la política por defecto de la API, así un controlador nuevo no queda
-abierto por olvido. Los permisos van en el token (`permiso`, uno por código) y se exigen con `[RequierePermiso]`. Quien entra
-con una contraseña temporal solo puede usar `/api/auth` y `/api/perfil` hasta cambiarla.
+abierto por olvido. Los permisos van en el token (`permiso`, uno por código) y se exigen con `[RequiresPermission]`. Quien entra
+con una contraseña temporal solo puede usar `/api/auth` y `/api/my-profile` hasta cambiarla.
 
 El token de acceso (15 minutos) va en la respuesta y el frontend lo guarda solo en memoria; el de refresco
 (7 días) va en una cookie HttpOnly, Secure y SameSite=Strict limitada a `/api/auth`. Por eso el frontend
@@ -206,23 +210,23 @@ recuperar contraseña, y 30 emisiones o reenvíos por minuto por usuario.
 
 Por defecto cada empresa emite en el **ambiente beta** de SUNAT, con el usuario de prueba `MODDATOS` y un
 certificado autofirmado que la API genera en memoria: no hace falta configurar nada para probar. Los XML firmados y
-los CDR se guardan en `%LOCALAPPDATA%\InvoiceSystemPE\archivos` (configurable en `Almacenamiento:RutaLocal`).
+los CDR se guardan en `%LOCALAPPDATA%\InvoiceSystemPE\archivos` (configurable en `Storage:LocalPath`).
 Detalle, configuración y pasos de prueba: `docs/EMISION-SUNAT.md`.
 
 | Endpoint | Permiso | Qué hace |
 |---|---|---|
 | `GET /api/series` | `comprobantes.emitir` o `empresa.editar` | Series de la empresa activa |
-| `POST /api/series`, `PUT /api/series/{tipo}/{codigo}/estado` | `empresa.editar` | Crear, activar o desactivar una serie |
-| `POST /api/comprobantes` | `comprobantes.emitir` | Emite una factura o boleta, la firma y la envía a SUNAT. Fecha de emisión opcional (hasta 3 días atrás); factura al contado o al crédito con cuotas |
-| `GET /api/comprobantes`, `GET /api/comprobantes/{id}` | `comprobantes.ver` | Lista con filtros y detalle con el estado en SUNAT |
-| `POST /api/comprobantes/{id}/reenviar` | `comprobantes.emitir` | Reenvía uno con error de envío |
-| `GET /api/comprobantes/{id}/xml`, `/cdr` | `comprobantes.ver` | Descarga el XML firmado o la constancia de SUNAT |
+| `POST /api/series`, `PUT /api/series/{type}/{code}/status` | `empresa.editar` | Crear, activar o desactivar una serie |
+| `POST /api/documents` | `comprobantes.emitir` | Emite una factura o boleta, la firma y la envía a SUNAT. Fecha de emisión opcional (hasta 3 días atrás); factura al contado o al crédito con cuotas |
+| `GET /api/documents`, `GET /api/documents/{id}` | `comprobantes.ver` | Lista con filtros y detalle con el estado en SUNAT |
+| `POST /api/documents/{id}/resend` | `comprobantes.emitir` | Reenvía uno con error de envío |
+| `GET /api/documents/{id}/xml`, `/cdr` | `comprobantes.ver` | Descarga el XML firmado o la constancia de SUNAT |
 
-Si SUNAT no responde, el comprobante queda en `ErrorEnvio` y el Worker lo reintenta con espera creciente.
+Si SUNAT no responde, el comprobante queda en `SubmissionError` y el Worker lo reintenta con espera creciente.
 
-Al emitir, el cliente se completa con su RUC o DNI (`GET /api/clientes/consultar`): primero entre los clientes de la
+Al emitir, el cliente se completa con su RUC o DNI (`GET /api/customers/query`): primero entre los clientes de la
 empresa y luego en SUNAT o RENIEC mediante Decolecta. Para activar esa consulta externa, guarda el token en
-user-secrets: `dotnet user-secrets set "ConsultaDocumentos:Token" "TU_TOKEN" --project InvoiceSystemPE.WebAPI`.
+user-secrets: `dotnet user-secrets set "DocumentQuery:Token" "TU_TOKEN" --project InvoiceSystemPE.WebAPI`.
 
 ## Arquitectura (Clean Architecture)
 
@@ -253,37 +257,44 @@ Common  ←  Domain  ←  Application
 
 ### Modelo de datos
 
-39 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
+68 tablas en siete esquemas (detalle en `docs/MODELO-DATOS.md`):
 
-- **Plataforma:** Plan, PlanBeneficio, Cuenta, Suscripcion, Usuario, CuentaUsuario, Perfil, PerfilPermiso,
-  TokenRefresco, ApiKey, Auditoria, CodigoRecuperacionMfa, DesafioMfa y CodigoVerificacion (seguridad de cuenta).
-- **Empresa:** Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto, Webhook y WebhookEntrega.
-- **Catálogos SUNAT (globales):** Catalogo, CatalogoItem, ProductoSunat, Ubigeo.
-- **Emisión:** Comprobante, ComprobanteItem, ComprobanteCuota, ComprobanteAnticipo, EnlaceCompartirComprobante,
-  ResumenDiario y su detalle, ComunicacionBaja y su detalle, EnvioSunat, GuiaRemision, GuiaRemisionItem y
-  GuiaRemisionDocumento.
+- **Platform:** planes (con sus traducciones), cuentas, suscripciones, períodos, órdenes, cupones y pagos (tarjetas, transferencias, Izipay).
+- **Security:** AppUser, Role, RolePermission, PermissionGroup, Permission, RoleTemplate, RoleTemplatePermission, CompanyUser, PlatformUserPermission, RefreshToken, ApiKey, Secret,
+  PasswordHistory, MfaChallenge, MfaRecoveryCode y VerificationCode.
+- **Billing:** Company, CompanyCredential, DocumentSeries, Customer, Product, Document y su detalle (líneas, cuotas,
+  anticipos), DailySummary, VoidingCommunication, SunatSubmission y DespatchAdvice con su detalle.
+- **Catalog (globales):** SunatCatalog, SunatCatalogItem, SunatProduct, SunatResponseCode y Ubigeo.
+- **Localization:** Language, TextEntry y TextTranslation (textos de la API, los correos y la interfaz).
+- **Integration:** Webhook, WebhookDelivery y DocumentShareLink.
+- **Audit:** AuditLog y TechnicalEvent.
 
-Puntos clave: claves identity e `IdPublico` (Guid) para la API; aislamiento automático por empresa;
+Los datos de referencia (catálogos, ubigeo, códigos de retorno, idiomas y textos, permisos y perfiles predefinidos,
+planes) no están en el código: los cargan las migraciones con los scripts de `database/seed` (ver `database/README.md`).
+
+Puntos clave: claves identity e `PublicId` (Guid) para la API; aislamiento automático por empresa;
 certificados y claves SOL solo cifrados (tabla `Secreto`, con Data Protection); los comprobantes
 nunca se borran.
 
 ### Estructura de carpetas
 
 ```
-InvoiceSystemPE.Common/          Enums/ · Constants/ · Catalogs/ (constantes de códigos y datos semilla)
-InvoiceSystemPE.Domain/          Entities/ · Interfaces/
-InvoiceSystemPE.Application/     Services/ · DTOs/ · Mappings/ · Validators/ · Settings/ · ServiceCollection/
-InvoiceSystemPE.Infrastructure/  DataAccess/EFCore/ (Contexts, Configurations, Migrations, Initializers) · DataAccess/Repositories/ · Storage/ · Secrets/ · Email/
-InvoiceSystemPE.Sunat/           Ubl/ · Signing/ · Packaging/ · Client/ · Cdr/ · Errores/
-InvoiceSystemPE.Documents/       Pdf/ · Qr/
-InvoiceSystemPE.WebAPI/          Controllers/ · Middleware/ · Program.cs
+InvoiceSystemPE.Common/          AppResponseMessages/ · AppResponseCodes/ · Catalogs/ (constantes de códigos SUNAT) · Enums/ · Localization/ · Security/
+InvoiceSystemPE.Domain/          Entities/ · Interfaces/ (solo contratos I*) · Models/ (registros que usan los contratos) · Exceptions/ · Validation/ · Calculation/
+InvoiceSystemPE.Application/     Un folder por caso de uso (Documents/, Companies/, Subscriptions/, Localization/…) · Shared/ · ServiceCollection/
+InvoiceSystemPE.Infrastructure/  DataAccess/EFCore/ (Contexts, Configurations, Interceptors, Migrations, Initializers de roles) · DataAccess/Repositories/ · Payments/ · Email/ · Storage/ · Secrets/
+InvoiceSystemPE.Sunat/           Ubl/ · Signing/ · Packaging/ · Client/ · Cdr/ · Errors/
+InvoiceSystemPE.Documents/       Documents/ · DespatchAdvices/ · Qr/
+InvoiceSystemPE.WebAPI/          Controllers/ · Middleware/ · Responses/ · Security/ · Settings/ · Program.cs
 InvoiceSystemPE.Worker/          Jobs/ · Program.cs
-InvoiceSystemPE.UnitTests/       Architecture/ · Catalogs/
-InvoiceSystemPE.IntegrationTests/ Api/ · Persistence/
+InvoiceSystemPE.UnitTests/       Una carpeta por tema · TestDoubles/ (dobles de prueba) · Seed/ (lector de los scripts de semilla)
+InvoiceSystemPE.IntegrationTests/ Api/ · Infrastructure/ · Persistence/ · Seed/
+database/                        seed/ (datos iniciales)
 docs/                            Documentación y fuentes de SUNAT
-tools/catalogos/                 Script que genera los datos de catálogos desde los Excel de SUNAT
-tools/sunat/                     Script que genera la lista de códigos de retorno de SUNAT
 ```
+
+Una clase, interfaz, registro o enum por archivo, con el mismo nombre del tipo. Las clases de prueba terminan en
+`Tests`; los dobles y ayudantes de prueba no.
 
 ## Base de datos en Azure (sin contraseña)
 
@@ -310,14 +321,14 @@ Los archivos (XML, CDR, PDF, logos y vouchers) van en **Blob Storage**, también
 misma ruta relativa que en disco:
 
 ```
-Almacenamiento__Proveedor=Blob
-Almacenamiento__UrlCuenta=https://stzrnispdev.blob.core.windows.net
-Almacenamiento__Contenedor=documentos
+Storage__Provider=Blob
+Storage__AccountUrl=https://stzrnispdev.blob.core.windows.net
+Storage__Container=documentos
 AZURE_CLIENT_ID=<clientId de la identidad>   # cuál identidad usar (también para Key Vault y Data Protection)
 ```
 
 La identidad necesita el rol **Storage Blob Data Contributor** sobre la cuenta. En local sigue la carpeta de siempre
-(`Almacenamiento:Proveedor = Local`); fuera de Development, la carpeta local exige `RutaLocal` explícita, porque un
+(`Storage:Provider = Local`); fuera de Development, la carpeta local exige `LocalPath` explícita, porque un
 contenedor pierde su disco al reiniciarse: sin ella, la aplicación no arranca.
 
 Permisos dentro de la base (los ejecuta un administrador de Entra del servidor, una vez por ambiente):
@@ -344,7 +355,7 @@ raíz del repositorio; en la PC no hace falta Docker (se sigue con Visual Studio
 |---|---|---|
 | `docker/api.Dockerfile` | `crzrn.azurecr.io/isp/api` | La API, en http 8080 (el HTTPS lo pone el ingreso de Azure) |
 | `docker/worker.Dockerfile` | `crzrn.azurecr.io/isp/worker` | El Worker, sin puertos |
-| `docker/migraciones.Dockerfile` | `crzrn.azurecr.io/isp/migraciones` | Job que aplica las migraciones que faltan antes de cada despliegue |
+| `docker/migrations.Dockerfile` | `crzrn.azurecr.io/isp/migrations` | Job que aplica las migraciones que faltan antes de cada despliegue |
 
 ```bash
 docker build -f docker/api.Dockerfile --build-arg VERSION=0.9.0 -t crzrn.azurecr.io/isp/api:0.9.0 .
@@ -383,9 +394,60 @@ Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:
 - Nunca se suben secretos: cadenas de conexión con contraseña, claves JWT, certificados `.pfx`,
   usuarios o claves SOL, API keys. En local, `dotnet user-secrets`; en Azure, Key Vault.
 - Los certificados y claves SOL de cada empresa cliente se guardan cifrados con Data Protection (tabla `Secreto`;
-  las llaves de cifrado van fuera de la base) o, con `Secretos:Almacen = KeyVault`, en Key Vault.
+  las llaves de cifrado van fuera de la base) o, con `Secrets:Store = KeyVault`, en Key Vault.
 - Toda consulta a datos de una empresa se filtra por la empresa activa.
 
 ---
 
 Desarrollado por ZIARON Technologies.
+
+## Nombres en inglés (decisión 28)
+
+Todo el código está en inglés: clases, métodos, variables, archivos, carpetas, rutas de la API, JSON, claves de
+configuración, tablas y columnas. Los nombres de los servicios externos (SUNAT, Culqi, Izipay, Decolecta) no cambian.
+
+Si tienes user-secrets o variables de entorno con los nombres anteriores, renómbralos. Secciones que cambiaron:
+
+| Antes | Ahora |
+|---|---|
+| `Almacenamiento` | `Storage` |
+| `CompartirComprobantes` | `ShareDocuments` |
+| `ConsultaDocumentos` | `DocumentQuery` |
+| `Correo` | `Email` |
+| `Emision` | `Issuance` |
+| `Observabilidad` | `Observability` |
+| `Pagos` | `Payments` |
+| `ProteccionDatos` | `DataProtection` |
+| `ProxyInverso` | `ReverseProxy` |
+| `Prueba` | `Test` |
+| `SeguridadCuenta` | `AccountSecurity` |
+| `Sesion` | `Session` |
+| `Jwt:Clave` | `Jwt:SigningKey` |
+| `Pagos:Culqi:Autenticacion3DS` | `Payments:Culqi:ThreeDsAuthentication` |
+| `Secretos:Almacen` | `Secrets:Store` |
+
+El código del plan de prueba también cambió: `Test:PlanCode` vale `TRIAL` (antes `PRUEBA`); el plan básico es `BASIC`.
+
+Las claves dentro de cada sección también pasaron a inglés (por ejemplo `Correo:Azure:CadenaConexion` →
+`Email:Azure:ConnectionString`, `Almacenamiento:Proveedor` → `Storage:Provider`); `appsettings.json` tiene la
+lista completa. En variables de entorno se usa `__` en lugar de `:` (`Storage__Provider`).
+
+La base se llama `InvoiceSystemPE`, con esquemas `Billing`, `Catalog`, `Security`, `Platform`, `Integration` y
+`Audit`, intercalación `Latin1_General_100_CI_AS_SC_UTF8` en todas las columnas de texto y una sola migración
+`InitialModel`. Para usarla en local, borra la base anterior y aplica la migración de nuevo.
+
+## Idiomas y textos (decisión 29)
+
+Los textos de la API, de los correos y de la interfaz están en la base (`Localization.Language`, `TextEntry` y
+`TextTranslation`), en español de Perú (por defecto) e inglés de Estados Unidos. Se editan en las tablas sin desplegar
+(la API los guarda en caché un minuto). Los documentos fiscales (XML y PDF) y los registros técnicos van siempre en
+español y no se traducen.
+
+- `GET /api/languages`: idiomas activos, el de por defecto primero.
+- `GET /api/texts/{idioma}?area=ui|api|email`: textos de un área, con `ETag` (responde `304` si no cambiaron).
+- La API responde sus mensajes en el idioma de `Accept-Language` (exacto o el mismo idioma de otra región: `en-GB`
+  toma `en-US`); si no hay ninguno disponible, en español.
+- Cada usuario guarda su idioma en su perfil (`language` en `PUT /api/my-profile`); los correos le llegan en ese idioma.
+- Un mensaje nuevo en `AppResponseMessages` lleva su fila en `database/seed/05-localization.sql` (es-PE y en-US).
+- Los planes (nombre, descripción y beneficios) salen en el idioma pedido. Sus textos en español están en el plan; las
+  traducciones se editan desde la plataforma con `PUT /api/platform/plans/{code}/translations/{language}`.

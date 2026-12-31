@@ -24,22 +24,22 @@ public static partial class AppResponseCodes
     public const string ServiceUnavailable = "503";
 
     /// <summary>La sesión fue reemplazada por otro inicio de sesión.</summary>
-    public const string SessionReplacedError = "sesion-reemplazada";
+    public const string SessionReplacedError = "session-replaced";
 
     /// <summary>El desafío de autenticación venció.</summary>
-    public const string ChallengeExpired = "desafio-vencido";
+    public const string ChallengeExpired = "expired-challenge";
 
     /// <summary>El correo de la cuenta aún no está confirmado.</summary>
-    public const string EmailUnconfirmedError = "correo-sin-confirmar";
+    public const string EmailUnconfirmedError = "email-not-confirmed";
 
     /// <summary>La empresa seleccionada cambió en otra pestaña.</summary>
-    public const string CompanyChangedError = "empresa-cambiada";
+    public const string CompanyChangedError = "company-changed";
 
     /// <summary>La operación requiere reautenticación.</summary>
-    public const string ReauthenticationRequired = "reautenticacion-requerida";
+    public const string ReauthenticationRequired = "reauthentication-required";
 
     /// <summary>La solicitud no procede de un origen autorizado.</summary>
-    public const string OriginNotAllowed = "origen-no-permitido";
+    public const string OriginNotAllowed = "origin-not-allowed";
 
     /// <summary>Índice de los textos fijos del catálogo por su código estable.</summary>
     private static readonly Dictionary<string, string> MessageCodes = BuildMessageCodes();

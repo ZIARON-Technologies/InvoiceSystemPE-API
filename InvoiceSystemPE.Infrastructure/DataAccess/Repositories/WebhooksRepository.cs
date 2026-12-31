@@ -6,54 +6,94 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 
-public sealed class WebhooksRepository(AppDbContext db) : IRepositorioWebhooks
+/// <summary>
+/// Implementación de <see cref="IWebhookRepository"/> con Entity Framework Core.
+/// </summary>
+public sealed class WebhooksRepository(AppDbContext db) : IWebhookRepository
 {
-    public Task<List<Webhook>> ListarAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<List<Webhook>> ListAsync(CancellationToken cancellationToken = default)
     {
-        return db.Webhooks.AsNoTracking().OrderBy(x => x.CreadoEl).ToListAsync(cancellationToken);
+        return db.Webhooks.AsNoTracking().OrderBy(x => x.CreatedAt).ToListAsync(cancellationToken);
     }
 
-    public Task<Webhook> ObtenerAsync(Guid idPublico, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Detalle con ítems, cuotas y estado en SUNAT.
+    /// </summary>
+    /// <param name="publicId">Identificador público del recurso.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task<Webhook> GetAsync(Guid publicId, CancellationToken cancellationToken = default)
     {
-        return db.Webhooks.FirstOrDefaultAsync(x => x.IdPublico == idPublico, cancellationToken);
+        return db.Webhooks.FirstOrDefaultAsync(x => x.PublicId == publicId, cancellationToken);
     }
 
-    public void Agregar(Webhook webhook)
+    /// <summary>
+    /// Registra un webhook nuevo (se guarda con SaveChanges).
+    /// </summary>
+    /// <param name="webhook">Webhook que se agrega.</param>
+    public void Add(Webhook webhook)
     {
         db.Webhooks.Add(webhook);
     }
 
-    public Task<List<Webhook>> ActivosParaEventoAsync(int empresaId, string evento, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Webhooks activos de la empresa suscritos al evento.
+    /// </summary>
+    /// <param name="companyId">Identificador interno de la empresa.</param>
+    /// <param name="eventItem">Nombre del evento.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Los webhooks.</returns>
+    public Task<List<Webhook>> ActiveForEventAsync(int companyId, string eventItem, CancellationToken cancellationToken = default)
     {
-        return db.Webhooks.Where(x => x.EmpresaId == empresaId && x.Activo && x.Eventos.Contains(evento)).ToListAsync(cancellationToken);
+        return db.Webhooks.Where(x => x.CompanyId == companyId && x.Active && x.Events.Contains(eventItem)).ToListAsync(cancellationToken);
     }
 
-    public void AgregarEntrega(WebhookEntrega entrega)
+    /// <summary>
+    /// Registra una entrega pendiente (se guarda con SaveChanges).
+    /// </summary>
+    /// <param name="delivery">Entrega que se agrega.</param>
+    public void AddDelivery(WebhookDelivery delivery)
     {
-        db.WebhooksEntregas.Add(entrega);
+        db.DeliveriesWebhooks.Add(delivery);
     }
 
-    public void Eliminar(Webhook webhook)
+    /// <summary>
+    /// Elimina un webhook con sus entregas (se guarda con SaveChanges).
+    /// </summary>
+    /// <param name="webhook">Webhook que se elimina.</param>
+    public void Delete(Webhook webhook)
     {
         db.Webhooks.Remove(webhook);
     }
 
-    public Task<List<WebhookEntrega>> RecientesAsync(long webhookId, int maximo, CancellationToken cancellationToken = default)
+    /// <summary>Últimas entregas de un webhook de la empresa activa, de la más reciente a la más antigua.</summary>
+    public Task<List<WebhookDelivery>> RecentAsync(long webhookId, int max, CancellationToken cancellationToken = default)
     {
-        return db.WebhooksEntregas.AsNoTracking().Where(x => x.WebhookId == webhookId).OrderByDescending(x => x.Id).Take(maximo).ToListAsync(cancellationToken);
+        return db.DeliveriesWebhooks.AsNoTracking().Where(x => x.WebhookId == webhookId).OrderByDescending(x => x.Id).Take(max).ToListAsync(cancellationToken);
     }
 
-    /// <inheritdoc />
-    public Task<List<WebhookEntrega>> PendientesAsync(DateTime ahoraUtc, int maximo, CancellationToken cancellationToken = default)
+    /// <summary>Entregas pendientes o por reintentar cuyo momento ya llegó (sin filtro de empresa, para el Worker).</summary>
+    public Task<List<WebhookDelivery>> PendingAsync(DateTime nowUtc, int max, CancellationToken cancellationToken = default)
     {
-        return db.WebhooksEntregas.IgnoreQueryFilters().Include(x => x.Webhook)
-            .Where(x => x.Webhook.Activo
-                && (x.Estado == Common.Enums.EstadoEntregaWebhook.Pendiente || x.Estado == Common.Enums.EstadoEntregaWebhook.Reintentando)
-                && (x.ProximoIntento == null || x.ProximoIntento <= ahoraUtc))
-            .OrderBy(x => x.Id).Take(maximo).ToListAsync(cancellationToken);
+        return db.DeliveriesWebhooks.IgnoreQueryFilters().Include(x => x.Webhook)
+            .Where(x => x.Webhook.Active
+                && (x.Status == Common.Enums.WebhookDeliveryStatus.Pending || x.Status == Common.Enums.WebhookDeliveryStatus.Retrying)
+                && (x.NextAttemptAt == null || x.NextAttemptAt <= nowUtc))
+            .OrderBy(x => x.Id).Take(max).ToListAsync(cancellationToken);
     }
 
-    public Task GuardarCambiosAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Guarda los cambios. Devuelve <c>false</c> si otro proceso modificó el comprobante al mismo tiempo (por ejemplo,
+    /// la API y el Worker intentando enviarlo a la vez); en ese caso no se guardó nada.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         return db.SaveChangesAsync(cancellationToken);
     }

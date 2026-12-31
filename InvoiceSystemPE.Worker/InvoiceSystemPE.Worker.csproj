@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
   <PropertyGroup>
+    <!-- Cada tipo y miembro público lleva su /// <summary>; si falta, el compilador avisa (CS1591). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TargetFramework>net11.0</TargetFramework>
     <!-- Mismos user-secrets que la WebAPI: comparten la cadena de conexión y las credenciales SUNAT. -->
     <UserSecretsId>6210f47e-50ca-49ab-98dd-7632316aedaf</UserSecretsId>

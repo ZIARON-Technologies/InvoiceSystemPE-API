@@ -1,0 +1,8 @@
+{{msgVerificationTitle}}
+
+{{msgVerificationIntro}}
+
+    {{code}}
+
+{{msgVerificationExpiry}}
+{{msgVerificationSafety}}

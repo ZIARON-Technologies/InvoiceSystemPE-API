@@ -13,8 +13,8 @@ public static partial class AppResponseCodes
             /// <summary>Código de la alerta Pending.</summary>
             public const string Pending = "DashboardAlerts.Pending";
 
-            /// <summary>Código de la alerta CertificateExpires.</summary>
-            public const string CertificateExpires = "DashboardAlerts.CertificateExpires";
+            /// <summary>Código de la alerta CertificateExpiresAt.</summary>
+            public const string CertificateExpiresAt = "DashboardAlerts.CertificateExpiresAt";
 
 
             /// <summary>Código del mensaje CertificateTitle.</summary>

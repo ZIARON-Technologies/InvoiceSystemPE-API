@@ -1,0 +1,9 @@
+{{title}}
+
+{{msgSecurityGreeting}}
+
+{{msgDateLabel}}: {{date}} ({{msgPeruTime}})
+{{msgOriginLabel}}: {{source}}
+
+{{msgSecurityAdviceText}}
+{{link}}
