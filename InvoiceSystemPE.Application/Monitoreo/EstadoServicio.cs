@@ -12,7 +12,7 @@ namespace InvoiceSystemPE.Application.Monitoreo;
 public sealed record EstadoServicio(string Status, string Version, DateTime TimestampUtc);
 
 /// <summary>Informa la disponibilidad de la aplicación y si sus dependencias responden.</summary>
-public sealed class EstadoServicioService(TimeProvider reloj, IVerificadorDependencias verificador) : IEstadoServicioService
+public sealed class EstadoServicioService(TimeProvider reloj, IVerificadorDependencias verificador, IVerificadorServiciosExternos serviciosExternos) : IEstadoServicioService
 {
     /// <summary>Estado cuando la aplicación o todas sus dependencias responden.</summary>
     private const string EstadoCorrecto = "OK";
@@ -54,6 +54,16 @@ public sealed class EstadoServicioService(TimeProvider reloj, IVerificadorDepend
         }
 
         return new ApiResponse<EstadoPreparacion>(false, null, AppResponseMessages.Availability.ServiceNotReady, ServicioNoDisponible, estado, messageCode: AppResponseCodes.Messages.Availability.ServiceNotReady);
+    }
+
+    /// <summary>Estado de los servicios externos; informativo, siempre responde 200.</summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>La hora de la comprobación y el estado de cada servicio.</returns>
+    public async Task<ApiResponse<ServiciosExternosVerificados>> ObtenerServiciosExternosAsync(CancellationToken cancellationToken = default)
+    {
+        var estado = await serviciosExternos.VerificarAsync(cancellationToken);
+
+        return ApiResponse<ServiciosExternosVerificados>.Ok(estado, AppResponseMessages.EndpointOperations.HealthExternalGet, AppResponseCodes.Messages.EndpointOperations.HealthExternalGet);
     }
 
     /// <summary>Lee la versión informativa del ensamblado y le quita los metadatos del commit.</summary>

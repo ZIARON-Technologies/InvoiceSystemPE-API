@@ -119,6 +119,16 @@ public class HealthEndpointTests
         }
     }
 
+    /// <summary>El estado de los servicios externos exige sesión (y el permiso de plataforma).</summary>
+    /// <returns>La tarea de la prueba.</returns>
+    [Test]
+    public async Task External_exige_sesion()
+    {
+        var response = await _client.GetAsync("/api/health/external");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+    }
+
     /// <summary>Verificador de prueba: la base de datos no responde.</summary>
     private sealed class VerificadorSinBase : IVerificadorDependencias
     {

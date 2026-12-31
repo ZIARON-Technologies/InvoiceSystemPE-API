@@ -61,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<IRepositorioSeguridadCuenta, SeguridadCuentaRepository>();
         services.AddScoped<IRegistroAuditoria, RegistroAuditoriaRepository>();
         services.AddScoped<IVerificadorDependencias, VerificadorDependencias>();
+        services.AddScoped<IVerificadorServiciosExternos, VerificadorServiciosExternos>();
         services.AddScoped<IRepositorioConsultaAuditoria, ConsultaAuditoriaRepository>();
         // Eventos técnicos (fallos, lentitud, errores del navegador): cola acotada y guardado en lotes en segundo plano.
         var observabilidad = configuration.GetSection(OpcionesObservabilidad.Seccion).Get<OpcionesObservabilidad>() ?? new OpcionesObservabilidad();
@@ -139,6 +140,8 @@ public static class DependencyInjection
         // Las rutas de consulta pueden contener documentos personales; no se registran las URL HTTP.
         services.AddHttpClient<IConsultaDocumentos, ConsultaDocumentosDecolecta>(c => c.Timeout = Timeout.InfiniteTimeSpan).RemoveAllLoggers();
         services.AddHttpClient();
+        // Comprobación de servicios externos: sin redirecciones ni registros de cada petición (solo importa si responden).
+        services.AddHttpClient(VerificadorServiciosExternos.ClienteHttp, c => c.Timeout = Timeout.InfiniteTimeSpan).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
 
         // Sesión Izipay sin redirecciones ni registros HTTP; todavía no está conectada al checkout.
         services.Configure<OpcionesSesionIzipay>(configuration.GetSection(OpcionesSesionIzipay.Seccion));

@@ -53,6 +53,9 @@ public static partial class AppResponseMessages
         /// <summary>Mensaje HealthReadyGet.</summary>
         public const string HealthReadyGet = "El servicio y sus dependencias están listos.";
 
+        /// <summary>Mensaje HealthExternalGet.</summary>
+        public const string HealthExternalGet = "Estado de los servicios externos consultado correctamente.";
+
 
         /// <summary>Mensaje SeguridadListarPermisos.</summary>
         public const string SeguridadListarPermisos = "Permisos consultados correctamente.";

@@ -178,5 +178,11 @@ public static partial class AppResponseMessages
 
         /// <summary>Plantilla de registro Message058.</summary>
         public const string Message058 = "La dependencia {Dependencia} no respondió a la verificación de preparación.";
+
+        /// <summary>Plantilla de registro Message059.</summary>
+        public const string Message059 = "El servicio externo {Servicio} respondió con el código HTTP {Estado}.";
+
+        /// <summary>Plantilla de registro Message060.</summary>
+        public const string Message060 = "El servicio externo {Servicio} no respondió (error de conexión o tiempo agotado).";
     }
 }

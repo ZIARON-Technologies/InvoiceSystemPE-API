@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Domain.Interfaces;
 
 namespace InvoiceSystemPE.Application.Monitoreo;
 
@@ -13,4 +14,9 @@ public interface IEstadoServicioService
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El estado de preparación con el detalle de cada dependencia.</returns>
     Task<ApiResponse<EstadoPreparacion>> ObtenerPreparacionAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Estado de los servicios externos; informativo, siempre responde 200.</summary>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>La hora de la comprobación y el estado de cada servicio.</returns>
+    Task<ApiResponse<ServiciosExternosVerificados>> ObtenerServiciosExternosAsync(CancellationToken cancellationToken = default);
 }

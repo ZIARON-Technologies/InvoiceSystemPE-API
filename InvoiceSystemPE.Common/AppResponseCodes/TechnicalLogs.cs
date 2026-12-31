@@ -180,6 +180,12 @@ public static partial class AppResponseCodes
 
             /// <summary>Código de Message058.</summary>
             public const string Message058 = "TechnicalLogs.Message058";
+
+            /// <summary>Código de Message059.</summary>
+            public const string Message059 = "TechnicalLogs.Message059";
+
+            /// <summary>Código de Message060.</summary>
+            public const string Message060 = "TechnicalLogs.Message060";
         }
     }
 }

@@ -300,6 +300,8 @@ Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:
 - **Salud:** `/api/health` indica que la API responde; `/api/health/ready` comprueba además sus dependencias (hoy, la
   base de datos) y responde 503 si alguna no responde, con el detalle en `metadata`. El despliegue solo envía tráfico a
   una versión nueva cuando `/ready` responde 200.
+  `/api/health/external` (solo personal de plataforma con el permiso de auditoría) informa si responden SUNAT, las
+  pasarelas, el correo y la consulta de RUC/DNI; es informativo, no decide el tráfico, y se reutiliza un minuto.
 - `main` y `develop` están protegidas: todo cambio entra por **pull request**, y cada PR ejecuta el CI
   (`.github/workflows/ci.yml`): compilación + pruebas.
 

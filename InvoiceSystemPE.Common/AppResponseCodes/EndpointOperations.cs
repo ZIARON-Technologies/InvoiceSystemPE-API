@@ -55,6 +55,9 @@ public static partial class AppResponseCodes
             /// <summary>Mensaje HealthReadyGet.</summary>
             public const string HealthReadyGet = "EndpointOperations.HealthReadyGet";
 
+            /// <summary>Mensaje HealthExternalGet.</summary>
+            public const string HealthExternalGet = "EndpointOperations.HealthExternalGet";
+
 
             /// <summary>Mensaje SeguridadListarPermisos.</summary>
             public const string SeguridadListarPermisos = "EndpointOperations.SeguridadListarPermisos";
