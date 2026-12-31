@@ -38,8 +38,10 @@ public static class CodigosProductoSunat
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public static int Cantidad {
-        get {
+    public static int Cantidad
+    {
+        get
+        {
             return CodigosCargados.Value.Count;
         }
     }
@@ -47,8 +49,10 @@ public static class CodigosProductoSunat
     /// <summary>
     /// Todos los códigos con su descripción (para la carga inicial de la tabla maestra).
     /// </summary>
-    public static IReadOnlyDictionary<string, string> Todos {
-        get {
+    public static IReadOnlyDictionary<string, string> Todos
+    {
+        get
+        {
             return CodigosCargados.Value;
         }
     }
@@ -92,17 +96,10 @@ public static class CodigosProductoSunat
     /// <returns>El resultado de la operación.</returns>
     public static bool EsValido(string codigo)
     {
-        if (codigo is null || codigo.Length != 8 || !codigo.All(char.IsAsciiDigit))
-        {
-            return false;
-        }
-
-        if (codigo is SinClasificar or Otros)
-        {
-            return true;
-        }
-
-        return !codigo.EndsWith("0000", StringComparison.Ordinal) && Existe(codigo);
+        return codigo is { Length: 8 }
+            && codigo.All(char.IsAsciiDigit)
+            && (codigo is SinClasificar or Otros
+                || (!codigo.EndsWith("0000", StringComparison.Ordinal) && Existe(codigo)));
     }
 
     /// <summary>
@@ -121,13 +118,12 @@ public static class CodigosProductoSunat
         var palabras = Normalizar(texto).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var esCodigo = palabras.Length == 1 && palabras[0].All(char.IsAsciiDigit);
 
-        return CodigosCargados.Value
+        return [.. CodigosCargados.Value
             .Where(x => esCodigo
                 ? x.Key.StartsWith(palabras[0], StringComparison.Ordinal)
                 : palabras.All(p => Normalizar(x.Value).Contains(p, StringComparison.Ordinal)))
             .OrderBy(x => x.Value.Length).ThenBy(x => x.Key, StringComparer.Ordinal)
-            .Take(maximo)
-            .ToList();
+            .Take(maximo)];
     }
 
     /// <summary>

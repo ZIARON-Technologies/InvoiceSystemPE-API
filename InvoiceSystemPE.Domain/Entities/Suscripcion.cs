@@ -51,10 +51,13 @@ public class Suscripcion : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Cuenta Cuenta { get; set; } = null!;
+    public Cuenta Cuenta { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Plan Plan { get; set; } = null!;
+    public Plan Plan { get; set; }
+
+    /// <summary>Condiciones del período pagado, cuando existe.</summary>
+    public PeriodoContratado PeriodoContratado { get; set; }
 }

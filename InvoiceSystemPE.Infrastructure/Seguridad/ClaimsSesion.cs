@@ -50,4 +50,7 @@ public static class ClaimsSesion
     /// por una reautenticación; las acciones críticas la exigen reciente.
     /// </summary>
     public const string Reautenticado = "reauth";
+
+    /// <summary>Indica que la reautenticación reciente incluyó un segundo factor.</summary>
+    public const string ReautenticadoConMfa = "reauth_mfa";
 }

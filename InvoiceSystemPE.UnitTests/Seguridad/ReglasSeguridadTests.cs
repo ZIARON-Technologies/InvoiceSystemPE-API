@@ -16,25 +16,29 @@ public class ReglasSeguridadTests
     [Test]
     public void Los_permisos_no_se_repiten_y_los_predefinidos_existen()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Permisos.Todos, Is.Unique);
             Assert.That(Permisos.Predefinidos.SelectMany(p => p.Permisos).Distinct(), Is.SubsetOf(Permisos.Todos));
             Assert.That(Permisos.Predefinidos.Count(p => p.EsAdministrador), Is.EqualTo(1));
             Assert.That(Permisos.Predefinidos.Single(p => p.EsAdministrador).Nombre, Is.EqualTo(Permisos.PerfilAdministrador));
-        });
+        }
     }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
     [Test]
-    public void Cada_cuenta_nace_con_los_tres_perfiles_predefinidos()
+    public void Cada_cuenta_nace_con_los_perfiles_predefinidos()
     {
         var perfiles = PerfilesPredefinidos.Crear();
 
-        Assert.That(perfiles.Select(p => p.Nombre), Is.EqualTo(new[] { "Administrador", "Emisor", "Solo lectura" }));
-        Assert.That(perfiles.Single(p => p.Nombre == "Solo lectura").Permisos.Select(p => p.Permiso), Has.None.EndsWith(".editar"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(perfiles.Select(p => p.Nombre), Is.EqualTo(["Administrador", "Vendedor", "Supervisor", "Contador", "Solo lectura"]));
+            Assert.That(perfiles.Single(p => p.Nombre == "Contador").Permisos.Select(p => p.Permiso), Has.None.Contains(".emitir"));
+            Assert.That(perfiles.Single(p => p.Nombre == "Solo lectura").Permisos.Select(p => p.Permiso), Has.None.EndsWith(".editar"));
+        }
     }
 
     /// <summary>
@@ -46,8 +50,11 @@ public class ReglasSeguridadTests
         var claves = Enumerable.Range(0, 50).Select(_ => ClavesTemporales.Generar()).ToList();
 
         Assert.That(claves, Is.Unique);
-        Assert.That(claves.Select(ReglasCuenta.ValidarClave), Is.All.Null);
-        Assert.That(claves.SelectMany(c => c), Has.None.AnyOf('0', 'O', '1', 'l', 'I'));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(claves.Select(ReglasCuenta.ValidarClave), Is.All.Null);
+            Assert.That(claves.SelectMany(c => c), Has.None.AnyOf('0', 'O', '1', 'l', 'I'));
+        }
     }
 
     /// <summary>

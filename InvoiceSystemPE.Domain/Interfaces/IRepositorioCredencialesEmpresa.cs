@@ -23,5 +23,8 @@ public interface IRepositorioCredencialesEmpresa
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task GuardarCambiosAsync(CancellationToken cancellationToken = default);
+    Task<bool> GuardarSiEmpresaActivaAsync(int empresaId, CancellationToken cancellationToken = default);
+
+    /// <summary>Comprueba que la empresa y su cuenta estén habilitadas.</summary>
+    Task<bool> EmpresaActivaAsync(int empresaId, CancellationToken cancellationToken = default);
 }

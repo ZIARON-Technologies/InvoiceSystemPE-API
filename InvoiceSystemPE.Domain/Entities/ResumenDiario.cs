@@ -22,7 +22,7 @@ public class ResumenDiario : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Identificador SUNAT: RC-AAAAMMDD-n.
     /// </summary>
-    public string Identificador { get; set; } = null!;
+    public string Identificador { get; set; }
 
     /// <summary>
     /// Fecha de emisión de los comprobantes incluidos.
@@ -92,7 +92,7 @@ public class ResumenDiario : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Empresa Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

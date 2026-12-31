@@ -1,10 +1,10 @@
 {{tipo}} {{serieNumero}}
 
-Hola, {{nombre}}. {{emisor}} te envía su {{tipoMinuscula}}. Adjuntamos el PDF (representación impresa) y el XML (el comprobante electrónico con validez legal).
+{{msgVoucherIntro}}
 
-Emisor: {{emisor}} (RUC {{ruc}})
-Comprobante: {{serieNumero}}
-Fecha de emisión: {{fecha}}
-Total: {{total}}
+{{msgIssuerLabel}}: {{emisor}} (RUC {{ruc}})
+{{msgVoucherLabel}}: {{serieNumero}}
+{{msgIssueDateLabel}}: {{fecha}}
+{{msgTotalLabel}}: {{total}}
 
-Puedes verificar el comprobante en la consulta de comprobantes electrónicos de SUNAT. Si tienes dudas sobre la compra, comunícate con {{emisor}}.
+{{msgVoucherAdvice}}

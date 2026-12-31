@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
@@ -60,7 +61,7 @@ public sealed class SeriesRepository(AppDbContext db) : IRepositorioSeries
             var numeros = await db.Database
                 .SqlQuery<int>($"UPDATE [Serie] SET [UltimoNumero] = [UltimoNumero] + 1 OUTPUT inserted.[UltimoNumero] AS [Value] WHERE [Id] = {serieId}")
                 .ToListAsync(cancellationToken);
-            return numeros.Count == 1 ? numeros[0] : throw new InvalidOperationException($"No existe la serie {serieId}.");
+            return numeros.Count == 1 ? numeros[0] : throw new InvalidOperationException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message009, (object)(serieId)));
         }
 
         var serie = await db.Series.FirstAsync(s => s.Id == serieId, cancellationToken);

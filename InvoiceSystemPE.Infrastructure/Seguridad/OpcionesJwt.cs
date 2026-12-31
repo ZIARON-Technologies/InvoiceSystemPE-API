@@ -1,8 +1,8 @@
-using System.Security.Cryptography;
-using System.Text;
-
+using InvoiceSystemPE.Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace InvoiceSystemPE.Infrastructure.Seguridad;
 
@@ -23,15 +23,18 @@ public sealed class OpcionesJwt
     /// </summary>
     private const int LargoMinimoClave = 32;
 
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
-    public string Emisor { get; init; } = "InvoiceSystemPE";
+    /// <summary>Nombre predeterminado del emisor y la audiencia.</summary>
+    private const string NombrePredeterminado = "InvoiceSystemPE";
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Audiencia { get; init; } = "InvoiceSystemPE";
+    public string Emisor { get; init; } = NombrePredeterminado;
+
+    /// <summary>
+    /// Ejecuta la operación correspondiente.
+    /// </summary>
+    public string Audiencia { get; init; } = NombrePredeterminado;
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -41,7 +44,7 @@ public sealed class OpcionesJwt
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public SymmetricSecurityKey ClaveFirma { get; init; } = null!;
+    public SymmetricSecurityKey ClaveFirma { get; init; }
 
     /// <summary>
     /// true si la clave se generó al arrancar (solo en desarrollo): las sesiones no sobreviven a un reinicio.
@@ -65,7 +68,7 @@ public sealed class OpcionesJwt
         {
             if (!esDesarrollo)
             {
-                throw new InvalidOperationException("Falta la clave de firma de los tokens (Jwt:Clave). Configúrela en Key Vault o en variables de entorno.");
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message105);
             }
 
             clave = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
@@ -74,13 +77,13 @@ public sealed class OpcionesJwt
 
         if (Encoding.UTF8.GetByteCount(clave) < LargoMinimoClave)
         {
-            throw new InvalidOperationException($"La clave Jwt:Clave debe tener al menos {LargoMinimoClave} caracteres.");
+            throw new InvalidOperationException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message014, (object)(LargoMinimoClave)));
         }
 
         return new OpcionesJwt
         {
-            Emisor = seccion["Emisor"] ?? "InvoiceSystemPE",
-            Audiencia = seccion["Audiencia"] ?? "InvoiceSystemPE",
+            Emisor = seccion["Emisor"] ?? NombrePredeterminado,
+            Audiencia = seccion["Audiencia"] ?? NombrePredeterminado,
             MinutosAcceso = int.TryParse(seccion["MinutosAcceso"], out var minutos) && minutos > 0 ? minutos : 15,
             ClaveFirma = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(clave)),
             ClaveTemporal = temporal

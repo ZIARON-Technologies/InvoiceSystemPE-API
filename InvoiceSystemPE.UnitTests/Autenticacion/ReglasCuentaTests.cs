@@ -46,4 +46,43 @@ public class ReglasCuentaTests
     {
         Assert.That(ReglasCuenta.NormalizarCorreo("  Wilmer@Ejemplo.PE "), Is.EqualTo("wilmer@ejemplo.pe"));
     }
+
+    /// <summary>
+    /// El apellido paterno y el materno son obligatorios.
+    /// </summary>
+    /// <param name="paterno">Apellido paterno.</param>
+    /// <param name="materno">Apellido materno.</param>
+    /// <param name="esperados">Campos con error, separados por coma.</param>
+    [TestCase("Gómez", "Prado", "")]
+    [TestCase("Gómez", null, "apellidoMaterno")]
+    [TestCase("Gómez", "  ", "apellidoMaterno")]
+    [TestCase("", "Prado", "apellidoPaterno")]
+    [TestCase("  ", null, "apellidoPaterno,apellidoMaterno")]
+    public void Pide_los_dos_apellidos(string paterno, string materno, string esperados)
+    {
+        var errores = new Dictionary<string, string>();
+
+        ReglasCuenta.ValidarApellidos(errores, paterno, materno, "tu");
+
+        Assert.That(errores.Keys, Is.EquivalentTo(esperados.Split(',', StringSplitOptions.RemoveEmptyEntries)));
+    }
+
+    /// <summary>
+    /// Campos de los apellidos, ambos obligatorios.
+    /// </summary>
+    private static readonly string[] ApellidosObligatorios = ["apellidoPaterno", "apellidoMaterno"];
+
+    /// <summary>
+    /// Ningún apellido pasa de 80 caracteres.
+    /// </summary>
+    [Test]
+    public void Limita_el_largo_de_ambos_apellidos()
+    {
+        var errores = new Dictionary<string, string>();
+        var largo = new string('a', ReglasCuenta.NombreMaximo + 1);
+
+        ReglasCuenta.ValidarApellidos(errores, largo, largo, "su");
+
+        Assert.That(errores.Keys, Is.EquivalentTo(ApellidosObligatorios));
+    }
 }

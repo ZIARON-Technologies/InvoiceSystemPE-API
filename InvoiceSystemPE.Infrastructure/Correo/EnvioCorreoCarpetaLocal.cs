@@ -1,6 +1,6 @@
-using System.Text;
-
+using InvoiceSystemPE.Common;
 using Microsoft.Extensions.Logging;
+using System.Text;
 
 namespace InvoiceSystemPE.Infrastructure.Correo;
 
@@ -31,6 +31,9 @@ public sealed class EnvioCorreoCarpetaLocal(OpcionesEnvioCorreo opciones, TimePr
             await File.WriteAllBytesAsync(Path.Combine(destino, Path.GetFileName(adjunto.NombreArchivo)), adjunto.Contenido, cancellationToken);
         }
 
-        logger.LogInformation("Correo de desarrollo ({Plantilla}) guardado en {Carpeta}", correo.Plantilla, destino);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(AppResponseMessages.TechnicalLogs.Message021, correo.Plantilla, destino);
+        }
     }
 }

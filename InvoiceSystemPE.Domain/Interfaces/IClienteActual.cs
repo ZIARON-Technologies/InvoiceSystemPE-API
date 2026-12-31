@@ -11,4 +11,10 @@ public interface IClienteActual
 
     /// <summary>Agente del navegador (User-Agent).</summary>
     string Navegador { get; }
+
+    /// <summary>Identificador de seguimiento de la solicitud o del ciclo actual (el mismo que se muestra en un error 500).</summary>
+    string Correlacion => null;
+
+    /// <summary>Usuario autenticado según el token (nunca según datos enviados por el cliente).</summary>
+    Guid? UsuarioIdPublico => null;
 }

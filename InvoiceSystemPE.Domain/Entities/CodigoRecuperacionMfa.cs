@@ -10,11 +10,11 @@ public class CodigoRecuperacionMfa
     public int UsuarioId { get; set; }
 
     /// <summary>Hash SHA-256 del código entregado una sola vez.</summary>
-    public string HashCodigo { get; set; } = null!;
+    public string HashCodigo { get; set; }
 
     /// <summary>Fecha UTC en que el código fue usado; nula mientras siga disponible.</summary>
     public DateTime? UsadoEl { get; set; }
 
     /// <summary>Usuario propietario.</summary>
-    public Usuario Usuario { get; set; } = null!;
+    public Usuario Usuario { get; set; }
 }

@@ -29,7 +29,7 @@ public sealed class OpcionesSunat
 
     /// <summary>
     /// Algoritmo de la firma: <c>SHA1</c> (RSA-SHA1, el de los ejemplos del Manual del programador de SUNAT) o
-    /// <c>SHA256</c>. Ver <c>docs/ETAPA-2-CONTEXTO.md</c>, sección "Firma".
+    /// <c>SHA256</c>. Ver <c>docs/EMISION-SUNAT.md</c>, sección 2.2.
     /// </summary>
     public string AlgoritmoFirma { get; set; }
 }

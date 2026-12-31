@@ -61,3 +61,12 @@ dotnet run --project InvoiceSystemPE.WebAPI -- soporte restablecer-acceso --corr
 - Cerrar el ticket con: quién pidió, qué se verificó (sin copiar el documento de identidad), hora del restablecimiento
   y quién lo ejecutó.
 - Si hubo sospecha de suplantación, revisar la "Actividad reciente" de la cuenta y la auditoría de la empresa.
+# Inicialización de permisos de plataforma
+
+La inicialización del primer administrador es una operación de servidor, no un endpoint público. Solo funciona si nunca se registró el permiso de administración de plataforma y el usuario indicado está activo con MFA configurado. Registrar un ticket y ejecutar con una identidad de operaciones autorizada; no pasar contraseñas ni secretos por la consola:
+
+```powershell
+dotnet run --project InvoiceSystemPE.WebAPI -- soporte inicializar-plataforma --usuario ID_PUBLICO_USUARIO --ticket TICKET_REFERENCIA --operador IDENTIFICADOR_OPERADOR
+```
+
+La acción queda auditada. El permiso inicial únicamente administra asignaciones; no puede asignarse permisos a sí mismo. Para separación de funciones, un segundo usuario activo con MFA debe recibir el permiso de administración y después otro administrador puede asignar las capacidades operativas necesarias. La revocación se consulta en base de datos en cada operación. No ejecutar este procedimiento sin verificar la identidad, el ticket y el acceso al servidor. La recuperación si todos los administradores pierden acceso requiere un procedimiento operativo separado, aún pendiente.

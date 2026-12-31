@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Validacion;
 
@@ -19,6 +20,21 @@ public static class ReglasCliente
         [TipoDocumentoIdentidad.Pasaporte] = "Pasaporte"
     };
 
+    /// <summary>Identifica la regla incumplida para el número de documento.</summary>
+    /// <param name="mensaje">Mensaje de validación.</param>
+    /// <returns>Código estable de la regla reconocida.</returns>
+    public static string CodigoError(string mensaje)
+    {
+        return mensaje switch
+        {
+            AppResponseMessages.CustomerValidation.InvalidRuc => AppResponseCodes.Messages.CustomerValidation.InvalidRuc,
+            AppResponseMessages.CustomerValidation.RucLength => AppResponseCodes.Messages.CustomerValidation.RucLength,
+            AppResponseMessages.CustomerValidation.DniLength => AppResponseCodes.Messages.CustomerValidation.DniLength,
+            AppResponseMessages.CustomerValidation.DocumentCharacters => AppResponseCodes.Messages.CustomerValidation.DocumentCharacters,
+            _ => null
+        };
+    }
+
     /// <summary>
     /// Número limpio (sin espacios, en mayúsculas) y el error si no cumple el formato del tipo.
     /// </summary>
@@ -31,10 +47,10 @@ public static class ReglasCliente
         string error = tipo switch
         {
             TipoDocumentoIdentidad.Ruc when !Ruc.EsValido(limpio) =>
-                limpio.Length == 11 ? "El RUC no es válido: revisa los dígitos." : "El RUC debe tener 11 dígitos.",
-            TipoDocumentoIdentidad.Dni when limpio.Length != 8 || !limpio.All(char.IsAsciiDigit) => "El DNI debe tener 8 dígitos.",
+                limpio.Length == 11 ? AppResponseMessages.CustomerValidation.InvalidRuc : AppResponseMessages.CustomerValidation.RucLength,
+            TipoDocumentoIdentidad.Dni when limpio.Length != 8 || !limpio.All(char.IsAsciiDigit) => AppResponseMessages.CustomerValidation.DniLength,
             TipoDocumentoIdentidad.CarnetExtranjeria or TipoDocumentoIdentidad.Pasaporte
-                when limpio.Length is 0 or > 12 || !limpio.All(char.IsAsciiLetterOrDigit) => "Escribe hasta 12 letras o números.",
+                when limpio.Length is 0 or > 12 || !limpio.All(char.IsAsciiLetterOrDigit) => AppResponseMessages.CustomerValidation.DocumentCharacters,
             _ => null
         };
 

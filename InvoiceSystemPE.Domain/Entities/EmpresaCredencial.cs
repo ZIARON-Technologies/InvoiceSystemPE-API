@@ -3,8 +3,8 @@ using InvoiceSystemPE.Domain.Interfaces;
 namespace InvoiceSystemPE.Domain.Entities;
 
 /// <summary>
-/// Referencias a las credenciales de la empresa. Aquí NUNCA se guarda el certificado,
-/// su contraseña ni la clave SOL: solo el nombre del secreto en Key Vault.
+/// Referencias a las credenciales de la empresa. Aquí NUNCA se guarda el certificado, su contraseña ni la clave SOL:
+/// solo el nombre de cada secreto en <see cref="Interfaces.IAlmacenSecretos"/> (tabla <c>Secreto</c> cifrada o Key Vault).
 /// </summary>
 public class EmpresaCredencial : EntidadAuditable, IPerteneceAEmpresa
 {
@@ -25,12 +25,12 @@ public class EmpresaCredencial : EntidadAuditable, IPerteneceAEmpresa
     public string UsuarioSol { get; set; }
 
     /// <summary>
-    /// Nombre del secreto en Key Vault con la clave SOL.
+    /// Nombre del secreto con la clave SOL.
     /// </summary>
     public string SecretoClaveSol { get; set; }
 
     /// <summary>
-    /// Nombre del secreto en Key Vault con el certificado (.pfx) y su contraseña.
+    /// Nombre del secreto con el certificado (.pfx en Base64); su contraseña va en el mismo nombre con <c>-clave</c>.
     /// </summary>
     public string SecretoCertificado { get; set; }
 
@@ -52,5 +52,5 @@ public class EmpresaCredencial : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Empresa Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; }
 }

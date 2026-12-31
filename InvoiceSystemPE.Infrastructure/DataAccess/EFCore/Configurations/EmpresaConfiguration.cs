@@ -25,6 +25,7 @@ public class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
         builder.Property(x => x.Distrito).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Ubigeo).CodigoFijo(6);
         builder.Property(x => x.CodigoEstablecimiento).CodigoFijo(4);
+        builder.Property(x => x.CuentaDetracciones).Ascii(30);
         builder.Property(x => x.Correo).HasMaxLength(254);
         builder.Property(x => x.Telefono).Ascii(20);
         builder.Property(x => x.SitioWeb).HasMaxLength(200);

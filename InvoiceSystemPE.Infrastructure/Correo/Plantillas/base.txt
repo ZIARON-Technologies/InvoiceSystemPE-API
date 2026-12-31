@@ -1,7 +1,7 @@
-{{marca}} · Facturación electrónica
+{{marca}} - {{msgBrandTagline}}
 
 {{contenido}}
 
 --
-Este es un mensaje automático de {{marca}}; por favor, no lo respondas.{{soporte}}
-{{marca}} es un producto de {{empresa}}.
+{{msgAutomatedNotice}}{{soporte}}
+{{msgProductNotice}}

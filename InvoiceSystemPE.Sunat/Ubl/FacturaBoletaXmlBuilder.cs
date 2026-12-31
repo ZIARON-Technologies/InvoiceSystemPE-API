@@ -1,16 +1,16 @@
-using System.Globalization;
-using System.Xml.Linq;
-
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
+using System.Globalization;
+using System.Xml.Linq;
 
 namespace InvoiceSystemPE.Sunat.Ubl;
 
 /// <summary>
 /// Genera el XML UBL 2.1 de una factura, boleta, nota de crédito o nota de débito a partir de un comprobante ya calculado.
 /// El XML sale sin firma: la firma digital se agrega después dentro de <c>ext:UBLExtensions</c>.
-/// Estructura y reglas: <c>docs/ETAPA-1-CONTEXTO.md</c> y <c>docs/sunat/REGLAS-FACTURA.md</c>.
+/// Estructura y reglas: <c>docs/EMISION-SUNAT.md</c> y <c>docs/sunat/REGLAS-FACTURA.md</c>.
 /// </summary>
 public static class FacturaBoletaXmlBuilder
 {
@@ -94,13 +94,13 @@ public static class FacturaBoletaXmlBuilder
 
         if (comprobante.TipoDocumento is not (TipoDocumento.Factura or TipoDocumento.Boleta or TipoDocumento.NotaCredito or TipoDocumento.NotaDebito))
         {
-            throw new ArgumentException($"Este generador no admite el tipo '{comprobante.TipoDocumento}'.", nameof(comprobante));
+            throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message019, (object)(comprobante.TipoDocumento)), nameof(comprobante));
         }
 
         var items = comprobante.Items.OrderBy(i => i.Orden).ToList();
         if (items.Count == 0)
         {
-            throw new ArgumentException("El comprobante no tiene ítems.", nameof(comprobante));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message117, nameof(comprobante));
         }
 
         var moneda = comprobante.Moneda;
@@ -111,6 +111,7 @@ public static class FacturaBoletaXmlBuilder
             _ => (FacturaNs, "Invoice", "InvoiceTypeCode", "InvoiceLine", "InvoicedQuantity")
         };
 
+#pragma warning disable S1192
         var raiz = new XElement(espacioNombre + nombreRaiz,
             new XAttribute(XNamespace.Xmlns + "cac", Cac),
             new XAttribute(XNamespace.Xmlns + "cbc", Cbc),
@@ -130,47 +131,61 @@ public static class FacturaBoletaXmlBuilder
             Leyendas(comprobante),
             new XElement(Cbc + "DocumentCurrencyCode", moneda),
             ReferenciaNota(comprobante),
+            ReferenciasAnticipos(comprobante, empresa),
             Firma(empresa),
             Emisor(empresa),
             Adquiriente(comprobante),
+            MedioPagoDetraccion(comprobante),
+            TerminosDetraccionPercepcion(comprobante),
             FormaDePago(comprobante),
+            PagosAnticipados(comprobante),
             DescuentoGlobal(comprobante, items),
+            DescuentosAnticipos(comprobante),
+            CargoPercepcion(comprobante),
+            DescuentoRetencion(comprobante),
             TotalTributos(comprobante, items),
             new XElement(Cac + (comprobante.TipoDocumento == TipoDocumento.NotaDebito ? "RequestedMonetaryTotal" : "LegalMonetaryTotal"),
                 Monto("LineExtensionAmount", TotalValorVenta(comprobante), moneda),
-                Monto("TaxInclusiveAmount", TotalValorVenta(comprobante) + comprobante.TotalImpuestos, moneda),
+                Monto("TaxInclusiveAmount", PrecioVenta(comprobante), moneda),
+                comprobante.TotalAnticipos > 0 ? Monto("PrepaidAmount", comprobante.TotalAnticipos, moneda) : null,
                 Monto("PayableAmount", comprobante.Total, moneda)),
             items.Select(i => Linea(i, moneda, nombreLinea, nombreCantidad)));
+#pragma warning restore S1192
 
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), raiz);
     }
 
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// Referencia de una nota al comprobante que modifica (motivo y documento). Vacío si no es una nota.
     /// </summary>
-    /// <param name="c">Valor de entrada 'c'.</param>
-    /// <returns>El resultado de la operación.</returns>
-    private static IEnumerable<XElement> ReferenciaNota(Comprobante c)
+    /// <param name="c">Comprobante que se genera.</param>
+    /// <returns>Los elementos de la referencia.</returns>
+    private static XElement[] ReferenciaNota(Comprobante c)
     {
         if (!TipoDocumento.EsNota(c.TipoDocumento))
         {
-            yield break;
+            return [];
         }
 
         if (c.DocModificadoTipo is null || c.DocModificadoSerie is null || c.DocModificadoNumero is null
             || c.MotivoCodigo is null || c.MotivoDescripcion is null)
         {
-            throw new ArgumentException("Una nota debe tener documento modificado, motivo y sustento.", nameof(c));
+            throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message118, nameof(c));
         }
 
-        yield return new XElement(Cac + "DiscrepancyResponse",
-            new XElement(Cbc + "ReferenceID", $"{c.DocModificadoSerie}-{c.DocModificadoNumero.Value.ToString(CultureInfo.InvariantCulture)}"),
-            new XElement(Cbc + "ResponseCode", c.MotivoCodigo),
-            new XElement(Cbc + "Description", new XCData(c.MotivoDescripcion)));
-        yield return new XElement(Cac + "BillingReference",
-            new XElement(Cac + "InvoiceDocumentReference",
-                new XElement(Cbc + "ID", $"{c.DocModificadoSerie}-{c.DocModificadoNumero.Value.ToString(CultureInfo.InvariantCulture)}"),
-                new XElement(Cbc + "DocumentTypeCode", c.DocModificadoTipo)));
+        var documento = $"{c.DocModificadoSerie}-{c.DocModificadoNumero.Value.ToString(CultureInfo.InvariantCulture)}";
+
+        return
+        [
+            new XElement(Cac + "DiscrepancyResponse",
+                new XElement(Cbc + "ReferenceID", documento),
+                new XElement(Cbc + "ResponseCode", c.MotivoCodigo),
+                new XElement(Cbc + "Description", new XCData(c.MotivoDescripcion))),
+            new XElement(Cac + "BillingReference",
+                new XElement(Cac + "InvoiceDocumentReference",
+                    new XElement(Cbc + "ID", documento),
+                    new XElement(Cbc + "DocumentTypeCode", c.DocModificadoTipo)))
+        ];
     }
 
     /// <summary>
@@ -178,6 +193,152 @@ public static class FacturaBoletaXmlBuilder
     /// </summary>
     /// <param name="c">Valor de entrada 'c'.</param>
     /// <returns>El resultado de la operación.</returns>
+    private static decimal PrecioVenta(Comprobante c)
+    {
+        // Con anticipos, el precio de venta lleva el IGV de la base completa (ERR-3279); sin ellos, es el valor de venta
+        // más los impuestos.
+        return c.TotalAnticipos > 0 && c.TotalPrecioVenta > 0 ? c.TotalPrecioVenta : TotalValorVenta(c) + c.TotalImpuestos;
+    }
+
+    private static IEnumerable<XElement> ReferenciasAnticipos(Comprobante c, Empresa empresa)
+    {
+        foreach (var anticipo in c.Anticipos.OrderBy(a => a.Orden))
+        {
+#pragma warning disable S1192
+            yield return new XElement(Cac + "AdditionalDocumentReference",
+                new XElement(Cbc + "ID", anticipo.SerieNumero),
+                new XElement(Cbc + "DocumentTypeCode",
+                    new XAttribute("listAgencyName", "PE:SUNAT"),
+                    new XAttribute("listName", "Documento Relacionado"),
+                    new XAttribute("listURI", "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo12"),
+                    anticipo.TipoDocumento),
+                new XElement(Cbc + "DocumentStatusCode",
+                    new XAttribute("listName", "Anticipo"),
+                    new XAttribute("listAgencyName", "PE:SUNAT"),
+                    anticipo.Orden.ToString(CultureInfo.InvariantCulture)),
+                new XElement(Cac + "IssuerParty",
+                    new XElement(Cac + "PartyIdentification",
+                        new XElement(Cbc + "ID", new XAttribute("schemeID", TipoDocumentoIdentidad.Ruc), empresa.Ruc))));
+#pragma warning restore S1192
+        }
+    }
+
+    private static XElement MedioPagoDetraccion(Comprobante c)
+    {
+        if (string.IsNullOrWhiteSpace(c.DetraccionCodigo))
+        {
+            return null;
+        }
+
+        return new XElement(Cac + "PaymentMeans",
+            new XElement(Cbc + "ID", "Detraccion"),
+            new XElement(Cbc + "PaymentMeansCode",
+                new XAttribute("listAgencyName", "PE:SUNAT"),
+                new XAttribute("listName", "Medio de pago"),
+                new XAttribute("listURI", "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo59"),
+                c.DetraccionMedioPago ?? "001"),
+            new XElement(Cac + "PayeeFinancialAccount", new XElement(Cbc + "ID", c.DetraccionCuenta)));
+    }
+
+    private static IEnumerable<XElement> TerminosDetraccionPercepcion(Comprobante c)
+    {
+        if (!string.IsNullOrWhiteSpace(c.DetraccionCodigo) && c.DetraccionMonto is { } detraccion)
+        {
+#pragma warning disable S1192
+            yield return new XElement(Cac + "PaymentTerms",
+                new XElement(Cbc + "ID", "Detraccion"),
+                new XElement(Cbc + "PaymentMeansID",
+                    new XAttribute("schemeName", "Codigo de detraccion"),
+                    new XAttribute("schemeAgencyName", "PE:SUNAT"),
+                    new XAttribute("schemeURI", "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo54"),
+                    c.DetraccionCodigo),
+                new XElement(Cbc + "PaymentPercent", (c.DetraccionPorcentaje ?? 0m).ToString("0.00###", CultureInfo.InvariantCulture)),
+                Monto("Amount", detraccion, Moneda.Soles));
+#pragma warning restore S1192
+        }
+
+        if (!string.IsNullOrWhiteSpace(c.PercepcionCodigo) && c.PercepcionTotal is { } totalPercepcion)
+        {
+            yield return new XElement(Cac + "PaymentTerms",
+                new XElement(Cbc + "ID", "Percepcion"),
+                Monto("Amount", totalPercepcion, Moneda.Soles));
+        }
+    }
+
+    private static IEnumerable<XElement> PagosAnticipados(Comprobante c)
+    {
+        foreach (var anticipo in c.Anticipos.OrderBy(a => a.Orden))
+        {
+            yield return new XElement(Cac + "PrepaidPayment",
+                new XElement(Cbc + "ID", new XAttribute("schemeName", "Anticipo"), new XAttribute("schemeAgencyName", "PE:SUNAT"), anticipo.Orden.ToString(CultureInfo.InvariantCulture)),
+                Monto("PaidAmount", anticipo.Total, c.Moneda),
+                new XElement(Cbc + "PaidDate", anticipo.FechaPago.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+        }
+    }
+
+    private static IEnumerable<XElement> DescuentosAnticipos(Comprobante c)
+    {
+        foreach (var anticipo in c.Anticipos.OrderBy(a => a.Orden))
+        {
+            foreach (var (codigo, monto) in new[]
+            {
+                (CargoDescuento.AnticipoGravado, anticipo.Gravado),
+                (CargoDescuento.AnticipoExonerado, anticipo.Exonerado),
+                (CargoDescuento.AnticipoInafecto, anticipo.Inafecto)
+            })
+            {
+                if (monto > 0)
+                {
+#pragma warning disable S1192
+                    yield return new XElement(Cac + "AllowanceCharge",
+                        new XElement(Cbc + "ChargeIndicator", "false"),
+                        CodigoCargo(codigo),
+                        Monto("Amount", monto, c.Moneda));
+#pragma warning restore S1192
+                }
+            }
+        }
+    }
+
+    private static XElement CargoPercepcion(Comprobante c)
+    {
+        if (string.IsNullOrWhiteSpace(c.PercepcionCodigo) || c.PercepcionMonto is not { } monto || c.PercepcionBase is not { } baseSoles)
+        {
+            return null;
+        }
+
+        return new XElement(Cac + "AllowanceCharge",
+            new XElement(Cbc + "ChargeIndicator", "true"),
+            CodigoCargo(c.PercepcionCodigo),
+            new XElement(Cbc + "MultiplierFactorNumeric", ((c.PercepcionPorcentaje ?? 0m) / 100m).ToString("0.00000", CultureInfo.InvariantCulture)),
+            Monto("Amount", monto, Moneda.Soles),
+            Monto("BaseAmount", baseSoles, Moneda.Soles));
+    }
+
+    private static XElement DescuentoRetencion(Comprobante c)
+    {
+        if (c.RetencionMonto is not { } monto || c.RetencionBase is not { } importe)
+        {
+            return null;
+        }
+
+        return new XElement(Cac + "AllowanceCharge",
+            new XElement(Cbc + "ChargeIndicator", "false"),
+            CodigoCargo(CargoDescuento.RetencionIgv),
+            new XElement(Cbc + "MultiplierFactorNumeric", ((c.RetencionPorcentaje ?? 0m) / 100m).ToString("0.00000", CultureInfo.InvariantCulture)),
+            Monto("Amount", monto, c.Moneda),
+            Monto("BaseAmount", importe, c.Moneda));
+    }
+
+    private static XElement CodigoCargo(string codigo)
+    {
+        return new XElement(Cbc + "AllowanceChargeReasonCode",
+            new XAttribute("listAgencyName", "PE:SUNAT"),
+            new XAttribute("listName", "Cargo/descuento"),
+            new XAttribute("listURI", "urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo53"),
+            codigo);
+    }
+
     private static decimal TotalValorVenta(Comprobante c)
     {
         return c.TotalGravado + c.TotalExonerado + c.TotalInafecto + c.TotalExportacion;
@@ -192,9 +353,24 @@ public static class FacturaBoletaXmlBuilder
     {
         yield return Nota(Leyenda.MontoEnLetras, c.MontoEnLetras);
 
-        if (c.TotalGratuito > 0 && c.Total == 0)
+        if (c.TotalGratuito > 0 && c.Total == 0 && c.TotalAnticipos == 0)
         {
             yield return Nota(Leyenda.TransferenciaGratuita, "TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE");
+        }
+
+        if (c.TipoDocumento != TipoDocumento.Factura)
+        {
+            yield break;
+        }
+
+        if (!string.IsNullOrWhiteSpace(c.DetraccionCodigo))
+        {
+            yield return Nota(Leyenda.OperacionSujetaDetraccion, "Operación sujeta a detracción");
+        }
+
+        if (!string.IsNullOrWhiteSpace(c.PercepcionCodigo))
+        {
+            yield return Nota(Leyenda.ComprobantePercepcion, "COMPROBANTE DE PERCEPCIÓN");
         }
     }
 
@@ -259,6 +435,11 @@ public static class FacturaBoletaXmlBuilder
     /// <returns>El resultado de la operación.</returns>
     private static XElement Adquiriente(Comprobante c)
     {
+        // En una exportación el cliente está en el exterior: no se informa Perú como país.
+        var pais = TipoOperacion.EsExportacion(c.TipoOperacion)
+            ? null
+            : new XElement(Cac + "Country", new XElement(Cbc + "IdentificationCode", "PE"));
+
         return new(Cac + "AccountingCustomerParty",
             new XElement(Cac + "Party",
                 new XElement(Cac + "PartyIdentification",
@@ -269,7 +450,7 @@ public static class FacturaBoletaXmlBuilder
                         ? null
                         : new XElement(Cac + "RegistrationAddress",
                             new XElement(Cac + "AddressLine", new XElement(Cbc + "Line", new XCData(c.ClienteDireccion))),
-                            new XElement(Cac + "Country", new XElement(Cbc + "IdentificationCode", "PE"))))));
+                            pais))));
     }
 
     /// <summary>
@@ -363,9 +544,10 @@ public static class FacturaBoletaXmlBuilder
         var moneda = c.Moneda;
         var total = new XElement(Cac + "TaxTotal", Monto(TaxAmount, c.TotalImpuestos, moneda));
 
+        // Los anticipos descontados reducen la base de cada tributo (ERR-3277, ERR-3275 y ERR-3274).
         if (c.TotalGravado > 0)
         {
-            total.Add(Subtotal(Tributo.Igv, c.TotalGravado, c.TotalIgv, moneda));
+            total.Add(Subtotal(Tributo.Igv, c.TotalGravado - c.AnticiposGravado, c.TotalIgv, moneda));
         }
 
         if (c.TotalExportacion > 0)
@@ -375,12 +557,12 @@ public static class FacturaBoletaXmlBuilder
 
         if (c.TotalInafecto > 0)
         {
-            total.Add(Subtotal(Tributo.Inafecto, c.TotalInafecto, 0m, moneda));
+            total.Add(Subtotal(Tributo.Inafecto, c.TotalInafecto - c.AnticiposInafecto, 0m, moneda));
         }
 
         if (c.TotalExonerado > 0)
         {
-            total.Add(Subtotal(Tributo.Exonerado, c.TotalExonerado, 0m, moneda));
+            total.Add(Subtotal(Tributo.Exonerado, c.TotalExonerado - c.AnticiposExonerado, 0m, moneda));
         }
 
         if (c.TotalGratuito > 0)

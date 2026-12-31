@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 namespace InvoiceSystemPE.Application.Autenticacion;
 
 /// <summary>Opciones no sensibles del flujo de correo (sección <c>Correo</c>).</summary>
@@ -9,8 +10,14 @@ public sealed class OpcionesCorreo
     /// <summary>Exige confirmar la dirección antes de iniciar sesión.</summary>
     public bool RequiereConfirmacion { get; init; }
 
-    /// <summary>Duración máxima de los enlaces de confirmación y recuperación.</summary>
+    /// <summary>Duración de los enlaces de confirmación de correo y de invitación a un usuario nuevo.</summary>
     public int MinutosVigenciaToken { get; init; } = 60;
+
+    /// <summary>
+    /// Duración del enlace para recuperar la contraseña. Es corta porque da acceso a la cuenta; además el enlace deja de
+    /// servir al cambiar la contraseña, al pedir otro enlace, o al cambiarla desde el perfil.
+    /// </summary>
+    public int MinutosVigenciaRecuperacion { get; init; } = 15;
 
     /// <summary>Duración del código corto de recuperación enviado por correo.</summary>
     public int MinutosVigenciaCodigo { get; init; } = 15;
@@ -27,19 +34,19 @@ public sealed class OpcionesCorreo
     /// <summary>Comprueba que las vigencias y los intentos estén en rangos seguros.</summary>
     public void Validar()
     {
-        if (MinutosVigenciaToken is < 5 or > 1440)
+        if (MinutosVigenciaToken is < 5 or > 1440 || MinutosVigenciaRecuperacion is < 5 or > 60)
         {
-            throw new InvalidOperationException("Correo:MinutosVigenciaToken debe estar entre 5 y 1440.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message003);
         }
 
         if (MinutosVigenciaCodigo is < 5 or > 60 || IntentosCodigo is < 3 or > 10)
         {
-            throw new InvalidOperationException("Correo:MinutosVigenciaCodigo debe estar entre 5 y 60 e IntentosCodigo entre 3 y 10.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message004);
         }
 
         if (EnviosPorHora is < 2 or > 20)
         {
-            throw new InvalidOperationException("Correo:EnviosPorHora debe estar entre 2 y 20.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message005);
         }
     }
 }

@@ -1,6 +1,5 @@
-using System.Reflection;
-
 using InvoiceSystemPE.Common.Catalogs;
+using System.Reflection;
 
 namespace InvoiceSystemPE.UnitTests.Catalogs;
 
@@ -14,12 +13,12 @@ public class CatalogosSunatTests
     [Test]
     public void Carga_los_catalogos_del_anexo_8()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(CatalogosSunat.Todos, Has.Count.GreaterThanOrEqualTo(30));
             Assert.That(CatalogosSunat.Fuente, Does.Contain("Reglas de validación"));
             Assert.That(CatalogosSunat.Todos.All(c => c.Items.Count > 0), Is.True);
-        });
+        }
     }
 
     /// <summary>
@@ -44,13 +43,13 @@ public class CatalogosSunatTests
     [Test]
     public void Un_codigo_inexistente_no_es_valido()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(CatalogosSunat.Existe("07", "99"), Is.False);
             Assert.That(CatalogosSunat.Existe("07", null), Is.False);
             Assert.That(CatalogosSunat.Existe("XX", "10"), Is.False);
             Assert.That(() => CatalogosSunat.Obtener("XX"), Throws.TypeOf<KeyNotFoundException>());
-        });
+        }
     }
 
     /// <summary>
@@ -75,7 +74,7 @@ public class CatalogosSunatTests
         var antes = new DateOnly(2026, 12, 31);
         var desde = new DateOnly(2027, 1, 1);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             // Nota de débito por penalidades (13): recién desde 2027.
             Assert.That(CatalogosSunat.EsValido("10", MotivoNotaDebito.Penalidades, antes), Is.False);
@@ -86,7 +85,7 @@ public class CatalogosSunatTests
             Assert.That(CatalogosSunat.EsValido("11", "06", desde), Is.True);
             // Un código sin fechas siempre es válido.
             Assert.That(CatalogosSunat.EsValido("07", "10", antes), Is.True);
-        });
+        }
     }
 
     /// <summary>
@@ -104,8 +103,8 @@ public class CatalogosSunatTests
             .Where(x => x.Catalogo is not null && !externos.Contains(x.Catalogo))
             .SelectMany(x => x.Tipo.GetFields(BindingFlags.Public | BindingFlags.Static)
                 .Where(f => f is { IsLiteral: true, Name: not "Catalogo" })
-                .Select(f => (x.Catalogo, Nombre: $"{x.Tipo.Name}.{f.Name}", Codigo: (string)f.GetRawConstantValue()!)))
-            .Where(x => !CatalogosSunat.Existe(x.Catalogo!, x.Codigo))
+                .Select(f => (x.Catalogo, Nombre: $"{x.Tipo.Name}.{f.Name}", Codigo: (string)f.GetRawConstantValue())))
+            .Where(x => !CatalogosSunat.Existe(x.Catalogo, x.Codigo))
             .Select(x => $"{x.Nombre} = \"{x.Codigo}\" no está en el catálogo {x.Catalogo}")
             .ToList();
 
@@ -118,7 +117,7 @@ public class CatalogosSunatTests
     [Test]
     public void La_afectacion_del_igv_indica_su_tributo()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(TipoAfectacionIgv.TributoOneroso(TipoAfectacionIgv.Gravado), Is.EqualTo(Tributo.Igv));
             Assert.That(TipoAfectacionIgv.TributoOneroso(TipoAfectacionIgv.Exonerado), Is.EqualTo(Tributo.Exonerado));
@@ -129,7 +128,7 @@ public class CatalogosSunatTests
             Assert.That(TipoAfectacionIgv.EsGratuita("37"), Is.True);
             Assert.That(TipoAfectacionIgv.EsGratuita("20"), Is.False);
             Assert.That(TipoAfectacionIgv.EsGratuita("40"), Is.False);
-        });
+        }
     }
 
     /// <summary>

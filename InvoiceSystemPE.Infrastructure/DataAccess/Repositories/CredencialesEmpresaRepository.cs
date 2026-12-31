@@ -33,8 +33,29 @@ public sealed class CredencialesEmpresaRepository(AppDbContext db) : IRepositori
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public Task GuardarCambiosAsync(CancellationToken cancellationToken = default)
+    public Task<bool> EmpresaActivaAsync(int empresaId, CancellationToken cancellationToken = default)
     {
-        return db.SaveChangesAsync(cancellationToken);
+        return db.Empresas.AnyAsync(x => x.Id == empresaId && x.Activo && x.Cuenta.Activo, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> GuardarSiEmpresaActivaAsync(int empresaId, CancellationToken cancellationToken = default)
+    {
+        var cuentaId = await db.Empresas.Where(x => x.Id == empresaId).Select(x => (int?)x.CuentaId).SingleOrDefaultAsync(cancellationToken);
+        if (cuentaId is null)
+        {
+            return false;
+        }
+
+        return await new EmpresasRepository(db).EjecutarConBloqueoCuentaAsync(cuentaId.Value, async () =>
+        {
+            if (!await EmpresaActivaAsync(empresaId, cancellationToken))
+            {
+                return false;
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }, cancellationToken);
     }
 }

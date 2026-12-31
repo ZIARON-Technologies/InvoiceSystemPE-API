@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 namespace InvoiceSystemPE.Application.Comprobantes;
 
 /// <summary>Configuración no secreta de los enlaces públicos temporales de comprobantes.</summary>
@@ -23,22 +24,22 @@ public sealed class OpcionesCompartirComprobantes
     {
         if (!Uri.TryCreate(UrlAplicacion, UriKind.Absolute, out var aplicacion) || aplicacion.Scheme is not ("https" or "http") || UrlAplicacion.EndsWith('/'))
         {
-            throw new InvalidOperationException("CompartirComprobantes:UrlAplicacion debe ser una URL absoluta sin barra final.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message009);
         }
 
-        if (!RutaComprobante.Contains("{token}", StringComparison.Ordinal) || !RutaComprobante.StartsWith("/", StringComparison.Ordinal))
+        if (!RutaComprobante.Contains("{token}", StringComparison.Ordinal) || !RutaComprobante.StartsWith('/'))
         {
-            throw new InvalidOperationException("CompartirComprobantes:RutaComprobante debe empezar con / e incluir {token}.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message010);
         }
 
         if (!Uri.TryCreate(UrlWhatsApp, UriKind.Absolute, out var whatsapp) || whatsapp.Scheme != "https")
         {
-            throw new InvalidOperationException("CompartirComprobantes:UrlWhatsApp debe ser una URL HTTPS absoluta.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message011);
         }
 
         if (MinutosVigencia is < 5 or > 43200)
         {
-            throw new InvalidOperationException("CompartirComprobantes:MinutosVigencia debe estar entre 5 minutos y 30 días.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message012);
         }
     }
 }

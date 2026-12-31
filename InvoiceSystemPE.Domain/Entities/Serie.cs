@@ -21,12 +21,12 @@ public class Serie : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Catálogo 01: 01 factura, 03 boleta, 07 nota de crédito, 08 nota de débito.
     /// </summary>
-    public string TipoDocumento { get; set; } = null!;
+    public string TipoDocumento { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Codigo { get; set; } = null!;
+    public string Codigo { get; set; }
 
     /// <summary>
     /// Último número usado; el siguiente comprobante toma UltimoNumero + 1.
@@ -46,5 +46,5 @@ public class Serie : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Empresa Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; }
 }

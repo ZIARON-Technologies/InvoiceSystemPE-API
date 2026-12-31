@@ -1,7 +1,7 @@
 # InvoiceSystemPE-API — contexto para trabajar
 
 Backend de facturación electrónica SUNAT (Perú). **Plan, glosario, alcance del MVP y
-cronograma por etapas:** `ziaron-foundation/13-billing/PLAN-FACTURACION.md` (leer primero).
+cronograma por etapas:** `ziaron-foundation/03-products/invoice-system/PLAN-FACTURACION.md` (leer primero).
 Frontend: repo `InvoiceSystemPE-UI` (Angular). Las capas y carpetas de solución siguen el esquema de
 `LiquidacionPeajesNewBackend`, pero **no se copian sus convenciones**: es un proyecto nuevo y se trabaja
 con las prácticas actuales de .NET (sin prefijos ni sufijos heredados). Excepción pedida por el usuario:
@@ -10,46 +10,13 @@ que en peajes (no usar instrucciones de nivel superior).
 
 ## Estado
 
-**Etapa 0 completa** (11 nov 2026): estructura de la solución, **modelo de datos** (hoy 33 tablas; una migración
-base `ModeloInicial`; `docs/MODELO-DATOS.md`) y **catálogos SUNAT en tablas maestras** con su
-carga inicial (`docs/CATALOGOS-SUNAT.md`). Probado por el usuario en SQL Server local: tablas, carga de
-catálogos y búsqueda de productos (`GET /api/catalogos/...`).
-
-**Etapa 1 hecha** (integrada en `develop`): cálculo de totales y XML
-de factura y boleta. Contexto en `docs/ETAPA-1-CONTEXTO.md` (la sección 12 lleva el avance) y `docs/sunat/`.
-Hecho: `Domain/Calculo` (`CalculadoraComprobante`, `MontoEnLetras`, `ComprobanteCalculado`),
-`Domain/Validacion` (`ValidadorComprobante`, `Ruc`) y `Sunat/Ubl/FacturaBoletaXmlBuilder` (XML UBL 2.1 sin
-firma, validado en pruebas contra los XSD oficiales).
-
-**Etapa 2 cerrada** (13 nov 2026, rama `feature/sunat-emision`, PR a `develop`): series, firma XMLDSig, envío a SUNAT
-(`sendBill`), lectura del CDR, estados, reintentos en el Worker, fecha de emisión anterior, factura al crédito y
-endpoints para emitir, listar, reenviar y descargar (`docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real contra SUNAT beta
-(se hace en la PC de Wilmer: el entorno en la nube no llega a SUNAT).
-
-**Etapa 3 cerrada en código e integrada en `develop`** (PR #7): notas, comunicación de baja, resumen diario,
-tickets en el Worker y PDF con QR. Las pruebas manuales, visuales y beta se difirieron para la validación integral.
-
-**Etapa 4 cerrada en código** (rama `feature/etapa-4`): productos, suscripciones y límites, credenciales de
-producción en Key Vault y API pública v1 mediante API keys. Las pruebas integrales, la validación con un Key Vault
-real y el despliegue quedan diferidos y trazados en `docs/PENDIENTES.md`.
-
-**Etapa 5 cerrada en código:** panel con datos reales y multiempresa, reportes/exportación, alertas, catálogo de
-planes y configuración guiada quedaron implementados. El panel interno para catálogos, promociones y cotizaciones
-se difiere de forma intencional hasta modelar identidades de plataforma, MFA y auditoría (`docs/MODELO-COMERCIAL.md`).
-Las pruebas integrales se ejecutarán al finalizar todas las etapas. Consultar el plan y `docs/PENDIENTES.md` antes de
-crear una rama nueva.
-
-**Etapa 6 cerrada en lo funcional** (rama `feature/etapa-6`, 19 nov 2026): confirmación y recuperación por enlace o
-código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos,
-celular de respaldo, plantillas de correo, comprobante por correo y alertas
-(`docs/ETAPA-6-CONTEXTO.md`). La **Etapa 7** cierra lo funcional del MVP: guía rápida, documentación de integración
-pública, enlaces compartibles y correcciones halladas de las etapas 1 a 6. El proveedor real de correo, Azure y pase
-a producción permanecen en la última instancia.
-
-**Usuarios, empresas y seguridad** (integrado en `develop`): sesión (`AuthController`,
-`Application/Autenticacion`), Mi perfil, registro y edición de empresas (`Application/Empresas`), perfiles con
-permisos y usuarios por empresa (`Application/Seguridad`), clientes (`Application/Clientes`) y ubigeos.
-Pendientes en `docs/PENDIENTES.md`, sección E (verificación por correo, recuperar contraseña).
+Etapas 0 a 8 cerradas en código (rama `feature/etapa-8`): modelo y catálogos SUNAT en tablas maestras; emisión de
+factura, boleta, notas, baja y resumen diario con firma, envío, CDR, reintentos y PDF (`docs/EMISION-SUNAT.md`);
+productos, suscripciones, credenciales de producción y API pública v1; panel, reportes y configuración guiada;
+correo con plantillas, MFA, reautenticación y auditoría de seguridad; enlaces compartibles; GRE remitente y
+transportista (`docs/GUIAS-REMISION.md`), webhooks, descarga masiva, SIRE y operaciones de la factura; suscripciones y
+cobros con pasarelas apagadas y panel de plataforma (`docs/COBROS.md`). Lo que falta es validación externa (SUNAT beta,
+proveedores de pago, correo y SMS, Azure) y pruebas integrales, en la etapa final.
 
 **Pendientes y dudas por confirmar: `docs/PENDIENTES.md`** (leer siempre; mantenerlo al día: cada duda
 o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
@@ -61,10 +28,19 @@ o hallazgo nuevo se anota ahí, y lo que se confirme se marca con su fuente).
 - **No hacer commit por cuenta propia.** Los cambios se dejan en el working tree o en el stage para que el
   usuario los revise en Visual Studio (Git Changes). El commit, el push y los pull requests se hacen solo
   cuando él lo confirma. Al terminar, listar qué archivos se crearon y cuáles se modificaron.
-- Archivos `.cs`: sin línea vacía al final, y con los `using` separados por grupos (como indica `.editorconfig`).
+- Archivos `.cs`: sin línea vacía al final, y con los `using` separados por grupos (System primero).
+- Nullable está deshabilitado en todos los proyectos: no usar el operador `!` (`null!`, `valor!.X`), que solo genera el
+  mensaje S8970.
+- Observabilidad: `TelemetriaSistema` para actividades y métricas propias; exportación con `AddTelemetriaExportable`
+  (sección `OpenTelemetry`, apagada por defecto). Nunca agregar a una traza cuerpos, cabeceras, texto SQL, tokens ni datos
+  de tarjeta.
 
 Qué va en cada documento: `README.md` describe el proyecto (arquitectura, cómo levantarlo, estado);
 este archivo, las reglas y convenciones para desarrollar; `docs/PENDIENTES.md`, lo pendiente y lo dudoso.
+
+**Antes de programar, leer las reglas:** las globales de ZIARON (`ziaron-foundation/07-engineering`: generales, .NET y
+SQL, peer review y flujo de Git) y las propias de este producto en `docs/REGLAS-DESARROLLO.md`. Con ellas el peer review
+automático revisa cada pull request; todo cambio debe cumplirlas para poder integrarse.
 
 ## Comandos
 
@@ -95,10 +71,10 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
 - Cada capa expone `ServiceCollection/DependencyInjection.cs` con un método
   `AddXxxServices()`; `Program.cs` de WebAPI y Worker los encadena.
 - Cada capa tiene `AssemblyReference` (escaneo por ensamblado y pruebas de arquitectura).
-- Configuración común en `Directory.Build.props` (Nullable, ImplicitUsings, LangVersion y la
-  **"firma" de la empresa**: Company/Authors/Copyright). Los proyectos y namespaces NO llevan
-  el nombre de la empresa a propósito: si cambia, se edita solo `Directory.Build.props`.
-- `TargetFramework` en cada `.csproj` (visible en Visual Studio). SDK fijado en `global.json`.
+- Cada `.csproj` lleva su configuración completa (decisión de Wilmer, 2 dic 2026: sin `Directory.Build.props`,
+  `global.json`, `.editorconfig` ni `dotnet-tools.json`): `TargetFramework`, `Nullable` (disable), `ImplicitUsings` y la
+  **firma de la empresa** (Product, Company, Authors, Copyright, Version). Los proyectos y namespaces NO llevan el nombre
+  de la empresa a propósito; si cambia, se edita la firma en cada `.csproj` (la usan las plantillas de correo).
 - JSON de la API en camelCase (estándar para APIs públicas; en peajes se usa
   `PropertyNamingPolicy = null`).
 - Errores no controlados → `ExceptionMiddleware` responde `ProblemDetails` con `traceId`
@@ -115,7 +91,12 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   son solo datos semilla (carga inicial y pruebas): no usarlas en la lógica. En código solo quedan las
   constantes de `Common/Catalogs/Codigos.cs`; no escribir códigos sueltos. `Catalogs/Data` no se edita a
   mano (se regenera con `tools/catalogos/generar_catalogos.py`).
+- **Tipos de datos (pedido del usuario):** texto siempre `varchar`/`char` (convención `AreUnicode(false)` en
+  `AppDbContext`); nunca `nvarchar`, `text`, `ntext`, `image`, `datetime` ni `money`. Fechas `datetime2`/`date`,
+  importes `decimal`. Ver D11 en `docs/MODELO-DATOS.md`.
 - Cambio en una entidad ⇒ nueva migración (`dotnet ef migrations add`, ver `docs/MODELO-DATOS.md`).
+  Una sola migración por rama y, si se aplica en la base de dev compartida, con el turno de migración
+  (`ziaron-foundation/07-engineering/FLUJO-GIT.md`, sección "Migraciones de base de datos").
 - Cadena de conexión: `ConnectionStrings:Default` por user-secrets / variable de entorno. Igual `Jwt:Clave`.
 - Sesión: el token de acceso (JWT, 15 min) solo lleva `IdPublico` de usuario y empresa y el id de la sesión
   (claims en `ClaimsSesion`); `EmpresaActualMiddleware` fija la empresa activa a partir de él. El token de refresco
@@ -133,6 +114,14 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   el token (claim `permiso`) y cada endpoint de una empresa lleva `[RequierePermiso(Permisos.X)]`, que además
   exige empresa activa. Permiso nuevo ⇒ constante, módulo y, si aplica, perfiles predefinidos (y migración de
   datos para las cuentas existentes).
+- **Interfaces (contratos):** todo lo que se registra en la inyección de dependencias se expone por una interfaz
+  (`AddScoped<IXxx, Xxx>()`), en su propio archivo (`IXxx.cs`), y quien lo usa (controlador, middleware, job, otro
+  servicio o prueba que lo pide al contenedor) recibe la interfaz, nunca la clase. La interfaz y la clase llevan cada
+  una su `/// <summary>` completo (no se reemplaza por `inheritdoc` en las clases nuevas). Los repositorios y
+  proveedores externos se definen en Domain/Application y los implementa Infrastructure. Si una clase cumple dos
+  contratos con una sola instancia (p. ej. `EmpresaActual`, `ColaEventosTecnicos`), se registra la clase una vez y
+  cada interfaz apunta a ella. Sin interfaz propia solo quedan las opciones de configuración (`OpcionesXxx`), los
+  `BackgroundService`, los middleware y el interceptor de EF Core, porque el framework ya define su contrato.
 - **Casos de uso** en `Application/<Modulo>/<Modulo>Service.cs` con su interfaz; devuelven `Resultado<T>`
   (`Application/Comun`) y los controladores heredan de `ApiController`, que lo traduce a 400/403/404/409 con
   `ProblemDetails`. Mensajes de error en lenguaje claro para el usuario final; errores de campo en camelCase.
@@ -145,9 +134,17 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   `FechaRespuesta` y `ProximoIntento` en UTC.
 - **SUNAT:** códigos de retorno solo con `CodigosRetornoSunat` (traduce a mensajes claros y clasifica: aceptado,
   rechazado, no recibido o error temporal). `Sunat/Errores/Data` no se edita a mano (`tools/sunat/generar_codigos_retorno.py`).
-- **Credenciales SUNAT** solo con `ICredencialesSunat`: en beta, `MODDATOS` y certificado de prueba; en producción,
-  secretos de la configuración (user-secrets / Key Vault) con los nombres de `EmpresaCredencial`. Nunca en la base
-  de datos ni en el repo. Archivos (XML y CDR) solo con `IAlmacenamientoArchivos`.
+- **Credenciales SUNAT** solo con `ICredencialesSunat`: las que la empresa registra en "Certificado digital" (en beta
+  también; si no las registró, el respaldo `Sunat:Beta` de user-secrets y un certificado autofirmado). Los secretos
+  (clave SOL, .pfx y su contraseña) solo con `IAlmacenSecretos`: por defecto la tabla `Secreto`, **cifrados con Data
+  Protection** (llaves fuera de la base); `Secretos:Almacen = KeyVault` para Key Vault. Nunca legibles en la base ni en
+  el repo. Archivos (XML y CDR) solo con `IAlmacenamientoArchivos`.
+- **Operaciones de la factura:** importes con `OperacionesTributarias` (`Domain/Calculo`) y reglas en
+  `ValidadorComprobante.Operaciones.cs`; anticipos con `ComprobanteAnticipo` (un anticipo se descuenta una sola vez) y
+  cuotas hasta el **neto pendiente** (total − detracción − retención). Códigos solo con las constantes de `Codigos.cs`
+  (`TipoOperacion`, `CargoDescuento`, `TipoDocumentoRelacionado`).
+- **GRE:** reglas en `ReglasGuiaRemision` (las replica `guia-remision.model.ts` de la UI) y contrato en
+  `docs/GUIAS-REMISION.md`. Los errores de listas van como `items[0].cantidad`.
 - **Correos:** solo con `IServicioCorreo.EnviarAsync(MensajeCorreo)`. Correo nuevo = un `record` en `Domain/Correo` y
   su plantilla (`Infrastructure/Correo/Plantillas/<nombre>.html` y `.txt`, dentro de `base`), registrado en
   `PlantillasCorreo`. Nunca HTML armado en la lógica ni remitentes, URLs o claves en el código (sección `Correo`). El
@@ -157,21 +154,70 @@ Worker) · `5. Tests` (UnitTests, IntegrationTests). Formato `.sln` clásico (no
   la cuenta pasan por `IAvisosSeguridad` (auditoría + aviso por correo) con acciones de `AccionesAuditoria`; nunca se
   guardan secretos ni códigos en la auditoría.
 - **Quitar un acceso** es baja lógica (`EmpresaUsuario.BajaEl`): toda consulta de accesos filtra `BajaEl == null`.
+- **Seguridad transversal** (`docs/SEGURIDAD.md`): las cabeceras las pone `CabecerasSeguridadMiddleware`; no
+  quitarlas por endpoint. Toda URL que venga de un usuario se valida con `DireccionesRed.EsHostPublico` y se llama con
+  un `HttpClient` que use `EnvioWebhooks.CrearManejador` (IP pública al conectar, sin redirecciones). Endpoints que lean
+  la cookie de sesión llevan `[OrigenConfiable]`. El límite global de cuerpo es 1 MB: un endpoint que reciba más sube el
+  suyo con `[RequestSizeLimit]`. IP del cliente detrás de un proxy solo con la sección `ProxyInverso`; llaves de Data
+  Protection con `AddProteccionDatos` (sección `ProteccionDatos`).
 - WebAPI y Application generan su archivo de documentación XML: los comentarios `///` de controladores y modelos
   salen en Swagger. Documentar cada endpoint, caso de uso y modelo público.
 
+### Estilo de código (acordado con Wilmer, 2 dic 2026)
+
+Sin `.editorconfig`: Visual Studio usa sus reglas por defecto y SonarLint las suyas. Para verlas todas sin abrir cada
+archivo: Opciones → C# → Avanzado → análisis en segundo plano: "Toda la solución". Meta: **0 advertencias y 0 mensajes**.
+
+| Elemento | Estilo | Ejemplo |
+|---|---|---|
+| Clases, records, interfaces (`I`), enums, métodos, propiedades, eventos | PascalCase | `CrearAsync`, `RazonSocial`, `IEnvioWebhooks` |
+| Constantes (`const`) y campos `static readonly` | PascalCase (no MAYÚSCULAS) | `ClaveMaximo`, `OpcionesJson` |
+| Variables locales, parámetros y elementos de tuplas desarmadas | camelCase | `total`, `var (items, total) = ...` |
+| Campos privados de instancia | `_camelCase` | `_protector` |
+| Records posicionales: propiedades generadas | PascalCase | `record EmpresaDetalle(string RazonSocial)` |
+| Propiedades JSON de la API | camelCase | `razonSocial`, `idPublico` |
+
+Además:
+
+- Los nombres de records posicionales representan propiedades públicas y usan PascalCase, aunque aparezcan entre paréntesis. En los demás parámetros de métodos y constructores se usa camelCase.
+- Respetar los nombres exigidos por SUNAT y otros proveedores (JSON, XML, SOAP y cabeceras). Al normalizar C#, conservar el nombre serializado mediante el atributo o mapeo adecuado y no cambiar contratos existentes sin revisar frontend e integradores.
+- Un método o constructor con más de siete parámetros merece revisión; cinco o seis también si dificultan su uso. No es un límite del lenguaje. Agrupar en un tipo con significado cuando los datos pertenezcan al mismo concepto; no agrupar artificialmente dependencias ni cambiar firmas públicas sin analizar compatibilidad. Considerar el token de cancelación y los parámetros del framework al valorar el caso.
+- Documentar con `/// <summary>` los métodos y propiedades cuando ayude a entender su propósito; en contratos públicos documentar parámetros y retornos cuando aporten información. La clase lleva su propio `/// <summary>` aunque implemente una interfaz (no se reemplaza por `inheritdoc`); evitar comentarios genéricos o que solo repitan el nombre. El código generado se mantiene al margen.
+
+- `namespace X;` de archivo (sin llaves). `sealed` en clases que no se heredan y `record` para datos de entrada y salida.
+- **Listas:** como pide Visual Studio (IDE0305), una consulta LINQ se materializa con la expresión de colección
+  `[.. consulta]` (equivale a `.ToList()` / `.ToArray()` según el tipo de destino; `..` = "todos los elementos de").
+  Regla para decidir: si el destino tiene **tipo declarado** (lo que devuelve el método, una propiedad, un parámetro o
+  una variable con tipo), `[.. consulta]`; si es **`var`**, `.ToList()`, porque `[..]` necesita saber qué tipo crear.
+  `.ToHashSet()` y `.ToDictionary()` se mantienen. Listas literales cortas: `["a", "b"]` o `[]`. Para comprobarlo:
+  `dotnet format style InvoiceSystemPE.sln --verify-no-changes --diagnostics IDE0305 --severity info` (sin avisos).
+- **Sin operador `!` (null-forgiving):** los proyectos tienen `<Nullable>disable</Nullable>`, así que `x!.Valor` no
+  aporta nada y Sonar lo marca (S8970). Usar `x.Valor`, `x?.Valor` o validar el nulo antes.
+- **Validaciones con `if` y llaves** (guard clauses: `if (...) { return ...; }` y luego el caso normal). El ternario solo
+  para elecciones simples de una línea; nunca encadenado ni con `throw` dentro.
+- Constructores primarios cuando la clase solo guarda dependencias (`public sealed class X(IRepo repo)`).
+- Logs con valores calculados dentro de `if (logger.IsEnabled(LogLevel.Information))`; `JsonSerializerOptions` en un campo
+  `static readonly`, nunca creado en cada llamada.
+- Pruebas: dos o más `Assert` seguidos van SIEMPRE dentro de `using (Assert.EnterMultipleScope()) { ... }` (evita el
+  mensaje NUnit2045), también después de leer un dato de la base; arreglos esperados en campos
+  `static readonly` con nombre claro (`ErroresPagador`); dependencias entre pruebas con `[DependsOnTest]` (no `Order`).
+- DTO de un servicio externo: propiedades en PascalCase con `[JsonPropertyName("nombre_externo")]`.
+- Las migraciones (`Migrations/*.cs`) son código generado: no se analizan ni se editan a mano.
+- Sin archivos de supresión globales: una regla que no aplique se apaga en el propio código, en el lugar puntual, con
+  `[SuppressMessage(..., Justification = "...")]` o `#pragma warning disable` y su motivo.
+
 ## Flujo de ramas
 
-`feature/*` → PR → `develop` (staging) → PR → `main` (producción). `hotfix/*` sale de `main`
-y vuelve a `main` y `develop`. `main` y `develop` protegidas (solo por PR). El CI
-(`.github/workflows/ci.yml`) compila y prueba cada PR.
+Según `ziaron-foundation/07-engineering/FLUJO-GIT.md`: `feature/*`, `fix/*`, `refactor/*`… salen de `develop`;
+`hotfix/*` sale de `main` y vuelve a `main` y `develop`; título del PR con su tipo (`feat:`, `fix:`…). `main` y
+`develop` protegidas (solo por PR). El CI (`.github/workflows/ci.yml`) compila y prueba cada PR.
 
 ## Seguridad (obligatorio)
 
 - **Nunca** subir secretos al repo: cadenas de conexión con contraseña, claves JWT,
   certificados `.pfx`, usuarios/claves SOL, API keys. En local: `dotnet user-secrets`;
   en Azure: Key Vault / variables de entorno. `appsettings.json` solo con valores no sensibles.
-- Certificados y claves SOL de cada empresa cliente: cifrados en Key Vault (Etapa 4).
+- Certificados y claves SOL de cada empresa cliente: cifrados con Data Protection en la tabla `Secreto` (o en Key Vault).
 - Aislamiento entre empresas (multi-tenant) obligatorio en toda consulta (Etapa 4).
 
 ## Paquetes

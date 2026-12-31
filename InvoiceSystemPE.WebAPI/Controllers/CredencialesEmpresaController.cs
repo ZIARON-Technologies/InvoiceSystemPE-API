@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Application.Empresas;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
@@ -19,10 +20,20 @@ public sealed class CredencialesEmpresaController(ICredencialesEmpresaService cr
     /// <param name="ct">Valor de entrada 'ct'.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpGet]
-    [RequierePermiso(Permisos.EmpresaEditar)]
+    [RequierePermiso(Permisos.EmpresaCredenciales)]
+    [ProducesResponseType<ApiResponse<CredencialEmpresaDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Obtener(CancellationToken ct)
     {
-        return Responder(await credenciales.ObtenerAsync(EmpresaActual, ct), Ok);
+        var operationResponse = await credenciales.ObtenerAsync(EmpresaActual, ct);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 
     /// <summary>
@@ -32,10 +43,21 @@ public sealed class CredencialesEmpresaController(ICredencialesEmpresaService cr
     /// <param name="ct">Valor de entrada 'ct'.</param>
     /// <returns>El resultado de la operación.</returns>
     [HttpPut]
+    [RequestSizeLimit(CredencialesEmpresaService.BytesMaximosSolicitud)]
     [RequiereReautenticacion]
-    [RequierePermiso(Permisos.EmpresaEditar)]
+    [RequierePermiso(Permisos.EmpresaCredenciales)]
+    [ProducesResponseType<ApiResponse<CredencialEmpresaDetalle>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Guardar(DatosCredencialEmpresa datos, CancellationToken ct)
     {
-        return Responder(await credenciales.GuardarAsync(EmpresaActual, datos, ct), Ok);
+        var operationResponse = await credenciales.GuardarAsync(EmpresaActual, datos, ct);
+
+        if (operationResponse.Status)
+        {
+            return Ok(operationResponse);
+        }
+        else
+        {
+            return StatusCode(operationResponse.HttpStatusCode, operationResponse);
+        }
     }
 }

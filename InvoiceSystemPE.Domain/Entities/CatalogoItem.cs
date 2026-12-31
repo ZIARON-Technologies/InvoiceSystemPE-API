@@ -19,12 +19,12 @@ public class CatalogoItem : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Codigo { get; set; } = null!;
+    public string Codigo { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Descripcion { get; set; } = null!;
+    public string Descripcion { get; set; }
 
     /// <summary>
     /// Columnas adicionales del catálogo en JSON (p. ej. el código de tributo en el catálogo 07).
@@ -54,5 +54,5 @@ public class CatalogoItem : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Catalogo Catalogo { get; set; } = null!;
+    public Catalogo Catalogo { get; set; }
 }

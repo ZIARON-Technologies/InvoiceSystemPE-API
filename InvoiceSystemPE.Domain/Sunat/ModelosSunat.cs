@@ -9,7 +9,23 @@ namespace InvoiceSystemPE.Domain.Sunat;
 /// <param name="UsuarioSol">Usuario SOL sin el RUC (por ejemplo <c>MODDATOS</c> en beta).</param>
 /// <param name="ClaveSol">Clave del usuario SOL. No se registra en logs ni se guarda en la base de datos.</param>
 /// <param name="Certificado">Certificado X.509 con clave privada RSA.</param>
-public sealed record CredencialesSunat(string UsuarioSol, string ClaveSol, X509Certificate2 Certificado);
+public sealed record CredencialesSunat(string UsuarioSol, string ClaveSol, X509Certificate2 Certificado, bool LiberarCertificado = false) : IDisposable
+{
+    /// <summary>Evita incluir credenciales en representaciones textuales accidentales.</summary>
+    public override string ToString()
+    {
+        return nameof(CredencialesSunat);
+    }
+
+    /// <summary>Libera el certificado cuando la instancia es propietaria de él.</summary>
+    public void Dispose()
+    {
+        if (LiberarCertificado)
+        {
+            Certificado?.Dispose();
+        }
+    }
+}
 
 /// <summary>
 /// XML ya firmado, listo para comprimir y enviar.
@@ -51,7 +67,9 @@ public enum ResultadoEnvio
     /// <summary>
     /// No hubo respuesta válida (sin conexión, tiempo agotado o servicio de SUNAT caído). Se reintenta solo.
     /// </summary>
-    ErrorTemporal
+    ErrorTemporal,
+    /// <summary>SUNAT recibió el envío GRE y aún debe generar su CDR.</summary>
+    EnProceso
 }
 
 /// <summary>
@@ -71,6 +89,7 @@ public sealed record ObservacionSunat(string Codigo, string Mensaje);
 /// <param name="Observaciones">Observaciones del CDR (solo si fue aceptado con observaciones).</param>
 /// <param name="Cdr">ZIP con la constancia de recepción (CDR) tal como la devolvió SUNAT, si la hubo.</param>
 /// <param name="DuracionMs">Lo que tardó la llamada, en milisegundos.</param>
+/// <param name="EnlaceQr">Guía de remisión: enlace de consulta que SUNAT incluye en el CDR para el QR.</param>
 public sealed record RespuestaSunat(
     ResultadoEnvio Resultado,
     string Codigo,
@@ -78,7 +97,8 @@ public sealed record RespuestaSunat(
     string MensajeSunat,
     IReadOnlyList<ObservacionSunat> Observaciones,
     byte[] Cdr,
-    int DuracionMs);
+    int DuracionMs,
+    string EnlaceQr = null);
 
 /// <summary>
 /// Respuesta de envío o consulta de un lote RA/RC.

@@ -13,11 +13,11 @@ namespace InvoiceSystemPE.UnitTests.Panel;
 [TestFixture]
 public class AlertasCorreoServiceTests
 {
-    private RelojFijo _reloj = null!;
-    private PanelFalso _panel = null!;
-    private AuditoriaEnMemoria _auditoria = null!;
-    private CorreoFalso _correo = null!;
-    private AlertasCorreoService _alertas = null!;
+    private RelojFijo _reloj = null;
+    private PanelFalso _panel = null;
+    private AuditoriaEnMemoria _auditoria = null;
+    private CorreoFalso _correo = null;
+    private AlertasCorreoService _alertas = null;
 
     /// <summary>15/01/2027, 9:00 en Perú.</summary>
     [SetUp]
@@ -56,12 +56,12 @@ public class AlertasCorreoServiceTests
         _reloj.Ahora = _reloj.Ahora.AddHours(3);
         var segunda = await _alertas.EnviarPendientesAsync();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(primera, Is.EqualTo(2));
             Assert.That(segunda, Is.Zero);
             Assert.That(_correo.Enviados.OfType<CorreoAlerta>().First().Mensaje, Does.Contain("vence en 7 días"));
-        });
+        }
     }
 
     /// <summary>Sin servicio de correo no se intenta nada.</summary>
@@ -75,11 +75,11 @@ public class AlertasCorreoServiceTests
     }
 
     /// <summary>Certificado de una empresa que vence dentro de <paramref name="dias"/> días (a las 23:00 de Perú).</summary>
-    private CertificadoPorVencer Certificado(int empresaId, int dias)
+    private static CertificadoPorVencer Certificado(int empresaId, int dias)
     {
-        var vence = new DateTime(2027, 1, 15, 23, 0, 0).AddDays(dias) - InvoiceSystemPE.Domain.Sunat.HoraPeru.DiferenciaUtc;
-        return new CertificadoPorVencer(empresaId, 1, "Comercial Andina SAC", DateTime.SpecifyKind(vence, DateTimeKind.Utc),
-            [("admin@andina.pe", "Ana"), ("socio@andina.pe", "Luis")]);
+        // 23:00 en hora de Perú (sin zona), pasado a UTC restando la diferencia horaria.
+        var vence = new DateTime(2027, 1, 15, 23, 0, 0, DateTimeKind.Unspecified).AddDays(dias) - InvoiceSystemPE.Domain.Sunat.HoraPeru.DiferenciaUtc;
+        return new CertificadoPorVencer(empresaId, 1, "Comercial Andina SAC", DateTime.SpecifyKind(vence, DateTimeKind.Utc), [("admin@andina.pe", "Ana"), ("socio@andina.pe", "Luis")]);
     }
 
     /// <summary>Panel en memoria: solo los certificados por vencer.</summary>
@@ -98,6 +98,10 @@ public class AlertasCorreoServiceTests
 
         /// <inheritdoc />
         public Task<IReadOnlyList<CertificadoPorVencer>> CertificadosPorVencerAsync(DateTime desde, DateTime hasta, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<CertificadoPorVencer>>(Certificados.Where(c => c.CertificadoVence >= desde && c.CertificadoVence < hasta).ToList());
+            Task.FromResult<IReadOnlyList<CertificadoPorVencer>>([.. Certificados.Where(c => c.CertificadoVence >= desde && c.CertificadoVence < hasta)]);
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<FilaRegistroVentas>> ListarRegistroVentasAsync(int empresaId, DateTime desde, DateTime hastaExclusiva, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }

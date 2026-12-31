@@ -1,5 +1,4 @@
 using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Domain.Seguridad;
 
 namespace InvoiceSystemPE.Application.Autenticacion;
 
@@ -14,7 +13,19 @@ public interface IAutenticacionService
     /// <param name="solicitud">Datos solicitados para la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<ResultadoAutenticacion<bool>> RegistrarAsync(SolicitudRegistro solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<object>> RegistrarAsync(SolicitudRegistro solicitud, CancellationToken cancellationToken = default);
+
+    /// <summary>Inicia sesión con datos listos para responder y el token de refresco reservado para la cookie.</summary>
+    Task<ApiResponse<object>> IniciarSesionPublicaAsync(SolicitudInicioSesion solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default);
+
+    /// <summary>Completa el segundo factor y prepara la respuesta de sesión.</summary>
+    Task<ApiResponse<object>> VerificarSegundoFactorPublicoAsync(SolicitudSegundoFactor solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default);
+
+    /// <summary>Renueva la sesión y prepara la respuesta pública.</summary>
+    Task<ApiResponse<object>> RenovarPublicaAsync(string tokenRefresco, ClienteSesion cliente, CancellationToken cancellationToken = default);
+
+    /// <summary>Cambia la empresa y prepara la respuesta pública.</summary>
+    Task<ApiResponse<object>> CambiarEmpresaPublicaAsync(string tokenRefresco, Guid empresaIdPublico, ClienteSesion cliente, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Valida las credenciales y abre una sesión con la empresa activa que corresponda.
@@ -23,7 +34,7 @@ public interface IAutenticacionService
     /// <param name="cliente">Datos del cliente que realiza la solicitud.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<ResultadoAutenticacion<Sesion>> IniciarSesionAsync(SolicitudInicioSesion solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default);
+    Task<ApiResponse<Sesion>> IniciarSesionAsync(SolicitudInicioSesion solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Cambia el token de refresco por uno nuevo y un token de acceso nuevo (rotación).
@@ -32,7 +43,7 @@ public interface IAutenticacionService
     /// <param name="cliente">Datos del cliente que realiza la solicitud.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<ResultadoAutenticacion<Sesion>> RenovarAsync(string tokenRefresco, ClienteSesion cliente, CancellationToken cancellationToken = default);
+    Task<ApiResponse<Sesion>> RenovarAsync(string tokenRefresco, ClienteSesion cliente, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Revoca la sesión de este navegador. No falla si el token no existe.
@@ -50,7 +61,7 @@ public interface IAutenticacionService
     /// <param name="cliente">Datos del cliente que realiza la solicitud.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<ResultadoAutenticacion<Sesion>> CambiarEmpresaAsync(string tokenRefresco, Guid empresaIdPublico, ClienteSesion cliente, CancellationToken cancellationToken = default);
+    Task<ApiResponse<Sesion>> CambiarEmpresaAsync(string tokenRefresco, Guid empresaIdPublico, ClienteSesion cliente, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Empresas del usuario ("Elige tu empresa"), las usadas más recientemente primero, de a <paramref name="top"/>
@@ -62,7 +73,16 @@ public interface IAutenticacionService
     /// <param name="pagina">Valor de entrada 'pagina'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<PaginaEmpresas> BuscarEmpresasAsync(Guid usuarioIdPublico, string texto, int top, int pagina = 1, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PaginaEmpresasResponse>> BuscarEmpresasAsync(Guid usuarioIdPublico, string texto, int top, int pagina = 1, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Indica si el sistema puede enviar correos (hay proveedor configurado). Es un dato general, igual para todos: no
+    /// revela si un correo tiene cuenta. La pantalla de recuperar contraseña lo usa para avisar cuando no llegarán.
+    /// </summary>
+    bool CorreoActivo
+    {
+        get;
+    }
 
     /// <summary>
     /// Solicita un enlace de restablecimiento. Nunca revela si el correo tiene cuenta.
@@ -70,28 +90,28 @@ public interface IAutenticacionService
     /// <param name="correo">Valor de entrada 'correo'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task SolicitarRecuperacionAsync(string correo, CancellationToken cancellationToken = default);
+    Task<ApiResponse<object>> SolicitarRecuperacionAsync(string correo, CancellationToken cancellationToken = default);
 
     /// <summary>Solicita otro enlace de confirmación sin revelar si la cuenta existe o ya está confirmada.</summary>
-    Task SolicitarConfirmacionCorreoAsync(string correo, CancellationToken cancellationToken = default);
+    Task<ApiResponse<object>> SolicitarConfirmacionCorreoAsync(string correo, CancellationToken cancellationToken = default);
 
     /// <summary>Confirma una dirección de correo usando un enlace de un solo uso.</summary>
-    Task<Resultado<bool>> ConfirmarCorreoAsync(string token, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> ConfirmarCorreoAsync(string token, CancellationToken cancellationToken = default);
 
     /// <summary>Restablece la contraseña usando un enlace de un solo uso y cierra todas las sesiones.</summary>
-    Task<Resultado<bool>> RestablecerClaveAsync(string token, string claveNueva, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> RestablecerClaveAsync(string token, string claveNueva, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Segundo paso del inicio de sesión con MFA: valida el código de la aplicación (o un código de recuperación)
     /// contra el desafío que entregó <see cref="IniciarSesionAsync"/> y, si es correcto, abre la sesión.
     /// </summary>
-    Task<ResultadoAutenticacion<Sesion>> VerificarSegundoFactorAsync(SolicitudSegundoFactor solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default);
+    Task<ApiResponse<Sesion>> VerificarSegundoFactorAsync(SolicitudSegundoFactor solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default);
 
     /// <summary>Envía por correo un código de seis dígitos para restablecer la contraseña. Responde igual exista o no el correo.</summary>
-    Task SolicitarCodigoRecuperacionAsync(string correo, CancellationToken cancellationToken = default);
+    Task<ApiResponse<object>> SolicitarCodigoRecuperacionAsync(string correo, CancellationToken cancellationToken = default);
 
     /// <summary>Restablece la contraseña con el código enviado por correo (alternativa al enlace).</summary>
-    Task<Resultado<bool>> RestablecerClaveConCodigoAsync(string correo, string codigo, string claveNueva, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> RestablecerClaveConCodigoAsync(string correo, string codigo, string claveNueva, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Envía un código de 6 dígitos para confirmar el correo (alternativa al enlace). No revela si el correo existe y
@@ -100,7 +120,7 @@ public interface IAutenticacionService
     /// <param name="correo">Correo de la cuenta.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>Una tarea que termina al procesar el pedido.</returns>
-    Task SolicitarCodigoConfirmacionAsync(string correo, CancellationToken cancellationToken = default);
+    Task<ApiResponse<object>> SolicitarCodigoConfirmacionAsync(string correo, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Durante el segundo paso, envía un código de respaldo al celular verificado (una vez por desafío). Después, el
@@ -109,14 +129,14 @@ public interface IAutenticacionService
     /// <param name="solicitud">Desafío y canal.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>El celular enmascarado al que se envió, o el motivo del rechazo.</returns>
-    Task<ResultadoAutenticacion<string>> EnviarCodigoTelefonoDesafioAsync(SolicitudCodigoTelefonoDesafio solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<DestinoRespuesta>> EnviarCodigoTelefonoDesafioAsync(SolicitudCodigoTelefonoDesafio solicitud, CancellationToken cancellationToken = default);
 
     /// <summary>Confirma el correo con el código recibido.</summary>
     /// <param name="correo">Correo de la cuenta.</param>
     /// <param name="codigo">Código de 6 dígitos.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>Correcto, o error en el campo <c>codigo</c> con un mensaje neutro.</returns>
-    Task<Resultado<bool>> ConfirmarCorreoConCodigoAsync(string correo, string codigo, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> ConfirmarCorreoConCodigoAsync(string correo, string codigo, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Vuelve a pedir la contraseña (y el código, si tiene verificación en dos pasos) antes de una acción crítica.
@@ -129,5 +149,5 @@ public interface IAutenticacionService
     /// <param name="solicitud">Contraseña y código.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>El token de acceso nuevo o el motivo del rechazo.</returns>
-    Task<ResultadoAutenticacion<Domain.Seguridad.TokenAcceso>> ReautenticarAsync(Guid usuarioIdPublico, Guid sesion, Guid? empresaIdPublico, SolicitudReautenticacion solicitud, CancellationToken cancellationToken = default);
+    Task<ApiResponse<TokenReautenticado>> ReautenticarAsync(Guid usuarioIdPublico, Guid sesion, Guid? empresaIdPublico, SolicitudReautenticacion solicitud, CancellationToken cancellationToken = default);
 }

@@ -26,17 +26,17 @@ public class Cliente : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Catálogo 06: 1 DNI, 6 RUC, 0 sin documento…
     /// </summary>
-    public string TipoDocumentoIdentidad { get; set; } = null!;
+    public string TipoDocumentoIdentidad { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string NumeroDocumento { get; set; } = null!;
+    public string NumeroDocumento { get; set; }
 
     /// <summary>
     /// Razón social o nombres y apellidos.
     /// </summary>
-    public string Nombre { get; set; } = null!;
+    public string Nombre { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -61,5 +61,5 @@ public class Cliente : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Empresa Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; }
 }

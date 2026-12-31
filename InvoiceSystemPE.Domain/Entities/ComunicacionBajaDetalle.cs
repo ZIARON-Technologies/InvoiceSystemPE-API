@@ -31,15 +31,15 @@ public class ComunicacionBajaDetalle : IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Motivo { get; set; } = null!;
+    public string Motivo { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public ComunicacionBaja ComunicacionBaja { get; set; } = null!;
+    public ComunicacionBaja ComunicacionBaja { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Comprobante Comprobante { get; set; } = null!;
+    public Comprobante Comprobante { get; set; }
 }

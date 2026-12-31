@@ -4,23 +4,25 @@ Backend del sistema de **facturación electrónica SUNAT (Perú)**: emisión de 
 crédito y débito, resumen diario y comunicación de baja, con **panel web multiempresa**
 (repo `InvoiceSystemPE-UI`) y **API pública** para integradores.
 
-> Plan del producto, glosario y cronograma: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`.
+> Plan del producto, glosario y cronograma: `ziaron-foundation/03-products/invoice-system/PLAN-FACTURACION.md`.
 
 ## Estado del proyecto
 
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0 | Estructura de la solución | Hecho (en `develop`) |
-| 0 | Modelo de datos: 25 tablas y migraciones | Hecho y probado en SQL Server |
+| 0 | Modelo de datos y migración inicial única | Hecho y probado en SQL Server |
 | 0 | Catálogos SUNAT (Anexo 8 y código de producto) en tablas maestras, con consulta por API | Hecho y probado |
-| 1 | Cálculo de totales y XML de factura y boleta | Hecho (en `develop`): cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/ETAPA-1-CONTEXTO.md`, sección 12) |
-| 4 (adelantado) | Usuarios y sesión, registro de empresas, perfiles y permisos, usuarios por empresa, Mi perfil, clientes, ubigeos | Hecho (en `develop`). Falta: verificación por correo y recuperación de contraseña (`docs/PENDIENTES.md`, sección E) |
-| 2 | Series, firma, envío a SUNAT, CDR, reintentos y endpoints de emisión; fecha anterior y factura al crédito | **Cerrada** (13 nov 2026, `docs/ETAPA-2-CONTEXTO.md`). Queda la prueba real en SUNAT beta (`docs/PENDIENTES.md`, F1) |
+| 1 | Cálculo de totales y XML de factura y boleta | Hecho (en `develop`): cálculo, monto en letras, validador previo al envío y XML sin firma validado contra los XSD (`docs/EMISION-SUNAT.md`, sección 1) |
+| 4 (adelantado) | Usuarios y sesión, registro de empresas, perfiles y permisos, usuarios por empresa, Mi perfil, clientes, ubigeos | Hecho (en `develop`); confirmación y recuperación de cuenta implementadas posteriormente en la etapa 6 |
+| 2 | Series, firma, envío a SUNAT, CDR, reintentos y endpoints de emisión; fecha anterior y factura al crédito | **Cerrada** (13 nov 2026, `docs/EMISION-SUNAT.md`). Queda la prueba real en SUNAT beta (`docs/PENDIENTES.md`, sección 3) |
 | 3 | Notas de crédito y débito, comunicación de baja, resumen diario, tickets en el Worker, PDF A4 y ticket con QR | **Cerrada en código** (integrada en `develop`); validación integral diferida |
 | 4 | Productos, suscripciones y límites, credenciales de producción mediante Key Vault y API pública v1 con API keys | **Cerrada en código** (rama `feature/etapa-4`); faltan pruebas integrales, Key Vault real y despliegue |
 | 5 | Panel con datos reales, multiempresa, alertas, reporte/exportación, catálogo de planes y configuración guiada | **Cerrada en código**; pruebas integrales diferidas. Operaciones comerciales/pagos: `docs/MODELO-COMERCIAL.md` |
-| 6 | Correo, seguridad operativa y preparación Azure | **Cerrada en lo funcional** (local): confirmación y recuperación por enlace o código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos, celular de respaldo, plantillas de correo, comprobante por correo y alertas de certificado. Proveedores, Azure y validaciones externas al final (`docs/ETAPA-6-CONTEXTO.md`) |
-| 7 | Cierre funcional del MVP: guía rápida, guía de integración pública, enlaces compartibles y correcciones funcionales | En curso. Proveedores, Azure y pase a producción siguen diferidos |
+| 6 | Correo, seguridad operativa y preparación Azure | **Cerrada en lo funcional** (local): confirmación y recuperación por enlace o código, verificación en dos pasos, reautenticación, avisos y auditoría de seguridad, restablecer y quitar accesos, celular de respaldo, plantillas de correo, comprobante por correo y alertas de certificado. Proveedores, Azure y validaciones externas al final (`docs/SEGURIDAD.md`, `docs/PLANTILLAS-CORREO.md`) |
+| 7 | Cierre funcional del MVP: guía rápida, guía de integración pública, enlaces compartibles y correcciones funcionales | Integrada en `develop`. Proveedores, Azure y pase a producción siguen diferidos |
+| 8 | GRE remitente y transportista, webhooks, descarga masiva, SIRE, salida y desactivación de empresas | Cerrada en lo funcional (`feature/etapa-8`, 20 nov 2026); validación SFS/SUNAT diferida a la etapa final (`docs/GUIAS-REMISION.md`, `docs/EMISION-SUNAT.md` sección 4) |
+| 8 | Suscripciones, cobros (pasarelas apagadas), panel de plataforma, auditoría y observabilidad | Hecho en código (`feature/etapa-8`); validación con proveedores pendiente (`docs/COBROS.md`) |
 
 La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
@@ -28,33 +30,68 @@ La lista completa, con las dudas por confirmar, está en `docs/PENDIENTES.md`.
 
 La documentación vigente, sus rutas y los antecedentes que deben conservarse se organizan en
 [`docs/README.md`](docs/README.md). La guía para integradores está en
-[`docs/publico/v1/API-PUBLICA-V1.md`](docs/publico/v1/API-PUBLICA-V1.md).
+[`docs/publico/v1/API-PUBLICA-V1.md`](docs/publico/v1/API-PUBLICA-V1.md). Las protecciones de seguridad y su
+configuración por entorno, en [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md).
 
 ## Requisitos
 
-- .NET SDK 10 (ver `global.json`)
+- .NET SDK 11 y la herramienta `dotnet-ef` en la misma versión que EF Core del proyecto (11.0.1)
 - SQL Server (Developer o Express en local; Azure SQL en staging y producción)
 
-## Ejecutar
+## Levantar el proyecto (guía rápida)
+
+Todos los comandos se ejecutan desde la carpeta de la solución (`InvoiceSystemPE-API`).
+
+**1. Una sola vez por máquina**
 
 ```bash
-dotnet restore
+dotnet tool install --global dotnet-ef --version 11.0.1   # o, si ya la tienes: dotnet tool update --global dotnet-ef --version 11.0.1
+dotnet ef --version                                        # debe mostrar 11.0.1
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=InvoiceSystemPE;Trusted_Connection=True;TrustServerCertificate=True" --project InvoiceSystemPE.WebAPI
+```
+
+La API y el Worker comparten los mismos user-secrets (mismo `UserSecretsId`): lo que se configura con
+`--project InvoiceSystemPE.WebAPI` vale para los dos. Las demás claves (JWT, SOL beta, consulta de documentos) están
+en las secciones siguientes.
+
+**2. Base de datos (cuando hay una migración nueva o la base está vacía)**
+
+```bash
+dotnet ef migrations has-pending-model-changes --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
+dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
+```
+
+El primero debe decir que no hay cambios pendientes; si los hay, no aplicar y revisar el modelo.
+
+**3. Compilar y probar**
+
+```bash
 dotnet build InvoiceSystemPE.sln
 dotnet test InvoiceSystemPE.sln
-dotnet run --project InvoiceSystemPE.WebAPI     # API → /swagger (solo en Development), /api/health, /api/catalogos
-dotnet run --project InvoiceSystemPE.Worker     # Envía a SUNAT los pendientes y reintenta (usa los mismos user-secrets)
 ```
 
-### Base de datos
+**4. Levantar: dos terminales, una para cada proceso**
 
 ```bash
-dotnet tool restore
-dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=InvoiceSystemPE;Trusted_Connection=True;TrustServerCertificate=True" --project InvoiceSystemPE.WebAPI
-dotnet ef database update --project InvoiceSystemPE.Infrastructure --startup-project InvoiceSystemPE.WebAPI
-dotnet run --project InvoiceSystemPE.WebAPI     # la primera vez carga los catálogos SUNAT en sus tablas
+# Terminal 1: la API → https://localhost:7176 (/swagger solo en Development, /api/health)
+dotnet run --project InvoiceSystemPE.WebAPI --launch-profile https
+
+# Terminal 2: el Worker (segundo plano: envíos y reintentos a SUNAT, tickets, resumen diario,
+# avisos por correo, reservas de cupón vencidas). No abre ningún puerto; se detiene con Ctrl+C.
+dotnet run --project InvoiceSystemPE.Worker
 ```
 
-La cadena de conexión queda en la máquina de cada desarrollador (user-secrets), nunca en el repo.
+La primera vez que arranca, la API carga los catálogos SUNAT en sus tablas. Sin el Worker la API funciona, pero lo que
+queda pendiente (reintentos, tickets de resumen y baja, avisos) no avanza.
+
+En Visual Studio: clic derecho en la solución → *Configurar proyectos de inicio* → *Varios proyectos de inicio* →
+`InvoiceSystemPE.WebAPI` y `InvoiceSystemPE.Worker` en *Iniciar*. F5 levanta los dos.
+
+**5. Frontend:** en `InvoiceSystemPE-UI`, `npm install` y `ng serve` (ver su README).
+
+La cadena de conexión queda en la máquina de cada desarrollador (user-secrets), nunca en el repo. La única migración `ModeloInicial` sirve para crear una base vacía; no conserva datos de una base anterior.
+
+El registro usa `Prueba:CodigoPlan` y `Prueba:DuracionDias` desde configuración. El plan debe existir, estar activo, ser gratuito y tener un límite de comprobantes; ese límite se copia a la suscripción de prueba.
 
 ### Inicio de sesión (JWT)
 
@@ -64,15 +101,25 @@ clave propia de al menos 32 caracteres, solo en tu máquina:
 
 ```bash
 dotnet user-secrets set "Jwt:Clave" "<texto aleatorio de 64 caracteres>" --project InvoiceSystemPE.WebAPI
-dotnet user-secrets set "Sunat:Beta:UsuarioSol" "TU_USUARIO_SOL_BETA" --project InvoiceSystemPE.WebAPI
-dotnet user-secrets set "Sunat:Beta:ClaveSol" "TU_CLAVE_SOL_BETA" --project InvoiceSystemPE.WebAPI
 ```
 
 Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en variables de entorno).
 
+`Sunat:Beta` (user-secrets) es opcional: solo es un respaldo para empresas en beta sin credenciales registradas. Lo normal es registrar en
+"Certificado digital" el usuario `MODDATOS`, la clave `moddatos` y un certificado de prueba (.pfx), igual que hará
+una empresa real con los suyos. Un certificado de prueba se crea en PowerShell (cambia el RUC):
+
+```powershell
+$ruc = "20123456789"
+$cert = New-SelfSignedCertificate -Subject "CN=EMPRESA DE PRUEBA, SERIALNUMBER=$ruc" -KeyAlgorithm RSA -KeyLength 2048 -KeyExportPolicy Exportable -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(1)
+$clave = Read-Host "Contraseña del .pfx" -AsSecureString
+Export-PfxCertificate -Cert $cert -FilePath "$HOME\Desktop\prueba-$ruc.pfx" -Password $clave
+Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"
+```
+
 | Endpoint | Qué hace |
 |---|---|
-| `POST /api/auth/registro` | Crea el usuario (con su propia cuenta) y abre la sesión |
+| `POST /api/auth/registro` | Crea el usuario con su propia cuenta y período de prueba y envía un código de 6 dígitos para confirmar el correo; el inicio de sesión es una acción separada |
 | `POST /api/auth/iniciar-sesion` | Correo y contraseña. Bloqueo progresivo: 5 intentos fallidos bloquean 15 min, luego 1 h y hasta 24 h. Cierra la sesión que el usuario tenga en otro navegador (sesión única). Con varias empresas responde sin empresa (`totalEmpresas` > 1) para que el usuario elija. **Con verificación en dos pasos responde 202** (`requiereSegundoFactor`, `desafio`, `expiraEl`) sin cookie ni token |
 | `POST /api/auth/segundo-factor` | Segundo paso: desafío + código de 6 dígitos de la aplicación o un código de recuperación. Pocos intentos por desafío; los fallos suman al bloqueo progresivo. 401 `desafio-vencido` si venció |
 | `POST /api/auth/renovar` | Nueva sesión con la cookie `isp_sesion` (rotación del token de refresco) |
@@ -89,7 +136,7 @@ Fuera de Development la API no arranca sin `Jwt:Clave` (va en Key Vault o en var
 
 **Sesión única y varias pestañas.** El token de acceso lleva la sesión (claim `sid`); `SesionActivaMiddleware`
 responde 401 con `codigo = "sesion-reemplazada"` si esa sesión se cerró (por ejemplo, porque el usuario entró desde
-otro navegador). Se desactiva con `Sesion:SesionUnica = false`. Además, el frontend manda en cada llamada la empresa
+otro navegador). `Sesion:SesionUnica = false` permite varias sesiones, pero cada una sigue verificándose y puede revocarse. Además, el frontend manda en cada llamada la empresa
 que muestra la pantalla (`X-Empresa`); si no es la del token, `EmpresaActualMiddleware` responde 409 con
 `codigo = "empresa-cambiada"` y no ejecuta nada.
 
@@ -97,7 +144,7 @@ Con sesión (token), y el permiso indicado en la empresa activa:
 
 | Endpoint | Permiso | Qué hace |
 |---|---|---|
-| `GET` / `PUT /api/perfil` | — | Mi perfil: nombres, apellidos y teléfono |
+| `GET` / `PUT /api/perfil` | — | Mi perfil: nombres, apellido paterno, apellido materno y teléfono |
 | `GET /api/perfil/seguridad` | — | Centro de seguridad: correo confirmado, verificación en dos pasos, códigos disponibles y teléfono (verificación por mensaje o llamada) |
 | `POST /api/perfil/seguridad/mfa/iniciar` · `/confirmar` | — | Activa la verificación en dos pasos (TOTP, Microsoft/Google Authenticator): QR generado en el servidor y primer código obligatorio; devuelve los códigos de recuperación una sola vez |
 | `POST /api/perfil/seguridad/mfa/codigos-recuperacion` · `/desactivar` | — | Nuevos códigos (con un código TOTP) y desactivar (contraseña + código) |
@@ -113,6 +160,11 @@ Con sesión (token), y el permiso indicado en la empresa activa:
 | `/api/seguridad/permisos`, `/perfiles`, `/usuarios` | `seguridad.administrar` | Perfiles con sus permisos y usuarios con acceso a la empresa. Quitar un acceso es una baja lógica (se conserva el historial) |
 | `POST /api/seguridad/usuarios/{id}/restablecer-acceso` | `seguridad.administrar` | Contraseña temporal nueva para quien perdió su contraseña o su teléfono (solo cuentas que administra); desactiva su verificación en dos pasos y cierra sus sesiones |
 | `POST /api/comprobantes/{id}/enviar-correo` | `comprobantes.emitir` | Envía al cliente el comprobante aceptado, con PDF y XML |
+| `/api/guias-remision` (crear, listar, detalle, `enviar`, `xml`, `cdr`, `pdf`) | `comprobantes.emitir` / `comprobantes.ver` | Guías de remisión remitente y transportista. Contrato en `docs/GUIAS-REMISION.md` |
+| `GET /api/comprobantes/descargas-masivas` | `comprobantes.ver` | ZIP con XML, CDR y PDF de un período (hasta 12 meses) |
+| `GET /api/panel/ventas/exportar-sire` | `reportes.ver` | Archivo de reemplazo de la propuesta del RVIE (SIRE) del mes: TXT con el nombre y los 33 campos del Anexo 3 de la R.S. 112-2021/SUNAT |
+| `/api/webhooks` (listar, `eventos`, crear, editar, `{id}/entregas`, `regenerar-secreto`, eliminar) | `empresa.editar` | Avisos firmados (`X-InvoiceSystem-Signature`, HMAC-SHA256) cuando cambia el estado de un comprobante o una guía |
+| `POST /api/empresas/actual/salir` · `/desactivar` | — / `empresa.editar` | Salir de la empresa activa o desactivarla para todos, sin borrar historial (piden reautenticación) |
 
 **Acciones críticas** (perfiles, dar, cambiar, quitar o restablecer accesos, API keys y credenciales SUNAT) llevan
 `[RequiereReautenticacion]`: sin una confirmación reciente responden 403 `reautenticacion-requerida` (con
@@ -122,6 +174,22 @@ Con sesión (token), y el permiso indicado en la empresa activa:
 `Correo`: `Transporte` (`Deshabilitado` por defecto; en Development `CarpetaLocal`, que guarda cada correo como `.eml`
 en `%LOCALAPPDATA%/InvoiceSystemPE/correos` para revisarlo sin enviar nada), `Remitente`, `NombreRemitente`,
 `UrlAplicacion`, `CorreoSoporte` y `EnviosPorHora`. El proveedor real llega en la Etapa 7.
+
+**Confirmación del correo.** Al registrarse llega un código de 6 dígitos y, con `Correo:RequiereConfirmacion`, no se
+puede iniciar sesión hasta confirmarlo (403 `correo-sin-confirmar`). En Development está activo y el código se lee en el
+`.eml` de la carpeta local; en los demás ambientes se activa cuando exista el proveedor de correo (la API no arranca con
+la opción activa y el correo deshabilitado).
+
+**Envío real con Azure Communication Services** (`Correo:Transporte = Azure`): `Correo:Remitente` debe ser una dirección
+del dominio verificado en el recurso (por ejemplo `no-responder@notificaciones.ziaron.com`) y se configura una de dos:
+
+- `Correo:Azure:Endpoint` (no es secreto): entra con la identidad de Azure (identidad administrada en Azure; en local,
+  tu sesión de `az login` o Visual Studio, con el rol *Communication and Email Service Owner* o equivalente).
+- `Correo:Azure:CadenaConexion` (SECRETA, solo User Secrets o Key Vault): `dotnet user-secrets set
+  "Correo:Azure:CadenaConexion" "<cadena>" --project InvoiceSystemPE.WebAPI` (y lo mismo en el Worker).
+
+Si el envío falla al crear la cuenta, la cuenta se crea igual y el código se pide otra vez desde la pantalla de
+confirmación.
 
 Todo endpoint exige sesión salvo los marcados con `[AllowAnonymous]` (registro, inicio y cierre de sesión, renovar,
 recuperar contraseña y `/api/health`): es la política por defecto de la API, así un controlador nuevo no queda
@@ -139,7 +207,7 @@ recuperar contraseña, y 30 emisiones o reenvíos por minuto por usuario.
 Por defecto cada empresa emite en el **ambiente beta** de SUNAT, con el usuario de prueba `MODDATOS` y un
 certificado autofirmado que la API genera en memoria: no hace falta configurar nada para probar. Los XML firmados y
 los CDR se guardan en `%LOCALAPPDATA%\InvoiceSystemPE\archivos` (configurable en `Almacenamiento:RutaLocal`).
-Detalle, configuración y pasos de prueba: `docs/ETAPA-2-CONTEXTO.md`.
+Detalle, configuración y pasos de prueba: `docs/EMISION-SUNAT.md`.
 
 | Endpoint | Permiso | Qué hace |
 |---|---|---|
@@ -164,7 +232,7 @@ Proyectos en la raíz, agrupados en carpetas de solución:
 |---|---|---|
 | 1. Domain Layer | `InvoiceSystemPE.Domain` | Entidades, interfaces y reglas de negocio (cálculo de totales e IGV) |
 | | `InvoiceSystemPE.Common` | Enums, constantes de códigos SUNAT y datos semilla de los catálogos |
-| 2. Infrastructure Layer | `InvoiceSystemPE.Infrastructure` | EF Core + SQL Server, repositorios, almacenamiento, secretos (Key Vault), correo |
+| 2. Infrastructure Layer | `InvoiceSystemPE.Infrastructure` | EF Core + SQL Server, repositorios, almacenamiento, secretos cifrados, correo |
 | | `InvoiceSystemPE.Sunat` | XML UBL 2.1, firma digital, ZIP, cliente SOAP SUNAT/OSE, lectura del CDR |
 | | `InvoiceSystemPE.Documents` | Representación impresa: PDF A4, ticket 80 mm, QR |
 | 3. Application Layer | `InvoiceSystemPE.Application` | Casos de uso, DTOs, validaciones, mapeos |
@@ -185,17 +253,18 @@ Common  ←  Domain  ←  Application
 
 ### Modelo de datos
 
-33 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
+39 tablas en cuatro grupos (detalle en `docs/MODELO-DATOS.md`):
 
-- **Plataforma:** Plan, Cuenta, Suscripcion, Usuario, CuentaUsuario, TokenRefresco, ApiKey, Auditoria,
-  CodigoRecuperacionMfa, DesafioMfa y CodigoVerificacion (seguridad de cuenta).
-- **Empresa:** Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto.
-- **Catálogos SUNAT (globales):** Catalogo, CatalogoItem, ProductoSunat.
-- **Emisión:** Comprobante, ComprobanteItem, ComprobanteCuota, ResumenDiario y su detalle,
-  ComunicacionBaja y su detalle, EnvioSunat.
+- **Plataforma:** Plan, PlanBeneficio, Cuenta, Suscripcion, Usuario, CuentaUsuario, Perfil, PerfilPermiso,
+  TokenRefresco, ApiKey, Auditoria, CodigoRecuperacionMfa, DesafioMfa y CodigoVerificacion (seguridad de cuenta).
+- **Empresa:** Empresa, EmpresaCredencial, EmpresaUsuario, Serie, Cliente, Producto, Webhook y WebhookEntrega.
+- **Catálogos SUNAT (globales):** Catalogo, CatalogoItem, ProductoSunat, Ubigeo.
+- **Emisión:** Comprobante, ComprobanteItem, ComprobanteCuota, ComprobanteAnticipo, EnlaceCompartirComprobante,
+  ResumenDiario y su detalle, ComunicacionBaja y su detalle, EnvioSunat, GuiaRemision, GuiaRemisionItem y
+  GuiaRemisionDocumento.
 
 Puntos clave: claves identity e `IdPublico` (Guid) para la API; aislamiento automático por empresa;
-ninguna tabla guarda certificados ni claves (solo el nombre del secreto en Key Vault); los comprobantes
+certificados y claves SOL solo cifrados (tabla `Secreto`, con Data Protection); los comprobantes
 nunca se borran.
 
 ### Estructura de carpetas
@@ -216,23 +285,24 @@ tools/catalogos/                 Script que genera los datos de catálogos desde
 tools/sunat/                     Script que genera la lista de códigos de retorno de SUNAT
 ```
 
-## Flujo de ramas (Git Flow simplificado)
+## Reglas de desarrollo, ramas y versiones
 
-```
-feature/*  ──PR──▶  develop  ──PR──▶  main
-                     (staging)         (producción)
-hotfix/*   sale de main ──PR──▶ main y develop
-```
+Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:
 
-- `main` y `develop` están protegidas: todo cambio entra por **pull request**.
-- Una o dos ramas `feature/*` por etapa; `main` se actualiza al cerrar cada etapa.
-- Cada PR ejecuta el pipeline de CI (`.github/workflows/ci.yml`): compilación + pruebas.
+- [Reglas de desarrollo](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/README.md) (generales, .NET y SQL) y [peer review](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/PEER-REVIEW.md): todo PR se revisa
+  contra ellas antes de integrarse. Las reglas propias de este producto están en
+  [`docs/REGLAS-DESARROLLO.md`](docs/REGLAS-DESARROLLO.md).
+- [Flujo de Git](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/FLUJO-GIT.md): `feature/*`, `fix/*` y demás salen de `develop`; `hotfix/*` sale de `main`;
+  `develop` → dev, `main` → test y producción con aprobación; versión semántica con etiqueta en `main`.
+- `main` y `develop` están protegidas: todo cambio entra por **pull request**, y cada PR ejecuta el CI
+  (`.github/workflows/ci.yml`): compilación + pruebas.
 
 ## Seguridad
 
 - Nunca se suben secretos: cadenas de conexión con contraseña, claves JWT, certificados `.pfx`,
   usuarios o claves SOL, API keys. En local, `dotnet user-secrets`; en Azure, Key Vault.
-- Los certificados y claves SOL de cada empresa cliente se guardan cifrados en Key Vault.
+- Los certificados y claves SOL de cada empresa cliente se guardan cifrados con Data Protection (tabla `Secreto`;
+  las llaves de cifrado van fuera de la base) o, con `Secretos:Almacen = KeyVault`, en Key Vault.
 - Toda consulta a datos de una empresa se filtra por la empresa activa.
 
 ---

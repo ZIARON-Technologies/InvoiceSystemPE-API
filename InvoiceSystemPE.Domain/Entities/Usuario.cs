@@ -19,17 +19,27 @@ public class Usuario : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Correo { get; set; } = null!;
+    public string Correo { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Nombres { get; set; } = null!;
+    public string Nombres { get; set; }
 
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// Apellido paterno.
     /// </summary>
-    public string Apellidos { get; set; } = null!;
+    public string ApellidoPaterno { get; set; }
+
+    /// <summary>
+    /// Apellido materno.
+    /// </summary>
+    public string ApellidoMaterno { get; set; }
+
+    /// <summary>
+    /// Nombres y apellidos para mostrar (no se guarda en la base de datos).
+    /// </summary>
+    public string NombreCompleto => $"{Nombres} {ApellidoPaterno} {ApellidoMaterno}";
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -39,7 +49,7 @@ public class Usuario : EntidadAuditable
     /// <summary>
     /// Hash con sal; nunca la contraseña.
     /// </summary>
-    public string PasswordHash { get; set; } = null!;
+    public string PasswordHash { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -62,6 +72,12 @@ public class Usuario : EntidadAuditable
     /// La contraseña es temporal (la puso un administrador): debe cambiarla al entrar.
     /// </summary>
     public bool DebeCambiarClave { get; set; }
+
+    /// <summary>
+    /// Fecha UTC del último cambio de contraseña; <c>null</c> si nunca la cambió (se toma la fecha de creación). Sirve
+    /// para recordarle cambiarla cada cierto tiempo, sin obligarlo.
+    /// </summary>
+    public DateTime? ClaveCambiadaEl { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -134,4 +150,7 @@ public class Usuario : EntidadAuditable
 
     /// <summary>Códigos de un solo uso enviados al usuario (recuperación por correo y, a futuro, SMS).</summary>
     public ICollection<CodigoVerificacion> CodigosVerificacion { get; set; } = [];
+
+    /// <summary>Contraseñas que ya usó (solo hash), para no repetirlas.</summary>
+    public ICollection<ClaveAnterior> ClavesAnteriores { get; set; } = [];
 }

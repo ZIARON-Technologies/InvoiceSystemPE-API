@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using Microsoft.Extensions.Logging;
 
 namespace InvoiceSystemPE.Infrastructure.Correo;
@@ -11,7 +12,7 @@ public sealed class EnvioCorreoDeshabilitado(ILogger<EnvioCorreoDeshabilitado> l
     /// <inheritdoc />
     public Task EnviarAsync(CorreoSaliente correo, CancellationToken cancellationToken = default)
     {
-        logger.LogWarning("No se entregó un correo ({Plantilla}) porque no hay proveedor configurado.", correo.Plantilla);
+        logger.LogWarning(AppResponseMessages.TechnicalLogs.Message022, correo.Plantilla);
         return Task.CompletedTask;
     }
 }

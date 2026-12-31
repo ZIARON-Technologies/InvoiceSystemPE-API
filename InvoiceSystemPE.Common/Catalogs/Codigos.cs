@@ -36,6 +36,16 @@ public static class TipoDocumento
     public const string NotaDebito = "08";
 
     /// <summary>
+    /// Guía de remisión remitente electrónica (serie T###).
+    /// </summary>
+    public const string GuiaRemisionRemitente = "09";
+
+    /// <summary>
+    /// Guía de remisión transportista electrónica (serie V###).
+    /// </summary>
+    public const string GuiaRemisionTransportista = "31";
+
+    /// <summary>
     /// Tipos que emite el MVP.
     /// </summary>
     public static readonly IReadOnlyList<string> Emitibles = [Factura, Boleta, NotaCredito, NotaDebito];
@@ -541,6 +551,17 @@ public static class MotivoNotaCredito
     /// Define el valor constante AjusteMontosFechasPago.
     /// </summary>
     public const string AjusteMontosFechasPago = "13";
+
+    /// <summary>
+    /// Indica si el motivo deja sin efecto el comprobante completo: anulación de la operación, anulación por error en el RUC o
+    /// devolución total.
+    /// </summary>
+    /// <param name="motivo">Código del catálogo 09.</param>
+    /// <returns><c>true</c> si la nota anula el comprobante por completo.</returns>
+    public static bool AnulaTotalmente(string motivo)
+    {
+        return motivo is AnulacionOperacion or AnulacionErrorRuc or DevolucionTotal;
+    }
 }
 
 /// <summary>
@@ -654,6 +675,21 @@ public static class TipoOperacion
     /// Define el valor constante SujetaPercepcion.
     /// </summary>
     public const string SujetaPercepcion = "2001";
+
+    /// <summary>
+    /// Exportación de servicios prestados íntegramente en el país.
+    /// </summary>
+    public const string ExportacionServicios = "0201";
+
+    /// <summary>
+    /// Tipos de operación de exportación que admite el sistema.
+    /// </summary>
+    /// <param name="codigo">Tipo de operación.</param>
+    /// <returns>Verdadero si es exportación.</returns>
+    public static bool EsExportacion(string codigo)
+    {
+        return codigo is ExportacionBienes or ExportacionServicios;
+    }
 }
 
 /// <summary>
@@ -681,6 +717,11 @@ public static class Leyenda
     /// Define el valor constante OperacionSujetaDetraccion.
     /// </summary>
     public const string OperacionSujetaDetraccion = "2006";
+
+    /// <summary>
+    /// Leyenda "COMPROBANTE DE PERCEPCIÓN".
+    /// </summary>
+    public const string ComprobantePercepcion = "2000";
 }
 
 /// <summary>
@@ -715,7 +756,59 @@ public static class CargoDescuento
     public const string DescuentoGlobalNoAfectaBase = "03";
 
     /// <summary>
+    /// Descuento global por anticipos gravados (afecta la base del IGV).
+    /// </summary>
+    public const string AnticipoGravado = "04";
+
+    /// <summary>
+    /// Descuento global por anticipos exonerados.
+    /// </summary>
+    public const string AnticipoExonerado = "05";
+
+    /// <summary>
+    /// Descuento global por anticipos inafectos.
+    /// </summary>
+    public const string AnticipoInafecto = "06";
+
+    /// <summary>
+    /// Percepción venta interna (2%).
+    /// </summary>
+    public const string PercepcionVentaInterna = "51";
+
+    /// <summary>
+    /// Percepción a la adquisición de combustible (1%).
+    /// </summary>
+    public const string PercepcionCombustible = "52";
+
+    /// <summary>
+    /// Percepción al agente de percepción con tasa especial (0.5%).
+    /// </summary>
+    public const string PercepcionTasaEspecial = "53";
+
+    /// <summary>
+    /// Retención del IGV (3%).
+    /// </summary>
+    public const string RetencionIgv = "62";
+
+    /// <summary>
     /// Define el valor constante RecargoConsumoPropinas.
     /// </summary>
     public const string RecargoConsumoPropinas = "46";
+}
+
+/// <summary>
+/// Catálogo 12: documentos relacionados tributarios.
+/// </summary>
+public static class TipoDocumentoRelacionado
+{
+
+    /// <summary>
+    /// Define el valor constante Catalogo.
+    /// </summary>
+    public const string Catalogo = "12";
+
+    /// <summary>
+    /// Factura emitida por anticipos.
+    /// </summary>
+    public const string FacturaAnticipo = "02";
 }

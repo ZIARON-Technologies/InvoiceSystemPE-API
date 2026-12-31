@@ -1,4 +1,6 @@
 using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
+using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -30,13 +32,16 @@ public sealed record SerieDetalle(string TipoDocumento, string TipoDocumentoNomb
 /// </summary>
 public interface ISeriesService
 {
+    /// <summary>Lista los tipos de documento disponibles.</summary>
+    ApiResponse<IReadOnlyList<OpcionCatalogo>> TiposDocumento();
+
     /// <summary>
     /// Todas las series de la empresa, opcionalmente de un solo tipo de documento.
     /// </summary>
     /// <param name="tipoDocumento">Valor de entrada 'tipoDocumento'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<IReadOnlyList<SerieDetalle>> ListarAsync(string tipoDocumento, CancellationToken cancellationToken = default);
+    Task<ApiResponse<IReadOnlyList<SerieDetalle>>> ListarAsync(string tipoDocumento, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Crea una serie. No puede repetirse el código dentro del mismo tipo de documento.
@@ -45,7 +50,7 @@ public interface ISeriesService
     /// <param name="datos">Tipo, código y último número usado.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<SerieDetalle>> CrearAsync(int empresaId, DatosSerie datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<SerieDetalle>> CrearAsync(int empresaId, DatosSerie datos, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Activa o desactiva una serie. Una serie desactivada no se ofrece al emitir, pero sus comprobantes se conservan.
@@ -56,25 +61,30 @@ public interface ISeriesService
     /// <param name="activo">Valor de entrada 'activo'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<SerieDetalle>> CambiarEstadoAsync(string tipoDocumento, string codigo, bool activo, CancellationToken cancellationToken = default);
+    Task<ApiResponse<SerieDetalle>> CambiarEstadoAsync(string tipoDocumento, string codigo, bool activo, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
-public sealed class SeriesService(IRepositorioSeries series) : ISeriesService
+public sealed class SeriesService(IRepositorioSeries series, IRegistroAuditoria auditoria) : ISeriesService
 {
+    /// <inheritdoc />
+    public ApiResponse<IReadOnlyList<OpcionCatalogo>> TiposDocumento()
+    {
+        return ApiResponse<IReadOnlyList<OpcionCatalogo>>.Ok([.. ReglasSerie.TiposDocumento.Select(t => new OpcionCatalogo(t.Key, t.Value))], AppResponseMessages.Operations.DocumentTypesListed, AppResponseCodes.Messages.Operations.DocumentTypesListed);
+    }
+
 
     /// <summary>
     /// Define el valor constante NoEncontrada.
     /// </summary>
-    private const string NoEncontrada = "No encontramos la serie.";
 
     /// <inheritdoc />
     /// <param name="tipoDocumento">Valor de entrada 'tipoDocumento'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<IReadOnlyList<SerieDetalle>> ListarAsync(string tipoDocumento, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<IReadOnlyList<SerieDetalle>>> ListarAsync(string tipoDocumento, CancellationToken cancellationToken = default)
     {
-        return (await series.ListarAsync(Texto.Limpiar(tipoDocumento), cancellationToken)).Select(Mapear).ToList();
+        return ApiResponse<IReadOnlyList<SerieDetalle>>.Ok([.. (await series.ListarAsync(TextHelper.Clean(tipoDocumento), cancellationToken)).Select(Mapear)], AppResponseMessages.Operations.SeriesListed, AppResponseCodes.Messages.Operations.SeriesListed);
     }
 
     /// <inheritdoc />
@@ -82,47 +92,48 @@ public sealed class SeriesService(IRepositorioSeries series) : ISeriesService
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<SerieDetalle>> CrearAsync(int empresaId, DatosSerie datos, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<SerieDetalle>> CrearAsync(int empresaId, DatosSerie datos, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(datos);
-        var errores = new Dictionary<string, string>();
+        var errores = new ValidationErrors();
 
         var tipo = (datos.TipoDocumento ?? string.Empty).Trim();
         var codigo = string.Empty;
         if (!ReglasSerie.TiposDocumento.ContainsKey(tipo))
         {
-            errores["tipoDocumento"] = "Elige el tipo de comprobante.";
+            errores.SetError("tipoDocumento", AppResponseMessages.Series.ChooseDocumentType, AppResponseCodes.Messages.Series.ChooseDocumentType);
         }
         else
         {
             (codigo, var error) = ReglasSerie.ValidarCodigo(tipo, datos.Codigo);
             if (error is not null)
             {
-                errores["codigo"] = error;
+                errores.SetError("codigo", error, ReglasSerie.CodigoError(tipo, error));
             }
         }
 
         var ultimo = datos.UltimoNumero ?? 0;
         if (ultimo is < 0 or >= ReglasSerie.NumeroMaximo)
         {
-            errores["ultimoNumero"] = "Escribe un número entre 0 y 99999998 (0 si la serie es nueva).";
+            errores.SetError("ultimoNumero", AppResponseMessages.Series.InvalidLastNumber, AppResponseCodes.Messages.Series.InvalidLastNumber);
         }
 
         if (errores.Count > 0)
         {
-            return Resultado<SerieDetalle>.Invalido(errores);
+            return ApiResponse<SerieDetalle>.Invalid(errores);
         }
 
         if (await series.ObtenerAsync(tipo, codigo, cancellationToken) is not null)
         {
-            return Resultado<SerieDetalle>.Conflicto($"Ya tienes la serie {codigo} para {ReglasSerie.TiposDocumento[tipo].ToLowerInvariant()}.");
+            return ApiResponse<SerieDetalle>.Conflict(AppResponseMessages.Dynamic.SeriesAlreadyExists(codigo, ReglasSerie.TiposDocumento[tipo].ToLowerInvariant()), AppResponseCodes.Messages.Dynamic.SeriesAlreadyExists);
         }
 
         var serie = new Serie { EmpresaId = empresaId, TipoDocumento = tipo, Codigo = codigo, UltimoNumero = ultimo };
         series.Agregar(serie);
         await series.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.SerieCreada, empresaId, nameof(Serie), $"{tipo}-{codigo}", new { UltimoNumero = ultimo }, cancellationToken);
 
-        return Resultado<SerieDetalle>.Ok(Mapear(serie));
+        return ApiResponse<SerieDetalle>.Ok(Mapear(serie), AppResponseMessages.Operations.SeriesCreated, AppResponseCodes.Messages.Operations.SeriesCreated);
     }
 
     /// <inheritdoc />
@@ -131,18 +142,19 @@ public sealed class SeriesService(IRepositorioSeries series) : ISeriesService
     /// <param name="activo">Valor de entrada 'activo'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<SerieDetalle>> CambiarEstadoAsync(string tipoDocumento, string codigo, bool activo, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<SerieDetalle>> CambiarEstadoAsync(string tipoDocumento, string codigo, bool activo, CancellationToken cancellationToken = default)
     {
         var serie = await series.ObtenerAsync(tipoDocumento.Trim(), codigo.Trim().ToUpperInvariant(), cancellationToken);
         if (serie is null)
         {
-            return Resultado<SerieDetalle>.NoEncontrado(NoEncontrada);
+            return ApiResponse<SerieDetalle>.NotFound(AppResponseMessages.Series.NotFound, AppResponseCodes.Messages.Series.NotFound);
         }
 
         serie.Activo = activo;
         await series.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.SerieEstadoCambiado, serie.EmpresaId, nameof(Serie), $"{serie.TipoDocumento}-{serie.Codigo}", new { Activo = activo }, cancellationToken);
 
-        return Resultado<SerieDetalle>.Ok(Mapear(serie));
+        return ApiResponse<SerieDetalle>.Ok(Mapear(serie), AppResponseMessages.Operations.SeriesStatusUpdated, AppResponseCodes.Messages.Operations.SeriesStatusUpdated);
     }
 
     /// <summary>

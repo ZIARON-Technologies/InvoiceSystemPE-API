@@ -1,9 +1,9 @@
-using System.Text.RegularExpressions;
-
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
+using System.Text.RegularExpressions;
 namespace InvoiceSystemPE.Domain.Validacion;
 
 /// <summary>
@@ -31,24 +31,24 @@ public static partial class ValidadorComprobante
     /// <summary>
     /// Almacena el estado asociado a MotivosNotaCredito.
     /// </summary>
-    private static readonly IReadOnlySet<string> MotivosNotaCredito = new HashSet<string>
-    {
+    private static readonly HashSet<string> MotivosNotaCredito =
+    [
         MotivoNotaCredito.AnulacionOperacion, MotivoNotaCredito.AnulacionErrorRuc,
         MotivoNotaCredito.CorreccionDescripcion, MotivoNotaCredito.DescuentoGlobal,
         MotivoNotaCredito.DescuentoPorItem, MotivoNotaCredito.DevolucionTotal,
         MotivoNotaCredito.DevolucionPorItem, MotivoNotaCredito.Bonificacion,
         MotivoNotaCredito.DisminucionValor, MotivoNotaCredito.OtrosConceptos,
         MotivoNotaCredito.AjusteMontosFechasPago
-    };
+    ];
 
     /// <summary>
     /// Almacena el estado asociado a MotivosNotaDebito.
     /// </summary>
-    private static readonly IReadOnlySet<string> MotivosNotaDebito = new HashSet<string>
-    {
+    private static readonly HashSet<string> MotivosNotaDebito =
+    [
         MotivoNotaDebito.InteresesMora, MotivoNotaDebito.AumentoValor,
         MotivoNotaDebito.PenalidadesOtrosConceptos, MotivoNotaDebito.Penalidades
-    };
+    ];
 
     /// <summary>
     /// Validaciones que no necesitan la base de datos: formatos, coherencia de importes y reglas del comprobante.
@@ -69,13 +69,13 @@ public static partial class ValidadorComprobante
         /// </summary>
         /// <param name="campo">Nombre o ruta del campo con error.</param>
         /// <param name="mensaje">Descripción del error detectado.</param>
-        void Error(string campo, string mensaje)
+        void Error(string campo, string mensaje, string messageCode = null)
         {
-            errores.Add(new ErrorValidacion(campo, mensaje));
+            errores.Add(new ErrorValidacion(campo, mensaje, messageCode));
         }
         if (comprobante.TipoDocumento is not (TipoDocumento.Factura or TipoDocumento.Boleta or TipoDocumento.NotaCredito or TipoDocumento.NotaDebito))
         {
-            Error("tipoDocumento", $"No se admite el tipo de comprobante '{comprobante.TipoDocumento}'.");
+            Error("tipoDocumento", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message003, (object)(comprobante.TipoDocumento)), AppResponseCodes.Messages.DomainTemplates.Message003);
             return errores;
         }
 
@@ -85,6 +85,7 @@ public static partial class ValidadorComprobante
         ValidarItems(comprobante, Error);
         ValidarTotales(comprobante, reglas, Error);
         ValidarFormaDePago(comprobante, Error);
+        ValidarOperacion(comprobante, Error);
         ValidarNota(comprobante, Error);
 
         return errores;
@@ -110,21 +111,33 @@ public static partial class ValidadorComprobante
 
         if (!await catalogos.EsValidoAsync(TipoOperacion.Catalogo, comprobante.TipoOperacion, fecha, cancellationToken))
         {
-            errores.Add(new ErrorValidacion("tipoOperacion", $"El tipo de operación '{comprobante.TipoOperacion}' no existe o no está vigente en el catálogo 51 de SUNAT."));
+            errores.Add(new ErrorValidacion("tipoOperacion", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message004, (object)(comprobante.TipoOperacion)), AppResponseCodes.Messages.DomainTemplates.Message004));
+        }
+
+        if (!string.IsNullOrWhiteSpace(comprobante.DetraccionCodigo)
+            && !await catalogos.EsValidoAsync(CatalogoDetraccion, comprobante.DetraccionCodigo, fecha, cancellationToken))
+        {
+            errores.Add(new ErrorValidacion("detraccion.codigo", AppResponseMessages.DomainValidation.Message023, AppResponseCodes.Messages.DomainValidation.Message023));
+        }
+
+        if (!string.IsNullOrWhiteSpace(comprobante.DetraccionMedioPago)
+            && !await catalogos.EsValidoAsync(CatalogoMedioPago, comprobante.DetraccionMedioPago, fecha, cancellationToken))
+        {
+            errores.Add(new ErrorValidacion("detraccion.medioPago", AppResponseMessages.DomainValidation.Message024, AppResponseCodes.Messages.DomainValidation.Message024));
         }
 
         foreach (var item in comprobante.Items.OrderBy(i => i.Orden))
         {
-            var campo = $"items[{item.Orden}]";
+            var campo = $"items[{item.Orden - 1}]";
 
             if (!await catalogos.EsValidoAsync(TipoAfectacionIgv.Catalogo, item.TipoAfectacionIgv, fecha, cancellationToken))
             {
-                errores.Add(new ErrorValidacion($"{campo}.tipoAfectacionIgv", $"Ítem {item.Orden}: el tipo de afectación del IGV '{item.TipoAfectacionIgv}' no existe o no está vigente en el catálogo 07 de SUNAT."));
+                errores.Add(new ErrorValidacion($"{campo}.tipoAfectacionIgv", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message005, (object)(item.Orden), (object)(item.TipoAfectacionIgv)), AppResponseCodes.Messages.DomainTemplates.Message005));
             }
 
             if (!string.IsNullOrWhiteSpace(item.CodigoProductoSunat) && !await productos.EsValidoAsync(item.CodigoProductoSunat, cancellationToken))
             {
-                errores.Add(new ErrorValidacion($"{campo}.codigoProductoSunat", $"Ítem {item.Orden}: el código de producto SUNAT '{item.CodigoProductoSunat}' no es válido. Debe tener 8 dígitos, existir en el catálogo 25 y no ser un código general; si no lo conoce, déjelo vacío."));
+                errores.Add(new ErrorValidacion($"{campo}.codigoProductoSunat", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message006, (object)(item.Orden), (object)(item.CodigoProductoSunat)), AppResponseCodes.Messages.DomainTemplates.Message006));
             }
         }
 
@@ -136,31 +149,31 @@ public static partial class ValidadorComprobante
     /// </summary>
     /// <param name="empresa">Valor de entrada 'empresa'.</param>
     /// <param name="error">Valor de entrada 'error'.</param>
-    private static void ValidarEmisor(Empresa empresa, Action<string, string> error)
+    private static void ValidarEmisor(Empresa empresa, ValidationErrorHandler error)
     {
         if (!Ruc.EsValido(empresa.Ruc))
         {
-            error("emisor.ruc", $"El RUC del emisor '{empresa.Ruc}' no es válido.");
+            error("emisor.ruc", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message007, (object)(empresa.Ruc)), AppResponseCodes.Messages.DomainTemplates.Message007);
         }
 
         if (string.IsNullOrWhiteSpace(empresa.RazonSocial))
         {
-            error("emisor.razonSocial", "Falta la razón social del emisor.");
+            error("emisor.razonSocial", AppResponseMessages.DomainValidation.Message025, AppResponseCodes.Messages.DomainValidation.Message025);
         }
 
         if (string.IsNullOrWhiteSpace(empresa.Direccion))
         {
-            error("emisor.direccion", "Falta la dirección del domicilio fiscal del emisor.");
+            error("emisor.direccion", AppResponseMessages.DomainValidation.Message026, AppResponseCodes.Messages.DomainValidation.Message026);
         }
 
         if (empresa.Ubigeo is not { Length: 6 } || !empresa.Ubigeo.All(char.IsAsciiDigit))
         {
-            error("emisor.ubigeo", "El ubigeo del emisor debe tener 6 dígitos.");
+            error("emisor.ubigeo", AppResponseMessages.DomainValidation.Message027, AppResponseCodes.Messages.DomainValidation.Message027);
         }
 
         if (empresa.CodigoEstablecimiento is not { Length: 4 } || !empresa.CodigoEstablecimiento.All(char.IsAsciiDigit))
         {
-            error("emisor.codigoEstablecimiento", "El código de establecimiento del emisor debe tener 4 dígitos (0000 para el domicilio fiscal).");
+            error("emisor.codigoEstablecimiento", AppResponseMessages.DomainValidation.Message028, AppResponseCodes.Messages.DomainValidation.Message028);
         }
     }
 
@@ -169,38 +182,44 @@ public static partial class ValidadorComprobante
     /// </summary>
     /// <param name="c">Valor de entrada 'c'.</param>
     /// <param name="error">Valor de entrada 'error'.</param>
-    private static void ValidarCabecera(Comprobante c, Action<string, string> error)
+    private static void ValidarCabecera(Comprobante c, ValidationErrorHandler error)
     {
         var esFactura = c.TipoDocumento == TipoDocumento.Factura;
         var esNota = TipoDocumento.EsNota(c.TipoDocumento);
 
-        if (c.Serie is null || !(esNota ? SerieNota() : esFactura ? SerieFactura() : SerieBoleta()).IsMatch(c.Serie))
+        var (formatoSerie, reglaSerie) = (SerieBoleta(), AppResponseMessages.DomainFragments.ReceiptSeries);
+        if (esNota)
         {
-            error("serie", esNota
-                ? $"La serie '{c.Serie}' no es válida: la de una nota empieza con F o B y tiene 4 caracteres (por ejemplo F001)."
-                : esFactura
-                ? $"La serie '{c.Serie}' no es válida: la de una factura empieza con F y tiene 4 caracteres (por ejemplo F001)."
-                : $"La serie '{c.Serie}' no es válida: la de una boleta empieza con B y tiene 4 caracteres (por ejemplo B001).");
+            (formatoSerie, reglaSerie) = (SerieNota(), AppResponseMessages.DomainFragments.NoteSeries);
+        }
+        else if (esFactura)
+        {
+            (formatoSerie, reglaSerie) = (SerieFactura(), AppResponseMessages.DomainFragments.InvoiceSeries);
+        }
+
+        if (c.Serie is null || !formatoSerie.IsMatch(c.Serie))
+        {
+            error("serie", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message008, (object)(c.Serie), (object)(reglaSerie)), AppResponseCodes.Messages.DomainTemplates.Message008);
         }
 
         if (c.Numero is < 1 or > NumeroMaximo)
         {
-            error("numero", "El número del comprobante debe estar entre 1 y 99999999.");
+            error("numero", AppResponseMessages.DomainValidation.Message029, AppResponseCodes.Messages.DomainValidation.Message029);
         }
 
         if (c.FechaEmision == default)
         {
-            error("fechaEmision", "Falta la fecha de emisión.");
+            error("fechaEmision", AppResponseMessages.DomainValidation.Message030, AppResponseCodes.Messages.DomainValidation.Message030);
         }
 
         if (!Moneda.Soportadas.ContainsKey(c.Moneda))
         {
-            error("moneda", $"La moneda '{c.Moneda}' no está soportada. Use {string.Join(", ", Moneda.Soportadas.Keys)}.");
+            error("moneda", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message009, (object)(c.Moneda), (object)(string.Join(", ", Moneda.Soportadas.Keys))), AppResponseCodes.Messages.DomainTemplates.Message009);
         }
 
         if (string.IsNullOrWhiteSpace(c.MontoEnLetras) || c.MontoEnLetras.Length > 200)
         {
-            error("montoEnLetras", "Falta el importe total en letras o supera los 200 caracteres.");
+            error("montoEnLetras", AppResponseMessages.DomainValidation.Message031, AppResponseCodes.Messages.DomainValidation.Message031);
         }
     }
 
@@ -210,7 +229,9 @@ public static partial class ValidadorComprobante
     /// <param name="c">Valor de entrada 'c'.</param>
     /// <param name="reglas">Valor de entrada 'reglas'.</param>
     /// <param name="error">Valor de entrada 'error'.</param>
-    private static void ValidarCliente(Comprobante c, ReglasValidacion reglas, Action<string, string> error)
+#pragma warning disable S3776
+    private static void ValidarCliente(Comprobante c, ReglasValidacion reglas, ValidationErrorHandler error)
+#pragma warning restore S3776
     {
         var tipo = c.ClienteTipoDocumento;
         var numero = c.ClienteNumeroDocumento ?? string.Empty;
@@ -219,33 +240,45 @@ public static partial class ValidadorComprobante
 
         if (nombre.Length is < 3 or > 1500 || nombre.Any(char.IsControl))
         {
-            error("cliente.nombre", "El nombre o razón social del cliente debe tener entre 3 y 1500 caracteres, sin saltos de línea.");
+            error("cliente.nombre", AppResponseMessages.DomainValidation.Message032, AppResponseCodes.Messages.DomainValidation.Message032);
         }
 
         if (c.TipoDocumento == TipoDocumento.Factura)
         {
-            // ERR-2800: en una venta interna, la factura solo se emite a un cliente con RUC.
-            if (c.TipoOperacion == TipoOperacion.VentaInterna && tipo != TipoDocumentoIdentidad.Ruc)
+            // ERR-2800: en una venta interna, la factura solo se emite a un cliente con RUC; en una exportación, a un
+            // cliente del exterior (sin RUC peruano).
+            if (TipoOperacion.EsExportacion(c.TipoOperacion))
             {
-                error("cliente.tipoDocumento", "Una factura solo se puede emitir a un cliente con RUC. Para otros documentos emita una boleta.");
-                return;
+                if (tipo is TipoDocumentoIdentidad.Ruc or TipoDocumentoIdentidad.Dni)
+                {
+                    error("cliente.tipoDocumento", AppResponseMessages.DomainValidation.Message033, AppResponseCodes.Messages.DomainValidation.Message033);
+                    return;
+                }
+            }
+            else
+            {
+                if (tipo != TipoDocumentoIdentidad.Ruc)
+                {
+                    error("cliente.tipoDocumento", AppResponseMessages.DomainValidation.Message034, AppResponseCodes.Messages.DomainValidation.Message034);
+                    return;
+                }
             }
         }
         else
         {
             if (sinIdentificar && c.Total > reglas.MontoBoletaRequiereCliente)
             {
-                error("cliente.tipoDocumento", $"Una boleta por más de {reglas.MontoBoletaRequiereCliente:0.00} debe identificar al cliente con su documento y su nombre.");
+                error("cliente.tipoDocumento", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message010, (object)(reglas.MontoBoletaRequiereCliente)), AppResponseCodes.Messages.DomainTemplates.Message010);
                 return;
             }
         }
         switch (tipo)
         {
             case TipoDocumentoIdentidad.Ruc when !Ruc.EsValido(numero):
-                error("cliente.numeroDocumento", $"El RUC del cliente '{numero}' no es válido.");
+                error("cliente.numeroDocumento", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message011, (object)(numero)), AppResponseCodes.Messages.DomainTemplates.Message011);
                 break;
             case TipoDocumentoIdentidad.Dni when numero.Length != 8 || !numero.All(char.IsAsciiDigit):
-                error("cliente.numeroDocumento", "El DNI del cliente debe tener 8 dígitos.");
+                error("cliente.numeroDocumento", AppResponseMessages.DomainValidation.Message035, AppResponseCodes.Messages.DomainValidation.Message035);
                 break;
             case TipoDocumentoIdentidad.SinDocumento:
                 break;
@@ -254,7 +287,7 @@ public static partial class ValidadorComprobante
             default:
                 if (numero.Length is < 1 or > 15 || numero.Any(char.IsWhiteSpace))
                 {
-                    error("cliente.numeroDocumento", "El número de documento del cliente debe tener entre 1 y 15 caracteres, sin espacios.");
+                    error("cliente.numeroDocumento", AppResponseMessages.DomainValidation.Message036, AppResponseCodes.Messages.DomainValidation.Message036);
                 }
 
                 break;
@@ -266,78 +299,81 @@ public static partial class ValidadorComprobante
     /// </summary>
     /// <param name="c">Valor de entrada 'c'.</param>
     /// <param name="error">Valor de entrada 'error'.</param>
-    private static void ValidarItems(Comprobante c, Action<string, string> error)
+#pragma warning disable S3776
+    private static void ValidarItems(Comprobante c, ValidationErrorHandler error)
+#pragma warning restore S3776
     {
         if (c.Items.Count == 0)
         {
-            error("items", "El comprobante debe tener al menos un ítem.");
+            error("items", AppResponseMessages.DomainValidation.Message037, AppResponseCodes.Messages.DomainValidation.Message037);
             return;
         }
 
         foreach (var item in c.Items.OrderBy(i => i.Orden))
         {
-            var campo = $"items[{item.Orden}]";
-            var etiqueta = $"Ítem {item.Orden}";
+            var campo = $"items[{item.Orden - 1}]";
+            var etiqueta = string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.ItemLabel, item.Orden);
             var esGratuita = TipoAfectacionIgv.EsGratuita(item.TipoAfectacionIgv);
             var soportada = esGratuita
                 || (TipoAfectacionIgv.EsOnerosa(item.TipoAfectacionIgv) && item.TipoAfectacionIgv != TipoAfectacionIgv.GravadoIvap);
 
             if (string.IsNullOrWhiteSpace(item.Descripcion) || item.Descripcion.Length > 500 || item.Descripcion.Any(char.IsControl))
             {
-                error($"{campo}.descripcion", $"{etiqueta}: la descripción es obligatoria, de hasta 500 caracteres y sin saltos de línea.");
+                error($"{campo}.descripcion", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message012, (object)(etiqueta)), AppResponseCodes.Messages.DomainTemplates.Message012);
             }
 
             if (item.Cantidad <= 0)
             {
-                error($"{campo}.cantidad", $"{etiqueta}: la cantidad debe ser mayor a cero.");
+                error($"{campo}.cantidad", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message013, (object)(etiqueta)), AppResponseCodes.Messages.DomainTemplates.Message013);
             }
 
             if (item.UnidadMedida is null || !UnidadDeMedida().IsMatch(item.UnidadMedida))
             {
-                error($"{campo}.unidadMedida", $"{etiqueta}: la unidad de medida '{item.UnidadMedida}' no es válida (por ejemplo NIU para unidades o ZZ para servicios).");
+                error($"{campo}.unidadMedida", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message014, (object)(etiqueta), (object)(item.UnidadMedida)), AppResponseCodes.Messages.DomainTemplates.Message014);
             }
 
             if (!soportada)
             {
-                error($"{campo}.tipoAfectacionIgv", $"{etiqueta}: el tipo de afectación del IGV '{item.TipoAfectacionIgv}' no está soportado.");
+                error($"{campo}.tipoAfectacionIgv", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message015, (object)(etiqueta), (object)(item.TipoAfectacionIgv)), AppResponseCodes.Messages.DomainTemplates.Message015);
                 continue;
             }
 
             // ERR-2640 y ERR-2369: en una operación gratuita el valor unitario es 0; en las demás, mayor a 0.
             if (esGratuita ? item.ValorUnitario != 0 : item.ValorUnitario <= 0)
             {
-                error($"{campo}.valorUnitario", esGratuita
-                    ? $"{etiqueta}: en una operación gratuita el valor unitario debe ser 0 (el valor referencial va en el precio)."
-                    : $"{etiqueta}: el valor unitario debe ser mayor a cero.");
+                var (plantilla, codigo) = esGratuita
+                    ? (AppResponseMessages.DomainTemplates.FreeItemValue, AppResponseCodes.Messages.DomainTemplates.FreeItemValue)
+                    : (AppResponseMessages.DomainTemplates.PositiveItemValue, AppResponseCodes.Messages.DomainTemplates.PositiveItemValue);
+                error($"{campo}.valorUnitario", string.Format(System.Globalization.CultureInfo.CurrentCulture, plantilla, etiqueta), codigo);
             }
 
             if (item.PrecioUnitario <= 0)
             {
-                error($"{campo}.precioUnitario", $"{etiqueta}: el precio unitario debe ser mayor a cero.");
+                error($"{campo}.precioUnitario", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message016, (object)(etiqueta)), AppResponseCodes.Messages.DomainTemplates.Message016);
             }
 
             decimal[] importes = [item.ValorVenta, item.Igv, item.Icbper, item.Descuento, item.Total];
             if (importes.Any(importe => importe < 0 || decimal.Round(importe, 2) != importe))
             {
-                error($"{campo}.importes", $"{etiqueta}: los importes no pueden ser negativos ni tener más de 2 decimales.");
+                error($"{campo}.importes", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message017, (object)(etiqueta)), AppResponseCodes.Messages.DomainTemplates.Message017);
             }
 
             // ERR-3110: exonerado, inafecto y exportación no llevan IGV.
             if (!TipoAfectacionIgv.EsGravado(item.TipoAfectacionIgv) && item.Igv != 0)
             {
-                error($"{campo}.igv", $"{etiqueta}: una operación exonerada o inafecta no lleva IGV.");
+                error($"{campo}.igv", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message018, (object)(etiqueta)), AppResponseCodes.Messages.DomainTemplates.Message018);
             }
 
             // ERR-3103: el IGV del ítem debe corresponder a su base por la tasa.
             if (TipoAfectacionIgv.EsGravado(item.TipoAfectacionIgv)
                 && Math.Abs(item.Igv - (item.ValorVenta * item.PorcentajeIgv / 100m)) > ToleranciaSunat)
             {
-                error($"{campo}.igv", $"{etiqueta}: el IGV ({item.Igv:0.00}) no corresponde a su valor de venta ({item.ValorVenta:0.00}) con la tasa de {item.PorcentajeIgv:0.##}%.");
+                error($"{campo}.igv", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message019, (object)(etiqueta), (object)(item.Igv), (object)(item.ValorVenta), (object)(item.PorcentajeIgv)), AppResponseCodes.Messages.DomainTemplates.Message019);
             }
 
             if (!string.IsNullOrWhiteSpace(item.CodigoProductoSunat) && !CodigosProductoSunat.TieneFormatoValido(item.CodigoProductoSunat))
             {
-                error($"{campo}.codigoProductoSunat", $"{etiqueta}: el código de producto SUNAT debe tener 8 dígitos y no ser un código general (terminado en 0000).");
+                error($"{campo}.codigoProductoSunat", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message020, (object)(etiqueta)), AppResponseCodes.Messages.DomainTemplates.Message020);
             }
         }
     }
@@ -348,43 +384,63 @@ public static partial class ValidadorComprobante
     /// <param name="c">Valor de entrada 'c'.</param>
     /// <param name="reglas">Valor de entrada 'reglas'.</param>
     /// <param name="error">Valor de entrada 'error'.</param>
-    private static void ValidarTotales(Comprobante c, ReglasValidacion reglas, Action<string, string> error)
+    private static void ValidarTotales(Comprobante c, ReglasValidacion reglas, ValidationErrorHandler error)
     {
         var valorVenta = c.TotalGravado + c.TotalExonerado + c.TotalInafecto + c.TotalExportacion;
 
         if (c.Total < 0)
         {
-            error("total", "El importe total no puede ser negativo.");
+#pragma warning disable S1192
+            error("total", AppResponseMessages.DomainValidation.Message038, AppResponseCodes.Messages.DomainValidation.Message038);
+#pragma warning restore S1192
         }
 
         if (c.TotalGravado > 0 && !reglas.TasasIgv.Contains(c.PorcentajeIgv))
         {
-            error("porcentajeIgv", $"La tasa del IGV ({c.PorcentajeIgv:0.##}%) no es una de las que acepta SUNAT: {string.Join(" o ", reglas.TasasIgv.Select(t => $"{t:0.##}%"))}.");
+            error("porcentajeIgv", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message021, (object)(c.PorcentajeIgv), (object)(string.Join(" o ", reglas.TasasIgv.Select(t => $"{t:0.##}%")))), AppResponseCodes.Messages.DomainTemplates.Message021);
         }
 
-        // ERR-3291: IGV total = base gravada × tasa.
-        if (Math.Abs(c.TotalIgv - (c.TotalGravado * c.PorcentajeIgv / 100m)) > ToleranciaSunat)
+        // ERR-3291: IGV total = base gravada (menos los anticipos gravados) × tasa.
+        var baseIgv = c.TotalGravado - c.AnticiposGravado;
+        if (Math.Abs(c.TotalIgv - (baseIgv * c.PorcentajeIgv / 100m)) > ToleranciaSunat)
         {
-            error("totalIgv", $"El IGV total ({c.TotalIgv:0.00}) no corresponde a la base gravada ({c.TotalGravado:0.00}) con la tasa de {c.PorcentajeIgv:0.##}%.");
+            error("totalIgv", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message022, (object)(c.TotalIgv), (object)(baseIgv), (object)(c.PorcentajeIgv)), AppResponseCodes.Messages.DomainTemplates.Message022);
         }
 
         // ERR-3294: total de tributos = IGV + ICBPER.
         if (Math.Abs(c.TotalImpuestos - (c.TotalIgv + c.TotalIcbper)) > ToleranciaSunat)
         {
-            error("totalImpuestos", "El total de impuestos no coincide con la suma del IGV y el impuesto a las bolsas plásticas.");
+            error("totalImpuestos", AppResponseMessages.DomainValidation.Message039, AppResponseCodes.Messages.DomainValidation.Message039);
         }
 
-        // ERR-3280: importe total = valor de venta + tributos.
-        if (Math.Abs(c.Total - (valorVenta + c.TotalImpuestos)) > ToleranciaSunat)
+        // ERR-3280: importe total = valor de venta + tributos (menos los anticipos, si los hay).
+        if (c.TotalAnticipos > 0)
         {
-            error("total", $"El importe total ({c.Total:0.00}) no coincide con el valor de venta ({valorVenta:0.00}) más los impuestos ({c.TotalImpuestos:0.00}).");
+            // ERR-3279: el precio de venta lleva el IGV de la base completa; los anticipos se restan después.
+            var precioVenta = valorVenta + c.TotalIcbper + (c.TotalGravado * c.PorcentajeIgv / 100m);
+            if (Math.Abs(c.TotalPrecioVenta - precioVenta) > ToleranciaSunat)
+            {
+                error("total", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message023, (object)(c.TotalPrecioVenta), (object)(precioVenta)), AppResponseCodes.Messages.DomainTemplates.Message023);
+            }
+
+            if (Math.Abs(c.Total - (c.TotalPrecioVenta - c.TotalAnticipos)) > ToleranciaSunat)
+            {
+                error("total", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message024, (object)(c.Total), (object)(c.TotalPrecioVenta), (object)(c.TotalAnticipos)), AppResponseCodes.Messages.DomainTemplates.Message024);
+            }
+        }
+        else
+        {
+            if (Math.Abs(c.Total - (valorVenta + c.TotalImpuestos)) > ToleranciaSunat)
+            {
+                error("total", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message025, (object)(c.Total), (object)(valorVenta), (object)(c.TotalImpuestos)), AppResponseCodes.Messages.DomainTemplates.Message025);
+            }
         }
 
         // ERR-3277 y similares: las bases del comprobante salen de la suma de los ítems, menos el descuento global.
         var sumaItems = c.Items.Where(i => TipoAfectacionIgv.EsOnerosa(i.TipoAfectacionIgv)).Sum(i => i.ValorVenta);
         if (Math.Abs(sumaItems - c.DescuentoGlobal - valorVenta) > ToleranciaSunat)
         {
-            error("totales", $"La suma del valor de venta de los ítems ({sumaItems:0.00}) menos el descuento global ({c.DescuentoGlobal:0.00}) no coincide con el total del comprobante ({valorVenta:0.00}).");
+            error("totales", string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.DomainTemplates.Message026, (object)(sumaItems), (object)(c.DescuentoGlobal), (object)(valorVenta)), AppResponseCodes.Messages.DomainTemplates.Message026);
         }
     }
 
@@ -393,7 +449,7 @@ public static partial class ValidadorComprobante
     /// </summary>
     /// <param name="c">Valor de entrada 'c'.</param>
     /// <param name="error">Valor de entrada 'error'.</param>
-    private static void ValidarFormaDePago(Comprobante c, Action<string, string> error)
+    private static void ValidarFormaDePago(Comprobante c, ValidationErrorHandler error)
     {
         // La forma de pago solo aplica a la factura (ERR-3244); la boleta no la lleva.
         if (c.TipoDocumento != TipoDocumento.Factura)
@@ -407,7 +463,7 @@ public static partial class ValidadorComprobante
         {
             if (cuotas.Count > 0)
             {
-                error(Coutas, "Una factura al contado no lleva cuotas.");
+                error(Coutas, AppResponseMessages.DomainValidation.Message040, AppResponseCodes.Messages.DomainValidation.Message040);
             }
 
             return;
@@ -416,31 +472,36 @@ public static partial class ValidadorComprobante
         // ERR-3249: al crédito debe haber al menos una cuota.
         if (cuotas.Count == 0)
         {
-            error(Coutas, "Una factura al crédito debe tener al menos una cuota.");
+            error(Coutas, AppResponseMessages.DomainValidation.Message041, AppResponseCodes.Messages.DomainValidation.Message041);
             return;
         }
 
         if (!cuotas.Select(q => q.Numero).SequenceEqual(Enumerable.Range(1, cuotas.Count)))
         {
-            error(Coutas, "Las cuotas deben numerarse de forma consecutiva desde 1.");
+            error(Coutas, AppResponseMessages.DomainValidation.Message042, AppResponseCodes.Messages.DomainValidation.Message042);
         }
 
         if (cuotas.Any(q => q.Monto <= 0 || decimal.Round(q.Monto, 2) != q.Monto))
         {
-            error(Coutas, "El monto de cada cuota debe ser mayor a cero y tener hasta 2 decimales.");
+            error(Coutas, AppResponseMessages.DomainValidation.Message043, AppResponseCodes.Messages.DomainValidation.Message043);
         }
 
-        // ERR-3265 y ERR-3266: lo pendiente de pago no puede superar el importe total.
-        if (cuotas.Sum(q => q.Monto) > c.Total)
+        // ERR-3265 y ERR-3266: lo pendiente de pago no puede superar el importe total; además, el monto neto
+        // pendiente descuenta la detracción y la retención (las paga el cliente al Estado, no al emisor).
+        var neto = Calculo.OperacionesTributarias.NetoPendiente(c);
+        if (cuotas.Sum(q => q.Monto) > neto)
         {
-            error(Coutas, $"La suma de las cuotas ({cuotas.Sum(q => q.Monto):0.00}) supera el importe total ({c.Total:0.00}).");
+            var (plantilla, codigo) = neto == c.Total
+                ? (AppResponseMessages.DomainTemplates.InstallmentsAboveTotal, AppResponseCodes.Messages.DomainTemplates.InstallmentsAboveTotal)
+                : (AppResponseMessages.DomainTemplates.InstallmentsAboveNet, AppResponseCodes.Messages.DomainTemplates.InstallmentsAboveNet);
+            error(Coutas, string.Format(System.Globalization.CultureInfo.CurrentCulture, plantilla, cuotas.Sum(q => q.Monto), neto), codigo);
         }
 
         // ERR-3267: cada cuota vence después de la fecha de emisión.
         var emision = DateOnly.FromDateTime(c.FechaEmision);
         if (cuotas.Any(q => q.FechaVencimiento <= emision))
         {
-            error(Coutas, "La fecha de vencimiento de cada cuota debe ser posterior a la fecha de emisión.");
+            error(Coutas, AppResponseMessages.DomainValidation.Message044, AppResponseCodes.Messages.DomainValidation.Message044);
         }
     }
 
@@ -449,7 +510,9 @@ public static partial class ValidadorComprobante
     /// </summary>
     /// <param name="c">Valor de entrada 'c'.</param>
     /// <param name="error">Valor de entrada 'error'.</param>
-    private static void ValidarNota(Comprobante c, Action<string, string> error)
+#pragma warning disable S3776
+    private static void ValidarNota(Comprobante c, ValidationErrorHandler error)
+#pragma warning restore S3776
     {
         if (!TipoDocumento.EsNota(c.TipoDocumento))
         {
@@ -461,38 +524,40 @@ public static partial class ValidadorComprobante
             || string.IsNullOrWhiteSpace(c.DocModificadoSerie)
             || c.DocModificadoNumero is not > 0)
         {
-            error("documentoModificado", "Una nota debe indicar una factura electrónica o boleta electrónica válida que modifica.");
+            error("documentoModificado", AppResponseMessages.DomainValidation.Message045, AppResponseCodes.Messages.DomainValidation.Message045);
         }
 
         if (string.IsNullOrWhiteSpace(c.MotivoCodigo))
         {
-            error("motivo.codigo", "Elige el motivo de la nota.");
+#pragma warning disable S1192
+            error("motivo.codigo", AppResponseMessages.DomainValidation.Message046, AppResponseCodes.Messages.DomainValidation.Message046);
+#pragma warning restore S1192
         }
 
         if (string.IsNullOrWhiteSpace(c.MotivoDescripcion)
             || c.MotivoDescripcion.Length > 500
             || c.MotivoDescripcion.Any(char.IsControl))
         {
-            error("motivo.sustento", "El sustento debe tener entre 1 y 500 caracteres, sin saltos de línea.");
+            error("motivo.sustento", AppResponseMessages.DomainValidation.Message047, AppResponseCodes.Messages.DomainValidation.Message047);
         }
 
         if (c.TipoDocumento == TipoDocumento.NotaCredito
             && c.MotivoCodigo is not null
             && !MotivosNotaCredito.Contains(c.MotivoCodigo))
         {
-            error("motivo.codigo", "El motivo de la nota de crédito no es válido.");
+            error("motivo.codigo", AppResponseMessages.DomainValidation.Message048, AppResponseCodes.Messages.DomainValidation.Message048);
         }
 
         if (c.TipoDocumento == TipoDocumento.NotaDebito)
         {
             if (c.MotivoCodigo is not null && !MotivosNotaDebito.Contains(c.MotivoCodigo))
             {
-                error("motivo.codigo", "El motivo de la nota de débito no es válido.");
+                error("motivo.codigo", AppResponseMessages.DomainValidation.Message049, AppResponseCodes.Messages.DomainValidation.Message049);
             }
 
             if (c.MotivoCodigo == MotivoNotaDebito.Penalidades && c.TotalInafecto <= 0)
             {
-                error("motivo.codigo", "El motivo 13 (penalidades) solo se admite para operaciones inafectas desde 2027.");
+                error("motivo.codigo", AppResponseMessages.DomainValidation.Message050, AppResponseCodes.Messages.DomainValidation.Message050);
             }
         }
     }

@@ -1,4 +1,5 @@
 using InvoiceSystemPE.Documents.Comprobantes;
+using InvoiceSystemPE.Documents.GuiasRemision;
 using InvoiceSystemPE.Documents.Qr;
 using InvoiceSystemPE.Domain.Interfaces;
 
@@ -18,9 +19,10 @@ public static class DependencyInjection
     public static IServiceCollection AddDocumentServices(this IServiceCollection services)
     {
         // Licencia Community: gratuita para empresas con ingresos anuales menores a USD 1M.
-        // Antes de producción se confirma la licencia vigente en docs/PENDIENTES.md (G5).
+        // Antes de producción se confirma la licencia vigente (Community: ingresos brutos menores a USD 1 000 000; docs/PENDIENTES.md, sección 6).
         QuestPDF.Settings.License = LicenseType.Community;
         services.AddSingleton<IGeneradorPdfComprobante, GeneradorPdfComprobante>();
+        services.AddSingleton<IGeneradorPdfGuiaRemision, GeneradorPdfGuiaRemision>();
         services.AddSingleton<IGeneradorQr, GeneradorQr>();
 
         return services;

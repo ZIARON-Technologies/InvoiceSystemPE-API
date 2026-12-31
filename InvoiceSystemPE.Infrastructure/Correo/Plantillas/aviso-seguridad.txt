@@ -1,9 +1,9 @@
 {{titulo}}
 
-Hola, {{nombre}}. {{descripcion}}
+{{msgSecurityGreeting}}
 
-Fecha: {{fecha}} (hora de Perú)
-Desde: {{origen}}
+{{msgDateLabel}}: {{fecha}} ({{msgPeruTime}})
+{{msgOriginLabel}}: {{origen}}
 
-Si fuiste tú, no tienes que hacer nada. Si no reconoces este cambio, cambia tu contraseña y revisa la seguridad de tu cuenta cuanto antes:
+{{msgSecurityAdviceText}}
 {{enlace}}

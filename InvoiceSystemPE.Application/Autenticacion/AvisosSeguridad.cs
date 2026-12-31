@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Correo;
@@ -64,7 +65,7 @@ public sealed class AvisosSeguridad(IRegistroAuditoria auditoria, IServicioCorre
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "No se pudo enviar el aviso de seguridad {Tipo} del usuario {UsuarioId}", tipo, usuario.IdPublico);
+            logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message006, tipo, usuario.IdPublico);
         }
     }
 

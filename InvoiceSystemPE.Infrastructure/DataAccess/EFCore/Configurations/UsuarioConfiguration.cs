@@ -17,7 +17,9 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.ToTable("Usuario");
         builder.Property(x => x.Correo).HasMaxLength(254).IsRequired();
         builder.Property(x => x.Nombres).HasMaxLength(80).IsRequired();
-        builder.Property(x => x.Apellidos).HasMaxLength(80).IsRequired();
+        builder.Property(x => x.ApellidoPaterno).HasMaxLength(80).IsRequired();
+        builder.Property(x => x.ApellidoMaterno).HasMaxLength(80).IsRequired();
+        builder.Ignore(x => x.NombreCompleto);
         builder.Property(x => x.Telefono).Ascii(20);
         builder.Property(x => x.PasswordHash).Ascii(200).IsRequired();
         builder.Property(x => x.HashTokenConfirmacionCorreo).Ascii(64);

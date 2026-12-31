@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -73,7 +74,11 @@ public static class Totp
             intervalo >>= 8;
         }
 
+        // RFC 6238 y las aplicaciones autenticadoras (Microsoft, Google) usan HMAC-SHA1 por defecto: cambiarlo dejaría
+        // de generar los mismos códigos. Aquí SHA-1 no protege contraseñas ni firmas; solo deriva el código de 6 dígitos.
+#pragma warning disable S4790
         using var hmac = new HMACSHA1(secreto);
+#pragma warning restore S4790
         var hash = hmac.ComputeHash(contador.ToArray());
         var desplazamiento = hash[^1] & 0x0f;
         var numero = ((hash[desplazamiento] & 0x7f) << 24) | (hash[desplazamiento + 1] << 16) | (hash[desplazamiento + 2] << 8) | hash[desplazamiento + 3];
@@ -115,7 +120,7 @@ public static class Totp
             var indice = AlfabetoBase32.IndexOf(char.ToUpperInvariant(caracter));
             if (indice < 0)
             {
-                throw new ArgumentException("La semilla TOTP no es válida.", nameof(valor));
+                throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message008, nameof(valor));
             }
 
             buffer = (buffer << 5) | indice;

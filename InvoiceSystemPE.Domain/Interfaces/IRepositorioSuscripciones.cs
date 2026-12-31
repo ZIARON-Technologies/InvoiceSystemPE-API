@@ -7,6 +7,9 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 /// </summary>
 public interface IRepositorioSuscripciones
 {
+    /// <summary>Comprueba si el crédito propio o heredado de un período tiene una devolución registrada.</summary>
+    Task<bool> CreditoObservadoAsync(int cuentaId, long periodoId, CancellationToken cancellationToken = default);
+
     /// <summary>Planes activos para compararlos en la pantalla comercial.</summary>
     Task<IReadOnlyList<Plan>> ListarPlanesAsync(CancellationToken cancellationToken = default);
 
@@ -23,9 +26,10 @@ public interface IRepositorioSuscripciones
     /// </summary>
     /// <param name="cuentaId">Valor de entrada 'cuentaId'.</param>
     /// <param name="desdeUtc">Valor de entrada 'desdeUtc'.</param>
+    /// <param name="hastaUtc">Fin exclusivo del período de consumo en UTC.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<(int Empresas, int Usuarios, int ComprobantesMes)> ConsumosAsync(int cuentaId, DateTime desdeUtc, CancellationToken cancellationToken = default);
+    Task<(int Empresas, int Usuarios, int ComprobantesMes)> ConsumosAsync(int cuentaId, DateTime desdeUtc, DateTime hastaUtc, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Indica si una persona ya consume el cupo de usuarios de la cuenta por administrarla o por tener acceso vigente

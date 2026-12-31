@@ -14,12 +14,12 @@ public class Catalogo : EntidadAuditable
     /// <summary>
     /// Número del catálogo con dos dígitos: "01", "07", "51"…
     /// </summary>
-    public string Numero { get; set; } = null!;
+    public string Numero { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Nombre { get; set; } = null!;
+    public string Nombre { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

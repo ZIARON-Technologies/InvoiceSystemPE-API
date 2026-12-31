@@ -1,10 +1,12 @@
 using InvoiceSystemPE.Application.Autenticacion;
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Application.Suscripciones;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
+using System.Diagnostics.CodeAnalysis;
 
 namespace InvoiceSystemPE.Application.Seguridad;
 
@@ -24,7 +26,8 @@ public sealed record PerfilResumen(Guid IdPublico, string Nombre);
 public sealed record UsuarioEmpresa(
     Guid IdPublico,
     string Nombres,
-    string Apellidos,
+    string ApellidoPaterno,
+    string ApellidoMaterno,
     string Correo,
     PerfilResumen Perfil,
     bool Activo,
@@ -44,7 +47,7 @@ public sealed record AccesoRestablecido(string ClaveTemporal, bool VerificacionD
 /// <summary>
 /// Correo de la persona; nombres y apellidos solo si todavía no tiene cuenta.
 /// </summary>
-public sealed record DatosNuevoAcceso(string Correo, string Nombres, string Apellidos, Guid PerfilIdPublico);
+public sealed record DatosNuevoAcceso(string Correo, string Nombres, string ApellidoPaterno, string ApellidoMaterno, Guid PerfilIdPublico);
 
 public sealed record DatosAcceso(Guid PerfilIdPublico, bool Activo);
 
@@ -52,7 +55,11 @@ public sealed record DatosAcceso(Guid PerfilIdPublico, bool Activo);
 /// Usuario agregado. <see cref="ClaveTemporal"/> solo viene si se creó la cuenta: se muestra una sola vez y el
 /// usuario debe cambiarla al entrar.
 /// </summary>
-public sealed record UsuarioAgregado(UsuarioEmpresa Usuario, string ClaveTemporal);
+public sealed record UsuarioAgregado(UsuarioEmpresa Usuario, string ClaveTemporal)
+{
+    /// <summary>Se le envió una invitación por correo para crear su contraseña (entonces no hay contraseña temporal).</summary>
+    public bool InvitacionEnviada { get; init; }
+}
 
 /// <summary>
 /// Seguridad de la empresa activa: perfiles (de la cuenta dueña de la empresa) y usuarios con acceso.
@@ -60,6 +67,8 @@ public sealed record UsuarioAgregado(UsuarioEmpresa Usuario, string ClaveTempora
 /// </summary>
 public interface ISeguridadService
 {
+    /// <summary>Lista los permisos agrupados por módulo.</summary>
+    ApiResponse<IReadOnlyList<ModuloPermisos>> ListarPermisos();
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -67,35 +76,38 @@ public interface ISeguridadService
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<IReadOnlyList<PerfilDetalle>>> PerfilesAsync(int empresaId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<IReadOnlyList<PerfilDetalle>>> PerfilesAsync(int empresaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Crea el recurso solicitado.
     /// </summary>
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="usuarioActual">Identificador público de quien administra la seguridad.</param>
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<PerfilDetalle>> CrearPerfilAsync(int empresaId, DatosPerfilAcceso datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PerfilDetalle>> CrearPerfilAsync(int empresaId, Guid usuarioActual, DatosPerfilAcceso datos, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Actualiza la información solicitada.
     /// </summary>
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="usuarioActual">Identificador público de quien administra la seguridad.</param>
     /// <param name="perfilIdPublico">Valor de entrada 'perfilIdPublico'.</param>
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<PerfilDetalle>> ActualizarPerfilAsync(int empresaId, Guid perfilIdPublico, DatosPerfilAcceso datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PerfilDetalle>> ActualizarPerfilAsync(int empresaId, Guid usuarioActual, Guid perfilIdPublico, DatosPerfilAcceso datos, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Elimina el recurso solicitado.
     /// </summary>
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="usuarioActual">Identificador público de quien administra la seguridad.</param>
     /// <param name="perfilIdPublico">Valor de entrada 'perfilIdPublico'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<bool>> EliminarPerfilAsync(int empresaId, Guid perfilIdPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> EliminarPerfilAsync(int empresaId, Guid usuarioActual, Guid perfilIdPublico, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -104,7 +116,7 @@ public interface ISeguridadService
     /// <param name="usuarioActual">Valor de entrada 'usuarioActual'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<IReadOnlyList<UsuarioEmpresa>>> UsuariosAsync(int empresaId, Guid usuarioActual, CancellationToken cancellationToken = default);
+    Task<ApiResponse<IReadOnlyList<UsuarioEmpresa>>> UsuariosAsync(int empresaId, Guid usuarioActual, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -114,7 +126,7 @@ public interface ISeguridadService
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<UsuarioAgregado>> AgregarUsuarioAsync(int empresaId, Guid usuarioActual, DatosNuevoAcceso datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<UsuarioAgregado>> AgregarUsuarioAsync(int empresaId, Guid usuarioActual, DatosNuevoAcceso datos, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Actualiza la información solicitada.
@@ -125,7 +137,7 @@ public interface ISeguridadService
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<UsuarioEmpresa>> ActualizarAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, DatosAcceso datos, CancellationToken cancellationToken = default);
+    Task<ApiResponse<UsuarioEmpresa>> ActualizarAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, DatosAcceso datos, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -135,7 +147,7 @@ public interface ISeguridadService
     /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Resultado<bool>> QuitarAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<bool>> QuitarAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Restablece el acceso de una persona que perdió su contraseña temporal, su contraseña o su teléfono: genera una
@@ -148,25 +160,38 @@ public interface ISeguridadService
     /// <param name="usuarioIdPublico">Persona a restablecer.</param>
     /// <param name="cancellationToken">Cancela la operación.</param>
     /// <returns>La contraseña temporal nueva.</returns>
-    Task<Resultado<AccesoRestablecido>> RestablecerAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
+    Task<ApiResponse<AccesoRestablecido>> RestablecerAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Dependencias inyectadas: repositorios de seguridad, cuentas y suscripciones, avisos, auditoría, invitaciones y reloj.")]
 public sealed class SeguridadService(
     IRepositorioSeguridad seguridad,
+    IRepositorioEmpresas empresas,
     IRepositorioUsuarios usuarios,
     IRepositorioSeguridadCuenta seguridadCuenta,
     ISuscripcionesService suscripciones,
     IHasherClave hasher,
     IAvisosSeguridad avisos,
     IRegistroAuditoria auditoria,
+    IInvitacionesUsuario invitaciones,
     TimeProvider reloj) : ISeguridadService
 {
+    /// <inheritdoc />
+    public ApiResponse<IReadOnlyList<ModuloPermisos>> ListarPermisos()
+    {
+        return ApiResponse<IReadOnlyList<ModuloPermisos>>.Ok(Permisos.Modulos, AppResponseMessages.EndpointOperations.SeguridadListarPermisos, AppResponseCodes.Messages.EndpointOperations.SeguridadListarPermisos);
+    }
 
     /// <summary>
     /// Define el valor constante EmpresaNoEncontrada.
     /// </summary>
-    private const string EmpresaNoEncontrada = "No encontramos la empresa activa. Vuelve a elegirla.";
+#pragma warning disable S1192
+    private const string EmpresaNoEncontrada = AppResponseMessages.ControllerValidation.Message003;
+    private const string Nombre = "nombre";
+    /// <summary>Mensaje cuando se pierde el permiso de administrar usuarios.</summary>
+    private const string MensajeSinPermisoUsuarios = AppResponseMessages.SharedErrors.UserAdministrationDenied;
+#pragma warning restore S1192
 
     // ---------------------------------------------------------------- Perfiles
     /// <summary>
@@ -175,149 +200,199 @@ public sealed class SeguridadService(
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<IReadOnlyList<PerfilDetalle>>> PerfilesAsync(int empresaId, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<IReadOnlyList<PerfilDetalle>>> PerfilesAsync(int empresaId, CancellationToken cancellationToken = default)
     {
         if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuentaId)
         {
-            return Resultado<IReadOnlyList<PerfilDetalle>>.NoEncontrado(EmpresaNoEncontrada);
+            return ApiResponse<IReadOnlyList<PerfilDetalle>>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
         }
         var perfiles = await seguridad.PerfilesAsync(cuentaId, cancellationToken);
         var usos = await seguridad.UsosPorPerfilAsync(cuentaId, cancellationToken);
 
-        return Resultado<IReadOnlyList<PerfilDetalle>>.Ok(perfiles.Select(p => Mapear(p, usos.GetValueOrDefault(p.Id))).ToList());
+        return ApiResponse<IReadOnlyList<PerfilDetalle>>.Ok([.. perfiles.Select(p => Mapear(p, usos.GetValueOrDefault(p.Id)))], AppResponseMessages.EndpointOperations.SeguridadListarPerfiles, AppResponseCodes.Messages.EndpointOperations.SeguridadListarPerfiles);
     }
 
     /// <summary>
     /// Crea el recurso solicitado.
     /// </summary>
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="usuarioActual">Identificador público de quien administra la seguridad.</param>
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<PerfilDetalle>> CrearPerfilAsync(int empresaId, DatosPerfilAcceso datos, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PerfilDetalle>> CrearPerfilAsync(int empresaId, Guid usuarioActual, DatosPerfilAcceso datos, CancellationToken cancellationToken = default)
     {
         if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuentaId)
         {
-            return Resultado<PerfilDetalle>.NoEncontrado(EmpresaNoEncontrada);
+            return ApiResponse<PerfilDetalle>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
         }
 
-        var (nombre, descripcion, permisos, errores) = ValidarPerfil(datos);
-        if (errores.Count == 0 && await seguridad.ExisteNombrePerfilAsync(cuentaId, nombre!, null, cancellationToken))
+        return await empresas.EjecutarConBloqueoCuentaAsync(cuentaId, async () =>
         {
-            errores["nombre"] = "Ya existe un perfil con ese nombre.";
-        }
+            if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) != cuentaId)
+            {
+                return ApiResponse<PerfilDetalle>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
+            }
 
-        if (errores.Count > 0)
-        {
-            return Resultado<PerfilDetalle>.Invalido(errores);
-        }
+            if (!await PuedeAdministrarSeguridadAsync(empresaId, usuarioActual, cancellationToken))
+            {
+                return ApiResponse<PerfilDetalle>.Forbidden(MensajeSinPermisoUsuarios, AppResponseCodes.Messages.SharedErrors.UserAdministrationDenied);
+            }
 
-        var perfil = new Perfil
-        {
-            CuentaId = cuentaId,
-            Nombre = nombre!,
-            Descripcion = descripcion,
-            Permisos = permisos.Select(p => new PerfilPermiso { Permiso = p }).ToList()
-        };
-        seguridad.AgregarPerfil(perfil);
-        await seguridad.GuardarCambiosAsync(cancellationToken);
+            var (nombre, descripcion, permisos, errores) = ValidarPerfil(datos);
+            if (errores.Count == 0 && await seguridad.ExisteNombrePerfilAsync(cuentaId, nombre, null, cancellationToken))
+            {
+                errores.SetError(Nombre, AppResponseMessages.BusinessErrors.Validation068, AppResponseCodes.Messages.BusinessErrors.Validation068);
+            }
 
-        return Resultado<PerfilDetalle>.Ok(Mapear(perfil, 0));
+            if (errores.Count > 0)
+            {
+                return ApiResponse<PerfilDetalle>.Invalid(errores);
+            }
+
+            var perfil = new Perfil
+            {
+                CuentaId = cuentaId,
+                Nombre = nombre,
+                Descripcion = descripcion,
+                Permisos = [.. permisos.Select(p => new PerfilPermiso { Permiso = p })]
+            };
+            seguridad.AgregarPerfil(perfil);
+            await seguridad.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.PerfilCreado, empresaId, nameof(Perfil), perfil.IdPublico.ToString(), new { perfil.Nombre, Permisos = perfil.Permisos.Count }, cancellationToken);
+
+            return ApiResponse<PerfilDetalle>.Ok(Mapear(perfil, 0), AppResponseMessages.EndpointOperations.SeguridadCrearPerfil, AppResponseCodes.Messages.EndpointOperations.SeguridadCrearPerfil);
+        }, cancellationToken);
     }
 
     /// <summary>
     /// Actualiza la información solicitada.
     /// </summary>
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="usuarioActual">Identificador público de quien administra la seguridad.</param>
     /// <param name="perfilIdPublico">Valor de entrada 'perfilIdPublico'.</param>
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<PerfilDetalle>> ActualizarPerfilAsync(int empresaId, Guid perfilIdPublico, DatosPerfilAcceso datos, CancellationToken cancellationToken = default)
+#pragma warning disable S3776
+    public async Task<ApiResponse<PerfilDetalle>> ActualizarPerfilAsync(int empresaId, Guid usuarioActual, Guid perfilIdPublico, DatosPerfilAcceso datos, CancellationToken cancellationToken = default)
+#pragma warning restore S3776
     {
         if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuentaId)
         {
-            return Resultado<PerfilDetalle>.NoEncontrado(EmpresaNoEncontrada);
+            return ApiResponse<PerfilDetalle>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
         }
 
-        var perfil = await seguridad.PerfilAsync(cuentaId, perfilIdPublico, cancellationToken);
-        if (perfil is null)
+        return await empresas.EjecutarConBloqueoCuentaAsync(cuentaId, async () =>
         {
-            return Resultado<PerfilDetalle>.NoEncontrado("No encontramos el perfil.");
-        }
+            if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) != cuentaId)
+            {
+                return ApiResponse<PerfilDetalle>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
+            }
 
-        if (perfil.EsAdministrador)
-        {
-            return Resultado<PerfilDetalle>.Prohibido("El perfil Administrador tiene siempre todos los permisos y no se modifica.");
-        }
+            if (!await PuedeAdministrarSeguridadAsync(empresaId, usuarioActual, cancellationToken))
+            {
+                return ApiResponse<PerfilDetalle>.Forbidden(MensajeSinPermisoUsuarios, AppResponseCodes.Messages.SharedErrors.UserAdministrationDenied);
+            }
 
-        var (nombre, descripcion, permisos, errores) = ValidarPerfil(datos);
-        if (errores.Count == 0 && await seguridad.ExisteNombrePerfilAsync(cuentaId, nombre!, perfil.Id, cancellationToken))
-        {
-            errores["nombre"] = "Ya existe un perfil con ese nombre.";
-        }
+            var perfil = await seguridad.PerfilAsync(cuentaId, perfilIdPublico, cancellationToken);
+            if (perfil is null)
+            {
+                return ApiResponse<PerfilDetalle>.NotFound(AppResponseMessages.BusinessErrors.NotFound015, AppResponseCodes.Messages.BusinessErrors.NotFound015);
+            }
 
-        if (errores.Count > 0)
-        {
-            return Resultado<PerfilDetalle>.Invalido(errores);
-        }
+            if (perfil.EsAdministrador)
+            {
+                return ApiResponse<PerfilDetalle>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden004, AppResponseCodes.Messages.BusinessErrors.Forbidden004);
+            }
 
-        perfil.Nombre = nombre!;
-        perfil.Descripcion = descripcion;
-        foreach (var sobra in perfil.Permisos.Where(p => !permisos.Contains(p.Permiso)).ToList())
-        {
-            perfil.Permisos.Remove(sobra);
-            seguridad.QuitarPermiso(sobra);
-        }
+            var (nombre, descripcion, permisos, errores) = ValidarPerfil(datos);
+            if (errores.Count == 0 && await seguridad.ExisteNombrePerfilAsync(cuentaId, nombre, perfil.Id, cancellationToken))
+            {
+                errores.SetError("nombre", AppResponseMessages.BusinessErrors.Validation068, AppResponseCodes.Messages.BusinessErrors.Validation068);
+            }
 
-        foreach (var falta in permisos.Where(p => perfil.Permisos.All(x => x.Permiso != p)))
-        {
-            perfil.Permisos.Add(new PerfilPermiso { Permiso = falta });
-        }
+            if (errores.Count > 0)
+            {
+                return ApiResponse<PerfilDetalle>.Invalid(errores);
+            }
 
-        await seguridad.GuardarCambiosAsync(cancellationToken);
-        var usos = await seguridad.UsosPorPerfilAsync(cuentaId, cancellationToken);
+            perfil.Nombre = nombre;
+            perfil.Descripcion = descripcion;
+            foreach (var sobra in perfil.Permisos.Where(p => !permisos.Contains(p.Permiso)).ToList())
+            {
+                perfil.Permisos.Remove(sobra);
+                seguridad.QuitarPermiso(sobra);
+            }
 
-        return Resultado<PerfilDetalle>.Ok(Mapear(perfil, usos.GetValueOrDefault(perfil.Id)));
+            foreach (var falta in permisos.Where(p => perfil.Permisos.All(x => x.Permiso != p)))
+            {
+                perfil.Permisos.Add(new PerfilPermiso { Permiso = falta });
+            }
+
+            await seguridad.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.PerfilActualizado, empresaId, nameof(Perfil), perfil.IdPublico.ToString(), new { perfil.Nombre, Permisos = perfil.Permisos.Count }, cancellationToken);
+            var usos = await seguridad.UsosPorPerfilAsync(cuentaId, cancellationToken);
+
+            return ApiResponse<PerfilDetalle>.Ok(Mapear(perfil, usos.GetValueOrDefault(perfil.Id)), AppResponseMessages.EndpointOperations.SeguridadActualizarPerfil, AppResponseCodes.Messages.EndpointOperations.SeguridadActualizarPerfil);
+        }, cancellationToken);
     }
 
     /// <summary>
     /// Elimina el recurso solicitado.
     /// </summary>
     /// <param name="empresaId">Identificador interno de la empresa activa.</param>
+    /// <param name="usuarioActual">Identificador público de quien administra la seguridad.</param>
     /// <param name="perfilIdPublico">Valor de entrada 'perfilIdPublico'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<bool>> EliminarPerfilAsync(int empresaId, Guid perfilIdPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> EliminarPerfilAsync(int empresaId, Guid usuarioActual, Guid perfilIdPublico, CancellationToken cancellationToken = default)
     {
         if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuentaId)
         {
-            return Resultado<bool>.NoEncontrado(EmpresaNoEncontrada);
+            return ApiResponse<bool>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
         }
 
-        var perfil = await seguridad.PerfilAsync(cuentaId, perfilIdPublico, cancellationToken);
-        if (perfil is null)
+        return await empresas.EjecutarConBloqueoCuentaAsync(cuentaId, async () =>
         {
-            return Resultado<bool>.NoEncontrado("No encontramos el perfil.");
-        }
+            if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) != cuentaId)
+            {
+                return ApiResponse<bool>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
+            }
 
-        if (perfil.EsAdministrador)
-        {
-            return Resultado<bool>.Prohibido("El perfil Administrador no se puede eliminar.");
-        }
+            if (!await PuedeAdministrarSeguridadAsync(empresaId, usuarioActual, cancellationToken))
+            {
+                return ApiResponse<bool>.Forbidden(MensajeSinPermisoUsuarios, AppResponseCodes.Messages.SharedErrors.UserAdministrationDenied);
+            }
 
-        var usos = await seguridad.UsosPorPerfilAsync(cuentaId, cancellationToken);
-        if (usos.GetValueOrDefault(perfil.Id) > 0)
-        {
-            return Resultado<bool>.Conflicto("Hay usuarios con este perfil. Cámbiales el perfil antes de eliminarlo.");
-        }
+            var perfil = await seguridad.PerfilAsync(cuentaId, perfilIdPublico, cancellationToken);
+            if (perfil is null)
+            {
+                return ApiResponse<bool>.NotFound(AppResponseMessages.BusinessErrors.NotFound015, AppResponseCodes.Messages.BusinessErrors.NotFound015);
+            }
 
-        // Los accesos dados de baja con este perfil solo quedaban como historial (la auditoría conserva la baja).
-        await seguridad.QuitarAccesosDadosDeBajaAsync(perfil.Id, cancellationToken);
-        seguridad.QuitarPerfil(perfil);
-        await seguridad.GuardarCambiosAsync(cancellationToken);
+            if (perfil.EsAdministrador)
+            {
+                return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden005, AppResponseCodes.Messages.BusinessErrors.Forbidden005);
+            }
 
-        return Resultado<bool>.Ok(true);
+            var usos = await seguridad.UsosPorPerfilAsync(cuentaId, cancellationToken);
+            if (usos.GetValueOrDefault(perfil.Id) > 0)
+            {
+                return ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict026, AppResponseCodes.Messages.BusinessErrors.Conflict026);
+            }
+
+            if (await seguridad.TieneAccesosHistoricosAsync(perfil.Id, cancellationToken))
+            {
+                return ApiResponse<bool>.Conflict(AppResponseMessages.BusinessErrors.Conflict027, AppResponseCodes.Messages.BusinessErrors.Conflict027);
+            }
+
+            seguridad.QuitarPerfil(perfil);
+            await seguridad.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.PerfilEliminado, empresaId, nameof(Perfil), perfil.IdPublico.ToString(), new { perfil.Nombre }, cancellationToken);
+
+            return ApiResponse<bool>.Ok(true);
+        }, cancellationToken);
     }
 
     // ---------------------------------------------------------------- Usuarios de la empresa
@@ -328,14 +403,14 @@ public sealed class SeguridadService(
     /// <param name="usuarioActual">Valor de entrada 'usuarioActual'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<IReadOnlyList<UsuarioEmpresa>>> UsuariosAsync(int empresaId, Guid usuarioActual, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<IReadOnlyList<UsuarioEmpresa>>> UsuariosAsync(int empresaId, Guid usuarioActual, CancellationToken cancellationToken = default)
     {
         var accesos = await seguridad.AccesosAsync(empresaId, cancellationToken);
         var administrables = await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is { } cuentaId
-            ? await seguridad.AdministrablesAsync(cuentaId, accesos.Select(a => a.UsuarioId).ToList(), cancellationToken)
+            ? await seguridad.AdministrablesAsync(cuentaId, [.. accesos.Select(a => a.UsuarioId)], cancellationToken)
             : [];
 
-        return Resultado<IReadOnlyList<UsuarioEmpresa>>.Ok(accesos.Select(a => Mapear(a, usuarioActual, administrables.Contains(a.UsuarioId))).ToList());
+        return ApiResponse<IReadOnlyList<UsuarioEmpresa>>.Ok([.. accesos.Select(a => Mapear(a, usuarioActual, administrables.Contains(a.UsuarioId)))], AppResponseMessages.EndpointOperations.SeguridadListarUsuarios, AppResponseCodes.Messages.EndpointOperations.SeguridadListarUsuarios);
     }
 
     /// <summary>
@@ -346,77 +421,108 @@ public sealed class SeguridadService(
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<UsuarioAgregado>> AgregarUsuarioAsync(int empresaId, Guid usuarioActual, DatosNuevoAcceso datos, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<UsuarioAgregado>> AgregarUsuarioAsync(int empresaId, Guid usuarioActual, DatosNuevoAcceso datos, CancellationToken cancellationToken = default)
     {
         if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuentaId)
         {
-            return Resultado<UsuarioAgregado>.NoEncontrado(EmpresaNoEncontrada);
+            return ApiResponse<UsuarioAgregado>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
         }
+
+        return await empresas.EjecutarConBloqueoCuentaAsync(cuentaId, () => AgregarUsuarioEnCuentaAsync(cuentaId, empresaId, usuarioActual, datos, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Valida el cupo y registra el acceso dentro del bloqueo de la cuenta.</summary>
+#pragma warning disable S3776
+    private async Task<ApiResponse<UsuarioAgregado>> AgregarUsuarioEnCuentaAsync(int cuentaId, int empresaId, Guid usuarioActual, DatosNuevoAcceso datos, CancellationToken cancellationToken)
+#pragma warning restore S3776
+    {
+        if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) != cuentaId)
+        {
+            return ApiResponse<UsuarioAgregado>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
+        }
+
+        if (!await PuedeAdministrarSeguridadAsync(empresaId, usuarioActual, cancellationToken))
+        {
+            return ApiResponse<UsuarioAgregado>.Forbidden(MensajeSinPermisoUsuarios, AppResponseCodes.Messages.SharedErrors.UserAdministrationDenied);
+        }
+
         var correo = ReglasCuenta.NormalizarCorreo(datos.Correo);
         if (!ReglasCuenta.EsCorreoValido(correo))
         {
-            return Resultado<UsuarioAgregado>.Invalido("correo", "Escribe un correo válido. Ejemplo: nombre@empresa.pe");
+            return ApiResponse<UsuarioAgregado>.Invalid("correo", AppResponseMessages.BusinessErrors.Validation003, AppResponseCodes.Messages.BusinessErrors.Validation003);
         }
 
         var perfil = await seguridad.PerfilAsync(cuentaId, datos.PerfilIdPublico, cancellationToken);
         if (perfil is null)
         {
-            return Resultado<UsuarioAgregado>.Invalido("perfil", "Elige un perfil.");
+            return ApiResponse<UsuarioAgregado>.Invalid("perfil", AppResponseMessages.BusinessErrors.Validation069, AppResponseCodes.Messages.BusinessErrors.Validation069);
         }
 
         string claveTemporal = null;
+        string tokenInvitacion = null;
         var usuario = await usuarios.ObtenerPorCorreoAsync(correo, cancellationToken);
+        var esNuevo = usuario is null;
         if (usuario is null)
         {
-            // Todavía no tiene cuenta: se crea con una contraseña temporal que debe cambiar al entrar.
-            var nombres = Texto.Limpiar(datos.Nombres);
-            var apellidos = Texto.Limpiar(datos.Apellidos);
-            var errores = new Dictionary<string, string>();
+            // Todavía no tiene cuenta. Con correo disponible recibe una invitación para crear su propia contraseña
+            // (nadie más la conoce); sin correo, se crea con una contraseña temporal que debe cambiar al entrar.
+            var nombres = TextHelper.Clean(datos.Nombres);
+            var apellidoPaterno = TextHelper.Clean(datos.ApellidoPaterno);
+            var apellidoMaterno = TextHelper.Clean(datos.ApellidoMaterno);
+            var errores = new ValidationErrors();
             if (nombres is null || nombres.Length > ReglasCuenta.NombreMaximo)
             {
-                errores["nombres"] = nombres is null ? "Ese correo aún no tiene cuenta: escribe sus nombres." : $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
+                errores.SetError("nombres", nombres is null ? AppResponseMessages.CompanyValidation.UnregisteredUserNamesRequired : AppResponseMessages.Dynamic.MaximumCharacters(ReglasCuenta.NombreMaximo),
+                    nombres is null ? AppResponseCodes.Messages.CompanyValidation.UnregisteredUserNamesRequired : AppResponseCodes.Messages.Dynamic.MaximumCharacters);
             }
 
-            if (apellidos is null || apellidos.Length > ReglasCuenta.NombreMaximo)
-            {
-                errores["apellidos"] = apellidos is null ? "Escribe sus apellidos." : $"Máximo {ReglasCuenta.NombreMaximo} caracteres.";
-            }
+            ReglasCuenta.ValidarApellidos(errores, apellidoPaterno, apellidoMaterno, AppResponseMessages.ValidationFragments.TheirPossessive);
 
             if (errores.Count > 0)
             {
-                return Resultado<UsuarioAgregado>.Invalido(errores);
+                return ApiResponse<UsuarioAgregado>.Invalid(errores);
             }
 
-            claveTemporal = ClavesTemporales.Generar();
+            var clave = ClavesTemporales.Generar();
             usuario = new Usuario
             {
                 Correo = correo,
-                Nombres = nombres!,
-                Apellidos = apellidos!,
-                PasswordHash = hasher.Generar(claveTemporal),
-                DebeCambiarClave = true
+                Nombres = nombres,
+                ApellidoPaterno = apellidoPaterno,
+                ApellidoMaterno = apellidoMaterno,
+                PasswordHash = hasher.Generar(clave),
+                DebeCambiarClave = !invitaciones.Disponible
             };
+            if (invitaciones.Disponible)
+            {
+                tokenInvitacion = invitaciones.Preparar(usuario);
+            }
+            else
+            {
+                claveTemporal = clave;
+            }
+
             usuarios.Agregar(usuario);
         }
         else
         {
             if (!usuario.Activo)
             {
-                return Resultado<UsuarioAgregado>.Prohibido("Esa cuenta está desactivada. Comunícate con soporte.");
+                return ApiResponse<UsuarioAgregado>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden006, AppResponseCodes.Messages.BusinessErrors.Forbidden006);
             }
             else
             {
                 if (await seguridad.TieneAccesoAsync(empresaId, usuario.Id, cancellationToken))
                 {
-                    return Resultado<UsuarioAgregado>.Conflicto("Esa persona ya tiene acceso a esta empresa.");
+                    return ApiResponse<UsuarioAgregado>.Conflict(AppResponseMessages.BusinessErrors.Conflict028, AppResponseCodes.Messages.BusinessErrors.Conflict028);
                 }
             }
         }
         // Una persona que ya administra la cuenta o accede a otra de sus empresas no vuelve a consumir un cupo.
         var permitido = await suscripciones.PuedeAgregarUsuarioAsync(cuentaId, usuario.Id == 0 ? null : usuario.Id, cancellationToken);
-        if (!permitido.Exito)
+        if (!permitido.Status)
         {
-            return Resultado<UsuarioAgregado>.Prohibido(permitido.Mensaje);
+            return ApiResponse<UsuarioAgregado>.Forbidden(permitido.Message, permitido.MessageCode);
         }
 
         // Si tuvo acceso y se le quitó, se reactiva la misma fila (conserva su historial).
@@ -436,8 +542,24 @@ public sealed class SeguridadService(
         }
 
         await seguridad.GuardarCambiosAsync(cancellationToken);
+        await auditoria.RegistrarOperacionAsync(AccionesAuditoria.UsuarioAgregado, empresaId, nameof(EmpresaUsuario), usuario.IdPublico.ToString(), new { usuario.Correo, Perfil = perfil.Nombre, Invitacion = tokenInvitacion is not null }, cancellationToken);
 
-        return Resultado<UsuarioAgregado>.Ok(new UsuarioAgregado(Mapear(acceso, usuarioActual), claveTemporal));
+        if (invitaciones.Disponible)
+        {
+            var empresa = (await empresas.ObtenerAsync(empresaId, cancellationToken))?.RazonSocial ?? string.Empty;
+            var invitador = (await usuarios.ObtenerPorIdPublicoAsync(usuarioActual, cancellationToken))?.NombreCompleto ?? string.Empty;
+            if (esNuevo)
+            {
+                await invitaciones.EnviarAsync(usuario, tokenInvitacion, empresa, invitador, cancellationToken);
+            }
+            else
+            {
+                await invitaciones.AvisarAccesoAsync(usuario, empresa, invitador, perfil.Nombre, cancellationToken);
+            }
+        }
+
+        return ApiResponse<UsuarioAgregado>.Ok(new UsuarioAgregado(Mapear(acceso, usuarioActual), claveTemporal) { InvitacionEnviada = tokenInvitacion is not null },
+            AppResponseMessages.EndpointOperations.SeguridadAgregarUsuario, AppResponseCodes.Messages.EndpointOperations.SeguridadAgregarUsuario);
     }
 
     /// <summary>
@@ -449,42 +571,56 @@ public sealed class SeguridadService(
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<UsuarioEmpresa>> ActualizarAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, DatosAcceso datos, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<UsuarioEmpresa>> ActualizarAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, DatosAcceso datos, CancellationToken cancellationToken = default)
     {
         if (usuarioIdPublico == usuarioActual)
         {
-            return Resultado<UsuarioEmpresa>.Prohibido("No puedes cambiar tu propio acceso. Pídeselo a otro administrador.");
+            return ApiResponse<UsuarioEmpresa>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden007, AppResponseCodes.Messages.BusinessErrors.Forbidden007);
         }
 
         if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuentaId)
         {
-            return Resultado<UsuarioEmpresa>.NoEncontrado(EmpresaNoEncontrada);
+            return ApiResponse<UsuarioEmpresa>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
         }
 
-        var acceso = await seguridad.AccesoAsync(empresaId, usuarioIdPublico, cancellationToken);
-        if (acceso is null)
+        return await empresas.EjecutarConBloqueoCuentaAsync(cuentaId, async () =>
         {
-            return Resultado<UsuarioEmpresa>.NoEncontrado("Esa persona no tiene acceso a esta empresa.");
-        }
+            if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) != cuentaId)
+            {
+                return ApiResponse<UsuarioEmpresa>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
+            }
 
-        var perfil = await seguridad.PerfilAsync(cuentaId, datos.PerfilIdPublico, cancellationToken);
-        if (perfil is null)
-        {
-            return Resultado<UsuarioEmpresa>.Invalido("perfil", "Elige un perfil.");
-        }
+            if (!await PuedeAdministrarSeguridadAsync(empresaId, usuarioActual, cancellationToken))
+            {
+                return ApiResponse<UsuarioEmpresa>.Forbidden(MensajeSinPermisoUsuarios, AppResponseCodes.Messages.SharedErrors.UserAdministrationDenied);
+            }
 
-        var dejaDeSerAdmin = acceso.Perfil.EsAdministrador && acceso.Activo && (!perfil.EsAdministrador || !datos.Activo);
-        if (dejaDeSerAdmin && !await QuedaOtroAdministradorAsync(empresaId, acceso.Id, cancellationToken))
-        {
-            return Resultado<UsuarioEmpresa>.Prohibido("La empresa debe tener al menos un administrador activo.");
-        }
+            var acceso = await seguridad.AccesoAsync(empresaId, usuarioIdPublico, cancellationToken);
+            if (acceso is null)
+            {
+                return ApiResponse<UsuarioEmpresa>.NotFound(AppResponseMessages.BusinessErrors.NotFound016, AppResponseCodes.Messages.BusinessErrors.NotFound016);
+            }
 
-        acceso.Perfil = perfil;
-        acceso.PerfilId = perfil.Id;
-        acceso.Activo = datos.Activo;
-        await seguridad.GuardarCambiosAsync(cancellationToken);
+            var perfil = await seguridad.PerfilAsync(cuentaId, datos.PerfilIdPublico, cancellationToken);
+            if (perfil is null)
+            {
+                return ApiResponse<UsuarioEmpresa>.Invalid("perfil", AppResponseMessages.BusinessErrors.Validation069, AppResponseCodes.Messages.BusinessErrors.Validation069);
+            }
 
-        return Resultado<UsuarioEmpresa>.Ok(Mapear(acceso, usuarioActual));
+            var dejaDeSerAdmin = acceso.Perfil.EsAdministrador && acceso.Activo && (!perfil.EsAdministrador || !datos.Activo);
+            if (dejaDeSerAdmin && !await QuedaOtroAdministradorAsync(empresaId, acceso.Id, cancellationToken))
+            {
+                return ApiResponse<UsuarioEmpresa>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden008, AppResponseCodes.Messages.BusinessErrors.Forbidden008);
+            }
+
+            acceso.Perfil = perfil;
+            acceso.PerfilId = perfil.Id;
+            acceso.Activo = datos.Activo;
+            await seguridad.GuardarCambiosAsync(cancellationToken);
+            await auditoria.RegistrarOperacionAsync(AccionesAuditoria.UsuarioAccesoActualizado, empresaId, nameof(EmpresaUsuario), usuarioIdPublico.ToString(), new { acceso.Usuario?.Correo, Perfil = perfil.Nombre, datos.Activo }, cancellationToken);
+
+            return ApiResponse<UsuarioEmpresa>.Ok(Mapear(acceso, usuarioActual), AppResponseMessages.EndpointOperations.SeguridadActualizarAcceso, AppResponseCodes.Messages.EndpointOperations.SeguridadActualizarAcceso);
+        }, cancellationToken);
     }
 
     /// <summary>
@@ -495,70 +631,120 @@ public sealed class SeguridadService(
     /// <param name="usuarioIdPublico">Valor de entrada 'usuarioIdPublico'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado<bool>> QuitarAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> QuitarAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default)
     {
         if (usuarioIdPublico == usuarioActual)
         {
-            return Resultado<bool>.Prohibido("No puedes quitarte el acceso a ti mismo.");
-        }
-
-        var acceso = await seguridad.AccesoAsync(empresaId, usuarioIdPublico, cancellationToken);
-        if (acceso is null)
-        {
-            return Resultado<bool>.NoEncontrado("Esa persona no tiene acceso a esta empresa.");
-        }
-
-        if (acceso.Perfil.EsAdministrador && acceso.Activo && !await QuedaOtroAdministradorAsync(empresaId, acceso.Id, cancellationToken))
-        {
-            return Resultado<bool>.Prohibido("La empresa debe tener al menos un administrador activo.");
-        }
-
-        // Baja lógica: deja de ver la empresa (selector, panel, reportes) pero se conserva el historial.
-        var ahora = reloj.GetUtcNow().UtcDateTime;
-        acceso.Activo = false;
-        acceso.BajaEl = ahora;
-        await seguridad.GuardarCambiosAsync(cancellationToken);
-        await AuditarEmpresaAsync(empresaId, usuarioActual, AccionesAuditoria.AccesoEmpresaRetirado, acceso.Usuario, ahora, cancellationToken);
-
-        return Resultado<bool>.Ok(true);
-    }
-
-    public async Task<Resultado<AccesoRestablecido>> RestablecerAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default)
-    {
-        if (usuarioIdPublico == usuarioActual)
-        {
-            return Resultado<AccesoRestablecido>.Prohibido("No puedes restablecer tu propio acceso. Usa \"¿Olvidaste tu contraseña?\" o tus códigos de recuperación.");
+            return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden009, AppResponseCodes.Messages.BusinessErrors.Forbidden009);
         }
 
         if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuentaId)
         {
-            return Resultado<AccesoRestablecido>.NoEncontrado(EmpresaNoEncontrada);
+            return ApiResponse<bool>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
         }
 
-        var acceso = await seguridad.AccesoAsync(empresaId, usuarioIdPublico, cancellationToken);
-        if (acceso is null)
+        return await empresas.EjecutarConBloqueoCuentaAsync(cuentaId, async () =>
         {
-            return Resultado<AccesoRestablecido>.NoEncontrado("Esa persona no tiene acceso a esta empresa.");
-        }
+            if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) != cuentaId)
+            {
+                return ApiResponse<bool>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
+            }
 
-        if (!(await seguridad.AdministrablesAsync(cuentaId, [acceso.UsuarioId], cancellationToken)).Contains(acceso.UsuarioId))
+            if (!await PuedeAdministrarSeguridadAsync(empresaId, usuarioActual, cancellationToken))
+            {
+                return ApiResponse<bool>.Forbidden(MensajeSinPermisoUsuarios, AppResponseCodes.Messages.SharedErrors.UserAdministrationDenied);
+            }
+
+            var acceso = await seguridad.AccesoAsync(empresaId, usuarioIdPublico, cancellationToken);
+            if (acceso is null)
+            {
+                return ApiResponse<bool>.NotFound(AppResponseMessages.BusinessErrors.NotFound016, AppResponseCodes.Messages.BusinessErrors.NotFound016);
+            }
+
+            if (acceso.Perfil.EsAdministrador && acceso.Activo && !await QuedaOtroAdministradorAsync(empresaId, acceso.Id, cancellationToken))
+            {
+                return ApiResponse<bool>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden008, AppResponseCodes.Messages.BusinessErrors.Forbidden008);
+            }
+
+            // Baja lógica: deja de ver la empresa (selector, panel, reportes) pero se conserva el historial.
+            var ahora = reloj.GetUtcNow().UtcDateTime;
+            acceso.Activo = false;
+            acceso.BajaEl = ahora;
+            await seguridad.GuardarCambiosAsync(cancellationToken);
+            await AuditarEmpresaAsync(empresaId, usuarioActual, AccionesAuditoria.AccesoEmpresaRetirado, acceso.Usuario, ahora, cancellationToken);
+
+            return ApiResponse<bool>.Ok(true);
+        }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<ApiResponse<AccesoRestablecido>> RestablecerAccesoAsync(int empresaId, Guid usuarioActual, Guid usuarioIdPublico, CancellationToken cancellationToken = default)
+    {
+        if (usuarioIdPublico == usuarioActual)
         {
-            return Resultado<AccesoRestablecido>.Prohibido("Esa persona administra su propia cuenta o trabaja también con otras empresas: debe recuperar su acceso con \"¿Olvidaste tu contraseña?\" o con soporte.");
+            return ApiResponse<AccesoRestablecido>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden010, AppResponseCodes.Messages.BusinessErrors.Forbidden010);
         }
 
+        if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) is not { } cuentaId)
+        {
+            return ApiResponse<AccesoRestablecido>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
+        }
+
+        Usuario usuarioNotificado = null;
         var ahora = reloj.GetUtcNow().UtcDateTime;
-        var usuario = acceso.Usuario;
-        var claveTemporal = ClavesTemporales.Generar();
-        var teniaVerificacion = usuario.MfaHabilitado;
-        SoporteCuentasService.Restablecer(usuario, hasher.Generar(claveTemporal));
-        await seguridadCuenta.EliminarCodigosRecuperacionAsync(usuario.Id, cancellationToken);
-        await usuarios.RevocarTokensAsync(usuario.Id, ahora, MotivoRevocacion.CambioClave, cancellationToken: cancellationToken);
-        await seguridad.GuardarCambiosAsync(cancellationToken);
+        var resultado = await empresas.EjecutarConBloqueoCuentaAsync(cuentaId, async () =>
+        {
+            if (await seguridad.CuentaDeEmpresaAsync(empresaId, cancellationToken) != cuentaId)
+            {
+                return ApiResponse<AccesoRestablecido>.NotFound(EmpresaNoEncontrada, AppResponseCodes.Messages.ControllerValidation.Message003);
+            }
 
-        await AuditarEmpresaAsync(empresaId, usuarioActual, AccionesAuditoria.AccesoEmpresaRestablecido, usuario, ahora, cancellationToken);
-        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.AccesoRestablecido, ahora, cancellationToken);
+            if (!await PuedeAdministrarSeguridadAsync(empresaId, usuarioActual, cancellationToken))
+            {
+                return ApiResponse<AccesoRestablecido>.Forbidden(MensajeSinPermisoUsuarios, AppResponseCodes.Messages.SharedErrors.UserAdministrationDenied);
+            }
 
-        return Resultado<AccesoRestablecido>.Ok(new AccesoRestablecido(claveTemporal, teniaVerificacion));
+            var acceso = await seguridad.AccesoAsync(empresaId, usuarioIdPublico, cancellationToken);
+            if (acceso is null)
+            {
+                return ApiResponse<AccesoRestablecido>.NotFound(AppResponseMessages.BusinessErrors.NotFound016, AppResponseCodes.Messages.BusinessErrors.NotFound016);
+            }
+
+            if (!(await seguridad.AdministrablesAsync(cuentaId, [acceso.UsuarioId], cancellationToken)).Contains(acceso.UsuarioId))
+            {
+                return ApiResponse<AccesoRestablecido>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden011, AppResponseCodes.Messages.BusinessErrors.Forbidden011);
+            }
+
+            var usuario = acceso.Usuario;
+            var claveTemporal = ClavesTemporales.Generar();
+            var teniaVerificacion = usuario.MfaHabilitado;
+            SoporteCuentasService.Restablecer(usuario, hasher.Generar(claveTemporal));
+            await seguridadCuenta.EliminarCodigosRecuperacionAsync(usuario.Id, cancellationToken);
+            await seguridadCuenta.InvalidarDesafiosAsync(usuario.Id, ahora, cancellationToken);
+            await seguridadCuenta.InvalidarCodigosAsync(usuario.Id, PropositoCodigoVerificacion.RecuperacionClave, ahora, cancellationToken);
+            await usuarios.RevocarTokensAsync(usuario.Id, ahora, MotivoRevocacion.CambioClave, cancellationToken: cancellationToken);
+            await seguridad.GuardarCambiosAsync(cancellationToken);
+            await AuditarEmpresaAsync(empresaId, usuarioActual, AccionesAuditoria.AccesoEmpresaRestablecido, usuario, ahora, cancellationToken);
+            usuarioNotificado = usuario;
+
+            return ApiResponse<AccesoRestablecido>.Ok(new AccesoRestablecido(claveTemporal, teniaVerificacion), AppResponseMessages.EndpointOperations.SeguridadRestablecerAcceso, AppResponseCodes.Messages.EndpointOperations.SeguridadRestablecerAcceso);
+        }, cancellationToken);
+
+        if (usuarioNotificado is not null)
+        {
+            await avisos.NotificarAsync(usuarioNotificado, TipoAvisoSeguridad.AccesoRestablecido, ahora, cancellationToken);
+        }
+
+        return resultado;
+    }
+
+    /// <summary>Comprueba el acceso y permiso vigentes antes de modificar usuarios de la empresa.</summary>
+    private async Task<bool> PuedeAdministrarSeguridadAsync(int empresaId, Guid usuarioId, CancellationToken cancellationToken)
+    {
+        var actor = await usuarios.ObtenerPorIdPublicoAsync(usuarioId, cancellationToken);
+        var acceso = actor is null ? null : await usuarios.ObtenerAccesoAsync(actor.Id, empresaId, cancellationToken);
+
+        return acceso is not null && acceso.Permisos.Contains(Permisos.SeguridadAdministrar, StringComparer.Ordinal);
     }
 
     /// <summary>Registra en la auditoría de la empresa quién hizo el cambio y a quién se aplicó.</summary>
@@ -594,37 +780,37 @@ public sealed class SeguridadService(
     /// </summary>
     /// <param name="datos">Datos que se procesarán en la operación.</param>
     /// <returns>El resultado de la operación.</returns>
-    private static (string Nombre, string Descripcion, List<string> Permisos, Dictionary<string, string> Errores) ValidarPerfil(DatosPerfilAcceso datos)
+    private static (string Nombre, string Descripcion, List<string> Permisos, ValidationErrors Errores) ValidarPerfil(DatosPerfilAcceso datos)
     {
-        var errores = new Dictionary<string, string>();
-        var nombre = Texto.Limpiar(datos.Nombre);
-        var descripcion = Texto.Limpiar(datos.Descripcion);
+        var errores = new ValidationErrors();
+        var nombre = TextHelper.Clean(datos.Nombre);
+        var descripcion = TextHelper.Clean(datos.Descripcion);
         if (nombre is null)
         {
-            errores["nombre"] = "Escribe el nombre del perfil. Ejemplo: Caja";
+            errores.SetError("nombre", AppResponseMessages.BusinessErrors.Validation070, AppResponseCodes.Messages.BusinessErrors.Validation070);
         }
         else
         {
             if (nombre.Length > 60)
             {
-                errores["nombre"] = "Máximo 60 caracteres.";
+                errores.SetError("nombre", AppResponseMessages.BusinessErrors.Validation071, AppResponseCodes.Messages.BusinessErrors.Validation071);
             }
         }
         if (descripcion is { Length: > 200 })
         {
-            errores["descripcion"] = "Máximo 200 caracteres.";
+            errores.SetError("descripcion", AppResponseMessages.BusinessErrors.Validation030, AppResponseCodes.Messages.BusinessErrors.Validation030);
         }
 
         var permisos = (datos.Permisos ?? []).Distinct(StringComparer.Ordinal).ToList();
         if (permisos.Count == 0)
         {
-            errores["permisos"] = "Marca al menos un permiso.";
+            errores.SetError("permisos", AppResponseMessages.BusinessErrors.Validation072, AppResponseCodes.Messages.BusinessErrors.Validation072);
         }
         else
         {
             if (permisos.FirstOrDefault(p => !Permisos.Existe(p)) is { } desconocido)
             {
-                errores["permisos"] = $"El permiso «{desconocido}» no existe.";
+                errores.SetError("permisos", AppResponseMessages.Dynamic.PermissionNotFound(desconocido), AppResponseCodes.Messages.Dynamic.PermissionNotFound);
             }
         }
 
@@ -641,7 +827,7 @@ public sealed class SeguridadService(
     {
         return new(
         p.IdPublico, p.Nombre, p.Descripcion, p.EsAdministrador, p.EsPredefinido,
-        p.EsAdministrador ? Permisos.Todos : Permisos.Todos.Where(c => p.Permisos.Any(x => x.Permiso == c)).ToList(),
+        p.EsAdministrador ? Permisos.Todos : [.. Permisos.Todos.Where(c => p.Permisos.Any(x => x.Permiso == c))],
         usuarios);
     }
 
@@ -656,7 +842,7 @@ public sealed class SeguridadService(
     {
         var esUsted = a.Usuario.IdPublico == usuarioActual;
         return new(
-        a.Usuario.IdPublico, a.Usuario.Nombres, a.Usuario.Apellidos, a.Usuario.Correo,
+        a.Usuario.IdPublico, a.Usuario.Nombres, a.Usuario.ApellidoPaterno, a.Usuario.ApellidoMaterno, a.Usuario.Correo,
         new PerfilResumen(a.Perfil.IdPublico, a.Perfil.Nombre), a.Activo && a.Usuario.Activo, a.Usuario.UltimoAcceso,
         a.Usuario.DebeCambiarClave, esUsted, administrable && !esUsted);
     }

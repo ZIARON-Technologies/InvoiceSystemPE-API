@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 namespace InvoiceSystemPE.Application.Autenticacion;
 
 /// <summary>Opciones no sensibles de defensa ante intentos fallidos de inicio de sesión.</summary>
@@ -30,14 +31,29 @@ public sealed class OpcionesSeguridadCuenta
     /// </summary>
     public int MinutosReautenticacion { get; init; } = 10;
 
+    /// <summary>
+    /// Días desde el último cambio de contraseña tras los cuales se le recuerda al usuario cambiarla (sin obligarlo).
+    /// <c>0</c> desactiva el recordatorio.
+    /// </summary>
+    public int DiasRecordatorioCambioClave { get; init; } = 180;
+
+    /// <summary>Indica si conviene recordarle al usuario cambiar su contraseña.</summary>
+    /// <param name="ultimoCambio">Último cambio de contraseña (o la creación de la cuenta), en UTC.</param>
+    /// <param name="ahora">Fecha UTC actual.</param>
+    /// <returns><c>true</c> si ya pasó el plazo y el recordatorio está activo.</returns>
+    public bool RecomendarCambioClave(DateTime ultimoCambio, DateTime ahora)
+    {
+        return DiasRecordatorioCambioClave > 0 && ultimoCambio <= ahora.AddDays(-DiasRecordatorioCambioClave);
+    }
+
     /// <summary>Comprueba que la política sea coherente y segura.</summary>
     public void Validar()
     {
         if (IntentosAntesDeBloquear is < 3 or > 10 || MinutosBloqueoInicial < 1 || MinutosBloqueoIntermedio < MinutosBloqueoInicial
             || MinutosBloqueoMaximo < MinutosBloqueoIntermedio || BloqueosAntesDeMaximo < 2 || HorasSinFallosParaReiniciar < 1
-            || MinutosReautenticacion is < 1 or > 15)
+            || MinutosReautenticacion is < 1 or > 15 || DiasRecordatorioCambioClave is < 0 or > 730)
         {
-            throw new InvalidOperationException("La sección SeguridadCuenta contiene una política de bloqueo inválida.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message007);
         }
     }
 

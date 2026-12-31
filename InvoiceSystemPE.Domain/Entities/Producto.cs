@@ -26,12 +26,12 @@ public class Producto : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Codigo { get; set; } = null!;
+    public string Codigo { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Descripcion { get; set; } = null!;
+    public string Descripcion { get; set; }
 
     /// <summary>
     /// Catálogo 03: NIU unidad, ZZ servicio…
@@ -71,5 +71,5 @@ public class Producto : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Empresa Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; }
 }

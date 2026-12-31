@@ -1,13 +1,12 @@
-using System.Net;
-using System.Net.Http.Headers;
-
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
-
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-
-using Newtonsoft.Json;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace InvoiceSystemPE.Infrastructure.ConsultaDocumentos;
 
@@ -22,6 +21,8 @@ public sealed class ConsultaDocumentosDecolecta(
     IMemoryCache cache,
     ILogger<ConsultaDocumentosDecolecta> logger) : IConsultaDocumentos
 {
+    /// <summary>Lectura tolerante a mayúsculas y minúsculas en los nombres de campo del proveedor.</summary>
+    private static readonly JsonSerializerOptions OpcionesJson = new() { PropertyNameCaseInsensitive = true };
 
     /// <inheritdoc />
     /// <param name="tipoDocumento">Valor de entrada 'tipoDocumento'.</param>
@@ -64,12 +65,12 @@ public sealed class ConsultaDocumentosDecolecta(
 
             if (!respuesta.IsSuccessStatusCode)
             {
-                logger.LogWarning("La consulta de documentos respondió HTTP {Estado}.", (int)respuesta.StatusCode);
+                logger.LogWarning(AppResponseMessages.TechnicalLogs.Message019, (int)respuesta.StatusCode);
                 return null;
             }
 
             var contenido = await respuesta.Content.ReadAsStringAsync(limite.Token);
-            var respuestaDecolecta = JsonConvert.DeserializeObject<RespuestaDecolecta>(contenido);
+            var respuestaDecolecta = JsonSerializer.Deserialize<RespuestaDecolecta>(contenido, OpcionesJson);
             var datos = Mapear(respuestaDecolecta, tipoDocumento);
             if (datos is not null)
             {
@@ -78,9 +79,9 @@ public sealed class ConsultaDocumentosDecolecta(
 
             return datos;
         }
-        catch (Exception ex) when (ex is HttpRequestException or Newtonsoft.Json.JsonException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning(ex, "No se pudo consultar el documento en el servicio externo.");
+            logger.LogWarning(ex, AppResponseMessages.TechnicalLogs.Message020);
             return null;
         }
     }
@@ -93,10 +94,10 @@ public sealed class ConsultaDocumentosDecolecta(
     /// <returns>El resultado de la operación.</returns>
     public static DatosDocumento Mapear(RespuestaDecolecta respuesta, string tipoDocumento)
     {
-        var nombre = Limpiar(respuesta?.razon_social) ?? Limpiar(respuesta?.razonSocial) ?? Limpiar(respuesta?.nombre_completo) ?? Limpiar(respuesta?.full_name) ?? Limpiar(respuesta?.nombre);
+        var nombre = Limpiar(respuesta?.RazonSocial) ?? Limpiar(respuesta?.RazonSocialAlterna) ?? Limpiar(respuesta?.NombreCompleto) ?? Limpiar(respuesta?.FullName) ?? Limpiar(respuesta?.Nombre);
         if (nombre is null && tipoDocumento == "1")
         {
-            var partes = new[] { Limpiar(respuesta?.nombres) ?? Limpiar(respuesta?.first_name), Limpiar(respuesta?.apellido_paterno) ?? Limpiar(respuesta?.first_last_name), Limpiar(respuesta?.apellido_materno) ?? Limpiar(respuesta?.second_last_name) };
+            var partes = new[] { Limpiar(respuesta?.Nombres) ?? Limpiar(respuesta?.FirstName), Limpiar(respuesta?.ApellidoPaterno) ?? Limpiar(respuesta?.FirstLastName), Limpiar(respuesta?.ApellidoMaterno) ?? Limpiar(respuesta?.SecondLastName) };
             var unido = string.Join(' ', partes.Where(p => p is not null));
             nombre = unido.Length > 0 ? unido : null;
         }
@@ -106,17 +107,17 @@ public sealed class ConsultaDocumentosDecolecta(
             return null;
         }
 
-        var direccion = tipoDocumento == "6" ? Limpiar(respuesta?.direccion) : null;
+        var direccion = tipoDocumento == "6" ? Limpiar(respuesta?.Direccion) : null;
 
-        return new DatosDocumento(nombre, direccion, Limpiar(respuesta?.estado), Limpiar(respuesta?.condicion),
-            Limpiar(respuesta?.ubigeo), Limpiar(respuesta?.zona_codigo), Limpiar(respuesta?.zona_tipo),
-            Limpiar(respuesta?.distrito), Limpiar(respuesta?.provincia), Limpiar(respuesta?.departamento));
+        return new DatosDocumento(nombre, direccion, Limpiar(respuesta?.Estado), Limpiar(respuesta?.Condicion),
+            Limpiar(respuesta?.Ubigeo), Limpiar(respuesta?.ZonaCodigo), Limpiar(respuesta?.ZonaTipo),
+            Limpiar(respuesta?.Distrito), Limpiar(respuesta?.Provincia), Limpiar(respuesta?.Departamento));
     }
 
     /// <summary>Deserializa una respuesta JSON de Decolecta para las pruebas sin realizar una llamada HTTP.</summary>
     public static DatosDocumento Leer(string json, string tipoDocumento)
     {
-        return Mapear(JsonConvert.DeserializeObject<RespuestaDecolecta>(json), tipoDocumento);
+        return Mapear(JsonSerializer.Deserialize<RespuestaDecolecta>(json, OpcionesJson), tipoDocumento);
     }
 
     /// <summary>
@@ -130,28 +131,51 @@ public sealed class ConsultaDocumentosDecolecta(
         return limpio is "" or "-" ? null : limpio;
     }
 
+    /// <summary>
+    /// Respuesta de Decolecta (RUC o DNI): según el documento llegan unos u otros campos.
+    /// </summary>
     public sealed class RespuestaDecolecta
     {
-        // DTO externo: los nombres se conservan exactamente como llegan desde Decolecta.
-        public string razon_social { get; set; }
-        public string razonSocial { get; set; }
-        public string nombre_completo { get; set; }
-        public string full_name { get; set; }
-        public string nombre { get; set; }
-        public string nombres { get; set; }
-        public string first_name { get; set; }
-        public string apellido_paterno { get; set; }
-        public string first_last_name { get; set; }
-        public string apellido_materno { get; set; }
-        public string second_last_name { get; set; }
-        public string direccion { get; set; }
-        public string estado { get; set; }
-        public string condicion { get; set; }
-        public string ubigeo { get; set; }
-        public string zona_codigo { get; set; }
-        public string zona_tipo { get; set; }
-        public string distrito { get; set; }
-        public string provincia { get; set; }
-        public string departamento { get; set; }
+        // DTO externo: cada propiedad indica con JsonPropertyName el nombre exacto que envía Decolecta.
+        [JsonPropertyName("razon_social")]
+        public string RazonSocial { get; set; }
+        [JsonPropertyName("razonSocial")]
+        public string RazonSocialAlterna { get; set; }
+        [JsonPropertyName("nombre_completo")]
+        public string NombreCompleto { get; set; }
+        [JsonPropertyName("full_name")]
+        public string FullName { get; set; }
+        [JsonPropertyName("nombre")]
+        public string Nombre { get; set; }
+        [JsonPropertyName("nombres")]
+        public string Nombres { get; set; }
+        [JsonPropertyName("first_name")]
+        public string FirstName { get; set; }
+        [JsonPropertyName("apellido_paterno")]
+        public string ApellidoPaterno { get; set; }
+        [JsonPropertyName("first_last_name")]
+        public string FirstLastName { get; set; }
+        [JsonPropertyName("apellido_materno")]
+        public string ApellidoMaterno { get; set; }
+        [JsonPropertyName("second_last_name")]
+        public string SecondLastName { get; set; }
+        [JsonPropertyName("direccion")]
+        public string Direccion { get; set; }
+        [JsonPropertyName("estado")]
+        public string Estado { get; set; }
+        [JsonPropertyName("condicion")]
+        public string Condicion { get; set; }
+        [JsonPropertyName("ubigeo")]
+        public string Ubigeo { get; set; }
+        [JsonPropertyName("zona_codigo")]
+        public string ZonaCodigo { get; set; }
+        [JsonPropertyName("zona_tipo")]
+        public string ZonaTipo { get; set; }
+        [JsonPropertyName("distrito")]
+        public string Distrito { get; set; }
+        [JsonPropertyName("provincia")]
+        public string Provincia { get; set; }
+        [JsonPropertyName("departamento")]
+        public string Departamento { get; set; }
     }
 }

@@ -1,11 +1,9 @@
-using System.Net;
-using System.Text;
-
 using InvoiceSystemPE.Infrastructure.ConsultaDocumentos;
-
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using System.Net;
+using System.Text;
 
 namespace InvoiceSystemPE.IntegrationTests.Infraestructura;
 
@@ -71,12 +69,12 @@ public class ConsultaDocumentosTests
         var a = ConsultaDocumentosDecolecta.Leer(nuevo, "6");
         var b = ConsultaDocumentosDecolecta.Leer(anterior, "6");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(a, Is.EqualTo(new InvoiceSystemPE.Domain.Interfaces.DatosDocumento("EMPRESA PRUEBA S.A.C.", "AV. LIMA 123", "ACTIVO", "HABIDO")));
-            Assert.That(b!.Nombre, Is.EqualTo("EMPRESA PRUEBA S.A.C."));
+            Assert.That(b.Nombre, Is.EqualTo("EMPRESA PRUEBA S.A.C."));
             Assert.That(b.Direccion, Is.Null, "Un guion no es una dirección.");
-        });
+        }
     }
 
     /// <summary>
@@ -88,12 +86,12 @@ public class ConsultaDocumentosTests
         const string completo = """{"full_name":"QUISPE ROJAS ANA","document_number":"45678912"}""";
         const string partes = """{"first_name":"ANA","first_last_name":"QUISPE","second_last_name":"ROJAS"}""";
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(ConsultaDocumentosDecolecta.Leer(completo, "1")!.Nombre, Is.EqualTo("QUISPE ROJAS ANA"));
-            Assert.That(ConsultaDocumentosDecolecta.Leer(partes, "1")!.Nombre, Is.EqualTo("ANA QUISPE ROJAS"));
+            Assert.That(ConsultaDocumentosDecolecta.Leer(completo, "1").Nombre, Is.EqualTo("QUISPE ROJAS ANA"));
+            Assert.That(ConsultaDocumentosDecolecta.Leer(partes, "1").Nombre, Is.EqualTo("ANA QUISPE ROJAS"));
             Assert.That(ConsultaDocumentosDecolecta.Leer("{}", "1"), Is.Null);
-        });
+        }
     }
 
     /// <summary>
@@ -110,16 +108,16 @@ public class ConsultaDocumentosTests
         var primera = await conToken.ConsultarAsync("6", "20600012348");
         var segunda = await conToken.ConsultarAsync("6", "20600012348");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(nada, Is.Null);
             Assert.That(servidorSinToken.Llamadas, Is.Zero);
-            Assert.That(primera!.Nombre, Is.EqualTo("EMPRESA PRUEBA S.A.C."));
+            Assert.That(primera.Nombre, Is.EqualTo("EMPRESA PRUEBA S.A.C."));
             Assert.That(segunda, Is.EqualTo(primera));
             Assert.That(servidor.Llamadas, Is.EqualTo(1), "La segunda vez sale de la memoria.");
-            Assert.That(servidor.Ultima!.RequestUri!.ToString(), Is.EqualTo("https://api.decolecta.com/v1/sunat/ruc?numero=20600012348"));
+            Assert.That(servidor.Ultima.RequestUri.ToString(), Is.EqualTo("https://api.decolecta.com/v1/sunat/ruc?numero=20600012348"));
             Assert.That(servidor.Ultima.Headers.Authorization?.ToString(), Is.EqualTo("Bearer token-de-prueba"));
-        });
+        }
     }
 
     /// <summary>
@@ -132,11 +130,11 @@ public class ConsultaDocumentosTests
         var (consulta, _) = Crear("token", HttpStatusCode.TooManyRequests, "límite");
         var (noExiste, _) = Crear("token", HttpStatusCode.NotFound, "{}");
 
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(await consulta.ConsultarAsync("6", "20600012348"), Is.Null);
             Assert.That(await noExiste.ConsultarAsync("1", "45678912"), Is.Null);
             Assert.That(await consulta.ConsultarAsync("4", "ABC123"), Is.Null, "Carné y pasaporte no se consultan.");
-        });
+        }
     }
 }

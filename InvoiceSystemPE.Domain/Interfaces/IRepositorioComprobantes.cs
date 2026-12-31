@@ -10,13 +10,16 @@ namespace InvoiceSystemPE.Domain.Interfaces;
 /// <param name="Estado">Estado en SUNAT.</param>
 /// <param name="Desde">Fecha de emisión desde (inclusive).</param>
 /// <param name="Hasta">Fecha de emisión hasta (inclusive).</param>
-/// <param name="Texto">Serie-número (<c>F001-25</c>), número de documento o nombre del cliente.</param>
+/// <param name="Texto">Serie-número (<c>F001-25</c>), número de documento o nombre del cliente. Una serie-número también
+/// encuentra los documentos relacionados: las notas que modifican ese comprobante y el comprobante que modifica esa nota.</param>
+/// <param name="Situacion">Notas o anulación del comprobante.</param>
 public sealed record FiltroComprobantes(
     string TipoDocumento = null,
     EstadoComprobante? Estado = null,
     DateOnly? Desde = null,
     DateOnly? Hasta = null,
-    string Texto = null);
+    string Texto = null,
+    SituacionComprobanteFiltro? Situacion = null);
 
 /// <summary>
 /// Comprobantes. Las consultas de la API ven solo la empresa activa; el Worker recorre todas las empresas
@@ -48,6 +51,14 @@ public interface IRepositorioComprobantes
     /// <returns>El resultado de la operación.</returns>
     Task<List<Comprobante>> ListarNotasAsync(long documentoModificadoId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Última solicitud de anulación y notas vigentes de cada comprobante (para el listado y el detalle).
+    /// </summary>
+    /// <param name="ids">Comprobantes.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>La situación de los comprobantes que tienen anulación o notas (los demás no aparecen).</returns>
+    Task<Dictionary<long, SituacionComprobanteDatos>> ObtenerSituacionAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken = default);
+
     /// <summary>El comprobante creado antes con la misma clave de idempotencia, o <c>null</c>.</summary>
     /// <param name="clave">Valor de entrada 'clave'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
@@ -69,14 +80,61 @@ public interface IRepositorioComprobantes
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     Task<Comprobante> ObtenerParaEnviarAsync(Guid idPublico, CancellationToken cancellationToken = default);
+    Task<List<Comprobante>> ListarArchivosAsync(DateOnly desde, DateOnly hasta, int maximo, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Inicia una transacción en la base de datos. Todo lo que se guarde hasta <see cref="ITransaccion.ConfirmarAsync"/>
+    /// Facturas de anticipo aceptadas de un cliente, en una moneda, que todavía no se descontaron en otra factura
+    /// (o cuya factura final fue rechazada o anulada).
+    /// </summary>
+    /// <param name="clienteNumeroDocumento">Documento del cliente.</param>
+    /// <param name="moneda">Moneda.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Anticipos disponibles, del más antiguo al más reciente.</returns>
+    Task<List<Comprobante>> ListarAnticiposDisponiblesAsync(string clienteNumeroDocumento, string moneda, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Última factura o boleta emitida al cliente (sin anticipos, borradores, rechazados ni anulados), con sus ítems.
+    /// </summary>
+    /// <param name="clienteNumeroDocumento">Documento del cliente.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>El comprobante, o nulo si no hay ventas previas al cliente.</returns>
+    Task<Comprobante> UltimaVentaClienteAsync(string clienteNumeroDocumento, CancellationToken cancellationToken = default);
+
+    /// <summary>Ítems más vendidos desde una fecha en la moneda indicada, con el precio de su última venta.</summary>
+    /// <param name="moneda">Moneda de las ventas.</param>
+    /// <param name="desde">Fecha de emisión mínima (hora de Perú).</param>
+    /// <param name="maximo">Cantidad máxima de ítems.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Ítems del más vendido al menos vendido.</returns>
+    Task<List<ItemFrecuente>> ItemsFrecuentesAsync(string moneda, DateTime desde, int maximo, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Indica si la factura de anticipo ya se descontó en una factura vigente.
+    /// </summary>
+    /// <param name="anticipoId">Id interno de la factura de anticipo.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Verdadero si ya se usó.</returns>
+    Task<bool> AnticipoAplicadoAsync(long anticipoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inicia una transacción en la base de datos. Cada cambio que se guarde hasta <see cref="ITransaccion.ConfirmarAsync"/>
     /// se confirma junto; si no se confirma, se deshace al liberar la transacción.
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
     Task<ITransaccion> IniciarTransaccionAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Bloquea la cuenta durante la comprobación de cuota y el registro del comprobante.</summary>
+    Task BloquearCuentaAsync(int cuentaId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Bloquea la cuenta dueña de la empresa durante la transacción (el mismo bloqueo que la emisión): así un pedido de
+    /// baja repetido, o una nota emitida al mismo tiempo, esperan a que termine el otro y ven su resultado.
+    /// </summary>
+    /// <param name="empresaId">Empresa del comprobante.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Tarea que termina cuando se obtiene el bloqueo.</returns>
+    Task BloquearCuentaDeEmpresaAsync(int empresaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

@@ -29,10 +29,10 @@ public class CuentaUsuario : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Cuenta Cuenta { get; set; } = null!;
+    public Cuenta Cuenta { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Usuario Usuario { get; set; } = null!;
+    public Usuario Usuario { get; set; }
 }

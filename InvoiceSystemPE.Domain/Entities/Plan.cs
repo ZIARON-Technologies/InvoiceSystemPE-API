@@ -14,12 +14,12 @@ public class Plan : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Codigo { get; set; } = null!;
+    public string Codigo { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Nombre { get; set; } = null!;
+    public string Nombre { get; set; }
 
     /// <summary>Precio mensual en soles; cero durante el período de prueba.</summary>
     public decimal PrecioMensual { get; set; }
@@ -28,7 +28,7 @@ public class Plan : EntidadAuditable
     public decimal PrecioAnual { get; set; }
 
     /// <summary>Texto comercial breve que se muestra al comparar planes.</summary>
-    public string Descripcion { get; set; } = null!;
+    public string Descripcion { get; set; }
 
     /// <summary>Orden de presentación en la pantalla comercial.</summary>
     public short Orden { get; set; }

@@ -12,11 +12,11 @@ public class CodigosProductoSunatTests
     [Test]
     public void Carga_el_catalogo_25()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(CodigosProductoSunat.Cantidad, Is.GreaterThan(45_000));
             Assert.That(CodigosProductoSunat.Descripcion("10101502"), Is.EqualTo("Perros"));
-        });
+        }
     }
 
     /// <summary>
@@ -47,12 +47,12 @@ public class CodigosProductoSunatTests
     {
         var resultados = CodigosProductoSunat.Buscar("CAFE", 50);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resultados, Is.Not.Empty);
             Assert.That(resultados, Has.Count.LessThanOrEqualTo(50));
             Assert.That(resultados.Any(r => r.Value.Contains("afé", StringComparison.OrdinalIgnoreCase)), Is.True);
-        });
+        }
     }
 
     /// <summary>
@@ -63,7 +63,10 @@ public class CodigosProductoSunatTests
     {
         var resultados = CodigosProductoSunat.Buscar("101015");
 
-        Assert.That(resultados.All(r => r.Key.StartsWith("101015", StringComparison.Ordinal)), Is.True);
-        Assert.That(resultados, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(resultados.All(r => r.Key.StartsWith("101015", StringComparison.Ordinal)), Is.True);
+            Assert.That(resultados, Is.Not.Empty);
+        }
     }
 }

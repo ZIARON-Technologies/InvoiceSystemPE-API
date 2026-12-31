@@ -1,63 +1,64 @@
-using Microsoft.AspNetCore.Mvc;
+using InvoiceSystemPE.Application.Comun;
+using InvoiceSystemPE.Common;
+using InvoiceSystemPE.Common.Observabilidad;
+using InvoiceSystemPE.Domain.Interfaces;
 
-namespace InvoiceSystemPE.WebAPI.Middleware
+namespace InvoiceSystemPE.WebAPI.Middleware;
+
+/// <summary>
+/// Captura cualquier excepción no controlada, la registra en el log y responde
+/// sin exponer detalles internos al cliente; conserva el estado 413 de solicitudes excesivas.
+/// </summary>
+/// <param name="next">Siguiente middleware del pipeline.</param>
+/// <param name="logger">Registro de la excepción.</param>
+/// <param name="eventos">Cola de eventos técnicos (sin bloquear la respuesta).</param>
+public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger, IRegistroEventosTecnicos eventos)
 {
     /// <summary>
-    /// Captura cualquier excepción no controlada, la registra en el log y responde
-    /// con un ProblemDetails (RFC 9457) sin exponer detalles internos al cliente.
+    /// Ejecuta la operación correspondiente.
     /// </summary>
-    public class ExceptionMiddleware
+    /// <param name="context">Valor de entrada 'context'.</param>
+    /// <returns>El resultado de la operación.</returns>
+    public async Task Invoke(HttpContext context)
     {
-
-        /// <summary>
-        /// Almacena el estado asociado a _next.
-        /// </summary>
-        private readonly RequestDelegate _next;
-
-        /// <summary>
-        /// Almacena el estado asociado a _logger.
-        /// </summary>
-        private readonly ILogger<ExceptionMiddleware> _logger;
-
-        public ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
+        try
         {
-            _next = next;
-            _logger = logger;
+            await next(context);
         }
-
-        /// <summary>
-        /// Ejecuta la operación correspondiente.
-        /// </summary>
-        /// <param name="context">Valor de entrada 'context'.</param>
-        /// <returns>El resultado de la operación.</returns>
-        public async Task Invoke(HttpContext context)
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
-            try
+            // El cliente canceló o cerró la conexión; no se convierte en un fallo interno.
+        }
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            if (context.Response.HasStarted)
             {
-                await _next(context);
+                throw;
             }
-            catch (Exception ex)
+
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+            await context.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, AppResponseMessages.Error.RequestTooLarge, AppResponseCodes.PayloadTooLarge, messageCode: AppResponseCodes.Messages.Error.RequestTooLarge), context.RequestAborted);
+        }
+        catch (Exception ex)
+        {
+            // La excepción puede contener tokens o datos del proveedor; se registra solo su tipo y el identificador de seguimiento.
+#pragma warning disable S6667
+            logger.LogError(AppResponseMessages.TechnicalLogs.Message037, ex.GetType().Name, context.Request.Method, context.TraceIdentifier);
+#pragma warning restore S6667
+            var tipo = ex is TimeoutException or OperationCanceledException ? EventosTecnicos.TiempoAgotado : EventosTecnicos.ErrorNoControlado;
+            var evento = TrazabilidadSolicitudMiddleware.Evento(context, tipo, TrazabilidadSolicitudMiddleware.Plantilla(context), null, ex.GetType().Name);
+            evento.Codigo = StatusCodes.Status500InternalServerError;
+            eventos.Registrar(evento);
+
+            if (context.Response.HasStarted)
             {
-                _logger.LogError(ex, "Excepción no controlada en {Method} {Path}", context.Request.Method, context.Request.Path);
-
-                if (context.Response.HasStarted)
-                {
-                    throw;
-                }
-
-                var problem = new ProblemDetails
-                {
-                    Status = StatusCodes.Status500InternalServerError,
-                    Title = "Ocurrió un error inesperado.",
-                    Detail = "Intenta nuevamente. Si el problema continúa, comunícate con soporte indicando el código de seguimiento.",
-                    Instance = context.Request.Path
-                };
-                problem.Extensions["traceId"] = context.TraceIdentifier;
-
-                context.Response.Clear();
-                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
+                throw;
             }
+
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            await context.Response.WriteAsJsonAsync(new ApiResponse<object>(false, null, AppResponseMessages.Error.UnexpectedError, AppResponseCodes.InternalError, new { traceId = context.TraceIdentifier }, messageCode: AppResponseCodes.Messages.Error.UnexpectedError), context.RequestAborted);
         }
     }
 }

@@ -1,8 +1,8 @@
+using InvoiceSystemPE.Common;
+using InvoiceSystemPE.Domain.Sunat;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
-
-using InvoiceSystemPE.Domain.Sunat;
 
 namespace InvoiceSystemPE.Sunat.Cdr;
 
@@ -13,7 +13,7 @@ namespace InvoiceSystemPE.Sunat.Cdr;
 /// <param name="Descripcion"><c>cbc:Description</c>, por ejemplo "La Factura numero F001-1, ha sido aceptada".</param>
 /// <param name="Observaciones">Notas del CDR (<c>cbc:Note</c>) con el formato "código - descripción".</param>
 /// <param name="Referencia">Serie y número del comprobante al que responde (<c>cbc:ReferenceID</c>).</param>
-public sealed record ContenidoCdr(int CodigoRespuesta, string Descripcion, IReadOnlyList<ObservacionSunat> Observaciones, string Referencia);
+public sealed record ContenidoCdr(int CodigoRespuesta, string Descripcion, IReadOnlyList<ObservacionSunat> Observaciones, string Referencia, string EnlaceQr = null);
 
 /// <summary>
 /// Lee el CDR (UBL <c>ApplicationResponse</c>) que devuelve SUNAT dentro de un ZIP. Estructura según el
@@ -50,25 +50,30 @@ public static partial class LectorCdr
         }
 
         var respuesta = documento.Descendants(Cac + "DocumentResponse").Elements(Cac + "Response").FirstOrDefault()
-            ?? throw new FormatException("La respuesta de SUNAT no trae cac:DocumentResponse/cac:Response.");
+            ?? throw new FormatException(AppResponseMessages.TechnicalErrors.Message111);
 
         var textoCodigo = respuesta.Element(Cbc + "ResponseCode")?.Value.Trim();
         if (!int.TryParse(textoCodigo, out var codigo))
         {
-            throw new FormatException($"El código de respuesta del CDR no es numérico: '{textoCodigo}'.");
+            throw new FormatException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message016, (object)(textoCodigo)));
         }
 
         var descripcion = respuesta.Element(Cbc + "Description")?.Value.Trim() ?? string.Empty;
         var referencia = respuesta.Element(Cbc + "ReferenceID")?.Value.Trim();
 
         // Las notas son hijas directas de ApplicationResponse.
-        var observaciones = documento.Root!.Elements(Cbc + "Note")
+        var observaciones = documento.Root.Elements(Cbc + "Note")
             .Select(n => LeerObservacion(n.Value))
             .Where(o => o is not null)
-            .Select(o => o!)
+            .Select(o => o)
             .ToList();
 
-        return new ContenidoCdr(codigo, descripcion, observaciones, referencia);
+        // En la GRE, SUNAT devuelve el enlace de consulta para el QR en DocumentReference/DocumentDescription.
+        var enlace = documento.Descendants(Cac + "DocumentResponse").Elements(Cac + "DocumentReference")
+            .Elements(Cbc + "DocumentDescription").Select(d => d.Value.Trim())
+            .FirstOrDefault(d => d.StartsWith("http", StringComparison.OrdinalIgnoreCase));
+
+        return new ContenidoCdr(codigo, descripcion, observaciones, referencia, enlace);
     }
 
     /// <summary>

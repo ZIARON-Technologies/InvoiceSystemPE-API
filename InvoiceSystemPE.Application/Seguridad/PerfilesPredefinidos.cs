@@ -15,14 +15,14 @@ public static class PerfilesPredefinidos
     /// <returns>El resultado de la operación.</returns>
     public static List<Perfil> Crear()
     {
-        return Permisos.Predefinidos.Select(p => new Perfil
+        return [.. Permisos.Predefinidos.Select(p => new Perfil
         {
             Nombre = p.Nombre,
             Descripcion = p.Descripcion,
             EsAdministrador = p.EsAdministrador,
             EsPredefinido = true,
-            Permisos = p.Permisos.Select(codigo => new PerfilPermiso { Permiso = codigo }).ToList()
-        }).ToList();
+            Permisos = [.. p.Permisos.Select(codigo => new PerfilPermiso { Permiso = codigo })]
+        })];
     }
 
     /// <summary>

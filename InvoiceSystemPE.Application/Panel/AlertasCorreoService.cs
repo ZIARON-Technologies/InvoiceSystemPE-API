@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Correo;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
@@ -56,19 +57,20 @@ public sealed class AlertasCorreoService(
                 continue;
             }
 
+            var unidad = dias == 1 ? AppResponseMessages.NotificationEmail.Day : AppResponseMessages.NotificationEmail.Days;
             var mensaje = dias == 0
-                ? $"El certificado digital de {empresa.RazonSocial} vence hoy. Sube el nuevo para no interrumpir la emisión de comprobantes."
-                : $"El certificado digital de {empresa.RazonSocial} vence en {dias} {(dias == 1 ? "día" : "días")}. Renuévalo y súbelo para no interrumpir la emisión de comprobantes.";
+                ? string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.NotificationEmail.CertificateExpiresToday, empresa.RazonSocial)
+                : string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.NotificationEmail.CertificateExpiresIn, empresa.RazonSocial, dias, unidad);
             foreach (var (destino, nombre) in empresa.Administradores)
             {
                 try
                 {
-                    await correo.EnviarAsync(new CorreoAlerta(destino, nombre, "Tu certificado digital está por vencer", mensaje, RutaCertificado), cancellationToken);
+                    await correo.EnviarAsync(new CorreoAlerta(destino, nombre, AppResponseMessages.NotificationEmail.CertificateTitle, mensaje, RutaCertificado), cancellationToken);
                     enviados++;
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    logger.LogError(ex, "No se pudo enviar la alerta de certificado de la empresa {EmpresaId}", empresa.EmpresaId);
+                    logger.LogError(ex, AppResponseMessages.TechnicalLogs.Message017, empresa.EmpresaId);
                 }
             }
 

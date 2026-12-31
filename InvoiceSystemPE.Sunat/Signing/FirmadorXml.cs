@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Cryptography.Xml;
@@ -10,7 +11,7 @@ namespace InvoiceSystemPE.Sunat.Signing;
 /// <summary>
 /// Firma digital XMLDSig de los documentos electrónicos, como la exige SUNAT:
 /// <list type="bullet">
-/// <item>Firma "enveloped" de todo el documento (<c>Reference URI=""</c> con la transformación enveloped-signature).</item>
+/// <item>Firma "enveloped" del documento completo (<c>Reference URI=""</c> con la transformación enveloped-signature).</item>
 /// <item>Canonicalización C14N 1.0 (<c>http://www.w3.org/TR/2001/REC-xml-c14n-20010315</c>).</item>
 /// <item>RSA con SHA-1 o SHA-256 (según <see cref="OpcionesSunat.AlgoritmoFirma"/>).</item>
 /// <item>El certificado va en <c>ds:KeyInfo/ds:X509Data/ds:X509Certificate</c>.</item>
@@ -52,20 +53,20 @@ public static class FirmadorXml
         ArgumentException.ThrowIfNullOrWhiteSpace(idFirma);
 
         using var clave = certificado.GetRSAPrivateKey()
-            ?? throw new ArgumentException("El certificado digital no tiene clave privada RSA: no sirve para firmar.", nameof(certificado));
+            ?? throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message115, nameof(certificado));
 
         // XmlDocument conserva los espacios tal cual: la firma se calcula sobre el texto exacto que se enviará.
         var xml = new XmlDocument { PreserveWhitespace = true };
         xml.LoadXml(documento.ToString(SaveOptions.DisableFormatting));
 
         var contenedor = xml.GetElementsByTagName("ExtensionContent", NsExt).OfType<XmlElement>().FirstOrDefault()
-            ?? throw new ArgumentException("El XML no tiene ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent para la firma.", nameof(documento));
+            ?? throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message116, nameof(documento));
 
         var (metodoFirma, metodoResumen) = Algoritmos(algoritmo);
 
         var firma = new SignedXml(xml) { SigningKey = clave };
         firma.Signature.Id = idFirma;
-        firma.SignedInfo!.CanonicalizationMethod = SignedXml.XmlDsigC14NTransformUrl;
+        firma.SignedInfo.CanonicalizationMethod = SignedXml.XmlDsigC14NTransformUrl;
         firma.SignedInfo.SignatureMethod = metodoFirma;
 
         var referencia = new Reference(string.Empty) { DigestMethod = metodoResumen };
@@ -79,19 +80,22 @@ public static class FirmadorXml
         firma.ComputeSignature();
         contenedor.AppendChild(xml.ImportNode(firma.GetXml(), deep: true));
 
-        var hash = Convert.ToBase64String(referencia.DigestValue ?? throw new CryptographicException("No se pudo calcular el resumen de la firma."));
+        var hash = Convert.ToBase64String(referencia.DigestValue ?? throw new CryptographicException(AppResponseMessages.TechnicalErrors.SignatureDigestUnavailable));
 
         return (Guardar(xml), hash);
     }
 
     /// <summary>
-    /// Comprueba la firma de un XML (la propia o la de un CDR de SUNAT). Sirve en las pruebas y para detectar un
-    /// archivo alterado. No valida la cadena de confianza del certificado.
+    /// Comprueba que el XML fue firmado con el certificado esperado y que no se alteró después. La firma se verifica con
+    /// la llave pública de <paramref name="certificado"/>, no con la que viene dentro del XML: si no, cualquiera podría
+    /// firmar con su propio certificado. No valida la cadena de confianza del certificado.
     /// </summary>
-    /// <param name="contenido">Valor de entrada 'contenido'.</param>
-    /// <returns>El resultado de la operación.</returns>
-    public static bool EsFirmaValida(byte[] contenido)
+    /// <param name="contenido">XML firmado.</param>
+    /// <param name="certificado">Certificado con el que se espera que esté firmado (basta su parte pública).</param>
+    /// <returns><c>true</c> si la firma es de ese certificado y el contenido no cambió.</returns>
+    public static bool EsFirmaValida(byte[] contenido, X509Certificate2 certificado)
     {
+        ArgumentNullException.ThrowIfNull(certificado);
         ArgumentNullException.ThrowIfNull(contenido);
 
         var xml = new XmlDocument { PreserveWhitespace = true };
@@ -109,7 +113,7 @@ public static class FirmadorXml
         var firma = new SignedXml(xml);
         firma.LoadXml(nodo);
 
-        return firma.CheckSignature();
+        return firma.CheckSignature(certificado, verifySignatureOnly: true);
     }
 
     /// <summary>Valor de <c>ds:DigestValue</c> de un XML firmado (el hash del comprobante), o <c>null</c>.</summary>
@@ -134,7 +138,7 @@ public static class FirmadorXml
         {
             "SHA1" => (SignedXml.XmlDsigRSASHA1Url, SignedXml.XmlDsigSHA1Url),
             "SHA256" => (SignedXml.XmlDsigRSASHA256Url, SignedXml.XmlDsigSHA256Url),
-            _ => throw new ArgumentException($"Algoritmo de firma no soportado: '{algoritmo}'. Use SHA1 o SHA256.", nameof(algoritmo))
+            _ => throw new ArgumentException(string.Format(System.Globalization.CultureInfo.CurrentCulture, AppResponseMessages.TechnicalTemplates.Message018, (object)(algoritmo)), nameof(algoritmo))
         };
     }
 

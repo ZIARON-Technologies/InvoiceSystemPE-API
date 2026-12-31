@@ -1,17 +1,18 @@
 using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Application.Seguridad;
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Correo;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Domain.Seguridad;
-
 using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
 
 namespace InvoiceSystemPE.Application.Autenticacion;
 
 /// <inheritdoc />
+[SuppressMessage("SonarAnalyzer.CSharp", "S107", Justification = "Constructor receives cohesive authentication dependencies through dependency injection.")]
 public sealed class AutenticacionService(
     IRepositorioUsuarios usuarios,
     IHasherClave hasher,
@@ -25,60 +26,137 @@ public sealed class AutenticacionService(
     OpcionesMfa opcionesMfa,
     OpcionesSeguridadCuenta seguridadCuenta,
     OpcionesSesion opciones,
+    OpcionesPrueba opcionesPrueba,
+    IRepositorioSuscripciones planes,
+    IHistorialClaves historialClaves,
     TimeProvider reloj,
     ILogger<AutenticacionService> logger) : IAutenticacionService
 {
+    /// <summary>Resultado de restablecer la contraseña con enlace o código.</summary>
+    private enum ResultadoRestablecimiento
+    {
+        /// <summary>La contraseña se cambió.</summary>
+        Cambiada,
+
+        /// <summary>El enlace o el código no sirven (vencido, usado o incorrecto).</summary>
+        CredencialInvalida,
+
+        /// <summary>La contraseña nueva ya se usó; el enlace o el código siguen sirviendo.</summary>
+        ClaveRepetida
+    }
+
     /// <summary>
     /// Límite máximo de empresas que se muestran durante la selección de empresa activa.
     /// </summary>
     private const int TopMaximo = 50;
 
-    /// <summary>
-    /// Almacena un hash de relleno para igualar el tiempo de respuesta cuando el correo no existe.
-    /// </summary>
-    private Lazy<string> _hashDeRelleno;
+    /// <inheritdoc />
+    public async Task<ApiResponse<object>> IniciarSesionPublicaAsync(SolicitudInicioSesion solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default)
+    {
+        return PrepareSession(await IniciarSesionAsync(solicitud, cliente, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public async Task<ApiResponse<object>> VerificarSegundoFactorPublicoAsync(SolicitudSegundoFactor solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default)
+    {
+        return PrepareSession(await VerificarSegundoFactorAsync(solicitud, cliente, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public async Task<ApiResponse<object>> RenovarPublicaAsync(string tokenRefresco, ClienteSesion cliente, CancellationToken cancellationToken = default)
+    {
+        return PrepareSession(await RenovarAsync(tokenRefresco, cliente, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public async Task<ApiResponse<object>> CambiarEmpresaPublicaAsync(string tokenRefresco, Guid empresaIdPublico, ClienteSesion cliente, CancellationToken cancellationToken = default)
+    {
+        return PrepareSession(await CambiarEmpresaAsync(tokenRefresco, empresaIdPublico, cliente, cancellationToken));
+    }
+
+    private static ApiResponse<object> PrepareSession(ApiResponse<Sesion> resultado)
+    {
+        if (!resultado.Status)
+        {
+            return resultado.ConvertAuthenticationFailure<object>();
+        }
+
+        if (resultado.Challenge is { } desafio)
+        {
+            var datos = new DesafioSegundoFactorDatos(true, desafio.Desafio, desafio.Expira, desafio.TelefonoEnmascarado, desafio.CanalesTelefono ?? []);
+            return new ApiResponse<object>(true, datos, resultado.Message, messageCode: resultado.MessageCode) { HttpStatusCode = 202 };
+        }
+
+        var sesion = resultado.Value ?? throw new InvalidOperationException(AppResponseMessages.Error.UnexpectedError);
+        var respuesta = new SesionDatos(sesion.AccessToken, sesion.AccessTokenExpira, sesion.Usuario, sesion.Empresa, sesion.TotalEmpresas)
+        {
+            RefreshToken = sesion.TokenRefresco,
+            RefreshTokenExpires = sesion.TokenRefrescoExpira
+        };
+        return ApiResponse<object>.Ok(respuesta, resultado.Message, resultado.MessageCode);
+    }
 
     /// <summary>
-    /// Registra una cuenta y crea su suscripción de prueba. La persona debe iniciar sesión expresamente después.
+    /// Registra una cuenta, crea su suscripción de prueba y envía al correo un código de 6 dígitos para confirmarlo.
     /// </summary>
+    /// <remarks>
+    /// Con <see cref="OpcionesCorreo.RequiereConfirmacion"/>, la cuenta no puede iniciar sesión hasta confirmar el correo
+    /// con ese código (<c>confirmar-correo/codigo</c>); el enlace queda como alternativa (<c>reenviar-confirmacion</c>).
+    /// </remarks>
     /// <param name="solicitud">Datos solicitados para la operación.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<ResultadoAutenticacion<bool>> RegistrarAsync(SolicitudRegistro solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<object>> RegistrarAsync(SolicitudRegistro solicitud, CancellationToken cancellationToken = default)
     {
         var correo = ReglasCuenta.NormalizarCorreo(solicitud.Correo);
         var errores = ReglasCuenta.ValidarRegistro(solicitud, correo);
         if (errores.Count > 0)
         {
-            return ResultadoAutenticacion<bool>.Invalido(errores);
+            return ApiResponse<object>.AuthenticationInvalid(errores);
         }
 
         if (await usuarios.ExisteCorreoAsync(correo, cancellationToken))
         {
-            return ResultadoAutenticacion<bool>.Falla(ErrorAutenticacion.CorreoRegistrado);
+            return ApiResponse<object>.AuthenticationFailure(ErrorAutenticacion.CorreoRegistrado);
         }
 
         var nombres = solicitud.Nombres.Trim();
-        var apellidos = solicitud.Apellidos.Trim();
+        var apellidoPaterno = solicitud.ApellidoPaterno.Trim();
+        var apellidoMaterno = solicitud.ApellidoMaterno.Trim();
         var usuario = new Usuario
         {
             Correo = correo,
             Nombres = nombres,
-            Apellidos = apellidos,
+            ApellidoPaterno = apellidoPaterno,
+            ApellidoMaterno = apellidoMaterno,
             PasswordHash = hasher.Generar(solicitud.Clave),
-            // Pendiente: verificación por correo (código o enlace). Mientras tanto la cuenta entra sin confirmar.
+            // Se confirma con el código que se envía al terminar el registro.
             CorreoConfirmado = false,
             UltimoAcceso = Ahora()
         };
         // La cuenta se crea con el plan de prueba y sus límites iniciales, antes de persistirla junto con el usuario.
-        var inicioPrueba = Ahora();
-        var cuenta = new Cuenta { Nombre = $"{nombres} {apellidos}", CorreoContacto = correo, Perfiles = PerfilesPredefinidos.Crear(), Suscripciones = [new Suscripcion { PlanId = 1, Estado = EstadoSuscripcion.Prueba, FechaInicio = inicioPrueba, FinPrueba = inicioPrueba.AddDays(30), LimitePruebaComprobantes = 100 }] };
+        var cuenta = await CuentaEnPrueba.CrearAsync(usuario, opcionesPrueba, planes, reloj, cancellationToken);
 
         await usuarios.RegistrarAsync(usuario, cuenta, cancellationToken);
-        await SolicitarConfirmacionCorreoAsync(usuario.Correo, cancellationToken);
-        logger.LogInformation("Usuario {UsuarioId} registrado", usuario.IdPublico);
+        try
+        {
+            await EnviarCodigoAsync(usuario, PropositoCodigoVerificacion.ConfirmacionCorreo, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // La cuenta ya existe: si el proveedor de correo falla, el registro no se pierde y la persona pide otro
+            // código desde la pantalla de confirmación.
+            if (logger.IsEnabled(LogLevel.Warning))
+            {
+                logger.LogWarning(ex, AppResponseMessages.TechnicalLogs.Message055, usuario.IdPublico);
+            }
+        }
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(AppResponseMessages.TechnicalLogs.Message001, usuario.IdPublico);
+        }
 
-        return ResultadoAutenticacion<bool>.Ok(true);
+        return ApiResponse<object>.Ok(null, AppResponseMessages.Success.AccountRegistered, AppResponseCodes.Messages.Success.AccountRegistered);
     }
 
     /// <summary>
@@ -93,7 +171,7 @@ public sealed class AutenticacionService(
     /// <param name="cliente">Datos del cliente que realiza la solicitud.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<ResultadoAutenticacion<Sesion>> IniciarSesionAsync(SolicitudInicioSesion solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<Sesion>> IniciarSesionAsync(SolicitudInicioSesion solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default)
     {
         var correo = ReglasCuenta.NormalizarCorreo(solicitud.Correo);
         var usuario = correo.Length == 0 ? null : await usuarios.ObtenerPorCorreoAsync(correo, cancellationToken);
@@ -101,13 +179,13 @@ public sealed class AutenticacionService(
         {
             // Mismo trabajo que con un usuario real, para no revelar por el tiempo de respuesta si el correo existe.
             hasher.Verificar(HashDeRelleno.Value, solicitud.Clave ?? string.Empty);
-            return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.CredencialesInvalidas);
+            return ApiResponse<Sesion>.AuthenticationFailure(ErrorAutenticacion.CredencialesInvalidas);
         }
 
         var ahora = Ahora();
         if (usuario.BloqueadoHasta > ahora)
         {
-            return ResultadoAutenticacion<Sesion>.Bloqueada(usuario.BloqueadoHasta.Value);
+            return ApiResponse<Sesion>.AuthenticationBlocked(usuario.BloqueadoHasta.Value);
         }
 
         if (!hasher.Verificar(usuario.PasswordHash, solicitud.Clave ?? string.Empty))
@@ -117,12 +195,12 @@ public sealed class AutenticacionService(
 
         if (!usuario.Activo)
         {
-            return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.CuentaInactiva);
+            return ApiResponse<Sesion>.AuthenticationFailure(ErrorAutenticacion.CuentaInactiva);
         }
 
         if (opcionesCorreo.RequiereConfirmacion && !usuario.CorreoConfirmado)
         {
-            return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.CorreoSinConfirmar);
+            return ApiResponse<Sesion>.AuthenticationFailure(ErrorAutenticacion.CorreoSinConfirmar);
         }
 
         if (usuario.MfaHabilitado)
@@ -133,21 +211,21 @@ public sealed class AutenticacionService(
             await seguridad.AgregarDesafioAsync(desafio, ahora, cancellationToken);
             await usuarios.GuardarCambiosAsync(cancellationToken);
             var canales = CanalesRespaldo(usuario);
-            return ResultadoAutenticacion<Sesion>.SegundoFactor(new DesafioSegundoFactor(desafio.IdPublico, desafio.Expira,
-                canales.Count > 0 ? Telefonos.Enmascarar(usuario.Telefono) : null, canales));
+            return ApiResponse<Sesion>.AuthenticationChallenge(new DesafioSegundoFactor(desafio.IdPublico, desafio.Expira,
+                canales.Count > 0 ? PhoneHelper.Mask(usuario.Telefono) : null, canales));
         }
 
-        return ResultadoAutenticacion<Sesion>.Ok(await CompletarInicioAsync(usuario, ahora, cliente, cancellationToken));
+        return ApiResponse<Sesion>.Ok(await CompletarInicioAsync(usuario, ahora, cliente, cancellationToken), AppResponseMessages.Success.Login, AppResponseCodes.Messages.Success.Login);
     }
 
     /// <inheritdoc />
-    public async Task<ResultadoAutenticacion<Sesion>> VerificarSegundoFactorAsync(SolicitudSegundoFactor solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<Sesion>> VerificarSegundoFactorAsync(SolicitudSegundoFactor solicitud, ClienteSesion cliente, CancellationToken cancellationToken = default)
     {
         var ahora = Ahora();
         var desafio = solicitud?.Desafio is { } id && id != Guid.Empty ? await seguridad.ObtenerDesafioAsync(id, cancellationToken) : null;
         if (desafio is null || desafio.ConsumidoEl is not null || desafio.Expira <= ahora || desafio.Intentos >= opcionesMfa.IntentosDesafio)
         {
-            return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.DesafioVencido);
+            return ApiResponse<Sesion>.AuthenticationFailure(ErrorAutenticacion.DesafioVencido);
         }
 
         var usuario = desafio.Usuario;
@@ -155,18 +233,19 @@ public sealed class AutenticacionService(
         {
             desafio.ConsumidoEl = ahora;
             await usuarios.GuardarCambiosAsync(cancellationToken);
-            return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.DesafioVencido);
+            return ApiResponse<Sesion>.AuthenticationFailure(ErrorAutenticacion.DesafioVencido);
         }
 
         if (usuario.BloqueadoHasta > ahora)
         {
-            return ResultadoAutenticacion<Sesion>.Bloqueada(usuario.BloqueadoHasta.Value);
+            return ApiResponse<Sesion>.AuthenticationBlocked(usuario.BloqueadoHasta.Value);
         }
 
-        var valido = CodigosRecuperacion.TieneFormato(solicitud.Codigo)
-            ? await UsarCodigoRecuperacionAsync(usuario, solicitud.Codigo, ahora, cancellationToken)
-            : ValidarTotp(usuario, solicitud.Codigo, ahora);
-        if (!valido && desafio.CodigoTelefonoEnviado && Telefonos.AE164(usuario.Telefono) is { } destino)
+        var esRecuperacion = CodigosRecuperacion.TieneFormato(solicitud.Codigo);
+        var valido = esRecuperacion
+            ? await seguridad.ConsumirCodigoYDesafioAsync(desafio, CodigosRecuperacion.Hash(solicitud.Codigo), ahora, opcionesMfa.IntentosDesafio, cancellationToken)
+            : await ValidarTotpAsync(usuario, solicitud.Codigo, ahora, cancellationToken);
+        if (!valido && !esRecuperacion && desafio.CodigoTelefonoEnviado && PhoneHelper.ToE164(usuario.Telefono) is { } destino)
         {
             // Respaldo: el código que el proveedor envió al celular verificado.
             valido = await verificacion.ComprobarCodigoAsync(destino, CodigosVerificacion.Normalizar(solicitud.Codigo), cancellationToken);
@@ -175,21 +254,23 @@ public sealed class AutenticacionService(
         if (!valido)
         {
             // Cada código incorrecto consume un intento del desafío y cuenta para el bloqueo progresivo de la cuenta.
-            desafio.Intentos++;
-            if (desafio.Intentos >= opcionesMfa.IntentosDesafio)
+            if (!await seguridad.RegistrarFalloDesafioAsync(desafio, ahora, opcionesMfa.IntentosDesafio, cancellationToken))
             {
-                desafio.ConsumidoEl = ahora;
+                return ApiResponse<Sesion>.AuthenticationFailure(ErrorAutenticacion.DesafioVencido);
             }
 
             return await RegistrarFalloAsync(usuario, ahora, ErrorAutenticacion.SegundoFactorInvalido, cancellationToken);
         }
 
-        desafio.ConsumidoEl = ahora;
-        return ResultadoAutenticacion<Sesion>.Ok(await CompletarInicioAsync(usuario, ahora, cliente, cancellationToken));
+        if (!esRecuperacion && !await seguridad.ConsumirDesafioAsync(desafio, ahora, opcionesMfa.IntentosDesafio, cancellationToken))
+        {
+            return ApiResponse<Sesion>.AuthenticationFailure(ErrorAutenticacion.DesafioVencido);
+        }
+        return ApiResponse<Sesion>.Ok(await CompletarInicioAsync(usuario, ahora, cliente, cancellationToken), AppResponseMessages.Success.Login, AppResponseCodes.Messages.Success.Login);
     }
 
     /// <inheritdoc />
-    public async Task<ResultadoAutenticacion<string>> EnviarCodigoTelefonoDesafioAsync(SolicitudCodigoTelefonoDesafio solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<DestinoRespuesta>> EnviarCodigoTelefonoDesafioAsync(SolicitudCodigoTelefonoDesafio solicitud, CancellationToken cancellationToken = default)
     {
         var ahora = Ahora();
         var desafio = solicitud?.Desafio is { } id && id != Guid.Empty ? await seguridad.ObtenerDesafioAsync(id, cancellationToken) : null;
@@ -197,81 +278,104 @@ public sealed class AutenticacionService(
             || desafio.CodigoTelefonoEnviado)
         {
             // Un solo envío por desafío: para pedir otro hay que volver a iniciar sesión.
-            return ResultadoAutenticacion<string>.Falla(ErrorAutenticacion.DesafioVencido);
+            return ApiResponse<DestinoRespuesta>.AuthenticationFailure(ErrorAutenticacion.DesafioVencido);
         }
 
         var usuario = desafio.Usuario;
-        if (!CanalesRespaldo(usuario).Contains(solicitud.Canal) || Telefonos.AE164(usuario.Telefono) is not { } destino
+        if (!CanalesRespaldo(usuario).Contains(solicitud.Canal) || PhoneHelper.ToE164(usuario.Telefono) is not { } destino
             || !await verificacion.EnviarCodigoAsync(destino, solicitud.Canal, cancellationToken))
         {
-            return ResultadoAutenticacion<string>.Falla(ErrorAutenticacion.RespaldoNoDisponible);
+            return ApiResponse<DestinoRespuesta>.AuthenticationFailure(ErrorAutenticacion.RespaldoNoDisponible);
         }
 
         desafio.CodigoTelefonoEnviado = true;
         await usuarios.GuardarCambiosAsync(cancellationToken);
 
-        return ResultadoAutenticacion<string>.Ok(Telefonos.Enmascarar(usuario.Telefono));
+        return ApiResponse<DestinoRespuesta>.Ok(new DestinoRespuesta(PhoneHelper.Mask(usuario.Telefono)), AppResponseMessages.Authentication.PhoneCodeRequested, AppResponseCodes.Messages.Authentication.PhoneCodeRequested);
     }
 
     /// <inheritdoc />
-    public async Task SolicitarCodigoRecuperacionAsync(string correo, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<object>> SolicitarCodigoRecuperacionAsync(string correo, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorCorreoAsync(ReglasCuenta.NormalizarCorreo(correo), cancellationToken);
         if (usuario is { Activo: true })
         {
             await EnviarCodigoAsync(usuario, PropositoCodigoVerificacion.RecuperacionClave, cancellationToken);
         }
+
+        return ApiResponse<object>.Ok(null, AppResponseMessages.Authentication.EmailInstructionsRequested, AppResponseCodes.Messages.Authentication.EmailInstructionsRequested);
     }
 
     /// <inheritdoc />
-    public async Task SolicitarCodigoConfirmacionAsync(string correo, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<object>> SolicitarCodigoConfirmacionAsync(string correo, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorCorreoAsync(ReglasCuenta.NormalizarCorreo(correo), cancellationToken);
         if (usuario is { Activo: true, CorreoConfirmado: false })
         {
             await EnviarCodigoAsync(usuario, PropositoCodigoVerificacion.ConfirmacionCorreo, cancellationToken);
         }
+
+        return ApiResponse<object>.Ok(null, AppResponseMessages.Authentication.EmailInstructionsRequested, AppResponseCodes.Messages.Authentication.EmailInstructionsRequested);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<bool>> ConfirmarCorreoConCodigoAsync(string correo, string codigo, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> ConfirmarCorreoConCodigoAsync(string correo, string codigo, CancellationToken cancellationToken = default)
     {
         var ahora = Ahora();
         var usuario = await usuarios.ObtenerPorCorreoAsync(ReglasCuenta.NormalizarCorreo(correo), cancellationToken);
         if (usuario is { CorreoConfirmado: true })
         {
             // Ya estaba confirmado: no hay nada que hacer (y no se revela nada distinto de un código correcto).
-            return Resultado<bool>.Ok(true);
+            return ApiResponse<bool>.Ok(true);
         }
 
-        if (!await ComprobarCodigoAsync(usuario, PropositoCodigoVerificacion.ConfirmacionCorreo, codigo, ahora, cancellationToken))
+        if (usuario is null)
         {
-            return Resultado<bool>.Invalido("codigo", CodigoIncorrecto);
+            await ComprobarCodigoAsync(null, PropositoCodigoVerificacion.ConfirmacionCorreo, codigo, ahora, cancellationToken);
+            return ApiResponse<bool>.Invalid("codigo", CodigoIncorrecto, AppResponseCodes.Messages.SharedErrors.VerificationCodeExpired);
         }
 
-        await MarcarCorreoConfirmadoAsync(usuario!, ahora, cancellationToken);
+        var confirmado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        {
+            if (usuario.CorreoConfirmado)
+            {
+                return true;
+            }
 
-        return Resultado<bool>.Ok(true);
+            if (!await ComprobarCodigoAsync(usuario, PropositoCodigoVerificacion.ConfirmacionCorreo, codigo, Ahora(), cancellationToken))
+            {
+                return false;
+            }
+
+            await MarcarCorreoConfirmadoAsync(usuario, Ahora(), cancellationToken);
+            return true;
+        }, cancellationToken);
+        if (!confirmado)
+        {
+            return ApiResponse<bool>.Invalid("codigo", CodigoIncorrecto, AppResponseCodes.Messages.SharedErrors.VerificationCodeExpired);
+        }
+
+        return ApiResponse<bool>.Ok(true);
     }
 
     /// <inheritdoc />
-    public async Task<ResultadoAutenticacion<TokenAcceso>> ReautenticarAsync(Guid usuarioIdPublico, Guid sesion, Guid? empresaIdPublico, SolicitudReautenticacion solicitud, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<TokenReautenticado>> ReautenticarAsync(Guid usuarioIdPublico, Guid sesion, Guid? empresaIdPublico, SolicitudReautenticacion solicitud, CancellationToken cancellationToken = default)
     {
         var ahora = Ahora();
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is not { Activo: true })
         {
-            return ResultadoAutenticacion<TokenAcceso>.Falla(ErrorAutenticacion.SesionInvalida);
+            return ApiResponse<TokenReautenticado>.AuthenticationFailure(ErrorAutenticacion.SesionInvalida);
         }
 
         if (usuario.BloqueadoHasta > ahora)
         {
-            return ResultadoAutenticacion<TokenAcceso>.Bloqueada(usuario.BloqueadoHasta.Value);
+            return ApiResponse<TokenReautenticado>.AuthenticationBlocked(usuario.BloqueadoHasta.Value, reauthentication: true);
         }
 
         if (!hasher.Verificar(usuario.PasswordHash, solicitud?.Clave ?? string.Empty))
         {
-            return Convertir(await RegistrarFalloAsync(usuario, ahora, ErrorAutenticacion.CredencialesInvalidas, cancellationToken));
+            return MapReauthenticationFailure(await RegistrarFalloAsync(usuario, ahora, ErrorAutenticacion.CredencialesInvalidas, cancellationToken));
         }
 
         if (usuario.MfaHabilitado)
@@ -280,10 +384,10 @@ public sealed class AutenticacionService(
             var valido = !string.IsNullOrWhiteSpace(codigo)
                 && (CodigosRecuperacion.TieneFormato(codigo)
                     ? await UsarCodigoRecuperacionAsync(usuario, codigo, ahora, cancellationToken)
-                    : ValidarTotp(usuario, codigo, ahora));
+                    : await ValidarTotpAsync(usuario, codigo, ahora, cancellationToken));
             if (!valido)
             {
-                return Convertir(await RegistrarFalloAsync(usuario, ahora, ErrorAutenticacion.SegundoFactorInvalido, cancellationToken));
+                return MapReauthenticationFailure(await RegistrarFalloAsync(usuario, ahora, ErrorAutenticacion.SegundoFactorInvalido, cancellationToken));
             }
         }
 
@@ -292,30 +396,66 @@ public sealed class AutenticacionService(
         await usuarios.GuardarCambiosAsync(cancellationToken);
         await avisos.RegistrarAsync(usuario, AccionesAuditoria.Reautenticacion, ahora, cancellationToken: cancellationToken);
 
-        return ResultadoAutenticacion<TokenAcceso>.Ok(emisor.Emitir(usuario, empresa, sesion, ahora));
+        var token = emisor.Emitir(usuario, empresa, sesion, ahora);
+        return ApiResponse<TokenReautenticado>.Ok(new TokenReautenticado(token.Token, token.Expira), AppResponseMessages.EndpointOperations.SeguridadCuentaReautenticar, AppResponseCodes.Messages.EndpointOperations.SeguridadCuentaReautenticar);
     }
 
     /// <summary>Mensaje único para cualquier código de correo incorrecto, vencido o inexistente.</summary>
-    private const string CodigoIncorrecto = "El código no es correcto o ya venció. Pide uno nuevo si lo necesitas.";
+    private const string CodigoIncorrecto = AppResponseMessages.SharedErrors.VerificationCodeExpired;
+
+    /// <summary>
+    /// Indica si el sistema puede enviar correos (hay proveedor configurado). Es un dato general, igual para todos: no
+    /// revela si un correo tiene cuenta. La pantalla de recuperar contraseña lo usa para avisar cuando no llegarán.
+    /// </summary>
+    public bool CorreoActivo => correoServicio.Disponible;
 
     /// <inheritdoc />
-    public async Task<Resultado<bool>> RestablecerClaveConCodigoAsync(string correo, string codigo, string claveNueva, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> RestablecerClaveConCodigoAsync(string correo, string codigo, string claveNueva, CancellationToken cancellationToken = default)
     {
-        if (ReglasCuenta.ValidarClave(claveNueva) is { } errorClave)
+        var (Mensaje, Codigo) = ReglasCuenta.ValidarClaveConCodigo(claveNueva);
+        if (Mensaje is { } errorClave)
         {
-            return Resultado<bool>.Invalido("claveNueva", errorClave);
+            return ApiResponse<bool>.Invalid("claveNueva", errorClave, Codigo);
         }
 
         var ahora = Ahora();
         var usuario = await usuarios.ObtenerPorCorreoAsync(ReglasCuenta.NormalizarCorreo(correo), cancellationToken);
-        if (!await ComprobarCodigoAsync(usuario, PropositoCodigoVerificacion.RecuperacionClave, codigo, ahora, cancellationToken))
+        if (usuario is null)
         {
-            return Resultado<bool>.Invalido("codigo", CodigoIncorrecto);
+            await ComprobarCodigoAsync(null, PropositoCodigoVerificacion.RecuperacionClave, codigo, ahora, cancellationToken);
+            return ApiResponse<bool>.Invalid("codigo", CodigoIncorrecto, AppResponseCodes.Messages.SharedErrors.VerificationCodeExpired);
         }
 
-        await CambiarClaveRecuperadaAsync(usuario!, claveNueva, ahora, cancellationToken);
+        var resultado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        {
+            if (!await ComprobarCodigoAsync(usuario, PropositoCodigoVerificacion.RecuperacionClave, codigo, Ahora(), cancellationToken))
+            {
+                return ResultadoRestablecimiento.CredencialInvalida;
+            }
 
-        return Resultado<bool>.Ok(true);
+            // Solo después de comprobar el código: sin él, nadie puede averiguar qué contraseñas usó la cuenta. Si se
+            // rechaza, no se guarda nada y el mismo código sirve para elegir otra.
+            if (await historialClaves.FueUsadaAsync(usuario, claveNueva, cancellationToken))
+            {
+                return ResultadoRestablecimiento.ClaveRepetida;
+            }
+
+            await CambiarClaveRecuperadaAsync(usuario, claveNueva, Ahora(), cancellationToken);
+            return ResultadoRestablecimiento.Cambiada;
+        }, cancellationToken);
+        if (resultado == ResultadoRestablecimiento.ClaveRepetida)
+        {
+            return ApiResponse<bool>.Invalid("claveNueva", AppResponseMessages.BusinessErrors.Validation141, AppResponseCodes.Messages.BusinessErrors.Validation141);
+        }
+
+        if (resultado != ResultadoRestablecimiento.Cambiada)
+        {
+            return ApiResponse<bool>.Invalid("codigo", CodigoIncorrecto, AppResponseCodes.Messages.SharedErrors.VerificationCodeExpired);
+        }
+
+        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, Ahora(), cancellationToken);
+
+        return ApiResponse<bool>.Ok(true);
     }
 
     /// <summary>
@@ -325,24 +465,26 @@ public sealed class AutenticacionService(
     /// <param name="cliente">Datos del cliente que realiza la solicitud.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<ResultadoAutenticacion<Sesion>> RenovarAsync(string tokenRefresco, ClienteSesion cliente, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<Sesion>> RenovarAsync(string tokenRefresco, ClienteSesion cliente, CancellationToken cancellationToken = default)
     {
-        // Primero valida que el token no esté vencido, revocado o asociado a una sesión reemplazada.
-        var (anterior, error) = await ValidarTokenAsync(tokenRefresco, cancellationToken);
-        if (anterior is null)
+        if (string.IsNullOrWhiteSpace(tokenRefresco) || await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken) is not { } observado)
         {
-            return ResultadoAutenticacion<Sesion>.Falla(error);
+            return ApiResponse<Sesion>.AuthenticationFailure(ErrorAutenticacion.SesionInvalida);
         }
 
-        // La empresa de la sesión, si el usuario todavía tiene acceso a ella.
-        var empresa = anterior.EmpresaId is { } empresaId
-            ? await usuarios.ObtenerAccesoAsync(anterior.UsuarioId, empresaId, cancellationToken)
-            : null;
+        return await usuarios.EjecutarConBloqueoAsync(observado.Usuario, async () =>
+        {
+            await usuarios.RecargarTokenAsync(observado, cancellationToken);
+            var (anterior, error) = await ValidarTokenAsync(tokenRefresco, cancellationToken);
+            if (anterior is null)
+            {
+                return ApiResponse<Sesion>.AuthenticationFailure(error);
+            }
 
-        // La rotación invalida el token anterior antes de emitir el nuevo para impedir su reutilización.
-        anterior.Revocar(Ahora(), MotivoRevocacion.Renovacion);
-
-        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken));
+            var empresa = anterior.EmpresaId is { } empresaId ? await usuarios.ObtenerAccesoAsync(anterior.UsuarioId, empresaId, cancellationToken) : null;
+            anterior.Revocar(Ahora(), MotivoRevocacion.Renovacion);
+            return ApiResponse<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken), AppResponseMessages.Success.SessionRenewed, AppResponseCodes.Messages.Success.SessionRenewed);
+        }, cancellationToken);
     }
 
     /// <summary>
@@ -359,10 +501,19 @@ public sealed class AutenticacionService(
         }
 
         var token = await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken);
-        if (token is { RevocadoEl: null })
+        if (token is not null)
         {
-            token.Revocar(Ahora(), MotivoRevocacion.CierreSesion);
-            await usuarios.GuardarCambiosAsync(cancellationToken);
+            await usuarios.EjecutarConBloqueoAsync(token.Usuario, async () =>
+            {
+                await usuarios.RecargarTokenAsync(token, cancellationToken);
+                if (token.Expira > Ahora())
+                {
+                    await usuarios.RevocarSesionAsync(token.UsuarioId, token.Sesion, Ahora(), cancellationToken);
+                    await usuarios.GuardarCambiosAsync(cancellationToken);
+                }
+
+                return true;
+            }, cancellationToken);
         }
     }
 
@@ -374,24 +525,31 @@ public sealed class AutenticacionService(
     /// <param name="cliente">Datos del cliente que realiza la solicitud.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<ResultadoAutenticacion<Sesion>> CambiarEmpresaAsync(string tokenRefresco, Guid empresaIdPublico, ClienteSesion cliente, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<Sesion>> CambiarEmpresaAsync(string tokenRefresco, Guid empresaIdPublico, ClienteSesion cliente, CancellationToken cancellationToken = default)
     {
-        var (anterior, error) = await ValidarTokenAsync(tokenRefresco, cancellationToken);
-        if (anterior is null)
+        if (string.IsNullOrWhiteSpace(tokenRefresco) || await usuarios.ObtenerTokenAsync(TokensRefresco.Hash(tokenRefresco), cancellationToken) is not { } observado)
         {
-            return ResultadoAutenticacion<Sesion>.Falla(error);
+            return ApiResponse<Sesion>.AuthenticationFailure(ErrorAutenticacion.SesionInvalida);
         }
 
-        // Nunca acepta la empresa solicitada sin comprobar que siga perteneciendo al usuario de la sesión.
-        var empresa = await usuarios.ObtenerAccesoAsync(anterior.UsuarioId, empresaIdPublico, cancellationToken);
-        if (empresa is null)
+        return await usuarios.EjecutarConBloqueoAsync(observado.Usuario, async () =>
         {
-            return ResultadoAutenticacion<Sesion>.Falla(ErrorAutenticacion.EmpresaNoPermitida);
-        }
+            await usuarios.RecargarTokenAsync(observado, cancellationToken);
+            var (anterior, error) = await ValidarTokenAsync(tokenRefresco, cancellationToken);
+            if (anterior is null)
+            {
+                return ApiResponse<Sesion>.AuthenticationFailure(error);
+            }
 
-        anterior.Revocar(Ahora(), MotivoRevocacion.Renovacion);
+            var empresa = await usuarios.ObtenerAccesoAsync(anterior.UsuarioId, empresaIdPublico, cancellationToken);
+            if (empresa is null)
+            {
+                return ApiResponse<Sesion>.AuthenticationFailure(ErrorAutenticacion.EmpresaNoPermitida);
+            }
 
-        return ResultadoAutenticacion<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken));
+            anterior.Revocar(Ahora(), MotivoRevocacion.Renovacion);
+            return ApiResponse<Sesion>.Ok(await AbrirSesionAsync(anterior.Usuario, empresa, anterior.Sesion, cliente, cancellationToken), AppResponseMessages.Operations.CompanyChanged, AppResponseCodes.Messages.Operations.CompanyChanged);
+        }, cancellationToken);
     }
 
     /// <summary>
@@ -403,18 +561,20 @@ public sealed class AutenticacionService(
     /// <param name="pagina">Valor de entrada 'pagina'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task<PaginaEmpresas> BuscarEmpresasAsync(Guid usuarioIdPublico, string texto, int top, int pagina = 1, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PaginaEmpresasResponse>> BuscarEmpresasAsync(Guid usuarioIdPublico, string texto, int top, int pagina = 1, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorIdPublicoAsync(usuarioIdPublico, cancellationToken);
         if (usuario is not { Activo: true })
         {
-            return new PaginaEmpresas([], 0);
+            return ApiResponse<PaginaEmpresasResponse>.Ok(new PaginaEmpresasResponse([], 0), AppResponseMessages.Operations.CompaniesListed, AppResponseCodes.Messages.Operations.CompaniesListed);
         }
 
         top = Math.Clamp(top, 1, TopMaximo);
         var saltar = (Math.Max(pagina, 1) - 1) * top;
 
-        return await usuarios.BuscarEmpresasAsync(usuario.Id, texto?.Trim(), top, saltar, cancellationToken);
+        var paginaEmpresas = await usuarios.BuscarEmpresasAsync(usuario.Id, texto?.Trim(), top, saltar, cancellationToken);
+        var resultado = new PaginaEmpresasResponse([.. paginaEmpresas.Items.Select(e => new EmpresaResponse(e.IdPublico, e.Ruc, e.RazonSocial, e.Perfil))], paginaEmpresas.Total);
+        return ApiResponse<PaginaEmpresasResponse>.Ok(resultado, AppResponseMessages.Operations.CompaniesListed, AppResponseCodes.Messages.Operations.CompaniesListed);
     }
 
     /// <summary>
@@ -423,28 +583,30 @@ public sealed class AutenticacionService(
     /// <param name="correo">Valor de entrada 'correo'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public async Task SolicitarRecuperacionAsync(string correo, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<object>> SolicitarRecuperacionAsync(string correo, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorCorreoAsync(ReglasCuenta.NormalizarCorreo(correo), cancellationToken);
         if (usuario is not { Activo: true } || !PuedeEnviarCorreo(usuario, Ahora()))
         {
-            return;
+            return ApiResponse<object>.Ok(null, AppResponseMessages.Authentication.EmailInstructionsRequested, AppResponseCodes.Messages.Authentication.EmailInstructionsRequested);
         }
 
         var token = TokensUnSoloUso.Generar();
         usuario.HashTokenRecuperacionClave = TokensUnSoloUso.Hash(token);
-        usuario.TokenRecuperacionClaveExpira = Ahora().AddMinutes(opcionesCorreo.MinutosVigenciaToken);
+        usuario.TokenRecuperacionClaveExpira = Ahora().AddMinutes(opcionesCorreo.MinutosVigenciaRecuperacion);
         await usuarios.GuardarCambiosAsync(cancellationToken);
-        await correoServicio.EnviarAsync(new CorreoRestablecimientoClave(usuario.Correo, usuario.Nombres, token, opcionesCorreo.MinutosVigenciaToken), cancellationToken);
+        await correoServicio.EnviarAsync(new CorreoRestablecimientoClave(usuario.Correo, usuario.Nombres, token, opcionesCorreo.MinutosVigenciaRecuperacion), cancellationToken);
+
+        return ApiResponse<object>.Ok(null, AppResponseMessages.Authentication.EmailInstructionsRequested, AppResponseCodes.Messages.Authentication.EmailInstructionsRequested);
     }
 
     /// <inheritdoc />
-    public async Task SolicitarConfirmacionCorreoAsync(string correo, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<object>> SolicitarConfirmacionCorreoAsync(string correo, CancellationToken cancellationToken = default)
     {
         var usuario = await usuarios.ObtenerPorCorreoAsync(ReglasCuenta.NormalizarCorreo(correo), cancellationToken);
         if (usuario is not { Activo: true, CorreoConfirmado: false } || !PuedeEnviarCorreo(usuario, Ahora()))
         {
-            return;
+            return ApiResponse<object>.Ok(null, AppResponseMessages.Authentication.EmailInstructionsRequested, AppResponseCodes.Messages.Authentication.EmailInstructionsRequested);
         }
 
         var token = TokensUnSoloUso.Generar();
@@ -452,39 +614,81 @@ public sealed class AutenticacionService(
         usuario.TokenConfirmacionCorreoExpira = Ahora().AddMinutes(opcionesCorreo.MinutosVigenciaToken);
         await usuarios.GuardarCambiosAsync(cancellationToken);
         await correoServicio.EnviarAsync(new CorreoConfirmacion(usuario.Correo, usuario.Nombres, token, opcionesCorreo.MinutosVigenciaToken), cancellationToken);
+
+        return ApiResponse<object>.Ok(null, AppResponseMessages.Authentication.EmailInstructionsRequested, AppResponseCodes.Messages.Authentication.EmailInstructionsRequested);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<bool>> ConfirmarCorreoAsync(string token, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> ConfirmarCorreoAsync(string token, CancellationToken cancellationToken = default)
     {
         var usuario = await BuscarTokenConfirmacionAsync(token, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<bool>.Invalido("token", "Este enlace de confirmación no es válido o ya venció.");
+            return ApiResponse<bool>.Invalid("token", AppResponseMessages.BusinessErrors.Validation001, AppResponseCodes.Messages.BusinessErrors.Validation001);
         }
 
-        await MarcarCorreoConfirmadoAsync(usuario, Ahora(), cancellationToken);
+        var confirmado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        {
+            if (!usuario.Activo || usuario.HashTokenConfirmacionCorreo != TokensUnSoloUso.Hash(token) || usuario.TokenConfirmacionCorreoExpira is not { } vence || vence <= Ahora())
+            {
+                return false;
+            }
 
-        return Resultado<bool>.Ok(true);
+            await MarcarCorreoConfirmadoAsync(usuario, Ahora(), cancellationToken);
+            return true;
+        }, cancellationToken);
+        if (!confirmado)
+        {
+            return ApiResponse<bool>.Invalid("token", AppResponseMessages.BusinessErrors.Validation001, AppResponseCodes.Messages.BusinessErrors.Validation001);
+        }
+
+        return ApiResponse<bool>.Ok(true);
     }
 
     /// <inheritdoc />
-    public async Task<Resultado<bool>> RestablecerClaveAsync(string token, string claveNueva, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<bool>> RestablecerClaveAsync(string token, string claveNueva, CancellationToken cancellationToken = default)
     {
-        if (ReglasCuenta.ValidarClave(claveNueva) is { } error)
+        var (Mensaje, Codigo) = ReglasCuenta.ValidarClaveConCodigo(claveNueva);
+        if (Mensaje is { } error)
         {
-            return Resultado<bool>.Invalido("claveNueva", error);
+            return ApiResponse<bool>.Invalid("claveNueva", error, Codigo);
         }
 
         var usuario = await BuscarTokenRecuperacionAsync(token, cancellationToken);
         if (usuario is null)
         {
-            return Resultado<bool>.Invalido("token", "Este enlace de recuperación no es válido o ya venció.");
+            return ApiResponse<bool>.Invalid("token", AppResponseMessages.BusinessErrors.Validation002, AppResponseCodes.Messages.BusinessErrors.Validation002);
         }
 
-        await CambiarClaveRecuperadaAsync(usuario, claveNueva, Ahora(), cancellationToken);
+        var resultado = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
+        {
+            if (!usuario.Activo || usuario.HashTokenRecuperacionClave != TokensUnSoloUso.Hash(token) || usuario.TokenRecuperacionClaveExpira is not { } vence || vence <= Ahora())
+            {
+                return ResultadoRestablecimiento.CredencialInvalida;
+            }
 
-        return Resultado<bool>.Ok(true);
+            // Si se rechaza, no se guarda nada y el mismo enlace sirve para elegir otra.
+            if (await historialClaves.FueUsadaAsync(usuario, claveNueva, cancellationToken))
+            {
+                return ResultadoRestablecimiento.ClaveRepetida;
+            }
+
+            await CambiarClaveRecuperadaAsync(usuario, claveNueva, Ahora(), cancellationToken);
+            return ResultadoRestablecimiento.Cambiada;
+        }, cancellationToken);
+        if (resultado == ResultadoRestablecimiento.ClaveRepetida)
+        {
+            return ApiResponse<bool>.Invalid("claveNueva", AppResponseMessages.BusinessErrors.Validation141, AppResponseCodes.Messages.BusinessErrors.Validation141);
+        }
+
+        if (resultado != ResultadoRestablecimiento.Cambiada)
+        {
+            return ApiResponse<bool>.Invalid("token", AppResponseMessages.BusinessErrors.Validation002, AppResponseCodes.Messages.BusinessErrors.Validation002);
+        }
+
+        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, Ahora(), cancellationToken);
+
+        return ApiResponse<bool>.Ok(true);
     }
 
     /// <summary>
@@ -493,15 +697,17 @@ public sealed class AutenticacionService(
     /// </summary>
     private async Task CambiarClaveRecuperadaAsync(Usuario usuario, string claveNueva, DateTime ahora, CancellationToken cancellationToken)
     {
-        usuario.PasswordHash = hasher.Generar(claveNueva);
+        await historialClaves.ReemplazarAsync(usuario, claveNueva, ahora, cancellationToken);
         usuario.DebeCambiarClave = false;
+        // El enlace o el código llegaron a su correo: queda confirmado (es el caso de quien acepta una invitación).
+        usuario.CorreoConfirmado = true;
         ReiniciarEstadoBloqueo(usuario);
         usuario.HashTokenRecuperacionClave = null;
         usuario.TokenRecuperacionClaveExpira = null;
         await seguridad.InvalidarCodigosAsync(usuario.Id, PropositoCodigoVerificacion.RecuperacionClave, ahora, cancellationToken);
+        await seguridad.InvalidarDesafiosAsync(usuario.Id, ahora, cancellationToken);
         await usuarios.RevocarTokensAsync(usuario.Id, ahora, MotivoRevocacion.CambioClave, cancellationToken: cancellationToken);
         await usuarios.GuardarCambiosAsync(cancellationToken);
-        await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.ClaveCambiada, ahora, cancellationToken);
     }
 
     /// <summary>
@@ -580,7 +786,7 @@ public sealed class AutenticacionService(
 
         if (usuario.EnviosCorreo >= opcionesCorreo.EnviosPorHora)
         {
-            logger.LogWarning("Usuario {UsuarioId} alcanzó el límite de correos por hora", usuario.IdPublico);
+            logger.LogWarning(AppResponseMessages.TechnicalLogs.Message002, usuario.IdPublico);
             return false;
         }
 
@@ -602,42 +808,68 @@ public sealed class AutenticacionService(
     /// <summary>Canales para enviar un código de respaldo: solo con el celular verificado y proveedor disponible.</summary>
     private List<CanalVerificacion> CanalesRespaldo(Usuario usuario)
     {
-        return usuario.TelefonoVerificado && Telefonos.AE164(usuario.Telefono) is not null
-            ? Enum.GetValues<CanalVerificacion>().Where(verificacion.EstaDisponible).ToList()
+        return usuario.TelefonoVerificado && PhoneHelper.ToE164(usuario.Telefono) is not null
+            ? [.. Enum.GetValues<CanalVerificacion>().Where(verificacion.EstaDisponible)]
             : [];
     }
 
     /// <summary>Pasa un resultado de inicio de sesión fallido al tipo de la reautenticación.</summary>
-    private static ResultadoAutenticacion<TokenAcceso> Convertir(ResultadoAutenticacion<Sesion> fallo)
+    private static ApiResponse<TokenReautenticado> MapReauthenticationFailure(ApiResponse<Sesion> fallo)
     {
-        return fallo.BloqueadoHasta is { } hasta
-            ? ResultadoAutenticacion<TokenAcceso>.Bloqueada(hasta)
-            : ResultadoAutenticacion<TokenAcceso>.Falla(fallo.Error!.Value);
+        if (fallo.LockedUntil is { } hasta)
+        {
+            return ApiResponse<TokenReautenticado>.AuthenticationBlocked(hasta, reauthentication: true);
+        }
+
+        if (fallo.AuthenticationError is ErrorAutenticacion.CredencialesInvalidas or ErrorAutenticacion.SegundoFactorInvalido)
+        {
+            return ApiResponse<TokenReautenticado>.ReauthenticationInvalid(fallo.AuthenticationError.Value);
+        }
+
+        return ApiResponse<TokenReautenticado>.AuthenticationFailure(fallo.AuthenticationError.Value);
     }
 
     /// <summary>
     /// Suma un intento fallido (contraseña o segundo factor) y aplica el bloqueo progresivo al llegar al límite.
     /// </summary>
-    private async Task<ResultadoAutenticacion<Sesion>> RegistrarFalloAsync(Usuario usuario, DateTime ahora, ErrorAutenticacion error, CancellationToken cancellationToken)
+    private async Task<ApiResponse<Sesion>> RegistrarFalloAsync(Usuario usuario, DateTime ahora, ErrorAutenticacion error, CancellationToken cancellationToken)
     {
-        ReiniciarEscaladaSiCorresponde(usuario, ahora);
-        usuario.IntentosFallidos++;
-        usuario.UltimoIntentoFallido = ahora;
-        if (usuario.IntentosFallidos >= seguridadCuenta.IntentosAntesDeBloquear)
+        var (bloqueado, nuevoBloqueo) = await usuarios.EjecutarConBloqueoAsync(usuario, async () =>
         {
-            usuario.IntentosFallidos = 0;
-            usuario.BloqueosConsecutivos++;
-            usuario.BloqueadoHasta = ahora.Add(seguridadCuenta.DuracionBloqueo(usuario.BloqueosConsecutivos));
+            if (usuario.BloqueadoHasta > ahora)
+            {
+                return (true, false);
+            }
+
+            ReiniciarEscaladaSiCorresponde(usuario, ahora);
+            usuario.IntentosFallidos++;
+            usuario.UltimoIntentoFallido = ahora;
+            var superaLimite = usuario.IntentosFallidos >= seguridadCuenta.IntentosAntesDeBloquear;
+            if (superaLimite)
+            {
+                usuario.IntentosFallidos = 0;
+                usuario.BloqueosConsecutivos++;
+                usuario.BloqueadoHasta = ahora.Add(seguridadCuenta.DuracionBloqueo(usuario.BloqueosConsecutivos));
+            }
+
             await usuarios.GuardarCambiosAsync(cancellationToken);
-            logger.LogWarning("Usuario {UsuarioId} bloqueado por intentos fallidos", usuario.IdPublico);
+            return (superaLimite, superaLimite);
+        }, cancellationToken);
+        if (bloqueado)
+        {
+            if (!nuevoBloqueo)
+            {
+                return ApiResponse<Sesion>.AuthenticationBlocked(usuario.BloqueadoHasta.Value);
+            }
+
+            logger.LogWarning(AppResponseMessages.TechnicalLogs.Message003, usuario.IdPublico);
             await avisos.NotificarAsync(usuario, TipoAvisoSeguridad.CuentaBloqueada, ahora, cancellationToken);
-            return ResultadoAutenticacion<Sesion>.Bloqueada(usuario.BloqueadoHasta.Value);
+            return ApiResponse<Sesion>.AuthenticationBlocked(usuario.BloqueadoHasta.Value);
         }
 
-        await usuarios.GuardarCambiosAsync(cancellationToken);
         await avisos.RegistrarAsync(usuario, AccionesAuditoria.IntentoFallido, ahora,
             error == ErrorAutenticacion.SegundoFactorInvalido ? "{\"paso\":\"codigo\"}" : "{\"paso\":\"clave\"}", cancellationToken);
-        return ResultadoAutenticacion<Sesion>.Falla(error);
+        return ApiResponse<Sesion>.AuthenticationFailure(error);
     }
 
     /// <summary>Último paso del inicio de sesión: limpia los fallos, aplica la sesión única y abre la sesión.</summary>
@@ -668,7 +900,7 @@ public sealed class AutenticacionService(
     }
 
     /// <summary>Valida el código TOTP y guarda el intervalo usado para que no pueda repetirse.</summary>
-    private bool ValidarTotp(Usuario usuario, string codigo, DateTime ahora)
+    private async Task<bool> ValidarTotpAsync(Usuario usuario, string codigo, DateTime ahora, CancellationToken cancellationToken)
     {
         if (usuario.SecretoTotpProtegido is null)
         {
@@ -681,22 +913,22 @@ public sealed class AutenticacionService(
             return false;
         }
 
-        usuario.UltimoIntervaloTotpAceptado = intervalo;
-        return true;
+        return await usuarios.ConsumirIntervaloTotpAsync(usuario, intervalo, cancellationToken);
     }
 
     /// <summary>Consume un código de recuperación MFA del usuario si coincide con uno disponible.</summary>
     private async Task<bool> UsarCodigoRecuperacionAsync(Usuario usuario, string codigo, DateTime ahora, CancellationToken cancellationToken)
     {
         var hash = CodigosRecuperacion.Hash(codigo);
-        var encontrado = (await seguridad.ObtenerCodigosRecuperacionDisponiblesAsync(usuario.Id, cancellationToken)).FirstOrDefault(c => c.HashCodigo == hash);
-        if (encontrado is null)
+        if (!await seguridad.ConsumirCodigoRecuperacionAsync(usuario.Id, hash, ahora, cancellationToken))
         {
             return false;
         }
 
-        encontrado.UsadoEl = ahora;
-        logger.LogInformation("Usuario {UsuarioId} inició sesión con un código de recuperación", usuario.IdPublico);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(AppResponseMessages.TechnicalLogs.Message004, usuario.IdPublico);
+        }
         return true;
     }
 
@@ -777,7 +1009,7 @@ public sealed class AutenticacionService(
 
         if (token.RevocadoEl is not null)
         {
-            logger.LogWarning("Se reutilizó un token de refresco revocado del usuario {UsuarioId}: se cierran todas sus sesiones", token.Usuario.IdPublico);
+            logger.LogWarning(AppResponseMessages.TechnicalLogs.Message005, token.Usuario.IdPublico);
             await usuarios.RevocarTokensAsync(token.UsuarioId, ahora, MotivoRevocacion.Seguridad, cancellationToken: cancellationToken);
             await usuarios.GuardarCambiosAsync(cancellationToken);
             return (null, ErrorAutenticacion.SesionInvalida);
@@ -831,8 +1063,15 @@ public sealed class AutenticacionService(
             acceso.Expira,
             tokenRefresco,
             expiraRefresco,
-            new UsuarioSesion(usuario.IdPublico, usuario.Nombres, usuario.Apellidos, usuario.Correo, usuario.CorreoConfirmado, usuario.DebeCambiarClave),
-            empresa is null ? null : new EmpresaSesion(empresa.IdPublico, empresa.Ruc, empresa.RazonSocial, empresa.Perfil, empresa.Permisos),
+            new UsuarioSesion(usuario.IdPublico, usuario.Nombres, usuario.ApellidoPaterno, usuario.ApellidoMaterno, usuario.Correo, usuario.CorreoConfirmado, usuario.DebeCambiarClave)
+            {
+                RecomendarCambioClave = !usuario.DebeCambiarClave && seguridadCuenta.RecomendarCambioClave(usuario.ClaveCambiadaEl ?? usuario.CreadoEl, ahora)
+            },
+            empresa is null ? null : new EmpresaSesion(empresa.IdPublico, empresa.Ruc, empresa.RazonSocial, empresa.Perfil, empresa.Permisos)
+            {
+                EsPropietario = empresa.EsPropietario,
+                ConfiguracionCompleta = empresa.ConfiguracionCompleta
+            },
             totalEmpresas);
     }
 
@@ -853,15 +1092,22 @@ public sealed class AutenticacionService(
     /// <returns>El texto original, recortado o <see langword="null"/> cuando no se recibió texto.</returns>
     private static string Recortar(string texto, int maximo)
     {
-        return texto is null ? null : texto.Length <= maximo ? texto : texto[..maximo];
+        if (texto is null || texto.Length <= maximo)
+        {
+            return texto;
+        }
+
+        return texto[..maximo];
     }
 
     /// <summary>
     /// Hash de una contraseña cualquiera, para igualar el tiempo de respuesta cuando el correo no existe.
     /// </summary>
-    private Lazy<string> HashDeRelleno {
-        get {
-            return _hashDeRelleno ??= new Lazy<string>(() => hasher.Generar(Guid.NewGuid().ToString()));
+    private Lazy<string> HashDeRelleno
+    {
+        get
+        {
+            return field ??= new Lazy<string>(() => hasher.Generar(Guid.NewGuid().ToString()));
         }
     }
 }

@@ -32,6 +32,12 @@ internal static class EsquemasSunat
     /// </summary>
     private static readonly Lazy<XmlSchemaSet> NotaDebito = new(() => Cargar("UBL-DebitNote-2.1.xsd"));
 
+    /// <summary>Esquema del resumen diario (RC), versión 2.0 de SUNAT.</summary>
+    private static readonly Lazy<XmlSchemaSet> Resumen = new(() => Cargar("UBLPE-SummaryDocuments-1.0.xsd", "/2.0/"));
+
+    /// <summary>Esquema de la comunicación de baja (RA), versión 2.0 de SUNAT.</summary>
+    private static readonly Lazy<XmlSchemaSet> Baja = new(() => Cargar("UBLPE-VoidedDocuments-1.0.xsd", "/2.0/"));
+
     /// <summary>
     /// Devuelve los errores de validación del XML de una factura o boleta (vacío si es válido).
     /// </summary>
@@ -62,13 +68,29 @@ internal static class EsquemasSunat
         return Validar(xml, NotaDebito.Value);
     }
 
+    /// <summary>Valida un resumen diario contra el XSD de SUNAT.</summary>
+    /// <param name="xml">XML sin firmar.</param>
+    /// <returns>Los errores encontrados.</returns>
+    public static IReadOnlyList<string> ValidarResumen(XDocument xml)
+    {
+        return Validar(xml, Resumen.Value);
+    }
+
+    /// <summary>Valida una comunicación de baja contra el XSD de SUNAT.</summary>
+    /// <param name="xml">XML sin firmar.</param>
+    /// <returns>Los errores encontrados.</returns>
+    public static IReadOnlyList<string> ValidarBaja(XDocument xml)
+    {
+        return Validar(xml, Baja.Value);
+    }
+
     /// <summary>
     /// Valida la información recibida.
     /// </summary>
     /// <param name="xml">Valor de entrada 'xml'.</param>
     /// <param name="esquema">Valor de entrada 'esquema'.</param>
     /// <returns>El resultado de la operación.</returns>
-    private static IReadOnlyList<string> Validar(XDocument xml, XmlSchemaSet esquema)
+    private static List<string> Validar(XDocument xml, XmlSchemaSet esquema)
     {
         // El XML aún no lleva firma; el esquema exige que ExtensionContent tenga contenido,
         // así que se valida una copia con un marcador en el lugar de la firma.
@@ -89,8 +111,9 @@ internal static class EsquemasSunat
     /// Ejecuta la operación correspondiente.
     /// </summary>
     /// <param name="esquemaPrincipal">Valor de entrada 'esquemaPrincipal'.</param>
+    /// <param name="version">Carpeta de la versión de los esquemas ("/2.1/" o "/2.0/").</param>
     /// <returns>El resultado de la operación.</returns>
-    private static XmlSchemaSet Cargar(string esquemaPrincipal)
+    private static XmlSchemaSet Cargar(string esquemaPrincipal, string version = "/2.1/")
     {
         var carpeta = Path.Combine(Path.GetTempPath(), "InvoiceSystemPE-xsd-sunat");
         if (!Directory.Exists(carpeta))
@@ -99,7 +122,7 @@ internal static class EsquemasSunat
         }
 
         var ruta = Directory.GetFiles(carpeta, esquemaPrincipal, SearchOption.AllDirectories)
-            .Single(r => r.Replace('\\', '/').Contains("/2.1/"));
+            .Single(r => r.Replace('\\', '/').Contains(version));
 
         var esquemas = new XmlSchemaSet { XmlResolver = new XmlUrlResolver() };
         using var lector = XmlReader.Create(ruta, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore });

@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Entities;
@@ -15,6 +16,81 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 /// </summary>
 public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
 {
+    /// <inheritdoc />
+    public async Task RevocarSesionAsync(int usuarioId, Guid sesion, DateTime ahora, CancellationToken cancellationToken = default)
+    {
+        var tokens = await db.TokensRefresco.Where(x => x.UsuarioId == usuarioId && x.Sesion == sesion && x.RevocadoEl == null).ToListAsync(cancellationToken);
+        foreach (var token in tokens)
+        {
+            token.Revocar(ahora, MotivoRevocacion.CierreSesion);
+        }
+    }
+
+    /// <inheritdoc />
+    public Task RecargarTokenAsync(TokenRefresco token, CancellationToken cancellationToken = default)
+    {
+        return db.Entry(token).ReloadAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ConsumirIntervaloTotpAsync(Usuario usuario, long intervalo, CancellationToken cancellationToken = default)
+    {
+        var secreto = usuario.SecretoTotpProtegido;
+        var consulta = db.Usuarios.Where(x => x.Id == usuario.Id && x.Activo && x.MfaHabilitado && x.SecretoTotpProtegido == secreto
+            && (x.UltimoIntervaloTotpAceptado == null || x.UltimoIntervaloTotpAceptado < intervalo));
+        if (db.Database.IsRelational())
+        {
+            if (await consulta.ExecuteUpdateAsync(x => x.SetProperty(u => u.UltimoIntervaloTotpAceptado, intervalo), cancellationToken) != 1)
+            {
+                return false;
+            }
+
+            var propiedad = db.Entry(usuario).Property(x => x.UltimoIntervaloTotpAceptado);
+            propiedad.CurrentValue = intervalo;
+            propiedad.OriginalValue = intervalo;
+            propiedad.IsModified = false;
+            return true;
+        }
+
+        var vigente = await consulta.FirstOrDefaultAsync(cancellationToken);
+        if (vigente is null)
+        {
+            return false;
+        }
+
+        vigente.UltimoIntervaloTotpAceptado = intervalo;
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public async Task<T> EjecutarConBloqueoAsync<T>(Usuario usuario, Func<Task<T>> operacion, CancellationToken cancellationToken = default)
+    {
+        if (db.Database.IsRelational() && !db.Database.IsSqlServer())
+        {
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message056);
+        }
+
+        await using var transaccion = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken) : null;
+        if (db.Database.IsSqlServer())
+        {
+            var existe = await db.Usuarios.FromSql($"SELECT * FROM [Usuario] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {usuario.Id}").AsNoTracking().AnyAsync(cancellationToken);
+            if (!existe)
+            {
+                throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message057);
+            }
+
+            await db.Entry(usuario).ReloadAsync(cancellationToken);
+        }
+
+        var resultado = await operacion();
+        if (transaccion is not null)
+        {
+            await transaccion.CommitAsync(cancellationToken);
+        }
+
+        return resultado;
+    }
     /// <summary>
     /// Intercalación sin distinción de mayúsculas ni tildes, para buscar "polleria" y hallar "Pollería".
     /// </summary>
@@ -136,7 +212,7 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     /// <returns>El resultado de la operación.</returns>
     public Task<bool> SesionVigenteAsync(Guid sesion, DateTime ahora, CancellationToken cancellationToken = default)
     {
-        return db.TokensRefresco.AnyAsync(t => t.Sesion == sesion && t.RevocadoEl == null && t.Expira > ahora, cancellationToken);
+        return db.TokensRefresco.AnyAsync(t => t.Sesion == sesion && t.RevocadoEl == null && t.Expira > ahora && t.Usuario.Activo, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -198,10 +274,7 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     {
         var acceso = await db.EmpresasUsuarios.IgnoreQueryFilters()
             .FirstOrDefaultAsync(a => a.UsuarioId == usuarioId && a.EmpresaId == empresaId, cancellationToken);
-        if (acceso is not null)
-        {
-            acceso.UltimoUso = ahora;
-        }
+        acceso?.UltimoUso = ahora;
     }
 
     /// <summary>
@@ -225,20 +298,56 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
                 ? consulta.Where(a =>
                     EF.Functions.Like(a.Empresa.Ruc, patron)
                     || EF.Functions.Like(EF.Functions.Collate(a.Empresa.RazonSocial, SinTildes), patron))
-                : consulta.Where(a => a.Empresa.Ruc.Contains(buscado) || a.Empresa.RazonSocial.ToUpper().Contains(buscado));
+                : consulta.Where(a => a.Empresa.Ruc.Contains(buscado) || a.Empresa.RazonSocial.Contains(buscado, StringComparison.CurrentCultureIgnoreCase));
         }
 
         var total = await consulta.CountAsync(cancellationToken);
         var filas = await Proyectar(PorUso(consulta).Skip(saltar).Take(top)).ToListAsync(cancellationToken);
 
-        return new PaginaEmpresas(filas.Select(f => AComoAcceso(f)!).ToList(), total);
+        return new PaginaEmpresas([.. filas.Select(f => AComoAcceso(f))], total);
+    }
+
+    /// <summary>Hash de las contraseñas anteriores más recientes del usuario.</summary>
+    /// <param name="usuarioId">Usuario.</param>
+    /// <param name="cantidad">Cuántas, de la más reciente a la más antigua.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Los hash encontrados.</returns>
+    public async Task<IReadOnlyList<string>> ObtenerClavesAnterioresAsync(int usuarioId, int cantidad, CancellationToken cancellationToken = default)
+    {
+        return await db.ClavesAnteriores.AsNoTracking()
+            .Where(c => c.UsuarioId == usuarioId)
+            .OrderByDescending(c => c.ReemplazadaEl)
+            .ThenByDescending(c => c.Id)
+            .Take(cantidad)
+            .Select(c => c.PasswordHash)
+            .ToListAsync(cancellationToken);
     }
 
     /// <summary>
-    /// Ejecuta la operación correspondiente.
+    /// Guarda la contraseña que se reemplaza y borra las más antiguas, para conservar solo <paramref name="conservar"/>
+    /// (contando la que se agrega). Los cambios se guardan con <see cref="GuardarCambiosAsync"/>.
+    /// </summary>
+    /// <param name="clave">Contraseña reemplazada.</param>
+    /// <param name="conservar">Cuántas contraseñas anteriores se conservan.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+    /// <returns>Tarea que termina cuando quedan marcadas para guardar.</returns>
+    public async Task AgregarClaveAnteriorAsync(ClaveAnterior clave, int conservar, CancellationToken cancellationToken = default)
+    {
+        var sobrantes = await db.ClavesAnteriores
+            .Where(c => c.UsuarioId == clave.UsuarioId)
+            .OrderByDescending(c => c.ReemplazadaEl)
+            .ThenByDescending(c => c.Id)
+            .Skip(Math.Max(conservar - 1, 0))
+            .ToListAsync(cancellationToken);
+        db.ClavesAnteriores.RemoveRange(sobrantes);
+        db.ClavesAnteriores.Add(clave);
+    }
+
+    /// <summary>
+    /// Guarda en la base los cambios pendientes del usuario y sus datos relacionados.
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
-    /// <returns>El resultado de la operación.</returns>
+    /// <returns>Tarea que termina cuando se guardan los cambios.</returns>
     public Task GuardarCambiosAsync(CancellationToken cancellationToken = default)
     {
         return db.SaveChangesAsync(cancellationToken);
@@ -252,7 +361,7 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     private IQueryable<EmpresaUsuario> Accesos(int usuarioId)
     {
         return db.EmpresasUsuarios.IgnoreQueryFilters()
-            .Where(a => a.UsuarioId == usuarioId && a.Activo && a.BajaEl == null && a.Empresa.Activo);
+            .Where(a => a.UsuarioId == usuarioId && a.Usuario.Activo && a.Activo && a.BajaEl == null && a.Empresa.Activo && a.Empresa.Cuenta.Activo);
     }
 
     /// <summary>
@@ -265,7 +374,8 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
         return consulta.OrderBy(a => a.UltimoUso == null).ThenByDescending(a => a.UltimoUso).ThenBy(a => a.Empresa.RazonSocial);
     }
 
-    private sealed record FilaAcceso(int EmpresaId, Guid IdPublico, string Ruc, string RazonSocial, string Perfil, bool EsAdministrador, List<string> Permisos);
+    private sealed record FilaAcceso(int EmpresaId, Guid IdPublico, string Ruc, string RazonSocial, string Perfil, bool EsAdministrador, List<string> Permisos,
+        bool EsPropietario, bool ConfiguracionCompleta);
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -275,7 +385,11 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     private static IQueryable<FilaAcceso> Proyectar(IQueryable<EmpresaUsuario> consulta)
     {
         return consulta.Select(a => new FilaAcceso(a.EmpresaId, a.Empresa.IdPublico, a.Empresa.Ruc, a.Empresa.RazonSocial,
-            a.Perfil.Nombre, a.Perfil.EsAdministrador, a.Perfil.Permisos.Select(p => p.Permiso).ToList()));
+            a.Perfil.Nombre, a.Perfil.EsAdministrador, a.Perfil.Permisos.Select(p => p.Permiso).ToList(),
+            a.Empresa.Cuenta.Usuarios.Any(u => u.UsuarioId == a.UsuarioId && u.EsPropietario),
+            a.Empresa.Series.Any(s => s.Activo) && a.Empresa.Credencial != null && a.Empresa.Credencial.UsuarioSol != null
+                && a.Empresa.Credencial.SecretoClaveSol != null && a.Empresa.Credencial.SecretoCertificado != null
+                && a.Empresa.Credencial.CertificadoVence != null));
     }
 
     /// <summary>
@@ -285,8 +399,18 @@ public sealed class UsuariosRepository(AppDbContext db) : IRepositorioUsuarios
     /// <returns>El resultado de la operación.</returns>
     private static AccesoEmpresa AComoAcceso(FilaAcceso f)
     {
-        return f is null ? null : new AccesoEmpresa(f.EmpresaId, f.IdPublico, f.Ruc, f.RazonSocial, f.Perfil,
-            f.EsAdministrador ? Permisos.Todos : Permisos.Todos.Where(f.Permisos.Contains).ToList());
+        if (f is null)
+        {
+            return null;
+        }
+
+        IReadOnlyList<string> permisos = f.EsAdministrador ? Permisos.Todos : [.. Permisos.Todos.Where(f.Permisos.Contains)];
+
+        return new AccesoEmpresa(f.EmpresaId, f.IdPublico, f.Ruc, f.RazonSocial, f.Perfil, permisos)
+        {
+            EsPropietario = f.EsPropietario,
+            ConfiguracionCompleta = f.ConfiguracionCompleta
+        };
     }
 
     /// <summary>

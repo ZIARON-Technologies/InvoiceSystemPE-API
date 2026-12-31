@@ -26,12 +26,12 @@ public class Empresa : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Ruc { get; set; } = null!;
+    public string Ruc { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string RazonSocial { get; set; } = null!;
+    public string RazonSocial { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -42,7 +42,7 @@ public class Empresa : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Direccion { get; set; } = null!;
+    public string Direccion { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -52,27 +52,32 @@ public class Empresa : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Departamento { get; set; } = null!;
+    public string Departamento { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Provincia { get; set; } = null!;
+    public string Provincia { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Distrito { get; set; } = null!;
+    public string Distrito { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Ubigeo { get; set; } = null!;
+    public string Ubigeo { get; set; }
 
     /// <summary>
     /// Código de establecimiento anexo; "0000" es el domicilio fiscal.
     /// </summary>
     public string CodigoEstablecimiento { get; set; } = "0000";
+
+    /// <summary>
+    /// Cuenta de detracciones en el Banco de la Nación (se propone al emitir una factura con detracción).
+    /// </summary>
+    public string CuentaDetracciones { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -122,7 +127,7 @@ public class Empresa : EntidadAuditable
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Cuenta Cuenta { get; set; } = null!;
+    public Cuenta Cuenta { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

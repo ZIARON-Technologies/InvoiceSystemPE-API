@@ -1,3 +1,4 @@
+using InvoiceSystemPE.Common;
 namespace InvoiceSystemPE.Application.Autenticacion;
 
 /// <summary>Opciones no sensibles del segundo factor TOTP (sección <c>Mfa</c>).</summary>
@@ -7,7 +8,7 @@ public sealed class OpcionesMfa
     public const string Seccion = "Mfa";
 
     /// <summary>Nombre con el que la cuenta aparece en la aplicación autenticadora (parámetro <c>issuer</c>).</summary>
-    public string Emisor { get; init; } = null!;
+    public string Emisor { get; init; }
 
     /// <summary>Minutos que tiene el usuario para escribir el código después de la contraseña.</summary>
     public int MinutosDesafio { get; init; }
@@ -27,7 +28,7 @@ public sealed class OpcionesMfa
         if (string.IsNullOrWhiteSpace(Emisor) || Emisor.Contains(':') || MinutosDesafio is < 1 or > 15 || IntentosDesafio is < 3 or > 10
             || MinutosConfiguracion is < 5 or > 60 || CantidadCodigosRecuperacion is < 5 or > 20)
         {
-            throw new InvalidOperationException("La sección Mfa contiene valores inválidos (Emisor sin ':', MinutosDesafio 1-15, IntentosDesafio 3-10, MinutosConfiguracion 5-60, CantidadCodigosRecuperacion 5-20).");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message006);
         }
     }
 }

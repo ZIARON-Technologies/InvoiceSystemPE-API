@@ -1,11 +1,9 @@
-using System.Text.Json;
-
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using System.Text.Json;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.Repositories;
 
@@ -91,7 +89,8 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
 
         var filas = await contexto.Catalogos.AsNoTracking()
             .Where(c => c.Activo)
-            .Select(c => new {
+            .Select(c => new
+            {
                 c.Numero,
                 c.Nombre,
                 Items = c.Items.Where(i => i.Activo).OrderBy(i => i.Orden)
@@ -102,9 +101,7 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
 
         var catalogos = filas.ToDictionary(
             c => c.Numero,
-            c => new CatalogoSunat(c.Numero, c.Nombre, c.Items
-                .Select(i => new CatalogoSunatItem(i.Codigo, i.Descripcion, LeerExtras(i.Extras), i.VigenteDesde, i.VigenteHasta))
-                .ToList()),
+            c => new CatalogoSunat(c.Numero, c.Nombre, [.. c.Items.Select(i => new CatalogoSunatItem(i.Codigo, i.Descripcion, LeerExtras(i.Extras), i.VigenteDesde, i.VigenteHasta))]),
             StringComparer.Ordinal);
 
         datos = new Datos(catalogos, catalogos.ToDictionary(
@@ -122,14 +119,15 @@ public class CatalogosSunatRepository(AppDbContext contexto, IMemoryCache cache)
     /// </summary>
     /// <param name="json">Valor de entrada 'json'.</param>
     /// <returns>El resultado de la operación.</returns>
-    private static IReadOnlyDictionary<string, string> LeerExtras(string json)
+    private static Dictionary<string, string> LeerExtras(string json)
     {
-        return string.IsNullOrEmpty(json)
-            ? new Dictionary<string, string>()
-            : new Dictionary<string, string>(JsonSerializer.Deserialize<Dictionary<string, string>>(json)!, StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrEmpty(json))
+        {
+            return [];
+        }
+
+        return new Dictionary<string, string>(JsonSerializer.Deserialize<Dictionary<string, string>>(json), StringComparer.OrdinalIgnoreCase);
     }
 
-    private sealed record Datos(
-        Dictionary<string, CatalogoSunat> Catalogos,
-        Dictionary<string, Dictionary<string, CatalogoSunatItem>> Indices);
+    private sealed record Datos(Dictionary<string, CatalogoSunat> Catalogos, Dictionary<string, Dictionary<string, CatalogoSunatItem>> Indices);
 }

@@ -18,13 +18,16 @@ public static class DependencyInjection
     public static IServiceCollection AddSunatServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<OpcionesSunat>(configuration.GetSection(OpcionesSunat.Seccion));
+        services.Configure<OpcionesGreSunat>(configuration.GetSection(OpcionesGreSunat.Seccion));
         services.AddSingleton<GeneradorXml>();
         services.AddSingleton<IGeneradorXml>(provider => provider.GetRequiredService<GeneradorXml>());
         services.AddSingleton<IGeneradorLotesXml>(provider => provider.GetRequiredService<GeneradorXml>());
+        services.AddSingleton<IGeneradorGreXml>(provider => provider.GetRequiredService<GeneradorXml>());
 
         // HttpClient tipado: el tiempo de espera lo controla ClienteSoapSunat con OpcionesSunat.SegundosEspera.
         services.AddHttpClient<ClienteSoapSunat>(c => c.Timeout = Timeout.InfiniteTimeSpan);
         services.AddTransient<IServicioSunat, ServicioSunat>();
+        services.AddHttpClient<IServicioGreSunat, ServicioGreSunat>();
 
         return services;
     }

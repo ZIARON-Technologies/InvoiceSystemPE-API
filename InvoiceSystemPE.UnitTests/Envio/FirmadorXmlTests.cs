@@ -1,11 +1,9 @@
-using System.Xml.Linq;
-
 using InvoiceSystemPE.Sunat;
 using InvoiceSystemPE.Sunat.Signing;
 using InvoiceSystemPE.Sunat.Ubl;
 using InvoiceSystemPE.UnitTests.Xml;
-
 using Microsoft.Extensions.Options;
+using System.Xml.Linq;
 
 namespace InvoiceSystemPE.UnitTests.Envio;
 
@@ -34,20 +32,20 @@ public class FirmadorXmlTests
 
         var documento = XDocument.Load(new MemoryStream(xml));
         var firma = documento.Descendants(Ds + "Signature").Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(FirmadorXml.EsFirmaValida(xml), Is.True);
-            Assert.That(firma.Parent!.Name, Is.EqualTo(Ext + "ExtensionContent"));
+            Assert.That(FirmadorXml.EsFirmaValida(xml, certificado), Is.True);
+            Assert.That(firma.Parent.Name, Is.EqualTo(Ext + "ExtensionContent"));
             Assert.That(firma.Attribute("Id")?.Value, Is.EqualTo("SignatureSP"), "ERR-2085: ds:Signature debe tener Id.");
-            Assert.That(firma.Descendants(Ds + "CanonicalizationMethod").Single().Attribute("Algorithm")!.Value,
+            Assert.That(firma.Descendants(Ds + "CanonicalizationMethod").Single().Attribute("Algorithm").Value,
                 Is.EqualTo("http://www.w3.org/TR/2001/REC-xml-c14n-20010315"));
-            Assert.That(firma.Descendants(Ds + "SignatureMethod").Single().Attribute("Algorithm")!.Value,
+            Assert.That(firma.Descendants(Ds + "SignatureMethod").Single().Attribute("Algorithm").Value,
                 Is.EqualTo("http://www.w3.org/2000/09/xmldsig#rsa-sha1"));
-            Assert.That(firma.Descendants(Ds + "Reference").Single().Attribute("URI")!.Value, Is.Empty);
+            Assert.That(firma.Descendants(Ds + "Reference").Single().Attribute("URI").Value, Is.Empty);
             Assert.That(firma.Descendants(Ds + "X509Certificate").Single().Value, Is.Not.Empty);
             Assert.That(hash, Is.EqualTo(firma.Descendants(Ds + "DigestValue").Single().Value));
             Assert.That(FirmadorXml.LeerHash(xml), Is.EqualTo(hash));
-        });
+        }
     }
 
     /// <summary>
@@ -77,11 +75,11 @@ public class FirmadorXmlTests
         var segunda = FirmadorXml.Firmar(FacturaBoletaXmlBuilder.Generar(factura, empresa), certificado, "SignatureSP");
         var conOtro = FirmadorXml.Firmar(FacturaBoletaXmlBuilder.Generar(factura, empresa), otro, "SignatureSP");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(segunda.Xml, Is.EqualTo(primera.Xml), "Se puede regenerar el XML si se pierde el archivo.");
             Assert.That(conOtro.Hash, Is.EqualTo(primera.Hash));
-        });
+        }
     }
 
     /// <summary>
@@ -95,7 +93,7 @@ public class FirmadorXmlTests
 
         var alterado = System.Text.Encoding.UTF8.GetBytes(System.Text.Encoding.UTF8.GetString(xml).Replace(">118.00<", ">1.00<", StringComparison.Ordinal));
 
-        Assert.That(FirmadorXml.EsFirmaValida(alterado), Is.False);
+        Assert.That(FirmadorXml.EsFirmaValida(alterado, certificado), Is.False);
     }
 
     /// <summary>
@@ -107,12 +105,12 @@ public class FirmadorXmlTests
         using var certificado = DatosPrueba.Certificado();
         var (xml, _) = FirmadorXml.Firmar(FacturaBoletaXmlBuilder.Generar(DatosPrueba.Factura(), DatosPrueba.Empresa()), certificado, "SignatureSP", "sha256");
 
-        var metodo = XDocument.Load(new MemoryStream(xml)).Descendants(Ds + "SignatureMethod").Single().Attribute("Algorithm")!.Value;
-        Assert.Multiple(() =>
+        var metodo = XDocument.Load(new MemoryStream(xml)).Descendants(Ds + "SignatureMethod").Single().Attribute("Algorithm").Value;
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(metodo, Is.EqualTo("http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"));
-            Assert.That(FirmadorXml.EsFirmaValida(xml), Is.True);
-        });
+            Assert.That(FirmadorXml.EsFirmaValida(xml, certificado), Is.True);
+        }
     }
 
     /// <summary>
@@ -125,11 +123,11 @@ public class FirmadorXmlTests
         using var soloPublico = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(certificado.RawData);
         var xml = FacturaBoletaXmlBuilder.Generar(DatosPrueba.Factura(), DatosPrueba.Empresa());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(() => FirmadorXml.Firmar(xml, soloPublico, "SignatureSP"), Throws.ArgumentException.With.Message.Contains("clave privada"));
             Assert.That(() => FirmadorXml.Firmar(xml, certificado, "SignatureSP", "MD5"), Throws.ArgumentException);
-        });
+        }
     }
 
     /// <summary>
@@ -143,11 +141,11 @@ public class FirmadorXmlTests
 
         var documento = generador.GenerarFirmado(DatosPrueba.Factura(), DatosPrueba.Empresa(), certificado);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(documento.NombreArchivo, Is.EqualTo("20123456789-01-F001-1"));
             Assert.That(documento.Hash, Is.Not.Empty);
             Assert.That(documento.Xml.Take(3), Is.Not.EqualTo(new byte[] { 0xEF, 0xBB, 0xBF }), "Sin BOM.");
-        });
+        }
     }
 }

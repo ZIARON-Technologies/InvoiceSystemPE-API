@@ -30,4 +30,13 @@ public static class HoraPeru
     {
         return DateOnly.FromDateTime(Ahora(reloj));
     }
+
+    /// <summary>Devuelve los límites UTC del mes calendario peruano, con fin exclusivo.</summary>
+    public static (DateTime DesdeUtc, DateTime HastaUtc) MesActualUtc(TimeProvider reloj)
+    {
+        var actual = Ahora(reloj);
+        var inicio = new DateTime(actual.Year, actual.Month, 1, 0, 0, 0, DateTimeKind.Unspecified);
+
+        return (DateTime.SpecifyKind(inicio - DiferenciaUtc, DateTimeKind.Utc), DateTime.SpecifyKind(inicio.AddMonths(1) - DiferenciaUtc, DateTimeKind.Utc));
+    }
 }

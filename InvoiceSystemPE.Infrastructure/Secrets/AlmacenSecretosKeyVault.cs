@@ -1,8 +1,7 @@
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
-
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Domain.Interfaces;
-
 using Microsoft.Extensions.Options;
 
 namespace InvoiceSystemPE.Infrastructure.Secrets;
@@ -26,6 +25,20 @@ public sealed class OpcionesKeyVault
 /// </summary>
 public sealed class AlmacenSecretosKeyVault(IOptions<OpcionesKeyVault> opciones) : IAlmacenSecretos
 {
+    /// <inheritdoc />
+    public async Task<string> ObtenerAsync(string nombre, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuesta = await CrearCliente(opciones.Value).GetSecretAsync(nombre, cancellationToken: cancellationToken);
+            return respuesta.Value.Value;
+        }
+        catch (Azure.RequestFailedException ex) when (ex.Status == 404)
+        {
+            return null;
+        }
+    }
+
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -39,6 +52,20 @@ public sealed class AlmacenSecretosKeyVault(IOptions<OpcionesKeyVault> opciones)
         await CrearCliente(opciones.Value).SetSecretAsync(nombre, valor, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task EliminarAsync(string nombre, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Borrado lógico de Key Vault: se puede recuperar mientras dure la retención del almacén.
+            await CrearCliente(opciones.Value).StartDeleteSecretAsync(nombre, cancellationToken);
+        }
+        catch (Azure.RequestFailedException ex) when (ex.Status == 404)
+        {
+            // Ya no existía.
+        }
+    }
+
     /// <summary>
     /// Crea el recurso solicitado.
     /// </summary>
@@ -48,7 +75,7 @@ public sealed class AlmacenSecretosKeyVault(IOptions<OpcionesKeyVault> opciones)
     {
         if (string.IsNullOrWhiteSpace(opciones.Uri))
         {
-            throw new InvalidOperationException("Configura KeyVault:Uri para registrar credenciales de producción.");
+            throw new InvalidOperationException(AppResponseMessages.TechnicalErrors.Message104);
         }
 
         return new SecretClient(new Uri(opciones.Uri), new DefaultAzureCredential());

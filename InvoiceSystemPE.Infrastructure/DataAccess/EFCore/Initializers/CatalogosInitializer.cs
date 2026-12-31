@@ -1,11 +1,10 @@
-using System.Text.Json;
-
+using InvoiceSystemPE.Common;
 using InvoiceSystemPE.Common.Catalogs;
 using InvoiceSystemPE.Domain.Entities;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 
@@ -15,7 +14,7 @@ namespace InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
 /// Solo AGREGA lo que falta: nunca modifica ni borra filas existentes, así que respeta los cambios
 /// hechos a mano en las tablas y se puede ejecutar las veces que haga falta.
 /// </summary>
-public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitializer> logger)
+public sealed class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitializer> logger) : ICatalogosInitializer
 {
 
     /// <summary>
@@ -23,22 +22,22 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
     /// </summary>
     private const int TamanoLote = 5000;
 
-    public sealed record Resultado(int Catalogos, int Items, int Productos, int Ubigeos);
 
-    /// <summary>
-    /// Ejecuta la operación correspondiente.
-    /// </summary>
+    /// <summary>Agrega los catálogos, ítems, productos y ubigeos oficiales que aún no están en la base.</summary>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
-    /// <returns>El resultado de la operación.</returns>
-    public async Task<Resultado> CargarAsync(CancellationToken cancellationToken = default)
+    /// <returns>Cantidad de filas agregadas por tabla.</returns>
+    public async Task<ResultadoCargaCatalogos> CargarAsync(CancellationToken cancellationToken = default)
     {
         var (catalogos, items) = await CargarCatalogosAsync(cancellationToken);
         var productos = await CargarProductosAsync(cancellationToken);
         var ubigeos = await CargarUbigeosAsync(cancellationToken);
 
-        logger.LogInformation("Catálogos SUNAT: se agregaron {Catalogos} catálogos, {Items} códigos, {Productos} códigos de producto y {Ubigeos} ubigeos.", catalogos, items, productos, ubigeos);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(AppResponseMessages.TechnicalLogs.Message023, catalogos, items, productos, ubigeos);
+        }
 
-        return new Resultado(catalogos, items, productos, ubigeos);
+        return new ResultadoCargaCatalogos(catalogos, items, productos, ubigeos);
     }
 
     /// <summary>Ubigeos del INEI (tabla <c>Ubigeo</c>): solo agrega los códigos que faltan.</summary>
@@ -46,7 +45,9 @@ public class CatalogosInitializer(AppDbContext contexto, ILogger<CatalogosInitia
     /// <returns>El resultado de la operación.</returns>
     private async Task<int> CargarUbigeosAsync(CancellationToken cancellationToken)
     {
-        var existentes = (await contexto.Ubigeos.Select(u => u.Codigo).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+        // SQL Server devuelve los códigos CHAR(6) rellenados con espacios; se comparan sin ese relleno.
+        var existentes = (await contexto.Ubigeos.Select(u => u.Codigo).ToListAsync(cancellationToken))
+            .Select(codigo => codigo.TrimEnd(' ')).ToHashSet(StringComparer.Ordinal);
         var faltantes = UbigeosInei.Todos.Where(u => !existentes.Contains(u.Codigo))
             .Select(u => new Ubigeo { Codigo = u.Codigo, Departamento = u.Departamento, Provincia = u.Provincia, Distrito = u.Distrito })
             .ToList();

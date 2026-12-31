@@ -1,14 +1,12 @@
-using System.Net;
-using System.Text;
-
 using InvoiceSystemPE.Common.Enums;
 using InvoiceSystemPE.Domain.Sunat;
 using InvoiceSystemPE.Sunat;
 using InvoiceSystemPE.Sunat.Client;
 using InvoiceSystemPE.Sunat.Packaging;
-
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using System.Net;
+using System.Text;
 
 namespace InvoiceSystemPE.UnitTests.Envio;
 
@@ -29,7 +27,7 @@ public class ServicioSunatTests
     /// <summary>
     /// Almacena el estado asociado a Credenciales.
     /// </summary>
-    private static readonly CredencialesSunat Credenciales = new("MODDATOS", "MODDATOS", null!);
+    private static readonly CredencialesSunat Credenciales = new("MODDATOS", "MODDATOS", null);
 
     /// <summary>
     /// Servidor simulado: guarda la última petición y responde lo que la prueba indique.
@@ -56,7 +54,7 @@ public class ServicioSunatTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Peticion = request;
-            Cuerpo = await request.Content!.ReadAsStringAsync(cancellationToken);
+            Cuerpo = await request.Content.ReadAsStringAsync(cancellationToken);
 
             return responder(request);
         }
@@ -103,20 +101,20 @@ public class ServicioSunatTests
 
         var respuesta = await servicio.EnviarComprobanteAsync(DatosPrueba.Empresa(), Documento, Credenciales);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(respuesta.Resultado, Is.EqualTo(ResultadoEnvio.Aceptado));
             Assert.That(respuesta.Codigo, Is.EqualTo("0"));
             Assert.That(respuesta.Cdr, Is.Not.Null);
-            Assert.That(servidor.Peticion!.RequestUri!.ToString(), Is.EqualTo(UrlBeta));
+            Assert.That(servidor.Peticion.RequestUri.ToString(), Is.EqualTo(UrlBeta));
             Assert.That(servidor.Peticion.Headers.GetValues("SOAPAction").Single(), Is.EqualTo("\"urn:sendBill\""));
             Assert.That(servidor.Cuerpo, Does.Contain("<wsse:Username>20123456789MODDATOS</wsse:Username>"));
             Assert.That(servidor.Cuerpo, Does.Contain("<fileName>20123456789-01-F001-1.zip</fileName>"));
-        });
+        }
 
         // El ZIP enviado contiene el XML con el mismo nombre.
-        var base64 = servidor.Cuerpo!.Split("<contentFile>")[1].Split("</contentFile>")[0];
-        Assert.That(ArchivoZip.ExtraerXml(Convert.FromBase64String(base64))!.Value.Nombre, Is.EqualTo("20123456789-01-F001-1.xml"));
+        var base64 = servidor.Cuerpo.Split("<contentFile>")[1].Split("</contentFile>")[0];
+        Assert.That(ArchivoZip.ExtraerXml(Convert.FromBase64String(base64)).Value.Nombre, Is.EqualTo("20123456789-01-F001-1.xml"));
     }
 
     /// <summary>
@@ -131,11 +129,11 @@ public class ServicioSunatTests
 
         var respuesta = await servicio.EnviarComprobanteAsync(DatosPrueba.Empresa(), Documento, Credenciales);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(respuesta.Resultado, Is.EqualTo(ResultadoEnvio.AceptadoConObservaciones));
             Assert.That(respuesta.Observaciones.Single().Codigo, Is.EqualTo("4252"));
-        });
+        }
     }
 
     /// <summary>
@@ -150,13 +148,13 @@ public class ServicioSunatTests
 
         var respuesta = await servicio.EnviarComprobanteAsync(DatosPrueba.Empresa(), Documento, Credenciales);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(respuesta.Resultado, Is.EqualTo(ResultadoEnvio.Rechazado));
             Assert.That(respuesta.Codigo, Is.EqualTo("2800"));
             Assert.That(respuesta.Mensaje, Does.Contain("factura, el cliente debe tener RUC"));
             Assert.That(respuesta.Cdr, Is.Not.Null);
-        });
+        }
     }
 
     /// <summary>
@@ -172,12 +170,12 @@ public class ServicioSunatTests
         var sinAcceso = await credenciales.EnviarComprobanteAsync(DatosPrueba.Empresa(), Documento, Credenciales);
         var rechazado = await rechazo.EnviarComprobanteAsync(DatosPrueba.Empresa(), Documento, Credenciales);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sinAcceso.Resultado, Is.EqualTo(ResultadoEnvio.NoRecibido));
             Assert.That(sinAcceso.Mensaje, Does.Contain("clave SOL"));
             Assert.That(rechazado.Resultado, Is.EqualTo(ResultadoEnvio.Rechazado));
-        });
+        }
     }
 
     /// <summary>
@@ -193,13 +191,13 @@ public class ServicioSunatTests
         var sinConexion = await caido.EnviarComprobanteAsync(DatosPrueba.Empresa(), Documento, Credenciales);
         var sinServicio = await html.EnviarComprobanteAsync(DatosPrueba.Empresa(), Documento, Credenciales);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sinConexion.Resultado, Is.EqualTo(ResultadoEnvio.ErrorTemporal));
             Assert.That(sinConexion.MensajeSunat, Does.Contain("No such host"));
             Assert.That(sinServicio.Resultado, Is.EqualTo(ResultadoEnvio.ErrorTemporal));
             Assert.That(sinServicio.MensajeSunat, Does.Contain("HTTP 503"));
-        });
+        }
     }
 
     /// <summary>
@@ -219,10 +217,10 @@ public class ServicioSunatTests
         await servicio.EnviarComprobanteAsync(produccion, Documento, Credenciales);
         var sinOse = await servicio.EnviarComprobanteAsync(ose, Documento, Credenciales);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(servidor.Peticion!.RequestUri!.ToString(), Is.EqualTo(UrlProduccion));
+            Assert.That(servidor.Peticion.RequestUri.ToString(), Is.EqualTo(UrlProduccion));
             Assert.That(sinOse.Resultado, Is.EqualTo(ResultadoEnvio.NoRecibido));
-        });
+        }
     }
 }

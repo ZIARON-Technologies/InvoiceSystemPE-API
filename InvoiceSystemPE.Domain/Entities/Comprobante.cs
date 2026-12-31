@@ -30,12 +30,12 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string TipoDocumento { get; set; } = null!;
+    public string TipoDocumento { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Serie { get; set; } = null!;
+    public string Serie { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -76,17 +76,17 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string ClienteTipoDocumento { get; set; } = null!;
+    public string ClienteTipoDocumento { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string ClienteNumeroDocumento { get; set; } = null!;
+    public string ClienteNumeroDocumento { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string ClienteNombre { get; set; } = null!;
+    public string ClienteNombre { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -162,7 +162,7 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string MontoEnLetras { get; set; } = null!;
+    public string MontoEnLetras { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -173,6 +173,101 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// Ejecuta la operación correspondiente.
     /// </summary>
     public string Observaciones { get; set; }
+
+    /// <summary>
+    /// Total precio de venta (TaxInclusiveAmount): valor de venta más impuestos, antes de descontar los anticipos.
+    /// </summary>
+    public decimal TotalPrecioVenta { get; set; }
+
+    /// <summary>
+    /// La factura es por un anticipo: después se descuenta en la factura final.
+    /// </summary>
+    public bool EsAnticipo { get; set; }
+
+    /// <summary>
+    /// Total de los anticipos descontados (con impuestos).
+    /// </summary>
+    public decimal TotalAnticipos { get; set; }
+
+    /// <summary>
+    /// Valor de venta gravado de los anticipos descontados (cargo/descuento 04).
+    /// </summary>
+    public decimal AnticiposGravado { get; set; }
+
+    /// <summary>
+    /// Valor de venta exonerado de los anticipos descontados (cargo/descuento 05).
+    /// </summary>
+    public decimal AnticiposExonerado { get; set; }
+
+    /// <summary>
+    /// Valor de venta inafecto de los anticipos descontados (cargo/descuento 06).
+    /// </summary>
+    public decimal AnticiposInafecto { get; set; }
+
+    /// <summary>
+    /// Detracción: código del bien o servicio (catálogo 54).
+    /// </summary>
+    public string DetraccionCodigo { get; set; }
+
+    /// <summary>
+    /// Detracción: porcentaje.
+    /// </summary>
+    public decimal? DetraccionPorcentaje { get; set; }
+
+    /// <summary>
+    /// Detracción: monto a depositar, en soles y sin decimales.
+    /// </summary>
+    public decimal? DetraccionMonto { get; set; }
+
+    /// <summary>
+    /// Detracción: cuenta del emisor en el Banco de la Nación.
+    /// </summary>
+    public string DetraccionCuenta { get; set; }
+
+    /// <summary>
+    /// Detracción: medio de pago (catálogo 59; 001 depósito en cuenta).
+    /// </summary>
+    public string DetraccionMedioPago { get; set; }
+
+    /// <summary>
+    /// Percepción: régimen (catálogo 53: 51, 52 o 53).
+    /// </summary>
+    public string PercepcionCodigo { get; set; }
+
+    /// <summary>
+    /// Percepción: tasa como porcentaje (2, 1 o 0.5).
+    /// </summary>
+    public decimal? PercepcionPorcentaje { get; set; }
+
+    /// <summary>
+    /// Percepción: base imponible en soles (importe total).
+    /// </summary>
+    public decimal? PercepcionBase { get; set; }
+
+    /// <summary>
+    /// Percepción: monto percibido en soles.
+    /// </summary>
+    public decimal? PercepcionMonto { get; set; }
+
+    /// <summary>
+    /// Percepción: total a cobrar en soles (importe total más la percepción).
+    /// </summary>
+    public decimal? PercepcionTotal { get; set; }
+
+    /// <summary>
+    /// Retención del IGV: porcentaje (3).
+    /// </summary>
+    public decimal? RetencionPorcentaje { get; set; }
+
+    /// <summary>
+    /// Retención del IGV: importe de la operación, en la moneda del comprobante.
+    /// </summary>
+    public decimal? RetencionBase { get; set; }
+
+    /// <summary>
+    /// Retención del IGV: monto retenido, en la moneda del comprobante.
+    /// </summary>
+    public decimal? RetencionMonto { get; set; }
 
     // Documento que modifica (solo notas de crédito y débito)
     /// <summary>
@@ -282,6 +377,9 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// </summary>
     public string ClaveIdempotencia { get; set; }
 
+    /// <summary>Huella de la solicitud asociada a la clave de idempotencia.</summary>
+    public string HuellaIdempotencia { get; set; }
+
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
@@ -290,7 +388,7 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Empresa Empresa { get; set; } = null!;
+    public Empresa Empresa { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
@@ -316,4 +414,9 @@ public class Comprobante : EntidadAuditable, IPerteneceAEmpresa
     /// Ejecuta la operación correspondiente.
     /// </summary>
     public ICollection<ComprobanteCuota> Cuotas { get; set; } = [];
+
+    /// <summary>
+    /// Anticipos descontados en esta factura.
+    /// </summary>
+    public ICollection<ComprobanteAnticipo> Anticipos { get; set; } = [];
 }

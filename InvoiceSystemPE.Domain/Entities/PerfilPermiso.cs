@@ -17,10 +17,10 @@ public class PerfilPermiso
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public string Permiso { get; set; } = null!;
+    public string Permiso { get; set; }
 
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    public Perfil Perfil { get; set; } = null!;
+    public Perfil Perfil { get; set; }
 }
