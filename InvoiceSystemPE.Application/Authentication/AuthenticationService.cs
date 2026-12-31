@@ -902,7 +902,7 @@ public sealed class AuthenticationService(
         }
 
         await notices.RegisterAsync(user, AuditActions.FailedAttempt, now,
-            error == AuthenticationErrorKind.InvalidSecondFactor ? "{\"paso\":\"codigo\"}" : "{\"paso\":\"clave\"}", cancellationToken);
+            error == AuthenticationErrorKind.InvalidSecondFactor ? "{\"step\":\"code\"}" : "{\"step\":\"password\"}", cancellationToken);
         return ApiResponse<Session>.AuthenticationFailure(error);
     }
 

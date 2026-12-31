@@ -171,8 +171,8 @@ public sealed partial class PlanQuoteTests
             Assert.That(foreignStatus.Status, Is.False);
         }
 
-        const string password = "clave-hash-de-prueba-0123456789";
-        var options = Microsoft.Extensions.Options.Options.Create(new InvoiceSystemPE.Infrastructure.Payments.IzipaySessionOptions { Enabled = true, EnabledNotifications = true, MaxNotificationBytes = 65536, MerchantCode = "4001061", HashKey = password });
+        const string hashKey = "clave-hash-de-prueba-0123456789";
+        var options = Microsoft.Extensions.Options.Options.Create(new InvoiceSystemPE.Infrastructure.Payments.IzipaySessionOptions { Enabled = true, EnabledNotifications = true, MaxNotificationBytes = 65536, MerchantCode = "4001061", HashKey = hashKey });
         var audit = new FakeAudit();
         var processor = new IzipayNotificationProcessor(new InvoiceSystemPE.Infrastructure.Payments.IzipayNotificationChecker(options), new PaymentAttemptRepository(db), new VerifiedPaymentRepository(db), new PaymentApplicationRepository(db), audit, TimeProvider.System);
         var transaction = prepared.Value.Transaction;
@@ -182,7 +182,7 @@ public sealed partial class PlanQuoteTests
             transactionId = transaction,
             response = new { order = new[] { new { orderNumber = prepared.Value.OrderNumber, currency = "PEN", amount } }, card = new { pan = "511842******6017" }, merchant = new { merchantCode = "4001061" } }
         });
-        static string Sign(string text) => Convert.ToBase64String(System.Security.Cryptography.HMACSHA256.HashData(System.Text.Encoding.UTF8.GetBytes(password), System.Text.Encoding.UTF8.GetBytes(text)));
+        static string Sign(string text) => Convert.ToBase64String(System.Security.Cryptography.HMACSHA256.HashData(System.Text.Encoding.UTF8.GetBytes(hashKey), System.Text.Encoding.UTF8.GetBytes(text)));
         ReceivedIzipayNotification Notification(string payload, string signature) => new(transaction, transaction, payload, signature);
 
         var altered = await processor.ProcessAsync(Notification(Payload("00", "39.00"), Sign(Payload("00", "1.00"))));

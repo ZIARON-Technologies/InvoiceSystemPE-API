@@ -231,17 +231,17 @@ public sealed partial class DocumentRepository(AppDbContext db) : IDocumentRepos
     private sealed record VoidingBatch(long DocumentId, long BatchId, BatchSubmissionStatus Status, string Identifier, string Message);
 
     /// <summary>El comprobante creado antes con la misma clave de idempotencia, o <c>null</c>.</summary>
-    /// <param name="password">Valor de entrada 'password'.</param>
+    /// <param name="idempotencyKey">Clave de idempotencia (opcional).</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    public Task<Document> GetByIdempotencyKeyAsync(string password, CancellationToken cancellationToken = default)
+    public Task<Document> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
     {
         return db.Documents
             .Include(c => c.Items)
             .Include(c => c.Installments)
             .Include(c => c.Prepayments)
             .AsSplitQuery()
-            .FirstOrDefaultAsync(c => c.IdempotencyKey == password, cancellationToken);
+            .FirstOrDefaultAsync(c => c.IdempotencyKey == idempotencyKey, cancellationToken);
     }
 
     /// <summary>

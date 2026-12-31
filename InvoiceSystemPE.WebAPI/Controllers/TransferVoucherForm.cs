@@ -17,5 +17,5 @@ public sealed class TransferVoucherForm
     public Guid DestinationId { get; set; }
 
     /// <summary>Condiciones de la orden expresadas como objeto JSON.</summary>
-    public string JsonTerms { get; set; }
+    public string TermsJson { get; set; }
 }

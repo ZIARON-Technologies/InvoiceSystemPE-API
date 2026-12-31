@@ -102,14 +102,14 @@ public sealed class DocumentService(
     {
         ArgumentNullException.ThrowIfNull(data);
         // Idempotencia: el mismo pedido repetido devuelve el comprobante que ya se creó.
-        var password = TextHelper.Clean(data.IdempotencyKey);
-        var fingerprint = password is null ? null : RequestFingerprint.Calculate(data);
-        if (password is { Length: > 80 })
+        var idempotencyKey = TextHelper.Clean(data.IdempotencyKey);
+        var fingerprint = idempotencyKey is null ? null : RequestFingerprint.Calculate(data);
+        if (idempotencyKey is { Length: > 80 })
         {
             return ApiResponse<DocumentDetail>.Invalid("idempotencyKey", AppResponseMessages.BusinessErrors.Validation009, AppResponseCodes.Messages.BusinessErrors.Validation009);
         }
 
-        var repeated = await SearchRepeatedAsync(password, fingerprint, cancellationToken);
+        var repeated = await SearchRepeatedAsync(idempotencyKey, fingerprint, cancellationToken);
         if (repeated is not null)
         {
             return repeated;
@@ -129,7 +129,7 @@ public sealed class DocumentService(
 
         // 1. Datos de entrada: tipo, serie, cliente e ítems.
         var errors = new ValidationErrors();
-        var (series, document, lines) = await PrepareAsync(company, data, password, errors, cancellationToken);
+        var (series, document, lines) = await PrepareAsync(company, data, idempotencyKey, errors, cancellationToken);
         if (errors.Count > 0 || series is null || document is null)
         {
             return ApiResponse<DocumentDetail>.Invalid(errors);
@@ -187,7 +187,7 @@ public sealed class DocumentService(
         await using (var transaction = await documentRepository.StartTransactionAsync(cancellationToken))
         {
             await documentRepository.BlockAccountAsync(company.AccountId, cancellationToken);
-            var existing = await SearchRepeatedAsync(password, fingerprint, cancellationToken);
+            var existing = await SearchRepeatedAsync(idempotencyKey, fingerprint, cancellationToken);
             if (existing is not null)
             {
                 return existing;
@@ -241,18 +241,18 @@ public sealed class DocumentService(
     /// Si la clave de idempotencia ya se usó, devuelve el comprobante creado con ella (o un conflicto si los datos
     /// no son los mismos). Null si es un pedido nuevo.
     /// </summary>
-    /// <param name="password">Clave de idempotencia (opcional).</param>
+    /// <param name="idempotencyKey">Clave de idempotencia (opcional).</param>
     /// <param name="fingerprint">Huella de los datos de este pedido.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado del pedido anterior, o null.</returns>
-    private async Task<ApiResponse<DocumentDetail>> SearchRepeatedAsync(string password, string fingerprint, CancellationToken cancellationToken)
+    private async Task<ApiResponse<DocumentDetail>> SearchRepeatedAsync(string idempotencyKey, string fingerprint, CancellationToken cancellationToken)
     {
-        if (password is null)
+        if (idempotencyKey is null)
         {
             return null;
         }
 
-        var repeated = await documentRepository.GetByIdempotencyKeyAsync(password, cancellationToken);
+        var repeated = await documentRepository.GetByIdempotencyKeyAsync(idempotencyKey, cancellationToken);
         if (repeated is null)
         {
             return null;
@@ -493,12 +493,12 @@ public sealed class DocumentService(
     /// </summary>
     /// <param name="company">Valor de entrada 'company'.</param>
     /// <param name="data">Datos que se procesarán en la operación.</param>
-    /// <param name="password">Valor de entrada 'password'.</param>
+    /// <param name="idempotencyKey">Clave de idempotencia (opcional).</param>
     /// <param name="errors">Valor de entrada 'errors'.</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
 #pragma warning disable S3776
-    private async Task<(DocumentSeries Series, Document Document, List<SaleLine> Lines)> PrepareAsync(Company company, IssuanceData data, string password, ValidationErrors errors, CancellationToken cancellationToken)
+    private async Task<(DocumentSeries Series, Document Document, List<SaleLine> Lines)> PrepareAsync(Company company, IssuanceData data, string idempotencyKey, ValidationErrors errors, CancellationToken cancellationToken)
 #pragma warning restore S3776
     {
         var type = (data.DocumentType ?? string.Empty).Trim();
@@ -568,7 +568,7 @@ public sealed class DocumentService(
             PaymentTerms = type == DocumentType.Invoice ? paymentTerms : PaymentTerms.Cash,
             Observations = observations,
             Source = DocumentSource.Panel,
-            IdempotencyKey = password,
+            IdempotencyKey = idempotencyKey,
             Status = DocumentStatus.Draft
         };
 

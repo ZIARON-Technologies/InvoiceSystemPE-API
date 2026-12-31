@@ -55,7 +55,7 @@ public sealed class CustomProposalService(ICustomPlanRequestRepository customPla
     {
         if (requestId == Guid.Empty || beforeVersion < 0 || limit is < 1 or > 100)
         {
-            return ApiResponse<IReadOnlyList<CustomProposalDetail>>.Invalid("paginacion", AppResponseMessages.BusinessErrors.Validation113, AppResponseCodes.Messages.BusinessErrors.Validation113);
+            return ApiResponse<IReadOnlyList<CustomProposalDetail>>.Invalid("pagination", AppResponseMessages.BusinessErrors.Validation113, AppResponseCodes.Messages.BusinessErrors.Validation113);
         }
 
         var account = await OwnAccountAsync(companyId, userId, cancellationToken);
@@ -87,9 +87,9 @@ public sealed class CustomProposalService(ICustomPlanRequestRepository customPla
     }
 
     /// <summary>Crea una orden desde una propuesta aceptada, sin activar la suscripción.</summary>
-    public async Task<ApiResponse<SubscriptionOrderDetail>> CreateOrderAsync(int companyId, Guid userId, Guid proposalId, Guid password, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<SubscriptionOrderDetail>> CreateOrderAsync(int companyId, Guid userId, Guid proposalId, Guid idempotencyKey, CancellationToken cancellationToken = default)
     {
-        if (proposalId == Guid.Empty || password == Guid.Empty)
+        if (proposalId == Guid.Empty || idempotencyKey == Guid.Empty)
         {
             return ApiResponse<SubscriptionOrderDetail>.Invalid("idempotencyKey", AppResponseMessages.BusinessErrors.Validation115, AppResponseCodes.Messages.BusinessErrors.Validation115);
         }
@@ -100,7 +100,7 @@ public sealed class CustomProposalService(ICustomPlanRequestRepository customPla
             return ApiResponse<SubscriptionOrderDetail>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden041, AppResponseCodes.Messages.BusinessErrors.Forbidden041);
         }
 
-        var order = await customPlanRequestRepository.CreateOrderAsync(account.Value, proposalId, userId, password, clock.GetUtcNow().UtcDateTime, cancellationToken);
+        var order = await customPlanRequestRepository.CreateOrderAsync(account.Value, proposalId, userId, idempotencyKey, clock.GetUtcNow().UtcDateTime, cancellationToken);
         if (order is null)
         {
             return ApiResponse<SubscriptionOrderDetail>.Conflict(AppResponseMessages.BusinessErrors.Conflict139, AppResponseCodes.Messages.BusinessErrors.Conflict139);

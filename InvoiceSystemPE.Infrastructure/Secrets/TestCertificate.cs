@@ -26,8 +26,8 @@ public static class TestCertificate
         name.AddOrganizationalUnitName(ruc);
         name.AddCommonName($"PRUEBA {ruc}");
 
-        using var password = RSA.Create(2048);
-        var request = new CertificateRequest(name.Build(), password, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest(name.Build(), rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation, critical: true));
 
         var now = DateTimeOffset.UtcNow;

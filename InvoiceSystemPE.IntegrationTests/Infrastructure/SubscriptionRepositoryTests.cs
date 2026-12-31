@@ -20,7 +20,7 @@ public class SubscriptionRepositoryTests
     /// <summary>Una creación concurrente nunca deja claves activas tras desactivar la empresa.</summary>
     [Test]
     [Explicit("Requiere SQL Server LocalDB y crea una base temporal aislada.")]
-    public async Task Creation_of_password_and_deactivation_coordinate_in_sql()
+    public async Task Api_key_creation_and_deactivation_coordinate_in_sql()
     {
         var name = $"InvoiceSystemPE_Test_{Guid.NewGuid():N}";
         var text = $"Server=(localdb)\\MSSQLLocalDB;Database={name};Integrated Security=true;TrustServerCertificate=true";
@@ -68,9 +68,9 @@ public class SubscriptionRepositoryTests
         var otherPerson = User(101, "otro@ejemplo.pe");
         var company = Company(10, account.Id, "20111111111");
         var otherCompany = Company(11, account.Id, "20222222222");
-        var password = new ApiKey { AccountId = account.Id, CompanyId = company.Id, Prefix = "own", KeyHash = "hash" };
-        var otherPassword = new ApiKey { AccountId = account.Id, CompanyId = otherCompany.Id, Prefix = "otra", KeyHash = "hash" };
-        context.AddRange(account, owner, otherPerson, company, otherCompany, password, otherPassword, new AccountUser { Account = account, User = owner, IsOwner = true });
+        var apiKey = new ApiKey { AccountId = account.Id, CompanyId = company.Id, Prefix = "own", KeyHash = "hash" };
+        var otherApiKey = new ApiKey { AccountId = account.Id, CompanyId = otherCompany.Id, Prefix = "otra", KeyHash = "hash" };
+        context.AddRange(account, owner, otherPerson, company, otherCompany, apiKey, otherApiKey, new AccountUser { Account = account, User = owner, IsOwner = true });
         await context.SaveChangesAsync();
         var repo = new CompanyRepository(context);
 
@@ -82,8 +82,8 @@ public class SubscriptionRepositoryTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(company.Active, Is.False);
-            Assert.That(password.Revoked, Is.True);
-            Assert.That(otherPassword.Revoked, Is.False);
+            Assert.That(apiKey.Revoked, Is.True);
+            Assert.That(otherApiKey.Revoked, Is.False);
             Assert.That(await context.Audits.CountAsync(x => x.Action == "company.deactivate" && x.UserId == owner.Id), Is.EqualTo(1));
         }
     }

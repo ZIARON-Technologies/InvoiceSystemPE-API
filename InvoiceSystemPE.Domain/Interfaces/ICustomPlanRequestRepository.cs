@@ -28,7 +28,7 @@ public interface ICustomPlanRequestRepository
     Task<CustomPlanProposal> AcceptProposalAsync(int accountId, Guid proposalId, Guid userId, DateTime now, CancellationToken cancellationToken = default);
 
     /// <summary>Registra una orden idempotente desde una propuesta aceptada de una cuenta en prueba.</summary>
-    Task<SubscriptionOrder> CreateOrderAsync(int accountId, Guid proposalId, Guid userId, Guid password, DateTime now, CancellationToken cancellationToken = default);
+    Task<SubscriptionOrder> CreateOrderAsync(int accountId, Guid proposalId, Guid userId, Guid idempotencyKey, DateTime now, CancellationToken cancellationToken = default);
 
     /// <summary>Crea una orden inmediata tras recalcular el desglose confirmado bajo bloqueo.</summary>
     Task<SubscriptionOrder> CreateImmediateOrderAsync(ImmediateCustomOrderRequest request, DateTime now, CancellationToken cancellationToken = default);

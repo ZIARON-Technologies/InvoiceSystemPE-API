@@ -39,15 +39,15 @@ public sealed partial class ApiKeyAuthenticationHandler(IOptionsMonitor<Authenti
         {
             return AuthenticateResult.Fail(AppResponseMessages.AccessMessages.Message001);
         }
-        var password = values.ToString().Trim();
-        var parts = password.Split('_', 4, StringSplitOptions.RemoveEmptyEntries);
+        var key = values.ToString().Trim();
+        var parts = key.Split('_', 4, StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length != 4 || parts[0] != "isp" || (parts[1] != "test" && parts[1] != "live") || !ValidPrefix().IsMatch(parts[2]))
         {
             return AuthenticateResult.Fail(AppResponseMessages.AccessMessages.Message001);
         }
         var environment = parts[1] == "live" ? ApiKeyEnvironment.Production : ApiKeyEnvironment.Test;
         var candidates = await db.ApiKeys.Where(k => k.Prefix == parts[2] && k.Environment == environment && !k.Revoked).ToListAsync(Context.RequestAborted);
-        var apiKey = candidates.FirstOrDefault(k => hasher.Verify(k.KeyHash, password));
+        var apiKey = candidates.FirstOrDefault(k => hasher.Verify(k.KeyHash, key));
         if (apiKey is null || apiKey.Expires is { } expires && expires <= DateTime.UtcNow)
         {
             return AuthenticateResult.Fail(AppResponseMessages.AccessMessages.Message002);

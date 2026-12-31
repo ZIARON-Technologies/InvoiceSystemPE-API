@@ -55,7 +55,7 @@ public sealed class CustomPlanRequestService(ICompanyRepository companyRepositor
     {
         if (beforeOf < 0 || limit is < 1 or > 100)
         {
-            return ApiResponse<IReadOnlyList<CustomPlanRequestDetail>>.Invalid("paginacion", AppResponseMessages.BusinessErrors.Validation124, AppResponseCodes.Messages.BusinessErrors.Validation124);
+            return ApiResponse<IReadOnlyList<CustomPlanRequestDetail>>.Invalid("pagination", AppResponseMessages.BusinessErrors.Validation124, AppResponseCodes.Messages.BusinessErrors.Validation124);
         }
 
         var account = await OwnAccountAsync(companyId, userId, cancellationToken);

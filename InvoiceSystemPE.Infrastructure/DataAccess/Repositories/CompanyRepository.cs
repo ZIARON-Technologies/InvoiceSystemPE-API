@@ -37,14 +37,14 @@ public sealed class CompanyRepository(AppDbContext db) : ICompanyRepository
                 return false;
             }
 
-            var passwords = await db.ApiKeys.Where(x => x.CompanyId == companyId && !x.Revoked).ToListAsync(cancellationToken);
-            foreach (var password in passwords)
+            var apiKeys = await db.ApiKeys.Where(x => x.CompanyId == companyId && !x.Revoked).ToListAsync(cancellationToken);
+            foreach (var apiKey in apiKeys)
             {
-                password.Revoked = true;
+                apiKey.Revoked = true;
             }
 
             company.Active = false;
-            db.Audits.Add(new AuditLog { AccountId = accountId.Value, CompanyId = company.Id, UserId = owner.UserId, Action = AuditActions.DeactivatedCompany, Entity = nameof(Company), EntityId = company.PublicId.ToString(), Detail = System.Text.Json.JsonSerializer.Serialize(new { RevokedIntegrations = passwords.Count }), Date = now });
+            db.Audits.Add(new AuditLog { AccountId = accountId.Value, CompanyId = company.Id, UserId = owner.UserId, Action = AuditActions.DeactivatedCompany, Entity = nameof(Company), EntityId = company.PublicId.ToString(), Detail = System.Text.Json.JsonSerializer.Serialize(new { RevokedIntegrations = apiKeys.Count }), Date = now });
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }, cancellationToken);

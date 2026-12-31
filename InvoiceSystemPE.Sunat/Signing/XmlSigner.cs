@@ -52,7 +52,7 @@ public static class XmlSigner
         ArgumentNullException.ThrowIfNull(certificate);
         ArgumentException.ThrowIfNullOrWhiteSpace(idSignature);
 
-        using var password = certificate.GetRSAPrivateKey()
+        using var key = certificate.GetRSAPrivateKey()
             ?? throw new ArgumentException(AppResponseMessages.TechnicalErrors.Message115, nameof(certificate));
 
         // XmlDocument conserva los espacios tal cual: la firma se calcula sobre el texto exacto que se enviará.
@@ -64,7 +64,7 @@ public static class XmlSigner
 
         var (signatureMethod, methodSummary) = Algorithms(algorithm);
 
-        var signature = new SignedXml(xml) { SigningKey = password };
+        var signature = new SignedXml(xml) { SigningKey = key };
         signature.Signature.Id = idSignature;
         signature.SignedInfo.CanonicalizationMethod = SignedXml.XmlDsigC14NTransformUrl;
         signature.SignedInfo.SignatureMethod = signatureMethod;

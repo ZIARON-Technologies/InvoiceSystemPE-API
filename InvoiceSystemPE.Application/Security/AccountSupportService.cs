@@ -62,7 +62,7 @@ public sealed class AccountSupportService(
             await accountSecurityRepository.InvalidateCodesAsync(user.Id, VerificationCodePurpose.PasswordRecovery, now, cancellationToken);
             await userRepository.RevokeTokensAsync(user.Id, now, RevocationReason.Security, cancellationToken: cancellationToken);
             await userRepository.SaveChangesAsync(cancellationToken);
-            await notices.RegisterAsync(user, AuditActions.ResetAccess, now, $"{{\"origen\":\"soporte\",\"ticket\":\"{reference}\"}}", cancellationToken);
+            await notices.RegisterAsync(user, AuditActions.ResetAccess, now, $"{{\"source\":\"support\",\"ticket\":\"{reference}\"}}", cancellationToken);
 
             return ApiResponse<ResetAccess>.Ok(new ResetAccess(temporaryPassword, verificationHad));
         }, cancellationToken);

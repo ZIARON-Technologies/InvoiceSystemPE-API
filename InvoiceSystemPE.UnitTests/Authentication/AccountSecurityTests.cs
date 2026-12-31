@@ -147,7 +147,7 @@ public class AccountSecurityTests
     public async Task Reauthenticate_with_verification_asks_the_code()
     {
         var settings = (await _account.StartSettingsAsync(_user.PublicId)).Value;
-        var secret = settings.ManualPassword.Replace(" ", "");
+        var secret = settings.ManualKey.Replace(" ", "");
         var codes = (await _account.ConfirmSettingsAsync(_user.PublicId, new MfaCodeRequest(Totp.CalculateCode(secret, _clock.Now)))).Value.Codes;
 
         var withoutCode = await _authentication.ReauthenticateAsync(_user.PublicId, Guid.NewGuid(), null, new ReauthenticationRequest(Password, null));
@@ -169,7 +169,7 @@ public class AccountSecurityTests
         await _authentication.SignInAsync(new SignInCommand(Email, Password), Firefox);
         _clock.Now = _clock.Now.AddMinutes(1);
         var settings = (await _account.StartSettingsAsync(_user.PublicId)).Value;
-        await _account.ConfirmSettingsAsync(_user.PublicId, new MfaCodeRequest(Totp.CalculateCode(settings.ManualPassword.Replace(" ", ""), _clock.Now)));
+        await _account.ConfirmSettingsAsync(_user.PublicId, new MfaCodeRequest(Totp.CalculateCode(settings.ManualKey.Replace(" ", ""), _clock.Now)));
 
         var notices = _email.Sent.OfType<SecurityNoticeEmail>().Select(a => a.Type).ToList();
         var activity = (await _account.ActivityAsync(_user.PublicId)).Value;
@@ -224,7 +224,7 @@ public class AccountSecurityTests
         var verified = await _account.VerifyPhoneAsync(_user.PublicId, new MfaCodeRequest(SimulatedVerification.ValidCode));
 
         var settings = (await _account.StartSettingsAsync(_user.PublicId)).Value;
-        await _account.ConfirmSettingsAsync(_user.PublicId, new MfaCodeRequest(Totp.CalculateCode(settings.ManualPassword.Replace(" ", ""), _clock.Now)));
+        await _account.ConfirmSettingsAsync(_user.PublicId, new MfaCodeRequest(Totp.CalculateCode(settings.ManualKey.Replace(" ", ""), _clock.Now)));
         var step1 = await _authentication.SignInAsync(new SignInCommand(Email, Password), Chrome);
         var withoutRequest = await _authentication.VerifySecondFactorAsync(new SecondFactorCommand(step1.Challenge.Challenge, SimulatedVerification.ValidCode), Chrome);
         var step1b = await _authentication.SignInAsync(new SignInCommand(Email, Password), Chrome);

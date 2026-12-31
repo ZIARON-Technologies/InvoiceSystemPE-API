@@ -64,15 +64,15 @@ public sealed class SensitiveDataProcessor(bool includeSqlText) : BaseProcessor<
         }
 
         var review = data.TagObjects.ToList();
-        foreach (var (password, value) in review)
+        foreach (var (tagName, value) in review)
         {
-            if (ForbiddenPrefixes.Any(p => password.StartsWith(p, StringComparison.Ordinal)))
+            if (ForbiddenPrefixes.Any(p => tagName.StartsWith(p, StringComparison.Ordinal)))
             {
-                data.SetTag(password, null);
+                data.SetTag(tagName, null);
             }
             else if (value is string text && SeemsToken(text))
             {
-                data.SetTag(password, "[oculto]");
+                data.SetTag(tagName, "[oculto]");
             }
         }
 

@@ -33,7 +33,7 @@ public sealed class PlatformCustomPlanRequestService(ICustomPlanRequestRepositor
     {
         if (beforeOf < 0 || limit is < 1 or > 100)
         {
-            return ApiResponse<IReadOnlyList<PlatformCustomPlanRequest>>.Invalid("paginacion", AppResponseMessages.BusinessErrors.Validation124, AppResponseCodes.Messages.BusinessErrors.Validation124);
+            return ApiResponse<IReadOnlyList<PlatformCustomPlanRequest>>.Invalid("pagination", AppResponseMessages.BusinessErrors.Validation124, AppResponseCodes.Messages.BusinessErrors.Validation124);
         }
 
         var operatorName = await userRepository.GetByPublicIdAsync(operatorId, cancellationToken);
@@ -51,7 +51,7 @@ public sealed class PlatformCustomPlanRequestService(ICustomPlanRequestRepositor
             var status = (x.WithdrawnAt, x.ClosedAt, current) switch
             {
                 (not null, _, _) => "withdrawn",
-                (_, not null, _) => "cerrada",
+                (_, not null, _) => "closed",
                 (_, _, null) => "pending",
                 (_, _, { AcceptedAt: not null }) => "accepted",
                 (_, _, var proposal) when proposal.ExpiresAt <= now => "expired",

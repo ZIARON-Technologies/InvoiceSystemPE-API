@@ -69,7 +69,7 @@ public sealed partial class ApiResponse<T>
     public static ApiResponse<T> ReauthenticationInvalid(AuthenticationErrorKind error)
     {
         var isSecondFactor = error == AuthenticationErrorKind.InvalidSecondFactor;
-        var response = Invalid(isSecondFactor ? "code" : "clave",
+        var response = Invalid(isSecondFactor ? "code" : "password",
             isSecondFactor ? AppResponseMessages.ControllerValidation.Message001 : AppResponseMessages.ControllerValidation.Message004,
             isSecondFactor ? AppResponseCodes.Messages.ControllerValidation.Message001 : AppResponseCodes.Messages.ControllerValidation.Message004);
         response.AuthenticationError = error;

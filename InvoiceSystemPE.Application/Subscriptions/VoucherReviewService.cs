@@ -106,7 +106,7 @@ public sealed class VoucherReviewService(ITransferVoucherRepository transferVouc
     {
         if (pageNumber < 1 || size is < 1 or > 100 || (long)(pageNumber - 1) * size > int.MaxValue)
         {
-            return ApiResponse<Page<VoucherReview>>.Invalid("paginacion", AppResponseMessages.BusinessErrors.Validation100, AppResponseCodes.Messages.BusinessErrors.Validation100);
+            return ApiResponse<Page<VoucherReview>>.Invalid("pagination", AppResponseMessages.BusinessErrors.Validation100, AppResponseCodes.Messages.BusinessErrors.Validation100);
         }
 
         var operatorName = await userRepository.GetByPublicIdAsync(operatorId, cancellationToken);

@@ -28,7 +28,7 @@ public sealed class ApiKeyEnvironmentTests
     /// <summary>El uso de la clave se confirma en SQL y la revocación impide la siguiente solicitud.</summary>
     [Test]
     [Explicit("Requiere SQL Server LocalDB y crea una base temporal aislada.")]
-    public async Task Password_revoked_leaves_of_work_in_sql()
+    public async Task Revoked_key_stops_working_in_sql()
     {
         var name = $"InvoiceSystemPE_Test_{Guid.NewGuid():N}";
         var text = $"Server=(localdb)\\MSSQLLocalDB;Database={name};Integrated Security=true;TrustServerCertificate=true";
@@ -52,11 +52,11 @@ public sealed class ApiKeyEnvironmentTests
             var account = new Account { Name = "Cuenta", ContactEmail = "cuenta@example.invalid", Active = true };
             var company = new Company { Account = account, Ruc = "20131312955", LegalName = "Empresa", Address = "Dirección", Department = "Lima", Province = "Lima", District = "Lima", Ubigeo = "150101", Environment = SunatEnvironment.Beta, Active = true };
             var plan = await db.Plans.SingleAsync(x => x.Code == "PRO");
-            var password = "isp_test_abcdef1234_clave-ficticia-para-prueba";
-            var apiKey = new ApiKey { Account = account, Company = company, Name = "Integración", Prefix = "abcdef1234", KeyHash = hasher.Generate(password), Environment = ApiKeyEnvironment.Test, AllowsQuery = true };
+            var key = "isp_test_abcdef1234_clave-ficticia-para-prueba";
+            var apiKey = new ApiKey { Account = account, Company = company, Name = "Integración", Prefix = "abcdef1234", KeyHash = hasher.Generate(key), Environment = ApiKeyEnvironment.Test, AllowsQuery = true };
             db.AddRange(apiKey, new Subscription { Account = account, Plan = plan, Status = SubscriptionStatus.Active, StartDate = DateTime.UtcNow.AddDays(-1), EndDate = DateTime.UtcNow.AddDays(1) });
             await db.SaveChangesAsync();
-            client.DefaultRequestHeaders.Add("X-Api-Key", password);
+            client.DefaultRequestHeaders.Add("X-Api-Key", key);
             using (Assert.EnterMultipleScope())
             {
                 Assert.That((await client.GetAsync($"/api/v1/documents/{Guid.NewGuid()}")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
@@ -109,10 +109,10 @@ public sealed class ApiKeyEnvironmentTests
         }
 
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        async Task<HttpResponseMessage> Query(string password)
+        async Task<HttpResponseMessage> Query(string key)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/documents/{Guid.NewGuid()}");
-            request.Headers.Add("X-Api-Key", password);
+            request.Headers.Add("X-Api-Key", key);
             return await client.SendAsync(request);
         }
 
@@ -207,7 +207,7 @@ public sealed class ApiKeyEnvironmentTests
             });
         });
 
-        var password = "isp_test_abcdef1234_clave_ficticia-para-prueba";
+        var key = "isp_test_abcdef1234_clave_ficticia-para-prueba";
         var own = Guid.NewGuid();
         var foreign = Guid.NewGuid();
         var despatchAdviceData = new DespatchAdviceData { Type = DespatchAdviceType.Sender, Series = "T001", IdempotencyKey = "despatch-request" };
@@ -222,7 +222,7 @@ public sealed class ApiKeyEnvironmentTests
                 new Company { Id = 2, Account = account, AccountId = 1, Ruc = "20131312956", LegalName = "Empresa 2", Address = "Dirección", Department = "Lima", Province = "Lima", District = "Lima", Ubigeo = "150101", Environment = SunatEnvironment.Beta, Active = true });
             db.Plans.Add(new SubscriptionPlan { Id = 1, Code = "PRO", Name = "Pro", Description = "Prueba", AllowsApi = true });
             db.Subscriptions.Add(new Subscription { AccountId = 1, PlanId = 1, Status = SubscriptionStatus.Active, StartDate = DateTime.UtcNow.AddDays(-1), EndDate = DateTime.UtcNow.AddDays(1) });
-            db.ApiKeys.Add(new ApiKey { AccountId = 1, CompanyId = 1, Name = "Integración", Prefix = "abcdef1234", KeyHash = hasher.Generate(password), Environment = ApiKeyEnvironment.Test, AllowsQuery = true, AllowsIssuance = true });
+            db.ApiKeys.Add(new ApiKey { AccountId = 1, CompanyId = 1, Name = "Integración", Prefix = "abcdef1234", KeyHash = hasher.Generate(key), Environment = ApiKeyEnvironment.Test, AllowsQuery = true, AllowsIssuance = true });
             db.Documents.AddRange(
                 new Document { PublicId = own, CompanyId = 1, DocumentType = "01", Series = "F001", Number = 1, CustomerDocumentType = "6", CustomerDocumentNumber = "20131312955", CustomerName = "Customer", AmountInWords = "CERO SOLES", XmlPath = "own.xml", CdrPath = "own.zip" },
                 new Document { PublicId = foreign, CompanyId = 2, DocumentType = "01", Series = "F001", Number = 1, CustomerDocumentType = "6", CustomerDocumentNumber = "20131312955", CustomerName = "Customer", AmountInWords = "CERO SOLES", XmlPath = "foreign.xml", CdrPath = "foreign.zip" });
@@ -231,19 +231,19 @@ public sealed class ApiKeyEnvironmentTests
         }
 
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        client.DefaultRequestHeaders.Add("X-Api-Key", password);
+        client.DefaultRequestHeaders.Add("X-Api-Key", key);
         using var ownResponse = await client.GetAsync($"/api/v1/documents/{own}{resource}");
         using var foreignResponse = await client.GetAsync($"/api/v1/documents/{foreign}{resource}");
 
         using var duplicate = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/documents/{own}{resource}");
-        duplicate.Headers.TryAddWithoutValidation("X-Api-Key", [password, password]);
+        duplicate.Headers.TryAddWithoutValidation("X-Api-Key", [key, key]);
         using var duplicateResponse = await client.SendAsync(duplicate);
 
         using var oversized = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/documents/{own}{resource}");
         oversized.Headers.TryAddWithoutValidation("X-Api-Key", new string('a', 257));
         using var oversizedResponse = await client.SendAsync(oversized);
-        using var withoutDespatchAdvicePassword = await client.PostAsync("/api/v1/despatch-advices", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"));
-        var despatchAdviceError = await withoutDespatchAdvicePassword.Content.ReadAsStringAsync();
+        using var withoutDespatchAdviceKey = await client.PostAsync("/api/v1/despatch-advices", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"));
+        var despatchAdviceError = await withoutDespatchAdviceKey.Content.ReadAsStringAsync();
         using var jsonDespatchAdviceError = JsonDocument.Parse(despatchAdviceError);
         using var repeatedDespatchAdvice = await client.PostAsJsonAsync("/api/v1/despatch-advices", despatchAdviceData);
         using var differentDespatchAdvice = await client.PostAsJsonAsync("/api/v1/despatch-advices", despatchAdviceData with { Observations = "Datos distintos" });
@@ -252,8 +252,8 @@ public sealed class ApiKeyEnvironmentTests
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var key = await db.ApiKeys.SingleAsync();
-            key.AllowsIssuance = false;
+            var storedKey = await db.ApiKeys.SingleAsync();
+            storedKey.AllowsIssuance = false;
             await db.SaveChangesAsync();
         }
 
@@ -262,9 +262,9 @@ public sealed class ApiKeyEnvironmentTests
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var key = await db.ApiKeys.SingleAsync();
-            key.AllowsQuery = false;
-            key.AllowsIssuance = true;
+            var storedKey = await db.ApiKeys.SingleAsync();
+            storedKey.AllowsQuery = false;
+            storedKey.AllowsIssuance = true;
             await db.SaveChangesAsync();
         }
 
@@ -277,7 +277,7 @@ public sealed class ApiKeyEnvironmentTests
             Assert.That(foreignResponse.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That(duplicateResponse.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That(oversizedResponse.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
-            Assert.That(withoutDespatchAdvicePassword.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(withoutDespatchAdviceKey.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(despatchAdviceError, Does.Contain("idempotencyKey"));
             Assert.That(jsonDespatchAdviceError.RootElement.GetProperty("messageCode").GetString(), Is.EqualTo("Error.InvalidData"));
             Assert.That(jsonDespatchAdviceError.RootElement.GetProperty("messageCodes").GetProperty("idempotencyKey")[0].GetString(), Is.EqualTo("PublicApi.GuideIdempotencyRequired"));
@@ -300,7 +300,7 @@ public sealed class ApiKeyEnvironmentTests
     [TestCase(ApiKeyEnvironment.Production, SunatEnvironment.Production, true, true, HttpStatusCode.NotFound)]
     [TestCase(ApiKeyEnvironment.Test, SunatEnvironment.Beta, false, true, HttpStatusCode.Unauthorized)]
     [TestCase(ApiKeyEnvironment.Test, SunatEnvironment.Beta, true, false, HttpStatusCode.Unauthorized)]
-    public async Task Password_valid_against_its_company(ApiKeyEnvironment keyEnvironment, SunatEnvironment companyEnvironment, bool activeCompany, bool activeAccount, HttpStatusCode expected)
+    public async Task Key_is_valid_for_its_company(ApiKeyEnvironment keyEnvironment, SunatEnvironment companyEnvironment, bool activeCompany, bool activeAccount, HttpStatusCode expected)
     {
         var dataBase = $"apikey-{Guid.NewGuid()}";
         await using var factory = new WebApplicationFactory<WebAPI.Program>().WithWebHostBuilder(builder =>
@@ -313,8 +313,8 @@ public sealed class ApiKeyEnvironmentTests
             });
         });
 
-        var passwordType = keyEnvironment == ApiKeyEnvironment.Test ? "test" : "live";
-        var password = $"isp_{passwordType}_abcdef1234_clave-ficticia-para-prueba";
+        var keyType = keyEnvironment == ApiKeyEnvironment.Test ? "test" : "live";
+        var key = $"isp_{keyType}_abcdef1234_clave-ficticia-para-prueba";
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -326,12 +326,12 @@ public sealed class ApiKeyEnvironmentTests
             db.Companies.Add(company);
             db.Plans.Add(plan);
             db.Subscriptions.Add(new Subscription { AccountId = 1, PlanId = 1, Status = SubscriptionStatus.Active, StartDate = DateTime.UtcNow.AddDays(-1), EndDate = DateTime.UtcNow.AddDays(1) });
-            db.ApiKeys.Add(new ApiKey { AccountId = 1, CompanyId = 1, Name = "Integración", Prefix = "abcdef1234", KeyHash = hasher.Generate(password), Environment = keyEnvironment, AllowsQuery = true, AllowsIssuance = true });
+            db.ApiKeys.Add(new ApiKey { AccountId = 1, CompanyId = 1, Name = "Integración", Prefix = "abcdef1234", KeyHash = hasher.Generate(key), Environment = keyEnvironment, AllowsQuery = true, AllowsIssuance = true });
             await db.SaveChangesAsync();
         }
 
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        client.DefaultRequestHeaders.Add("X-Api-Key", password);
+        client.DefaultRequestHeaders.Add("X-Api-Key", key);
         using var response = await client.GetAsync($"/api/v1/documents/{Guid.NewGuid()}");
 
         Assert.That(response.StatusCode, Is.EqualTo(expected));

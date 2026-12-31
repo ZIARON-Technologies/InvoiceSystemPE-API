@@ -19,7 +19,7 @@ public sealed class IzipaySignatureTests
         {
             Assert.That(IzipaySignature.Verify(payload, signature, "key"), Is.True);
             Assert.That(IzipaySignature.Verify(payload + " ", signature, "key"), Is.False);
-            Assert.That(IzipaySignature.Verify(payload, signature, "other-password"), Is.False);
+            Assert.That(IzipaySignature.Verify(payload, signature, "other-key"), Is.False);
             Assert.That(IzipaySignature.Verify(payload, new string('A', 44), "key"), Is.False);
             Assert.That(IzipaySignature.Verify(payload, "invalid", "key"), Is.False);
             Assert.That(IzipaySignature.Verify(payload, signature, null), Is.False);
@@ -30,22 +30,22 @@ public sealed class IzipaySignatureTests
     [Test]
     public void Correlates_the_data_of_payload_signed()
     {
-        const string password = "fake-key";
+        const string key = "fake-key";
         const string payload = "{\"code\":\"00\",\"transactionId\":\"transaccion-1\",\"response\":{\"merchant\":{\"merchantCode\":\"comercio-1\"},\"order\":[{\"orderNumber\":\"orden-1\",\"currency\":\"PEN\",\"amount\":\"39.00\"}]}}";
-        var signature = Convert.ToBase64String(HMACSHA256.HashData(Encoding.UTF8.GetBytes(password), Encoding.UTF8.GetBytes(payload)));
+        var signature = Convert.ToBase64String(HMACSHA256.HashData(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(payload)));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, password, "transaccion-1", "comercio-1", "orden-1", "PEN", 39m), Is.True);
-            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, password, "otra", "comercio-1", "orden-1", "PEN", 39m), Is.False);
-            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, password, "transaccion-1", "otro", "orden-1", "PEN", 39m), Is.False);
-            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, password, "transaccion-1", "comercio-1", "otra", "PEN", 39m), Is.False);
-            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, password, "transaccion-1", "comercio-1", "orden-1", "USD", 39m), Is.False);
-            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, password, "transaccion-1", "comercio-1", "orden-1", "PEN", 40m), Is.False);
-            Assert.That(IzipaySignature.MatchesWithOperation(payload + " ", signature, password, "transaccion-1", "comercio-1", "orden-1", "PEN", 39m), Is.False);
+            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, key, "transaccion-1", "comercio-1", "orden-1", "PEN", 39m), Is.True);
+            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, key, "otra", "comercio-1", "orden-1", "PEN", 39m), Is.False);
+            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, key, "transaccion-1", "otro", "orden-1", "PEN", 39m), Is.False);
+            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, key, "transaccion-1", "comercio-1", "otra", "PEN", 39m), Is.False);
+            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, key, "transaccion-1", "comercio-1", "orden-1", "USD", 39m), Is.False);
+            Assert.That(IzipaySignature.MatchesWithOperation(payload, signature, key, "transaccion-1", "comercio-1", "orden-1", "PEN", 40m), Is.False);
+            Assert.That(IzipaySignature.MatchesWithOperation(payload + " ", signature, key, "transaccion-1", "comercio-1", "orden-1", "PEN", 39m), Is.False);
         }
         var duplicate = payload.Replace("\"amount\":\"39.00\"", "\"amount\":\"100.00\",\"amount\":\"39.00\"");
-        var duplicateSignature = Convert.ToBase64String(HMACSHA256.HashData(Encoding.UTF8.GetBytes(password), Encoding.UTF8.GetBytes(duplicate)));
-        Assert.That(IzipaySignature.MatchesWithOperation(duplicate, duplicateSignature, password, "transaccion-1", "comercio-1", "orden-1", "PEN", 39m), Is.False);
+        var duplicateSignature = Convert.ToBase64String(HMACSHA256.HashData(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(duplicate)));
+        Assert.That(IzipaySignature.MatchesWithOperation(duplicate, duplicateSignature, key, "transaccion-1", "comercio-1", "orden-1", "PEN", 39m), Is.False);
     }
 }

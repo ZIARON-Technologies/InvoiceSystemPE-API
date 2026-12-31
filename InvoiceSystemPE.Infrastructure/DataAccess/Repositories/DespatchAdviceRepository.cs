@@ -58,7 +58,7 @@ public sealed class DespatchAdviceRepository(AppDbContext db) : IDespatchAdviceR
     }
 
     /// <summary>Guía de la empresa activa registrada con esa clave de idempotencia, o null.</summary>
-    public Task<DespatchAdvice> GetByPasswordAsync(string idempotencyKey, CancellationToken cancellationToken = default)
+    public Task<DespatchAdvice> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
     {
         return db.DespatchAdvices.Include(x => x.Items).Include(x => x.Documents).AsSplitQuery().FirstOrDefaultAsync(x => x.IdempotencyKey == idempotencyKey, cancellationToken);
     }

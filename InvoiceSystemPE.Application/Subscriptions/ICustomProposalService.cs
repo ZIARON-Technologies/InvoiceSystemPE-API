@@ -18,7 +18,7 @@ public interface ICustomProposalService
     Task<ApiResponse<CustomProposalDetail>> AcceptAsync(int companyId, Guid userId, Guid proposalId, bool accepts, CancellationToken cancellationToken = default);
 
     /// <summary>Crea una orden desde una propuesta aceptada, sin activar la suscripción.</summary>
-    Task<ApiResponse<SubscriptionOrderDetail>> CreateOrderAsync(int companyId, Guid userId, Guid proposalId, Guid password, CancellationToken cancellationToken = default);
+    Task<ApiResponse<SubscriptionOrderDetail>> CreateOrderAsync(int companyId, Guid userId, Guid proposalId, Guid idempotencyKey, CancellationToken cancellationToken = default);
 
     /// <summary>Crea una orden inmediata tras confirmar y recalcular la cotización.</summary>
     Task<ApiResponse<SubscriptionOrderDetail>> CreateImmediateOrderAsync(int companyId, Guid userId, CustomImmediateOrderInput input, CancellationToken cancellationToken = default);

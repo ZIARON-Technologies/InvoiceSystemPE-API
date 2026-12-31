@@ -47,7 +47,7 @@ public sealed class IzipayNotificationProcessor(IIzipayNotificationChecker check
         var data = checker.Verify(notification.PayloadHttp, notification.Signature);
         if (data is null || data.Transaction != header)
         {
-            Common.Observability.SystemTelemetry.PaymentNotifications.Add(1, new KeyValuePair<string, object>("pasarela", "izipay"), new KeyValuePair<string, object>("resultado", "invalid-signature"));
+            Common.Observability.SystemTelemetry.PaymentNotifications.Add(1, new KeyValuePair<string, object>("gateway", "izipay"), new KeyValuePair<string, object>("result", "invalid-signature"));
             return ApiResponse<bool>.Invalid("signature", AppResponseMessages.BusinessErrors.Validation111, AppResponseCodes.Messages.BusinessErrors.Validation111);
         }
 
@@ -101,7 +101,7 @@ public sealed class IzipayNotificationProcessor(IIzipayNotificationChecker check
 
         if (previous is null)
         {
-            var reason = period is null ? "no-period" : "aplicado";
+            var reason = period is null ? "no-period" : "applied";
             if (payment.RequiredReview)
             {
                 reason = "revision";
@@ -125,7 +125,7 @@ public sealed class IzipayNotificationProcessor(IIzipayNotificationChecker check
     private Task AuditAsync(int? accountId, string transaction, string result, string reason, CancellationToken cancellationToken)
     {
         var type = reason.Split(':')[0];
-        Common.Observability.SystemTelemetry.PaymentNotifications.Add(1, new KeyValuePair<string, object>("pasarela", "izipay"), new KeyValuePair<string, object>("resultado", type));
+        Common.Observability.SystemTelemetry.PaymentNotifications.Add(1, new KeyValuePair<string, object>("gateway", "izipay"), new KeyValuePair<string, object>("result", type));
         return audit.RegisterAsync(new AuditLog
         {
             Action = AuditActions.NotifiedIzipayPayment,

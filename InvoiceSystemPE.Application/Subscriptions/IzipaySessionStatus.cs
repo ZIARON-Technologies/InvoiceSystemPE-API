@@ -1,7 +1,7 @@
 namespace InvoiceSystemPE.Application.Subscriptions;
 
 /// <summary>Estado del intento Izipay de una orden, sin token ni datos del proveedor.</summary>
-/// <param name="Status">preparando, preparado, unknown-result, closed-without-payment, payment-recorded o in-review.</param>
+/// <param name="Status">preparing, prepared, unknown-result, closed-without-payment, payment-recorded o in-review.</param>
 /// <param name="Transaction">Identificador de transacción del comercio.</param>
 /// <param name="OrderNumber">Número de orden enviado a Izipay.</param>
 /// <param name="SessionExpiresAt">Vencimiento UTC de la sesión.</param>

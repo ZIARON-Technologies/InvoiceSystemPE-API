@@ -354,10 +354,10 @@ public class IssuanceTests
     /// <summary>
     /// Ejecuta la operación correspondiente.
     /// </summary>
-    /// <param name="password">Valor de entrada 'password'.</param>
+    /// <param name="idempotencyKey">Clave de idempotencia (opcional).</param>
     /// <param name="sendNow">Valor de entrada 'sendNow'.</param>
     /// <returns>El resultado de la operación.</returns>
-    private static object Invoice(string password = null, bool sendNow = true)
+    private static object Invoice(string idempotencyKey = null, bool sendNow = true)
     {
         return new
         {
@@ -370,7 +370,7 @@ public class IssuanceTests
                 name = "Cliente Uno S.A.C."
             },
             items = new[] { new { description = "Pollo a la brasa", quantity = 2, unitPrice = 59.00 } },
-            idempotencyKey = password,
+            idempotencyKey,
             sendNow
         }
         ;

@@ -244,7 +244,7 @@ public sealed class CustomPlanRequestRepository(AppDbContext db) : ICustomPlanRe
     }
 
     /// <summary>Registra una orden idempotente desde una propuesta aceptada de una cuenta en prueba.</summary>
-    public async Task<SubscriptionOrder> CreateOrderAsync(int accountId, Guid proposalId, Guid userId, Guid password, DateTime now, CancellationToken cancellationToken = default)
+    public async Task<SubscriptionOrder> CreateOrderAsync(int accountId, Guid proposalId, Guid userId, Guid idempotencyKey, DateTime now, CancellationToken cancellationToken = default)
     {
         if (db.Database.IsRelational() && !db.Database.IsSqlServer())
         {
@@ -262,7 +262,7 @@ public sealed class CustomPlanRequestRepository(AppDbContext db) : ICustomPlanRe
             return null;
         }
 
-        var previous = await db.Set<SubscriptionOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.AccountId == accountId && x.IdempotencyKey == password, cancellationToken);
+        var previous = await db.Set<SubscriptionOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.AccountId == accountId && x.IdempotencyKey == idempotencyKey, cancellationToken);
         if (previous is not null)
         {
             return previous.CustomProposalId == proposal.Id ? previous : null;
@@ -278,7 +278,7 @@ public sealed class CustomPlanRequestRepository(AppDbContext db) : ICustomPlanRe
             return null;
         }
 
-        var order = new SubscriptionOrder { AccountId = accountId, PlanId = proposal.BasePlanId, CustomProposalId = proposal.Id, PlanCode = proposal.BasePlanCode, PlanName = proposal.BasePlanName, Cycle = proposal.Cycle.ToString(), Amount = proposal.Price, MaxCompanies = proposal.MaxCompanies, MaxUsers = proposal.MaxUsers, MaxMonthlyDocuments = proposal.MaxDocuments, AllowsApi = proposal.AllowsApi, IdempotencyKey = password, CreatedAt = now };
+        var order = new SubscriptionOrder { AccountId = accountId, PlanId = proposal.BasePlanId, CustomProposalId = proposal.Id, PlanCode = proposal.BasePlanCode, PlanName = proposal.BasePlanName, Cycle = proposal.Cycle.ToString(), Amount = proposal.Price, MaxCompanies = proposal.MaxCompanies, MaxUsers = proposal.MaxUsers, MaxMonthlyDocuments = proposal.MaxDocuments, AllowsApi = proposal.AllowsApi, IdempotencyKey = idempotencyKey, CreatedAt = now };
         if (onFinish)
         {
             order.SourcePeriodId = source.Id;
@@ -323,7 +323,7 @@ public sealed class CustomPlanRequestRepository(AppDbContext db) : ICustomPlanRe
             return null;
         }
 
-        var previous = await db.Set<SubscriptionOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.AccountId == request.AccountId && x.IdempotencyKey == request.Password, cancellationToken);
+        var previous = await db.Set<SubscriptionOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.AccountId == request.AccountId && x.IdempotencyKey == request.IdempotencyKey, cancellationToken);
         if (previous is not null)
         {
             return previous.CustomProposalId == proposal.Id && previous.ChangeOnFinish == false && previous.ProposedStart == request.QueriedAt && previous.ProposedEnd == request.PeriodEnd && previous.ProposedPeriodPrice == request.CyclePrice && previous.ProposedCredit == request.Credit && previous.ProposedCost == request.Cost && previous.Amount == request.Amount ? previous : null;
@@ -340,7 +340,7 @@ public sealed class CustomPlanRequestRepository(AppDbContext db) : ICustomPlanRe
             return null;
         }
 
-        var order = new SubscriptionOrder { AccountId = request.AccountId, PlanId = proposal.BasePlanId, CustomProposalId = proposal.Id, PlanCode = proposal.BasePlanCode, PlanName = proposal.BasePlanName, Cycle = proposal.Cycle.ToString(), Amount = request.Amount, MaxCompanies = proposal.MaxCompanies, MaxUsers = proposal.MaxUsers, MaxMonthlyDocuments = proposal.MaxDocuments, AllowsApi = proposal.AllowsApi, IdempotencyKey = request.Password, CreatedAt = now, SourcePeriodId = source.Id, ChangeOnFinish = false, ProposedStart = request.QueriedAt, ProposedEnd = source.End, ProposedCredit = request.Credit, ProposedCost = request.Cost, ProposedPeriodPrice = proposal.Price, QuoteExpiresAt = request.ExpiresAt < proposal.ExpiresAt ? request.ExpiresAt : proposal.ExpiresAt, ChangeAcceptedBy = request.UserId, ChangeAcceptedAt = now };
+        var order = new SubscriptionOrder { AccountId = request.AccountId, PlanId = proposal.BasePlanId, CustomProposalId = proposal.Id, PlanCode = proposal.BasePlanCode, PlanName = proposal.BasePlanName, Cycle = proposal.Cycle.ToString(), Amount = request.Amount, MaxCompanies = proposal.MaxCompanies, MaxUsers = proposal.MaxUsers, MaxMonthlyDocuments = proposal.MaxDocuments, AllowsApi = proposal.AllowsApi, IdempotencyKey = request.IdempotencyKey, CreatedAt = now, SourcePeriodId = source.Id, ChangeOnFinish = false, ProposedStart = request.QueriedAt, ProposedEnd = source.End, ProposedCredit = request.Credit, ProposedCost = request.Cost, ProposedPeriodPrice = proposal.Price, QuoteExpiresAt = request.ExpiresAt < proposal.ExpiresAt ? request.ExpiresAt : proposal.ExpiresAt, ChangeAcceptedBy = request.UserId, ChangeAcceptedAt = now };
         db.Add(order);
         db.Audits.Add(new AuditLog { AccountId = request.AccountId, UserId = owner.UserId, Action = "subscription.custom-plan.immediate-ordenar", Entity = nameof(SubscriptionOrder), EntityId = order.PublicId.ToString(), Date = now });
         await db.SaveChangesAsync(cancellationToken);

@@ -261,7 +261,7 @@ public sealed class SubscriptionOrderService(ICompanyRepository companyRepositor
                 return ApiResponse<SubscriptionOrderDetail>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden035, AppResponseCodes.Messages.BusinessErrors.Forbidden035);
             }
 
-            var existing = await subscriptionOrderRepository.SearchByPasswordAsync(accountId.Value, request.IdempotencyKey, cancellationToken);
+            var existing = await subscriptionOrderRepository.SearchByIdempotencyKeyAsync(accountId.Value, request.IdempotencyKey, cancellationToken);
             if (existing is not null)
             {
                 return RespondChange(existing, request).WithSuccessMessage(AppResponseMessages.EndpointOperations.SubscriptionCreateOrderChange, AppResponseCodes.Messages.EndpointOperations.SubscriptionCreateOrderChange);
@@ -347,7 +347,7 @@ public sealed class SubscriptionOrderService(ICompanyRepository companyRepositor
     {
         if (pageNumber < 1 || size is < 1 or > 100 || (long)(pageNumber - 1) * size > int.MaxValue)
         {
-            return ApiResponse<Page<SubscriptionOrderSummary>>.Invalid("paginacion", AppResponseMessages.BusinessErrors.Validation100, AppResponseCodes.Messages.BusinessErrors.Validation100);
+            return ApiResponse<Page<SubscriptionOrderSummary>>.Invalid("pagination", AppResponseMessages.BusinessErrors.Validation100, AppResponseCodes.Messages.BusinessErrors.Validation100);
         }
 
         if (!await companyRepository.IsOwnerAsync(companyId, userPublicId, cancellationToken))
@@ -402,7 +402,7 @@ public sealed class SubscriptionOrderService(ICompanyRepository companyRepositor
                 return ApiResponse<SubscriptionOrderDetail>.Forbidden(AppResponseMessages.BusinessErrors.Forbidden038, AppResponseCodes.Messages.BusinessErrors.Forbidden038);
             }
 
-            var existing = await subscriptionOrderRepository.SearchByPasswordAsync(accountId.Value, request.IdempotencyKey, cancellationToken);
+            var existing = await subscriptionOrderRepository.SearchByIdempotencyKeyAsync(accountId.Value, request.IdempotencyKey, cancellationToken);
             if (existing is not null)
             {
                 if (await couponRepository.OrderHasCouponAsync(existing.Id, cancellationToken))

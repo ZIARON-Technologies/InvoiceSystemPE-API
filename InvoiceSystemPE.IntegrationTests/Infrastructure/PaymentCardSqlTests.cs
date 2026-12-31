@@ -28,11 +28,11 @@ public sealed class PaymentCardSqlTests
             var acceptedText = "Condiciones: renovación, Perú, S/ y carácter 𐐷";
             var acceptedBytes = System.Text.Encoding.UTF8.GetBytes(acceptedText);
             var acceptedFingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(acceptedBytes));
-            var password = Guid.NewGuid();
+            var idempotencyKey = Guid.NewGuid();
             var user = Guid.NewGuid();
             PaymentCard New()
             {
-                return new PaymentCard { AccountId = account.Id, IdempotencyKey = password, Status = PaymentCardStatus.Preparing, AcceptedBy = user, AcceptedAt = DateTime.UtcNow, TermsVersion = "prueba", TermsTextUtf8 = acceptedBytes, ConditionFingerprint = acceptedFingerprint, TermsUrl = "https://ejemplo.invalid/terms" };
+                return new PaymentCard { AccountId = account.Id, IdempotencyKey = idempotencyKey, Status = PaymentCardStatus.Preparing, AcceptedBy = user, AcceptedAt = DateTime.UtcNow, TermsVersion = "prueba", TermsTextUtf8 = acceptedBytes, ConditionFingerprint = acceptedFingerprint, TermsUrl = "https://ejemplo.invalid/terms" };
             }
 
             await using var first = new AppDbContext(options, new CurrentCompany());

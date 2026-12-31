@@ -485,7 +485,7 @@ public sealed class SubscriptionController(ISubscriptionService subscriptions, I
     /// <summary>Consulta el estado del pago con Izipay de una orden propia (sin token ni datos del proveedor).</summary>
     /// <param name="publicId">Identificador de la orden propia.</param>
     /// <param name="cancellationToken">Cancela la consulta.</param>
-    /// <returns>preparando, preparado, unknown-result, payment-recorded o in-review.</returns>
+    /// <returns>preparing, prepared, unknown-result, payment-recorded o in-review.</returns>
     [HttpGet("orders/{publicId:guid}/izipay")]
     [RequiresPermission(Permissions.CompanyEdit)]
     [ProducesResponseType<ApiResponse<IzipaySessionStatus>>(StatusCodes.Status200OK)]
@@ -569,7 +569,7 @@ public sealed class SubscriptionController(ISubscriptionService subscriptions, I
     public async Task<IActionResult> RegisterVoucher(Guid publicId, [FromForm] TransferVoucherForm form, CancellationToken cancellationToken)
     {
         await using var source = form?.File?.OpenReadStream();
-        var load = new VoucherLoad(source, form?.File?.Length ?? 0, form?.DestinationId ?? Guid.Empty, form?.AcceptsTerms ?? false, form?.JsonTerms);
+        var load = new VoucherLoad(source, form?.File?.Length ?? 0, form?.DestinationId ?? Guid.Empty, form?.AcceptsTerms ?? false, form?.TermsJson);
         var operationResponse = await vouchers.RegisterLoadAsync(CurrentCompany, CurrentUser, publicId, load, cancellationToken);
 
         if (operationResponse.Status)

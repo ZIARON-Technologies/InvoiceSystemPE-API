@@ -418,7 +418,7 @@ public class CompaniesAndSecurityTests
         {
             Assert.That(badPassword.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "Una contraseña errada no cierra la sesión (no es 401).");
             Assert.That(badPasswordDetail.GetProperty("messageCode").GetString(), Is.EqualTo("Error.InvalidData"));
-            Assert.That(badPasswordDetail.GetProperty("messageCodes").GetProperty("clave")[0].GetString(), Is.EqualTo("ControllerValidation.Message004"));
+            Assert.That(badPasswordDetail.GetProperty("messageCodes").GetProperty("password")[0].GetString(), Is.EqualTo("ControllerValidation.Message004"));
         }
         WithToken(owner, await Json(await owner.PostAsJsonAsync("/api/my-profile/security/reauthenticate", new { password = Password })));
         Assert.That(roles.EnumerateArray().Select(p => p.GetProperty("name").GetString()), Is.EquivalentTo(["Administrador", "Vendedor", "Supervisor", "Contador", "Solo lectura"]));

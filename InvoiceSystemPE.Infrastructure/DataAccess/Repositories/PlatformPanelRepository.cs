@@ -198,15 +198,15 @@ public sealed class PlatformPanelRepository(AppDbContext db) : IPlatformPanelRep
         for (var i = 0; i < months; i++)
         {
             var month = firstMonth.AddMonths(i);
-            var password = month.Year * 12 + month.Month;
-            var monthPeriods = appliedItems.Where(p => PeruMonth(p.Start) == password).ToList();
+            var monthKey = month.Year * 12 + month.Month;
+            var monthPeriods = appliedItems.Where(p => PeruMonth(p.Start) == monthKey).ToList();
             result.Add(new PlatformMonthlyTrend(month.Year, month.Month,
-                newAccounts.Count(c => PeruMonth(c) == password),
-                byAccount.Count(c => c.First <= nowUtc && PeruMonth(c.First) == password),
-                byAccount.Count(c => c.Last <= nowUtc && PeruMonth(c.Last) == password),
+                newAccounts.Count(c => PeruMonth(c) == monthKey),
+                byAccount.Count(c => c.First <= nowUtc && PeruMonth(c.First) == monthKey),
+                byAccount.Count(c => c.Last <= nowUtc && PeruMonth(c.Last) == monthKey),
                 monthPeriods.Count,
                 monthPeriods.Sum(p => p.Amount),
-                payments.Where(p => PeruMonth(p.VerifiedAt) == password).Sum(p => p.Amount - p.ReturnedCents / 100m)));
+                payments.Where(p => PeruMonth(p.VerifiedAt) == monthKey).Sum(p => p.Amount - p.ReturnedCents / 100m)));
         }
 
         return result;

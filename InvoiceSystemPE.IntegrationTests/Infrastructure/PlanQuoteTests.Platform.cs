@@ -45,8 +45,8 @@ public sealed partial class PlanQuoteTests
         var stored = await db.ApiKeys.SingleAsync();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(stored.KeyHash, Is.Not.EqualTo(created.Value.Password));
-            Assert.That(hasher.Verify(stored.KeyHash, created.Value.Password), Is.True);
+            Assert.That(stored.KeyHash, Is.Not.EqualTo(created.Value.Key));
+            Assert.That(hasher.Verify(stored.KeyHash, created.Value.Key), Is.True);
         }
         var list = await service.ListAsync(1);
         using (Assert.EnterMultipleScope())

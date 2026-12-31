@@ -224,7 +224,7 @@ public class AuthEndpointsTests
         {
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(codes.GetProperty("names")[0].GetString(), Is.EqualTo("Dynamic.EnterValue"));
-            Assert.That(codes.GetProperty("clave")[0].GetString(), Is.EqualTo("Password.MinimumLength"));
+            Assert.That(codes.GetProperty("password")[0].GetString(), Is.EqualTo("Password.MinimumLength"));
         }
     }
     /// <summary>El registro informa su resultado y las solicitudes de correo no revelan si existe una cuenta.</summary>
@@ -522,7 +522,7 @@ public class AuthEndpointsTests
             Assert.That(duplicate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
             Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             var errors = Errors(await Json(invalid));
-            Assert.That(errors.TryGetProperty("email", out _) && errors.TryGetProperty("clave", out _), Is.True);
+            Assert.That(errors.TryGetProperty("email", out _) && errors.TryGetProperty("password", out _), Is.True);
         }
     }
 
@@ -611,7 +611,7 @@ public class AuthEndpointsTests
         var token = (await Json(await client.PostAsJsonAsync("/api/auth/sign-in", new { email, password = Password }))).GetProperty("accessToken").GetString();
 
         var start = await Json(await Send(client, "/api/my-profile/security/mfa/start", token, new { }));
-        var secret = start.GetProperty("manualPassword").GetString().Replace(" ", "");
+        var secret = start.GetProperty("manualKey").GetString().Replace(" ", "");
         var confirm = await Send(client, "/api/my-profile/security/mfa/confirm", token,
             new { code = InvoiceSystemPE.Application.Authentication.Totp.CalculateCode(secret, DateTime.UtcNow) });
         var codes = (await Json(confirm)).GetProperty("codes").EnumerateArray().Select(c => c.GetString()).ToList();

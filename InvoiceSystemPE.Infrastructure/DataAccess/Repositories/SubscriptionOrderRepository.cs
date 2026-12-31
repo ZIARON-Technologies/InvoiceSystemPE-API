@@ -56,9 +56,9 @@ public sealed class SubscriptionOrderRepository(AppDbContext db) : ISubscription
     }
 
     /// <summary>Busca una solicitud por la clave única de la cuenta.</summary>
-    public Task<SubscriptionOrder> SearchByPasswordAsync(int accountId, Guid password, CancellationToken cancellationToken = default)
+    public Task<SubscriptionOrder> SearchByIdempotencyKeyAsync(int accountId, Guid idempotencyKey, CancellationToken cancellationToken = default)
     {
-        return db.Set<SubscriptionOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.AccountId == accountId && x.IdempotencyKey == password, cancellationToken);
+        return db.Set<SubscriptionOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.AccountId == accountId && x.IdempotencyKey == idempotencyKey, cancellationToken);
     }
 
     /// <summary>Guarda una nueva orden o recupera la orden que ganó una creación concurrente.</summary>
@@ -74,7 +74,7 @@ public sealed class SubscriptionOrderRepository(AppDbContext db) : ISubscription
         catch (DbUpdateException)
         {
             db.Entry(order).State = EntityState.Detached;
-            var existing = await SearchByPasswordAsync(order.AccountId, order.IdempotencyKey, cancellationToken);
+            var existing = await SearchByIdempotencyKeyAsync(order.AccountId, order.IdempotencyKey, cancellationToken);
             if (existing is null)
             {
                 throw;

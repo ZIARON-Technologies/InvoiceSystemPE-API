@@ -61,16 +61,16 @@ public sealed class DespatchAdviceService(IDespatchAdviceRepository despatchAdvi
 
         // Idempotencia: si ya se registró una guía con la misma clave (doble clic, reintento por corte de red), se
         // devuelve esa misma guía en lugar de crear otra y consumir un número de la serie.
-        var password = data.IdempotencyKey?.Trim();
-        if (password is { Length: > 80 })
+        var idempotencyKey = data.IdempotencyKey?.Trim();
+        if (idempotencyKey is { Length: > 80 })
         {
             return ApiResponse<DespatchAdviceDetail>.Invalid("idempotencyKey", AppResponseMessages.BusinessErrors.Validation009, AppResponseCodes.Messages.BusinessErrors.Validation009);
         }
 
-        var fingerprint = string.IsNullOrWhiteSpace(password) ? null : RequestFingerprint.Calculate(data);
-        if (!string.IsNullOrWhiteSpace(password))
+        var fingerprint = string.IsNullOrWhiteSpace(idempotencyKey) ? null : RequestFingerprint.Calculate(data);
+        if (!string.IsNullOrWhiteSpace(idempotencyKey))
         {
-            var existing = await despatchAdviceRepository.GetByPasswordAsync(password, cancellationToken);
+            var existing = await despatchAdviceRepository.GetByIdempotencyKeyAsync(idempotencyKey, cancellationToken);
             if (existing is not null)
             {
                 return existing.IdempotencyFingerprint == fingerprint ? ApiResponse<DespatchAdviceDetail>.Ok(Map(existing), AppResponseMessages.DocumentOperations.GuideCreated, AppResponseCodes.Messages.DocumentOperations.GuideCreated) : ApiResponse<DespatchAdviceDetail>.Conflict(AppResponseMessages.BusinessErrors.Conflict019, AppResponseCodes.Messages.BusinessErrors.Conflict019);
@@ -200,7 +200,7 @@ public sealed class DespatchAdviceService(IDespatchAdviceRepository despatchAdvi
             DriverNames = driver?.Names.Trim(),
             DriverSurnames = driver?.Surnames.Trim(),
             DriverLicense = driver?.License.Trim().ToUpperInvariant(),
-            IdempotencyKey = string.IsNullOrWhiteSpace(password) ? null : password,
+            IdempotencyKey = string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey,
             IdempotencyFingerprint = fingerprint,
             GrossWeight = data.GrossWeight,
             WeightUnit = data.WeightUnit.Trim().ToUpperInvariant(),
@@ -209,7 +209,7 @@ public sealed class DespatchAdviceService(IDespatchAdviceRepository despatchAdvi
         };
         await using var transaction = await documentRepository.StartTransactionAsync(cancellationToken);
         await documentRepository.BlockAccountAsync(company.AccountId, cancellationToken);
-        if (!string.IsNullOrWhiteSpace(password) && await despatchAdviceRepository.GetByPasswordAsync(password, cancellationToken) is { } repeated)
+        if (!string.IsNullOrWhiteSpace(idempotencyKey) && await despatchAdviceRepository.GetByIdempotencyKeyAsync(idempotencyKey, cancellationToken) is { } repeated)
         {
             return repeated.IdempotencyFingerprint == fingerprint ? ApiResponse<DespatchAdviceDetail>.Ok(Map(repeated), AppResponseMessages.DocumentOperations.GuideCreated, AppResponseCodes.Messages.DocumentOperations.GuideCreated) : ApiResponse<DespatchAdviceDetail>.Conflict(AppResponseMessages.BusinessErrors.Conflict019, AppResponseCodes.Messages.BusinessErrors.Conflict019);
         }

@@ -63,8 +63,8 @@ internal static class TestData
     /// <returns>El resultado de la operación.</returns>
     public static X509Certificate2 Certificate(string ruc = "20123456789")
     {
-        using var password = RSA.Create(2048);
-        var request = new CertificateRequest($"CN=PRUEBA {ruc}, OU={ruc}, O=PRUEBA, C=PE", password, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest($"CN=PRUEBA {ruc}, OU={ruc}, O=PRUEBA, C=PE", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var temporary = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
 
         return X509CertificateLoader.LoadPkcs12(temporary.Export(X509ContentType.Pkcs12), null, X509KeyStorageFlags.Exportable);

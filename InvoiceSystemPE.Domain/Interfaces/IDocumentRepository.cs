@@ -42,10 +42,10 @@ public interface IDocumentRepository
     Task<Dictionary<long, DocumentStateData>> GetStatusAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken = default);
 
     /// <summary>El comprobante creado antes con la misma clave de idempotencia, o <c>null</c>.</summary>
-    /// <param name="password">Valor de entrada 'password'.</param>
+    /// <param name="idempotencyKey">Clave de idempotencia (opcional).</param>
     /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
     /// <returns>El resultado de la operación.</returns>
-    Task<Document> GetByIdempotencyKeyAsync(string password, CancellationToken cancellationToken = default);
+    Task<Document> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Comprobantes (su <c>PublicId</c>) que el Worker debe enviar: pendientes, con error temporal cuyo próximo intento

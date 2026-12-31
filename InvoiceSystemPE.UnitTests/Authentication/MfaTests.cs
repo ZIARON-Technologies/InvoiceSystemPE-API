@@ -148,7 +148,7 @@ public class MfaTests
     public async Task Activate_mfa_requires_a_first_code_valid_and_saves_only_data_protected()
     {
         var settings = (await _mfa.StartSettingsAsync(_user.PublicId)).Value;
-        var secret = settings.ManualPassword.Replace(" ", "");
+        var secret = settings.ManualKey.Replace(" ", "");
         var incorrect = await _mfa.ConfirmSettingsAsync(_user.PublicId, new MfaCodeRequest("000000"));
         var withoutActivate = _user.MfaEnabled;
         var confirmed = await _mfa.ConfirmSettingsAsync(_user.PublicId, new MfaCodeRequest(Totp.CalculateCode(secret, _clock.Now)));
@@ -180,7 +180,7 @@ public class MfaTests
         _clock.Now = _clock.Now.AddMinutes(16);
 
         var result = await _mfa.ConfirmSettingsAsync(_user.PublicId,
-            new MfaCodeRequest(Totp.CalculateCode(settings.ManualPassword.Replace(" ", ""), _clock.Now)));
+            new MfaCodeRequest(Totp.CalculateCode(settings.ManualKey.Replace(" ", ""), _clock.Now)));
 
         using (Assert.EnterMultipleScope())
         {
@@ -393,7 +393,7 @@ public class MfaTests
     private async Task<(string Secret, IReadOnlyList<string> Codes)> ActivateAsync()
     {
         var settings = (await _mfa.StartSettingsAsync(_user.PublicId)).Value;
-        var secret = settings.ManualPassword.Replace(" ", "");
+        var secret = settings.ManualKey.Replace(" ", "");
         var codes = (await _mfa.ConfirmSettingsAsync(_user.PublicId, new MfaCodeRequest(Totp.CalculateCode(secret, _clock.Now)))).Value.Codes;
 
         return (secret, codes);

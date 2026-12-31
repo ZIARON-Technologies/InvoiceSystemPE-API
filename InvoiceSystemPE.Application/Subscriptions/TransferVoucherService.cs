@@ -22,7 +22,7 @@ public sealed class TransferVoucherService(ICompanyRepository companyRepository,
             return ApiResponse<DetailVoucher>.Conflict(AppResponseMessages.HttpErrors.Message003, AppResponseCodes.Messages.HttpErrors.Message003);
         }
 
-        if (load?.Content is null || load.Length <= 0 || load.Length > options.MaxBytesVoucher || load.JsonTerms is null || load.JsonTerms.Length > 8192)
+        if (load?.Content is null || load.Length <= 0 || load.Length > options.MaxBytesVoucher || load.TermsJson is null || load.TermsJson.Length > 8192)
         {
             return new ApiResponse<DetailVoucher>(false, null, AppResponseMessages.HttpErrors.Message004, "400", messageCode: AppResponseCodes.Messages.HttpErrors.Message004);
         }
@@ -35,7 +35,7 @@ public sealed class TransferVoucherService(ICompanyRepository companyRepository,
         CheckoutTerms terms;
         try
         {
-            terms = System.Text.Json.JsonSerializer.Deserialize<CheckoutTerms>(load.JsonTerms, JsonOptions);
+            terms = System.Text.Json.JsonSerializer.Deserialize<CheckoutTerms>(load.TermsJson, JsonOptions);
         }
         catch (System.Text.Json.JsonException)
         {

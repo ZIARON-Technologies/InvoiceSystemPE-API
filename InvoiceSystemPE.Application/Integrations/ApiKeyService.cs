@@ -89,13 +89,13 @@ public sealed class ApiKeyService(IApiKeyRepository apiKeyRepository, ISecurityR
             var environment = request.Environment;
             var prefix = Convert.ToHexString(RandomNumberGenerator.GetBytes(5)).ToLowerInvariant();
             var secret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
-            var password = $"isp_{(environment == ApiKeyEnvironment.Production ? "live" : "test")}_{prefix}_{secret}";
-            var apiKey = new ApiKey { AccountId = accountId, CompanyId = companyId, Name = name, Prefix = prefix, KeyHash = hasher.Generate(password), Environment = environment, Expires = request.Expires, AllowsQuery = request.AllowsQuery, AllowsIssuance = request.AllowsIssuance };
+            var key = $"isp_{(environment == ApiKeyEnvironment.Production ? "live" : "test")}_{prefix}_{secret}";
+            var apiKey = new ApiKey { AccountId = accountId, CompanyId = companyId, Name = name, Prefix = prefix, KeyHash = hasher.Generate(key), Environment = environment, Expires = request.Expires, AllowsQuery = request.AllowsQuery, AllowsIssuance = request.AllowsIssuance };
             apiKeyRepository.Add(apiKey);
             apiKeyRepository.Audit(new AuditLog { AccountId = accountId, CompanyId = companyId, UserId = user.Id, Ip = client.Ip is { Length: > 45 } ip ? ip[..45] : client.Ip, Action = "api-key.created", Entity = "ApiKey", EntityId = apiKey.PublicId.ToString(), Detail = System.Text.Json.JsonSerializer.Serialize(new { prefix, environment, apiKey.AllowsQuery, apiKey.AllowsIssuance }), Date = clock.GetUtcNow().UtcDateTime });
             await apiKeyRepository.SaveChangesAsync(cancellationToken);
 
-            return ApiResponse<CreatedApiKey>.Ok(new CreatedApiKey(Map(apiKey), password), AppResponseMessages.EndpointOperations.ApiKeysCreate, AppResponseCodes.Messages.EndpointOperations.ApiKeysCreate);
+            return ApiResponse<CreatedApiKey>.Ok(new CreatedApiKey(Map(apiKey), key), AppResponseMessages.EndpointOperations.ApiKeysCreate, AppResponseCodes.Messages.EndpointOperations.ApiKeysCreate);
         }, cancellationToken);
     }
 
@@ -121,7 +121,7 @@ public sealed class ApiKeyService(IApiKeyRepository apiKeyRepository, ISecurityR
             return ApiResponse<ApiKeyDetail>.NotFound(AppResponseMessages.BusinessErrors.NotFound013, AppResponseCodes.Messages.BusinessErrors.NotFound013);
         }
         apiKey.Revoked = true;
-        apiKeyRepository.Audit(new AuditLog { AccountId = apiKey.AccountId, CompanyId = companyId, UserId = user.Id, Ip = client.Ip is { Length: > 45 } ip ? ip[..45] : client.Ip, ApiKeyId = apiKey.Id, Action = "api-key.revoked", Entity = "ApiKey", EntityId = apiKey.PublicId.ToString(), Detail = $"{{\"prefijo\":\"{apiKey.Prefix}\"}}", Date = clock.GetUtcNow().UtcDateTime });
+        apiKeyRepository.Audit(new AuditLog { AccountId = apiKey.AccountId, CompanyId = companyId, UserId = user.Id, Ip = client.Ip is { Length: > 45 } ip ? ip[..45] : client.Ip, ApiKeyId = apiKey.Id, Action = "api-key.revoked", Entity = "ApiKey", EntityId = apiKey.PublicId.ToString(), Detail = $"{{\"prefix\":\"{apiKey.Prefix}\"}}", Date = clock.GetUtcNow().UtcDateTime });
         await apiKeyRepository.SaveChangesAsync(cancellationToken);
 
         return ApiResponse<ApiKeyDetail>.Ok(Map(apiKey), AppResponseMessages.EndpointOperations.ApiKeysRevoke, AppResponseCodes.Messages.EndpointOperations.ApiKeysRevoke);

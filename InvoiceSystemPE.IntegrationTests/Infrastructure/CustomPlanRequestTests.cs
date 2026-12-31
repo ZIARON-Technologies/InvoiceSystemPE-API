@@ -84,7 +84,7 @@ public sealed class CustomPlanRequestTests
             Assert.That((await platform.CloseAsync(operatorName.PublicId, pending.PublicId, "Otro motivo")).Status, Is.False);
             Assert.That(pending.ClosingReason, Is.EqualTo("Solicitud duplicada"));
             Assert.That(pending.ClosedBy, Is.EqualTo(operatorName.PublicId));
-            Assert.That((await platform.ListAsync(operatorName.PublicId, 0, 20)).Value.Single(x => x.Request.Id == pending.PublicId).Status, Is.EqualTo("cerrada"));
+            Assert.That((await platform.ListAsync(operatorName.PublicId, 0, 20)).Value.Single(x => x.Request.Id == pending.PublicId).Status, Is.EqualTo("closed"));
             Assert.That(await db.Audits.CountAsync(x => x.Action == "platform.custom-plan.close"), Is.EqualTo(1));
             Assert.That(await repo.AcceptProposalAsync(account.Id, pendingProposal.PublicId, holder.PublicId, DateTime.UtcNow), Is.Null);
         }

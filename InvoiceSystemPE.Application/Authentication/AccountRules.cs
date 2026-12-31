@@ -110,7 +110,7 @@ public static class AccountRules
         var (Message, Code) = ValidatePasswordWithCode(request.Password);
         if (Message is { } passwordError)
         {
-            errors.AddError("clave", passwordError, Code);
+            errors.AddError("password", passwordError, Code);
         }
 
         return errors;

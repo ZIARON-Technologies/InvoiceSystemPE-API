@@ -11,7 +11,7 @@ namespace InvoiceSystemPE.Application.Traceability;
 public sealed partial class ClientErrorService(ITechnicalEventLog events, TimeProvider clock) : IClientErrorService
 {
     /// <summary>Clases de error admitidas.</summary>
-    public static readonly IReadOnlyList<string> Types = ["error", "promesa", "http"];
+    public static readonly IReadOnlyList<string> Types = ["error", "promise", "http"];
 
     /// <summary>Valida y encola el error.</summary>
     /// <param name="error">Error reportado.</param>

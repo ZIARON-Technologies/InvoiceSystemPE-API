@@ -19,10 +19,10 @@ public sealed class PaymentCardRepositoryTests
         context.Accounts.AddRange(new Account { Id = 1 }, new Account { Id = 2 });
         await context.SaveChangesAsync();
         var repository = new PaymentCardRepository(context);
-        var password = Guid.NewGuid();
-        var (card, created) = await repository.ReserveAsync(new PaymentCard { AccountId = 1, IdempotencyKey = password, Status = PaymentCardStatus.Preparing });
-        var (cardRepeated, createdRepeated) = await repository.ReserveAsync(new PaymentCard { AccountId = 1, IdempotencyKey = password, Status = PaymentCardStatus.Preparing });
-        var (_, otherCreated) = await repository.ReserveAsync(new PaymentCard { AccountId = 2, IdempotencyKey = password, Status = PaymentCardStatus.Preparing });
+        var idempotencyKey = Guid.NewGuid();
+        var (card, created) = await repository.ReserveAsync(new PaymentCard { AccountId = 1, IdempotencyKey = idempotencyKey, Status = PaymentCardStatus.Preparing });
+        var (cardRepeated, createdRepeated) = await repository.ReserveAsync(new PaymentCard { AccountId = 1, IdempotencyKey = idempotencyKey, Status = PaymentCardStatus.Preparing });
+        var (_, otherCreated) = await repository.ReserveAsync(new PaymentCard { AccountId = 2, IdempotencyKey = idempotencyKey, Status = PaymentCardStatus.Preparing });
 
         using (Assert.EnterMultipleScope())
         {

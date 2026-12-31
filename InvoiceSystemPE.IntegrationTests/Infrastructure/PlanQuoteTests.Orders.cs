@@ -67,8 +67,8 @@ public sealed partial class PlanQuoteTests
         var owner = PrepareData(db);
         await db.SaveChangesAsync();
         var service = CreateOrderService(db);
-        var password = Guid.NewGuid();
-        var request = new SubscriptionOrderRequest("BASIC", BillingCycle.Monthly, 39, password);
+        var idempotencyKey = Guid.NewGuid();
+        var request = new SubscriptionOrderRequest("BASIC", BillingCycle.Monthly, 39, idempotencyKey);
 
         var first = await service.CreateAsync(1, owner, request);
         var repeated = await service.CreateAsync(1, owner, request);

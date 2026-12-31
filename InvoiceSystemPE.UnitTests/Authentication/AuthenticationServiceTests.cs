@@ -56,7 +56,7 @@ public class AuthenticationServiceTests
     /// <summary>
     /// Campos obligatorios del registro.
     /// </summary>
-    private static readonly string[] RecordRequiredFields = ["names", "paternalSurname", "maternalSurname", "email", "clave"];
+    private static readonly string[] RecordRequiredFields = ["names", "paternalSurname", "maternalSurname", "email", "password"];
 
     /// <summary>
     /// Ejecuta la operación correspondiente.

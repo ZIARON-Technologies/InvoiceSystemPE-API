@@ -17,7 +17,7 @@ public interface IDespatchAdviceRepository
     Task<DespatchAdvice> GetAsync(Guid publicId, CancellationToken cancellationToken = default);
 
     /// <summary>Guía de la empresa activa registrada con esa clave de idempotencia, o null.</summary>
-    Task<DespatchAdvice> GetByPasswordAsync(string idempotencyKey, CancellationToken cancellationToken = default);
+    Task<DespatchAdvice> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene una guía con su empresa y credenciales para firmarla, enviarla o imprimirla. Respeta el filtro de empresa:

@@ -45,8 +45,8 @@ public sealed class DecolectaDocumentQuery(
             return null;
         }
 
-        var password = $"documento:{documentType}:{number}";
-        if (cache.TryGetValue(password, out DocumentData saved))
+        var cacheKey = $"documento:{documentType}:{number}";
+        if (cache.TryGetValue(cacheKey, out DocumentData saved))
         {
             return saved;
         }
@@ -60,7 +60,7 @@ public sealed class DecolectaDocumentQuery(
             using var response = await http.SendAsync(request, limit.Token);
             if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity)
             {
-                cache.Set(password, (DocumentData)null, TimeSpan.FromHours(1));
+                cache.Set(cacheKey, (DocumentData)null, TimeSpan.FromHours(1));
                 return null;
             }
 
@@ -75,7 +75,7 @@ public sealed class DecolectaDocumentQuery(
             var data = Map(decolectaResponse, documentType);
             if (data is not null)
             {
-                cache.Set(password, data, TimeSpan.FromHours(Math.Max(1, settings.CacheHours)));
+                cache.Set(cacheKey, data, TimeSpan.FromHours(Math.Max(1, settings.CacheHours)));
             }
 
             return data;

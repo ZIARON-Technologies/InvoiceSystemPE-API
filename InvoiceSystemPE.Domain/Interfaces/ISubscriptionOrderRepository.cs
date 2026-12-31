@@ -13,7 +13,7 @@ public interface ISubscriptionOrderRepository
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Busca una solicitud por la clave única de la cuenta.</summary>
-    Task<SubscriptionOrder> SearchByPasswordAsync(int accountId, Guid password, CancellationToken cancellationToken = default);
+    Task<SubscriptionOrder> SearchByIdempotencyKeyAsync(int accountId, Guid idempotencyKey, CancellationToken cancellationToken = default);
 
     /// <summary>Guarda una nueva orden o recupera la orden que ganó una creación concurrente.</summary>
     Task<SubscriptionOrder> CreateAsync(SubscriptionOrder order, CancellationToken cancellationToken = default);

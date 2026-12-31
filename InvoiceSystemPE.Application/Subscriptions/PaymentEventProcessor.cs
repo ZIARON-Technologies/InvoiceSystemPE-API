@@ -15,7 +15,7 @@ public sealed class PaymentEventProcessor(IEventGateway events, IOrderGateway ga
     {
         if (string.IsNullOrWhiteSpace(eventId) || !eventId.StartsWith("evt_test_", StringComparison.Ordinal) || eventId.Length > 100 || eventId.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
         {
-            return ApiResponse<bool>.Invalid("eventItem", AppResponseMessages.BusinessErrors.Validation109, AppResponseCodes.Messages.BusinessErrors.Validation109);
+            return ApiResponse<bool>.Invalid("event", AppResponseMessages.BusinessErrors.Validation109, AppResponseCodes.Messages.BusinessErrors.Validation109);
         }
 
         if (!gateway.Available())

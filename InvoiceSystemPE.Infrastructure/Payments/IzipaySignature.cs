@@ -26,16 +26,16 @@ public static class IzipaySignature
             return false;
         }
 
-        var password = Encoding.UTF8.GetBytes(hashKey);
+        var key = Encoding.UTF8.GetBytes(hashKey);
         try
         {
-            var expected = HMACSHA256.HashData(password, Encoding.UTF8.GetBytes(payload));
+            var expected = HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(payload));
 
             return CryptographicOperations.FixedTimeEquals(expected, received);
         }
         finally
         {
-            CryptographicOperations.ZeroMemory(password);
+            CryptographicOperations.ZeroMemory(key);
         }
     }
 

@@ -65,7 +65,7 @@ public sealed class PlatformPanelService(IPlatformPanelRepository platformPanelR
     {
         if (pageNumber < 1 || size is < 1 or > 100 || (long)(pageNumber - 1) * size > int.MaxValue)
         {
-            return ApiResponse<Page<PendingCardDetail>>.Invalid("paginacion", AppResponseMessages.BusinessErrors.Validation103, AppResponseCodes.Messages.BusinessErrors.Validation103);
+            return ApiResponse<Page<PendingCardDetail>>.Invalid("pagination", AppResponseMessages.BusinessErrors.Validation103, AppResponseCodes.Messages.BusinessErrors.Validation103);
         }
 
         var operatorName = await userRepository.GetByPublicIdAsync(operatorId, cancellationToken);
@@ -84,7 +84,7 @@ public sealed class PlatformPanelService(IPlatformPanelRepository platformPanelR
     {
         if (pageNumber < 1 || size is < 1 or > 100 || (long)(pageNumber - 1) * size > int.MaxValue)
         {
-            return ApiResponse<Page<PendingAttemptDetail>>.Invalid("paginacion", AppResponseMessages.BusinessErrors.Validation103, AppResponseCodes.Messages.BusinessErrors.Validation103);
+            return ApiResponse<Page<PendingAttemptDetail>>.Invalid("pagination", AppResponseMessages.BusinessErrors.Validation103, AppResponseCodes.Messages.BusinessErrors.Validation103);
         }
 
         var operatorName = await userRepository.GetByPublicIdAsync(operatorId, cancellationToken);
@@ -141,7 +141,7 @@ public sealed class PlatformPanelService(IPlatformPanelRepository platformPanelR
     {
         if (pageNumber < 1 || size is < 1 or > 100 || (long)(pageNumber - 1) * size > int.MaxValue)
         {
-            return ApiResponse<Page<PaymentIncidentDetail>>.Invalid("paginacion", AppResponseMessages.BusinessErrors.Validation103, AppResponseCodes.Messages.BusinessErrors.Validation103);
+            return ApiResponse<Page<PaymentIncidentDetail>>.Invalid("pagination", AppResponseMessages.BusinessErrors.Validation103, AppResponseCodes.Messages.BusinessErrors.Validation103);
         }
 
         var operatorName = await userRepository.GetByPublicIdAsync(operatorId, cancellationToken);
