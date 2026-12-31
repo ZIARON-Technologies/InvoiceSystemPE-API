@@ -1,4 +1,10 @@
+using InvoiceSystemPE.Domain.Interfaces;
+using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net;
 using System.Text.Json;
 
@@ -56,6 +62,72 @@ public class HealthEndpointTests
         {
             Assert.That(envelope.GetProperty("status").GetBoolean(), Is.True);
             Assert.That(envelope.GetProperty("value").GetProperty("status").GetString(), Is.EqualTo("OK"));
+            Assert.That(envelope.GetProperty("value").GetProperty("version").GetString(), Is.Not.Empty, "Versión calculada por MinVer.");
+            Assert.That(envelope.GetProperty("value").GetProperty("version").GetString(), Does.Not.Contain("+"), "Sin los metadatos del commit.");
+        }
+    }
+
+    /// <summary>Con la base de datos disponible, la preparación responde 200 con el detalle de cada dependencia.</summary>
+    /// <returns>La tarea de la prueba.</returns>
+    [Test]
+    public async Task Ready_responde_200_cuando_la_base_responde()
+    {
+        var baseDatos = $"health-{Guid.NewGuid()}";
+        using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
+            services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase(baseDatos));
+        }));
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/api/health/ready");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var valor = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("value");
+        var dependencia = valor.GetProperty("dependencias")[0];
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(valor.GetProperty("status").GetString(), Is.EqualTo("OK"));
+            Assert.That(dependencia.GetProperty("nombre").GetString(), Is.EqualTo("baseDatos"));
+            Assert.That(dependencia.GetProperty("disponible").GetBoolean(), Is.True);
+        }
+    }
+
+    /// <summary>Si una dependencia no responde, la preparación responde 503 para que el despliegue no envíe tráfico.</summary>
+    /// <returns>La tarea de la prueba.</returns>
+    [Test]
+    public async Task Ready_responde_503_cuando_una_dependencia_no_responde()
+    {
+        using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IVerificadorDependencias>();
+            services.AddScoped<IVerificadorDependencias, VerificadorSinBase>();
+        }));
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/api/health/ready");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+        var envelope = await response.Content.ReadFromJsonAsync<JsonElement>();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(envelope.GetProperty("status").GetBoolean(), Is.False);
+            Assert.That(envelope.GetProperty("messageCode").GetString(), Is.EqualTo("Availability.ServiceNotReady"));
+            Assert.That(envelope.GetProperty("metadata").GetProperty("status").GetString(), Is.EqualTo("NO_DISPONIBLE"));
+            Assert.That(envelope.GetProperty("metadata").GetProperty("dependencias")[0].GetProperty("disponible").GetBoolean(), Is.False);
+        }
+    }
+
+    /// <summary>Verificador de prueba: la base de datos no responde.</summary>
+    private sealed class VerificadorSinBase : IVerificadorDependencias
+    {
+        /// <summary>Devuelve la base de datos como no disponible.</summary>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El estado de la base de datos.</returns>
+        public Task<IReadOnlyList<DependenciaVerificada>> VerificarAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IReadOnlyList<DependenciaVerificada>>([new("baseDatos", false)]);
         }
     }
 

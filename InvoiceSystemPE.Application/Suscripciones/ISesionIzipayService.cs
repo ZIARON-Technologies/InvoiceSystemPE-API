@@ -1,5 +1,4 @@
 using InvoiceSystemPE.Application.Comun;
-using InvoiceSystemPE.Domain.Entities;
 
 namespace InvoiceSystemPE.Application.Suscripciones;
 

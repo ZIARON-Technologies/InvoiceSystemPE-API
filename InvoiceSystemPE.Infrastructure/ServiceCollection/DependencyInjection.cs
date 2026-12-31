@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.AddScoped<IRepositorioUsuarios, UsuariosRepository>();
         services.AddScoped<IRepositorioSeguridadCuenta, SeguridadCuentaRepository>();
         services.AddScoped<IRegistroAuditoria, RegistroAuditoriaRepository>();
+        services.AddScoped<IVerificadorDependencias, VerificadorDependencias>();
         services.AddScoped<IRepositorioConsultaAuditoria, ConsultaAuditoriaRepository>();
         // Eventos técnicos (fallos, lentitud, errores del navegador): cola acotada y guardado en lotes en segundo plano.
         var observabilidad = configuration.GetSection(OpcionesObservabilidad.Seccion).Get<OpcionesObservabilidad>() ?? new OpcionesObservabilidad();

@@ -73,7 +73,7 @@ dotnet test InvoiceSystemPE.sln
 **4. Levantar: dos terminales, una para cada proceso**
 
 ```bash
-# Terminal 1: la API → https://localhost:7176 (/swagger solo en Development, /api/health)
+# Terminal 1: la API → https://localhost:7176 (/swagger solo en Development, /api/health y /api/health/ready)
 dotnet run --project InvoiceSystemPE.WebAPI --launch-profile https
 
 # Terminal 2: el Worker (segundo plano: envíos y reintentos a SUNAT, tickets, resumen diario,
@@ -192,7 +192,7 @@ Si el envío falla al crear la cuenta, la cuenta se crea igual y el código se p
 confirmación.
 
 Todo endpoint exige sesión salvo los marcados con `[AllowAnonymous]` (registro, inicio y cierre de sesión, renovar,
-recuperar contraseña y `/api/health`): es la política por defecto de la API, así un controlador nuevo no queda
+recuperar contraseña, `/api/health` y `/api/health/ready`): es la política por defecto de la API, así un controlador nuevo no queda
 abierto por olvido. Los permisos van en el token (`permiso`, uno por código) y se exigen con `[RequierePermiso]`. Quien entra
 con una contraseña temporal solo puede usar `/api/auth` y `/api/perfil` hasta cambiarla.
 
@@ -294,6 +294,12 @@ Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:
   [`docs/REGLAS-DESARROLLO.md`](docs/REGLAS-DESARROLLO.md).
 - [Flujo de Git](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/FLUJO-GIT.md): `feature/*`, `fix/*` y demás salen de `develop`; `hotfix/*` sale de `main`;
   `develop` → dev, `main` → test y producción con aprobación; versión semántica con etiqueta en `main`.
+- **Versión:** no se escribe en los `.csproj`. MinVer la calcula al compilar a partir de la última etiqueta `vX.Y.Z`
+  (fuera de `main` sale como preliminar, por ejemplo `0.9.1-alpha.0.3`; sin etiquetas todavía, `0.0.0-alpha.0.N`), y
+  `/api/health` la informa.
+- **Salud:** `/api/health` indica que la API responde; `/api/health/ready` comprueba además sus dependencias (hoy, la
+  base de datos) y responde 503 si alguna no responde, con el detalle en `metadata`. El despliegue solo envía tráfico a
+  una versión nueva cuando `/ready` responde 200.
 - `main` y `develop` están protegidas: todo cambio entra por **pull request**, y cada PR ejecuta el CI
   (`.github/workflows/ci.yml`): compilación + pruebas.
 

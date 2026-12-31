@@ -177,6 +177,9 @@ public static partial class AppResponseCodes
 
             /// <summary>Código de Message057.</summary>
             public const string Message057 = "TechnicalLogs.Message057";
+
+            /// <summary>Código de Message058.</summary>
+            public const string Message058 = "TechnicalLogs.Message058";
         }
     }
 }

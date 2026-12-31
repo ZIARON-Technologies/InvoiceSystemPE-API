@@ -47,7 +47,7 @@ automático revisa cada pull request; todo cambio debe cumplirlas para poder int
 ```bash
 dotnet build InvoiceSystemPE.sln
 dotnet test InvoiceSystemPE.sln
-dotnet run --project InvoiceSystemPE.WebAPI   # /swagger (Development), /api/health
+dotnet run --project InvoiceSystemPE.WebAPI   # /swagger (Development), /api/health, /api/health/ready
 dotnet run --project InvoiceSystemPE.Worker
 ```
 

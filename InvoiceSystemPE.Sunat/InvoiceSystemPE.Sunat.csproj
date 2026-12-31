@@ -15,7 +15,8 @@
     <Company>ZIARON Technologies</Company>
     <Authors>ZIARON Technologies</Authors>
     <Copyright>© ZIARON Technologies. Todos los derechos reservados.</Copyright>
-    <Version>0.1.0</Version>
+    <!-- La versión la calcula MinVer a partir de la etiqueta de Git (vX.Y.Z); ver FLUJO-GIT de ZIARON. -->
+    <MinVerTagPrefix>v</MinVerTagPrefix>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,6 +28,13 @@
   <ItemGroup>
     <!-- Códigos de retorno de SUNAT (tools/sunat/generar_codigos_retorno.py) -->
     <EmbeddedResource Include="Errores\Data\codigos-retorno.tsv" LogicalName="InvoiceSystemPE.Sunat.Errores.Data.codigos-retorno.tsv" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MinVer" Version="8.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
 
 </Project>

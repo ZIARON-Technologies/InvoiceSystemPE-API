@@ -175,5 +175,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Plantilla de registro Message057.</summary>
         public const string Message057 = "No se pudo enviar la invitación al usuario {UsuarioId}; puede usar «¿Olvidaste tu contraseña?» para entrar.";
+
+        /// <summary>Plantilla de registro Message058.</summary>
+        public const string Message058 = "La dependencia {Dependencia} no respondió a la verificación de preparación.";
     }
 }

@@ -38,5 +38,8 @@ public static partial class AppResponseMessages
 
         /// <summary>Mensaje CheckAuthenticatorClock.</summary>
         public const string CheckAuthenticatorClock = " Revisa también que la hora de tu teléfono sea automática.";
+
+        /// <summary>Mensaje ServiceNotReady.</summary>
+        public const string ServiceNotReady = "El servicio todavía no está listo: una o más dependencias no responden.";
     }
 }

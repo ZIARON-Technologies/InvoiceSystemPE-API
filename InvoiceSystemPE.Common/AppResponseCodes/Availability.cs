@@ -17,6 +17,9 @@ public static partial class AppResponseCodes
             /// <summary>Código del mensaje CheckAuthenticatorClock.</summary>
             public const string CheckAuthenticatorClock = "Availability.CheckAuthenticatorClock";
 
+            /// <summary>Código del mensaje ServiceNotReady.</summary>
+            public const string ServiceNotReady = "Availability.ServiceNotReady";
+
             /// <summary>Código del mensaje DocumentCdrUnavailable.</summary>
             public const string DocumentCdrUnavailable = "Availability.DocumentCdrUnavailable";
 

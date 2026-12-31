@@ -8,7 +8,6 @@ using InvoiceSystemPE.Domain.Interfaces;
 using InvoiceSystemPE.Infrastructure.Correo;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Contexts;
 using InvoiceSystemPE.Infrastructure.DataAccess.EFCore.Initializers;
-using InvoiceSystemPE.Infrastructure.Seguridad;
 using InvoiceSystemPE.WebAPI.Seguridad;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
