@@ -48,6 +48,9 @@
          Microsoft.Data.SqlClient que trae EF Core (hoy 7.1.2); al actualizar EF Core, revisarla. -->
     <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="7.1.2" />
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
+    <!-- Cadena de conexión de AppDbContextDiseno (herramientas de EF Core y bundle de migraciones). -->
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />

@@ -335,6 +335,29 @@ ALTER ROLE db_datareader ADD MEMBER [id-zrn-isp-migrar-dev];
 ALTER ROLE db_datawriter ADD MEMBER [id-zrn-isp-migrar-dev];
 ```
 
+## Imágenes de contenedor
+
+En Azure (Container Apps) la aplicación corre en tres imágenes, una por Dockerfile de `docker/`. Se construyen desde la
+raíz del repositorio; en la PC no hace falta Docker (se sigue con Visual Studio), las construye el flujo de GitHub.
+
+| Dockerfile | Imagen | Qué es |
+|---|---|---|
+| `docker/api.Dockerfile` | `crzrn.azurecr.io/isp/api` | La API, en http 8080 (el HTTPS lo pone el ingreso de Azure) |
+| `docker/worker.Dockerfile` | `crzrn.azurecr.io/isp/worker` | El Worker, sin puertos |
+| `docker/migraciones.Dockerfile` | `crzrn.azurecr.io/isp/migraciones` | Job que aplica las migraciones que faltan antes de cada despliegue |
+
+```bash
+docker build -f docker/api.Dockerfile --build-arg VERSION=0.9.0 -t crzrn.azurecr.io/isp/api:0.9.0 .
+```
+
+- `VERSION` es la que calcula el flujo a partir de la etiqueta de Git: la imagen no lleva `.git`, así que MinVer la
+  recibe ya calculada (sin `VERSION`, sale `0.0.0-local`).
+- Las imágenes corren con el usuario sin privilegios de .NET, no como root, y no llevan pruebas, documentación ni
+  herramientas (`.dockerignore`).
+- El job de migraciones es un ejecutable (bundle de EF Core) que solo necesita `ConnectionStrings__Default`: el
+  contexto lo crea `AppDbContextDiseno`, sin arrancar la API. Esa misma clase usan `dotnet ef` y la consola del
+  Administrador de paquetes en la PC (con la cadena de los user-secrets de la API).
+
 ## Reglas de desarrollo, ramas y versiones
 
 Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:

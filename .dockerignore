@@ -1,0 +1,12 @@
+# Contexto de las imágenes (docker/*.Dockerfile): solo el código que se compila.
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+.git/
+.github/
+docs/
+tools/
+*.md
+InvoiceSystemPE.UnitTests/
+InvoiceSystemPE.IntegrationTests/
