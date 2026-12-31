@@ -1,8 +1,6 @@
 using InvoiceSystemPE.Application.Comun;
 using InvoiceSystemPE.Application.Monitoreo;
-using InvoiceSystemPE.Common.Seguridad;
 using InvoiceSystemPE.Domain.Interfaces;
-using InvoiceSystemPE.WebAPI.Seguridad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,12 +8,12 @@ namespace InvoiceSystemPE.WebAPI.Controllers;
 
 /// <summary>
 /// Estado de los servicios externos (SUNAT, pasarelas de pago, correo y consulta de documentos). Es informativo: a
-/// diferencia de <c>/api/health/ready</c>, no decide el tráfico. Solo para el personal de plataforma, porque revela qué
-/// proveedores usa el sistema.
+/// diferencia de <c>/api/health/ready</c>, no decide el tráfico. Por ahora no requiere autenticación, como el resto de
+/// <c>/api/health</c> (decisión del 30/12/2026); como revela qué proveedores usa el sistema, más adelante se limitará al
+/// personal de plataforma. La caché de un minuto evita que las consultas se multipliquen hacia los proveedores.
 /// </summary>
-[Authorize]
+[AllowAnonymous]
 [Route("api/health/external")]
-[RequierePermisoPlataforma(PermisosPlataforma.AuditoriaConsultar)]
 public sealed class ExternalHealthController(IEstadoServicioService servicio) : ApiController
 {
     /// <summary>

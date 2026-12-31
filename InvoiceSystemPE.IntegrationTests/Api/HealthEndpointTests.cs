@@ -119,14 +119,44 @@ public class HealthEndpointTests
         }
     }
 
-    /// <summary>El estado de los servicios externos exige sesión (y el permiso de plataforma).</summary>
+    /// <summary>El estado de los servicios externos responde sin sesión y siempre con 200, aunque alguno falle.</summary>
     /// <returns>La tarea de la prueba.</returns>
     [Test]
-    public async Task External_exige_sesion()
+    public async Task External_responde_200_sin_sesion_con_el_estado_de_cada_servicio()
     {
-        var response = await _client.GetAsync("/api/health/external");
+        using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IVerificadorServiciosExternos>();
+            services.AddScoped<IVerificadorServiciosExternos, VerificadorExternosFalso>();
+        }));
+        using var client = factory.CreateClient();
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        var response = await client.GetAsync("/api/health/external");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var servicios = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("value").GetProperty("servicios");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(servicios[0].GetProperty("nombre").GetString(), Is.EqualTo("sunatBeta"));
+            Assert.That(servicios[1].GetProperty("estado").GetString(), Is.EqualTo(ServicioExternoVerificado.NoDisponible));
+        }
+    }
+
+    /// <summary>Verificador de prueba de servicios externos: no sale a internet.</summary>
+    private sealed class VerificadorExternosFalso : IVerificadorServiciosExternos
+    {
+        /// <summary>Devuelve SUNAT beta disponible y Culqi caído.</summary>
+        /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <returns>El estado simulado.</returns>
+        public Task<ServiciosExternosVerificados> VerificarAsync(CancellationToken cancellationToken = default)
+        {
+            var servicios = new List<ServicioExternoVerificado>
+            {
+                new("sunatBeta", ServicioExternoVerificado.Disponible, 120),
+                new("culqi", ServicioExternoVerificado.NoDisponible, 5000)
+            };
+            return Task.FromResult(new ServiciosExternosVerificados(DateTime.UtcNow, servicios));
+        }
     }
 
     /// <summary>Verificador de prueba: la base de datos no responde.</summary>

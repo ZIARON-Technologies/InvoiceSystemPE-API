@@ -192,7 +192,7 @@ Si el envío falla al crear la cuenta, la cuenta se crea igual y el código se p
 confirmación.
 
 Todo endpoint exige sesión salvo los marcados con `[AllowAnonymous]` (registro, inicio y cierre de sesión, renovar,
-recuperar contraseña, `/api/health` y `/api/health/ready`): es la política por defecto de la API, así un controlador nuevo no queda
+recuperar contraseña y `/api/health` con `/ready` y `/external`): es la política por defecto de la API, así un controlador nuevo no queda
 abierto por olvido. Los permisos van en el token (`permiso`, uno por código) y se exigen con `[RequierePermiso]`. Quien entra
 con una contraseña temporal solo puede usar `/api/auth` y `/api/perfil` hasta cambiarla.
 
@@ -285,6 +285,42 @@ tools/catalogos/                 Script que genera los datos de catálogos desde
 tools/sunat/                     Script que genera la lista de códigos de retorno de SUNAT
 ```
 
+## Base de datos en Azure (sin contraseña)
+
+En Azure, la API, el Worker y el job de migraciones entran a Azure SQL con su **identidad administrada**: la cadena de
+conexión no lleva usuario ni contraseña. Se configura como variable de entorno del contenedor
+(`ConnectionStrings__Default`):
+
+```
+Server=tcp:sql-zrn-dev.database.windows.net,1433;Database=sqldb-zrn-isp-dev;Authentication=Active Directory Default;
+User Id=<clientId de la identidad>;Encrypt=True;Connect Timeout=60;ConnectRetryCount=3;ConnectRetryInterval=10
+```
+
+- `Active Directory Default` usa la identidad administrada en Azure; en tu PC, la cuenta con la que iniciaste sesión en
+  Visual Studio o en `az login`. `User Id` indica cuál identidad usar cuando el contenedor tiene una asignada por el
+  usuario (`id-zrn-isp-<amb>`).
+- Requiere el paquete `Microsoft.Data.SqlClient.Extensions.Azure` (desde SqlClient 7 la autenticación de Entra va
+  aparte); una prueba comprueba que esté.
+- `Connect Timeout=60` y los reintentos de conexión cubren la base *serverless* que despierta tras pausarse (puede
+  tardar cerca de un minuto). No se usa `EnableRetryOnFailure` de EF Core: los repositorios abren transacciones
+  propias, que esa estrategia no admite sin reescribirlos.
+- En local nada cambia: sigues con tu SQL Server y tu cadena actual en user-secrets.
+
+Permisos dentro de la base (los ejecuta un administrador de Entra del servidor, una vez por ambiente):
+
+```sql
+-- API y Worker: leer y escribir datos.
+CREATE USER [id-zrn-isp-dev] FROM EXTERNAL PROVIDER;
+ALTER ROLE db_datareader ADD MEMBER [id-zrn-isp-dev];
+ALTER ROLE db_datawriter ADD MEMBER [id-zrn-isp-dev];
+
+-- Job de migraciones: además, cambiar el esquema.
+CREATE USER [id-zrn-isp-migrar-dev] FROM EXTERNAL PROVIDER;
+ALTER ROLE db_ddladmin ADD MEMBER [id-zrn-isp-migrar-dev];
+ALTER ROLE db_datareader ADD MEMBER [id-zrn-isp-migrar-dev];
+ALTER ROLE db_datawriter ADD MEMBER [id-zrn-isp-migrar-dev];
+```
+
 ## Reglas de desarrollo, ramas y versiones
 
 Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:
@@ -300,8 +336,8 @@ Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:
 - **Salud:** `/api/health` indica que la API responde; `/api/health/ready` comprueba además sus dependencias (hoy, la
   base de datos) y responde 503 si alguna no responde, con el detalle en `metadata`. El despliegue solo envía tráfico a
   una versión nueva cuando `/ready` responde 200.
-  `/api/health/external` (solo personal de plataforma con el permiso de auditoría) informa si responden SUNAT, las
-  pasarelas, el correo y la consulta de RUC/DNI; es informativo, no decide el tráfico, y se reutiliza un minuto.
+  `/api/health/external` (por ahora sin sesión; más adelante, solo personal de plataforma) informa si responden SUNAT,
+  las pasarelas, el correo y la consulta de RUC/DNI; es informativo, no decide el tráfico, y se reutiliza un minuto.
 - `main` y `develop` están protegidas: todo cambio entra por **pull request**, y cada PR ejecuta el CI
   (`.github/workflows/ci.yml`): compilación + pruebas.
 
